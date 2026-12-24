@@ -16,11 +16,12 @@ export type RunContext = {
   mandate: Mandate;
   knownAmounts: Set<number>; // Nominal yang pernah diberikan server ke model di run ini.
   unpaidOrders: string[]; // Kode pesanan yang menurut bacaan terakhir model belum dibayar.
+  approvalId: string | null; // Terisi bila aksinya sudah direstui pemilik.
   now: Date;
 };
 
 export type ToolResult =
-  | { ok: true; data: unknown }
+  | { ok: true; data: unknown; note?: string }
   | { ok: false; error: { code: string; message: string; retryable: boolean } };
 
 // Bagian Kartu Restu yang ditulis tool. Kutipan chat dan riwayat pelanggannya ditambahkan sistem.

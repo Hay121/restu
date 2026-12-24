@@ -13,6 +13,8 @@ import { appendStep, modelSteps, openCalls, resultOf } from "./history.ts";
 import { LockLostError, write, type RunLock } from "./locks.ts";
 import { contextOf, situationOf, type RunState } from "./state.ts";
 
+const EDITED = "Pemilik mengubah isinya sebelum menyetujui. Pakai angka di hasil ini, bukan yang kamu minta.";
+
 export const isWrite = (call: ToolCall) => !["read", "meta"].includes(findTool(call.name)?.risk ?? "read");
 
 // Tool baca dikerjakan bersamaan. Tool tulis satu per putaran, supaya yang berikutnya melihat hasil yang sebelumnya.
@@ -46,13 +48,13 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
   const refusal = approval && refusalOf(approval);
   if (refusal) return fail(refusal.code, refusal.message);
 
-  // Yang dikerjakan argumen di kartunya, yaitu yang dibaca pemilik.
-  const parsed = tool.input.safeParse(approval ? approval.args : call.args);
-  if (!parsed.success) return fail("INVALID_ARGS", z.prettifyError(parsed.error), true);
+  // Sesudah disetujui, yang dikerjakan argumen di kartunya: yang dibaca pemilik, atau yang sudah ia ubah.
+  const asked = tool.input.safeParse(approval ? approval.args : call.args);
+  if (!asked.success) return fail("INVALID_ARGS", z.prettifyError(asked.error), true);
 
   try {
-    const ctx = contextOf(state);
-    const input = parsed.data;
+    const ctx = contextOf(state, approval?.id ?? null);
+    const input = approval?.finalArgs ? tool.input.parse(approval.finalArgs) : asked.data;
     const { load, rule, card, callOut } = tool;
     const facts = load ? await withTenant(lock.tenantId, (tx) => load(tx, input, ctx)) : null;
     const decision = decide(tool, situationOf(state), () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
@@ -65,7 +67,8 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     // Dicatat sebelum dikerjakan. Bila proses mati saat memanggil layanan luar, Jejak tetap menunjukkan niatnya.
     await write(lock, (tx) => appendStep(tx, lock, { type: "policy", ...ref, payload: decision }));
     if (decision.kind === "DENY") return fail(approval ? "STALE" : "POLICY_DENIED", decision.reason);
-    if (approval && canonical(card?.({ input, facts, ctx }).impact) !== canonical(approval.card.impact)) {
+    // Dampaknya dihitung lagi dari permintaan aslinya, karena itu yang tertulis di kartu.
+    if (approval && canonical(card?.({ input: asked.data, facts, ctx }).impact) !== canonical(approval.card.impact)) {
       return fail("STALE", "Keadaannya berubah sejak pemilik membaca kartunya, jadi tidak dikerjakan. Periksa lagi, lalu panggil ulang bila masih perlu.");
     }
 
@@ -73,7 +76,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     // Perubahan data dan hasilnya satu transaksi: keduanya tersimpan, atau tidak satu pun.
     await write(lock, async (tx) => {
       const data = await tool.run(tx, { input, facts, external, ctx });
-      const isFirst = await appendStep(tx, lock, resultStep({ ok: true, data }));
+      const isFirst = await appendStep(tx, lock, resultStep({ ok: true, data, ...(approval?.finalArgs && { note: EDITED }) }));
       if (!isFirst) throw new Error("Panggilan ini sudah pernah selesai.");
     });
     return false;

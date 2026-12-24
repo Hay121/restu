@@ -5,10 +5,13 @@ import { recordAudit } from "../../domain/audit/record.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { closeRun } from "../runtime/finish.ts";
 import { sendNotice } from "../runtime/notice.ts";
+import { contextOf, readState } from "../runtime/state.ts";
 import { findTool } from "../tools/registry.ts";
+import type { Tool } from "../tools/tool.ts";
 import { isSealed, sealOf, type Approval } from "./seal.ts";
 
-export type OwnerDecision = { kind: "approve" } | { kind: "reject"; note?: string };
+// value: isian di kartunya, misalnya persen diskon. Kosong berarti disetujui apa adanya.
+export type OwnerDecision = { kind: "approve"; value?: unknown } | { kind: "reject"; note?: string };
 type Outcome = Pick<Approval, "status" | "finalArgs"> & { note?: string };
 type Pending = Approval & { conversationId: string };
 
@@ -32,11 +35,32 @@ export function decideApproval(ref: { tenantId: string; approvalId: string }, de
     if (approval.expiresAt <= now) return expire(tx, approval);
     if (decision.kind === "reject") return wake(tx, approval, { status: "rejected", finalArgs: null, note: decision.note });
 
-    if (!isSealed(approval) || !findTool(approval.toolName)) {
+    const tool = findTool(approval.toolName);
+    if (!isSealed(approval) || !tool) {
       throw new BusinessError("BROKEN_SEAL", "Isi kartu ini berubah sejak dibuat, jadi tidak bisa disetujui. Tolak saja kartunya.");
     }
-    return wake(tx, approval, { status: "approved", finalArgs: null });
+    const { value } = decision;
+    if (value === undefined || value === formValue(approval)) return wake(tx, approval, { status: "approved", finalArgs: null });
+    return wake(tx, approval, { status: "edited_approved", finalArgs: await checkEdit(tx, approval, tool, value) });
   });
+}
+
+const formValue = ({ card: { form } }: Approval) => (form && "value" in form ? form.value : undefined);
+
+// Pemilik boleh melewati ambang yang ia tulis sendiri, tetapi tidak melewati larangan (PRD §5.6). Hanya satu isian di
+// kartunya yang bisa ia ubah; sisanya tetap dari permintaan aslinya.
+async function checkEdit(tx: Tx, approval: Approval, tool: Tool, value: unknown): Promise<Record<string, unknown>> {
+  const { form } = approval.card;
+  if (!form) throw new BusinessError("INVALID_EDIT", "Kartu ini hanya bisa disetujui atau ditolak.");
+  const finalArgs = { ...approval.args, [form.field]: value };
+  const parsed = tool.input.safeParse(finalArgs);
+  if (!parsed.success) throw new BusinessError("INVALID_EDIT", "Isiannya belum benar. Periksa lagi, lalu coba sekali lagi.");
+
+  const ctx = contextOf(await readState(tx, approval.runId), approval.id);
+  const facts = await tool.load?.(tx, parsed.data, ctx);
+  const decision = tool.rule?.({ input: parsed.data, facts, ctx });
+  if (decision?.kind === "DENY") throw new BusinessError("POLICY_DENIED", decision.reason);
+  return finalArgs;
 }
 
 // Satu transaksi untuk tiap kartu, jadi satu kartu yang sedang diputuskan tidak menahan yang lain.
