@@ -1,0 +1,45 @@
+import { withTenant } from "../../db/tenant.ts";
+import { purgeExpiredSandboxes } from "../../domain/demo/sandbox.ts";
+import { cancelExpiredDrafts } from "../../domain/orders/cancel.ts";
+import { listUnfinishedStores } from "../../domain/store/unfinished.ts";
+import { logError } from "../../lib/logger.ts";
+import { deleteOldCounters } from "../../lib/ratelimit.ts";
+import { withdrawApprovals } from "../approvals/decide.ts";
+import { listConversations } from "./conversations.ts";
+import { CONVERSATIONS_AT_ONCE, workOn, type ConversationRef } from "./triggers.ts";
+
+const STORES_PER_TICK = 20;
+
+// Penyapu berkala (PRD §6.5). Dipanggil tiap menit, jadi pekerjaan yang tertinggal selesai walau tidak ada yang sedang
+// membuka aplikasinya. Dua penyapu boleh berjalan bersamaan: tiap bagiannya mengunci barisnya sendiri, dan satu run
+// hanya bisa dipegang satu pekerja.
+export async function tick(now = new Date()) {
+  await attempt("toko lama gagal dihapus", () => purgeExpiredSandboxes(STORES_PER_TICK));
+  await attempt("hitungan lama gagal dihapus", () => deleteOldCounters(now));
+
+  const abandoned: ConversationRef[] = [];
+  await attempt("toko yang tertinggal gagal dicari", async () => {
+    for (const tenantId of await listUnfinishedStores(STORES_PER_TICK)) {
+      await attempt("toko gagal disapu", async () => void abandoned.push(...(await tidy(tenantId, now))), { tenantId });
+    }
+  });
+  await Promise.all(abandoned.slice(0, CONVERSATIONS_AT_ONCE).map(workOn)); // Sisanya di menit berikutnya.
+}
+
+// Bagian yang tidak memakai AI: kartu yang waktunya habis ditarik, dan stok draf yang ditinggal dilepas. Hasilnya
+// percakapan yang masih harus dikerjakan agen.
+async function tidy(tenantId: string, now: Date): Promise<ConversationRef[]> {
+  await withdrawApprovals(tenantId, now);
+  await withTenant(tenantId, (tx) => cancelExpiredDrafts(tx, tenantId, now));
+  const conversations = await withTenant(tenantId, (tx) => listConversations(tx, now.getTime()));
+  return conversations.filter(({ isAbandoned }) => isAbandoned).map(({ id }) => ({ tenantId, conversationId: id }));
+}
+
+// Satu bagian yang gagal tidak menghalangi yang lain.
+async function attempt(event: string, run: () => Promise<void>, ids: { tenantId?: string } = {}) {
+  try {
+    await run();
+  } catch (error) {
+    logError(event, ids, error);
+  }
+}

@@ -15,7 +15,7 @@ type Message = Awaited<ReturnType<typeof listUnansweredMessages>>[number];
 type Service = { isStopped: boolean; isBlocked: boolean };
 
 // Semua percakapan di toko ini dan keadaannya. Dihitung di satu tempat, supaya kabar di layar, tombolnya, dan penyapu
-// (api/sync) selalu sejalan. isAbandoned berarti tidak ada pekerja yang memegangnya, jadi siapa saja boleh melanjutkan.
+// (api/sync dan tick.ts) selalu sejalan. isAbandoned berarti tidak ada pekerja yang memegangnya, jadi siapa saja boleh melanjutkan.
 export async function listConversations(tx: Tx, now = Date.now()) {
   const [store] = await tx.select({ isPaused: tenants.agentPaused }).from(tenants);
   const rows = await tx

@@ -182,6 +182,9 @@ if (!isLocal) {
   check("footer menampilkan commit yang sama dengan repositori", homePage.includes(commit), commit);
 }
 
+const swept = await post("/api/internal/tick", "", "");
+check("penyapu berkala menolak yang tidak membawa rahasianya", swept.status === 401, `${swept.status}`);
+
 const withoutStore = await (await get("/demo")).text();
 check("tanpa sesi, tidak ada data toko yang tampil", !PRODUCTS.some(({ name }) => withoutStore.includes(name)));
 

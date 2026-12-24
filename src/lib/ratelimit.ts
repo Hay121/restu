@@ -1,6 +1,7 @@
 import { and, eq, lt, sql } from "drizzle-orm";
 import { usageCounters } from "../db/schema.ts";
 import { withoutTenant } from "../db/tenant.ts";
+import { addHours } from "./time.ts";
 
 type Slot = { scope: string; windowSeconds: number; now: Date };
 
@@ -30,6 +31,11 @@ export async function returnSlot(slot: Slot) {
       .set({ count: sql`${usageCounters.count} - 1` })
       .where(and(eq(usageCounters.scope, slot.scope), eq(usageCounters.windowStart, windowStartOf(slot)))),
   );
+}
+
+const KEPT_HOURS = 48; // Jendela terpanjang satu hari.
+export async function deleteOldCounters(now: Date) {
+  await withoutTenant((tx) => tx.delete(usageCounters).where(lt(usageCounters.windowStart, addHours(now, -KEPT_HOURS))));
 }
 
 function windowStartOf({ now, windowSeconds }: Slot): Date {

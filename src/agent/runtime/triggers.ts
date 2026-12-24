@@ -18,12 +18,12 @@ import { CHAT_LIMIT, openingPrompt } from "../prompts/context.ts";
 import { advance } from "./advance.ts";
 import { appendStep, type RunRef } from "./history.ts";
 
-type ConversationRef = { tenantId: string; conversationId: string };
+export type ConversationRef = { tenantId: string; conversationId: string };
 
 // Keduanya, ditambah satu giliran model terakhir, harus muat di maxDuration rute pemanggilnya (300 detik).
 export const QUIET_SECONDS = 4;
 export const WORK_SECONDS = 220;
-const CONVERSATIONS_AT_ONCE = 3;
+export const CONVERSATIONS_AT_ONCE = 3;
 
 // Dipanggil sesudah respons terkirim. Pelanggan sering mengetik beruntun, jadi agen menunggu sebentar, dan hanya
 // pesan yang masih paling baru yang memulai run. Pesan yang sudah diambil run yang sedang berjalan dilewati.
@@ -44,7 +44,7 @@ export async function workOn({ tenantId, conversationId }: ConversationRef) {
   }
 }
 
-// Beberapa percakapan sekaligus. Yang tidak kebagian diambil penyapu (api/sync) sebentar kemudian.
+// Beberapa percakapan sekaligus. Yang tidak kebagian diambil penyapu (api/sync atau tick.ts) sebentar kemudian.
 export async function workOnAll(tenantId: string, conversationIds: string[]) {
   await Promise.all(conversationIds.slice(0, CONVERSATIONS_AT_ONCE).map((conversationId) => workOn({ tenantId, conversationId })));
 }

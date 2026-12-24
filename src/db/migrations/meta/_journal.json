@@ -50,6 +50,13 @@
       "when": 1798134831891,
       "tag": "0006_percobaan_pesan",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798139518902,
+      "tag": "0007_penyapu",
+      "breakpoints": true
     }
   ]
 }

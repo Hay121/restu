@@ -170,16 +170,9 @@ describe("susunan basis data", () => {
         has_function_privilege('restu_app', p.oid, 'execute') as app,
         exists (select from aclexplode(p.proacl) where grantee = 0) as everyone
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'internal'`;
-    expect([...functions]).toEqual([
-      {
-        name: "expired_sandboxes",
-        result: "TABLE(tenant_id uuid)",
-        settings: "{\"search_path=pg_catalog, pg_temp\"}",
-        app: true,
-        everyone: false,
-      },
-    ]);
+      where n.nspname = 'internal' order by p.proname`;
+    const locked = { result: "TABLE(tenant_id uuid)", settings: "{\"search_path=pg_catalog, pg_temp\"}", app: true, everyone: false };
+    expect([...functions]).toEqual(["expired_sandboxes", "unfinished_stores"].map((name) => ({ name, ...locked })));
   });
 
   it.each(["agent_steps", "audit_log", "mandate_versions", "refunds", "shipping_quotes", "stock_movements"])("%s hanya bisa ditambah", async (table) => {
