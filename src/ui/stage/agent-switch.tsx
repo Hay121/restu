@@ -11,19 +11,13 @@ const LEVEL = { pantau: "Mode Pantau", dampingi: "Mode Dampingi", mandat: "Mode 
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-m px-4 text-sm font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
 const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
 
-// Kabar selama agen dijeda. blownBecause hanya terisi bila yang menjeda sekring, bukan pemilik.
-export function pausedNote({ blownBecause }: StageView["agent"]): string {
-  if (blownBecause) return `Sekring putus, jadi Restu berhenti di seluruh toko. ${blownBecause}`;
-  return "Restu dijeda. Tidak ada aksi yang berjalan sampai kamu menyalakannya lagi.";
-}
-
 type Agent = StageView["agent"];
 
 // Lencana status agen, jalan ke Batas Kuasa, dan tombol Jeda (PRD §7.4).
 export const AgentSwitch = ({ agent, act, className }: { agent: Agent; act: Act; className: string }) => (
   <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ${className}`}>
     <AgentBadge {...agent} />
-    {/* Di layar sempit hanya "Atur" yang muat di samping tombol Jeda. */}
+    {/* Di layar yang belum cukup lebar hanya "Atur" yang muat di samping tombol Jeda. */}
     <Link href="/batas-kuasa" className="mr-auto inline-flex min-h-11 min-w-11 items-center gap-1 px-1 text-sm font-semibold underline underline-offset-4">
       Atur <span className="max-lg:sr-only">Batas Kuasa</span>
     </Link>

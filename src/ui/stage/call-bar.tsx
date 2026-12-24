@@ -1,6 +1,6 @@
 import { Hourglass, User } from "lucide-react";
 import type { StageView } from "@/agent/trace/stage";
-import { askingLine } from "./approval-card";
+import { askingLine } from "./sentences";
 
 type Props = {
   pending: StageView["approvals"];

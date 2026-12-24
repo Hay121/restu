@@ -10,13 +10,6 @@ import { useAction } from "@/ui/use-action";
 
 const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 
-// Kalimat untuk bilah di tab lain, lalu yang lengkap untuk pembaca layar.
-export const askingLine = ({ customerName, isQuestion }: CardApproval) => `Restu ${isQuestion ? "bertanya soal" : "minta izin untuk"} ${customerName ?? "misimu"}`;
-export const askingSentence = (approval: CardApproval) =>
-  approval.isQuestion
-    ? `${askingLine(approval)}: ${approval.card.title}`
-    : `${askingLine(approval)}: ${approval.card.title.charAt(0).toLowerCase()}${approval.card.title.slice(1)}.`;
-
 // Kartu Restu untuk satu aksi (PRD §5.6): setujui, ubah lalu setujui, atau tolak.
 export function ApprovalCard({ onDecide, ...frame }: CardProps) {
   const { card, reason, policyReason, newMessages } = frame.approval;

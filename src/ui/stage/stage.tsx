@@ -3,11 +3,11 @@
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { SCENARIOS } from "@/domain/demo/scenarios";
-import { AgentSwitch, pausedNote } from "./agent-switch";
-import { askingSentence } from "./approval-card";
+import { AgentSwitch } from "./agent-switch";
 import { CallBar } from "./call-bar";
 import { Desk } from "./desk";
 import { Phone } from "./phone";
+import { askingSentence, pausedNote } from "./sentences";
 import { StoreLists } from "./store-lists";
 import { TracePanel } from "./trace-panel";
 import { useStage } from "./use-stage";

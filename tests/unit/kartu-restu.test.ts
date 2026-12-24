@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { ApprovalView } from "@/agent/approvals/read";
 import type { Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
-import { ApprovalCard, askingLine, askingSentence } from "@/ui/stage/approval-card";
+import { ApprovalCard } from "@/ui/stage/approval-card";
 import type { CardApproval } from "@/ui/stage/card-frame";
 import { DecidedCard } from "@/ui/stage/decided-card";
 import { EditField } from "@/ui/stage/edit-field";
 import { QuestionCard } from "@/ui/stage/question-card";
+import { askingLine, askingSentence } from "@/ui/stage/sentences";
 import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
 const pending: ApprovalView = {

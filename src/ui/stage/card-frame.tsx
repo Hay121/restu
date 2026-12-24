@@ -66,7 +66,7 @@ export function CardFrame({ approval, isFirst, source, badge, problem, actions, 
 
       {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. Letak dasarnya
           ditentukan layar yang memuat kartunya: dasar panel di Panggung Demo, navigasi bawah di konsol. */}
-      <div className="sticky bottom-(--dasar-kartu) rounded-b-m border-t border-garis bg-permukaan px-4 py-3">
+      <div className="sticky bottom-(--dasar-lekat) rounded-b-m border-t border-garis bg-permukaan px-4 py-3">
         <div role="status">
           {newMessages.length > 0 && (
             <div className="mb-3 rounded-s bg-tunggu-lembut px-3 py-2 text-sm">

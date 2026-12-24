@@ -121,7 +121,7 @@ export function MandateForm({ initial }: { initial: MandateView }) {
       </div>
 
       {/* Muncul begitu ada yang diubah. Tempat kalimatnya selalu ada, supaya pembaca layar membacakan isinya. */}
-      <div className={`sticky bottom-0 z-10 -mx-5 mt-12 px-5 ${status ? "border-t border-garis-kuat bg-kertas py-3" : ""}`}>
+      <div className={`sticky bottom-(--dasar-lekat) z-10 -mx-5 mt-12 px-5 ${status ? "border-t border-garis-kuat bg-kertas py-3" : ""}`}>
         <div className="flex flex-wrap items-center gap-2">
           <p ref={statusLine} tabIndex={-1} role="status" className="grow font-semibold max-sm:basis-full">
             {status}

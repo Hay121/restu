@@ -1,0 +1,53 @@
+import type { Shell } from "@/agent/console/shell";
+import { formatWib } from "@/lib/time";
+import { Logo } from "@/ui/logo";
+import { askingSentence, pausedNote } from "@/ui/stage/sentences";
+import { LiveUpdates } from "./live-updates";
+import { BottomNav, MoreMenu, SideNav } from "./nav";
+import { TopBar } from "./top-bar";
+
+// Kerangka semua layar konsol (PRD §7.4): menu, bilah atas, lalu isi halamannya. --dasar-lekat adalah tempat bilah tombol
+// menempel di dasar layar: di ponsel tepat di atas navigasi bawah.
+export function ConsoleShell({ shell, children }: { shell: Shell; children: React.ReactNode }) {
+  const { mark, store, agent, pending, awaitingReply } = shell;
+  const waiting = { decisions: pending.length, replies: awaitingReply.length };
+  const validity = (
+    <p className="text-xs text-tinta-2">
+      Toko contohmu <span className="wrap-anywhere">{store.slug}</span>
+      {store.expiresAt && <>, berlaku sampai {formatWib(store.expiresAt)}</>}
+    </p>
+  );
+  return (
+    <div className="grow [--dasar-lekat:calc(4rem+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:[--dasar-lekat:0rem]">
+      <a href="#isi" className="sr-only z-30 rounded-m bg-tinta px-4 py-3 font-semibold text-kertas focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+        Langsung ke isi halaman
+      </a>
+      <div className="panel-gulung sticky top-0 flex h-dvh flex-col gap-4 border-r border-garis px-3 pt-3 pb-5 max-lg:hidden">
+        <div className="px-3">
+          <Logo />
+        </div>
+        <SideNav waiting={waiting} />
+        <div className="mt-auto px-3">{validity}</div>
+      </div>
+      <div className="flex min-h-dvh min-w-0 flex-col">
+        <TopBar storeName={store.name} customerId={store.customerId} agent={agent}>
+          <MoreMenu ownerName={store.ownerName}>
+            <div className="mt-2 border-t border-garis px-3 pt-3 pb-1">{validity}</div>
+          </MoreMenu>
+        </TopBar>
+        <LiveUpdates mark={mark} />
+        {agent.isPaused && (
+          <p aria-hidden className={`px-5 py-2 text-sm font-semibold lg:px-8 ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
+            {pausedNote(agent)}
+          </p>
+        )}
+        {children}
+        {/* Selalu ada di halaman, supaya pembaca layar membacakan yang baru masuk. */}
+        <p role="status" className="sr-only">
+          {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...awaitingReply.map((name) => `${name} menunggu balasanmu.`)].join(" ").trim()}
+        </p>
+        <BottomNav waiting={waiting} />
+      </div>
+    </div>
+  );
+}

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
-import { AgentSwitch, pausedNote } from "@/ui/stage/agent-switch";
+import { AgentSwitch } from "@/ui/stage/agent-switch";
 import { CallBar } from "@/ui/stage/call-bar";
 import { Phone } from "@/ui/stage/phone";
+import { pausedNote } from "@/ui/stage/sentences";
 import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
 const run = (change: Partial<Trace>): Trace => ({

@@ -1,0 +1,17 @@
+import type { StageView } from "@/agent/trace/stage";
+import type { CardApproval } from "./card-frame";
+
+// Kalimat yang diumumkan ke pemilik. Dipakai di server dan di peramban, jadi tidak ditaruh di berkas "use client".
+
+// Untuk bilah di tab lain, lalu yang lengkap untuk pembaca layar.
+export const askingLine = ({ customerName, isQuestion }: Pick<CardApproval, "customerName" | "isQuestion">) =>
+  `Restu ${isQuestion ? "bertanya soal" : "minta izin untuk"} ${customerName ?? "misimu"}`;
+
+export const askingSentence = ({ card: { title }, ...approval }: Pick<CardApproval, "customerName" | "isQuestion" | "card">) =>
+  approval.isQuestion ? `${askingLine(approval)}: ${title}` : `${askingLine(approval)}: ${title.charAt(0).toLowerCase()}${title.slice(1)}.`;
+
+// Kabar selama agen dijeda. blownBecause hanya terisi bila yang menjeda sekring, bukan pemilik.
+export function pausedNote({ blownBecause }: Pick<StageView["agent"], "blownBecause">): string {
+  if (blownBecause) return `Sekring putus, jadi Restu berhenti di seluruh toko. ${blownBecause}`;
+  return "Restu dijeda. Tidak ada aksi yang berjalan sampai kamu menyalakannya lagi.";
+}

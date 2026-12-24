@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Shell } from "@/agent/console/shell";
+import { ConsoleShell } from "@/ui/console/shell";
+import { markupOf, textOf } from "./stage-view";
+
+const opened = vi.hoisted(() => ({ path: "/beranda" }));
+vi.mock("next/navigation", () => ({ usePathname: () => opened.path, useRouter: () => ({ refresh: () => {} }) }));
+beforeEach(() => {
+  opened.path = "/beranda";
+});
+
+const card = { title: "Beri diskon 20% untuk pesanan KTH-1016" } as Shell["pending"][number]["card"];
+const calm: Shell = {
+  mark: "1",
+  store: { name: "Kopi Tepi Hujan", ownerName: "Rina", slug: "kopi-tepi-hujan-ab12cd34", expiresAt: new Date("2026-12-26T05:00:00.000Z"), customerId: "dimas" },
+  agent: { isPaused: false, blownBecause: null, level: "mandat" },
+  pending: [],
+  awaitingReply: [],
+};
+const markup = (change: Partial<Shell> = {}) => markupOf(ConsoleShell, { shell: { ...calm, ...change }, children: "ISI HALAMAN" });
+const partOf = (html: string, start: string, end: string) => {
+  const from = html.indexOf(start);
+  return from < 0 ? "" : textOf(html.slice(from, html.indexOf(end, from))).replace(/^[^>]*>/, "").trim();
+};
+const sideNav = (html: string) => partOf(html, '<nav aria-label="Menu"', "</nav>");
+const bottomNav = (html: string) => partOf(html, '<nav aria-label="Menu utama"', "</nav>");
+
+describe("navigasi konsol", () => {
+  it("di ponsel lima menu, sisanya di menu profil; di desktop semuanya di samping", () => {
+    const html = markup();
+    expect(bottomNav(html)).toBe("Beranda Restu Chat Pesanan Misi");
+    expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Jejak Batas Kuasa Katalog Panggung Demo");
+    expect(sideNav(html)).toBe("Beranda Restu Percakapan Pesanan Misi Jejak Batas Kuasa Katalog Panggung Demo");
+  });
+
+  it("menandai halaman yang terbuka, juga dari halaman rinciannya", () => {
+    const current = (html: string) => [...html.matchAll(/<a[^>]*aria-current="(\w+)"[^>]*href="([^"]+)"|<a[^>]*href="([^"]+)"[^>]*aria-current="(\w+)"/g)].map((match) => [match[2] ?? match[3], match[1] ?? match[4]]);
+    expect(current(markup())).toEqual([["/beranda", "page"], ["/beranda", "page"]]);
+    opened.path = "/pesanan/KTH-1010";
+    expect(current(markup())).toEqual([["/pesanan", "true"], ["/pesanan", "true"]]);
+  });
+
+  it("menghitung yang menunggu pemilik, dengan sebutannya untuk pembaca layar", () => {
+    const pending = [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, card }];
+    const html = markup({ pending, awaitingReply: ["Sari Wulandari", "Lia Kusuma"] });
+    expect(bottomNav(html)).toBe("Beranda Restu 1 menunggu keputusanmu Chat 2 menunggu balasanmu Pesanan Misi");
+    expect(sideNav(html)).toContain("Percakapan 2 menunggu balasanmu");
+    expect(textOf(markup())).not.toMatch(/\d+ menunggu/);
+  });
+});
+
+describe("bilah atas dan kabarnya", () => {
+  it("selalu menyebut toko, status agen, dan tombol Jeda", () => {
+    expect(textOf(markup())).toMatch(/Kopi Tepi Hujan .*Status Restu: Mode Mandat .*Jeda/);
+    const paused = textOf(markup({ agent: { isPaused: true, blownBecause: null, level: "mandat" } }));
+    expect(paused).toMatch(/Dijeda .*Nyalakan lagi/);
+    expect(paused).toContain("Restu dijeda. Tidak ada aksi yang berjalan sampai kamu menyalakannya lagi.");
+  });
+
+  it("membacakan restu baru sesudah isi halamannya, supaya kabar halaman itu sendiri tetap yang pertama", () => {
+    const html = markup({ pending: [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, card }], awaitingReply: ["Sari Wulandari"] });
+    const status = html.indexOf('role="status"');
+    expect(status).toBeGreaterThan(html.indexOf("ISI HALAMAN"));
+    expect(textOf(html.slice(status))).toContain("Restu minta izin untuk Dimas Aryo: beri diskon 20% untuk pesanan KTH-1016. Sari Wulandari menunggu balasanmu.");
+  });
+});

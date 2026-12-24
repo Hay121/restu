@@ -57,7 +57,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
     <section aria-label="Meja pemilik" className="flex h-full flex-col overflow-hidden rounded-l border border-garis">
       <DeskHead key={customerId} stage={stage} customerName={customerName} isLoading={isLoading} act={act} />
       {/* Tombol kartunya menempel di dasar panel, jadi jarak bawah panelnya ikut ditutup. */}
-      <div ref={panel} className="panel-gulung min-h-0 flex-1 px-4 pb-4 [--dasar-kartu:-1rem]" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
+      <div ref={panel} className="panel-gulung min-h-0 flex-1 px-4 pb-4 [--dasar-lekat:-1rem]" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
         <div className="mt-3 grid grid-cols-1 gap-3 empty:hidden">
           {pending.map((approval) => {
             const Card = approval.isQuestion ? QuestionCard : ApprovalCard;
