@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Dorongan baru ke cabang yang sama membatalkan pemeriksaan lama.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  periksa:
+    name: Periksa
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Samakan dengan "packageManager" di package.json.
+      - run: npm install --global pnpm@12.30.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm licenses:check
+      - run: pnpm build
+
+  # Memberi tahu bila pustaka yang dipakai aplikasi punya celah yang sudah diketahui.
+  # Tidak menggagalkan CI: celah baru bisa muncul setelah kode dibekukan.
+  audit:
+    name: Audit pustaka
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@12.30.1
+      - run: pnpm audit --prod --audit-level high
