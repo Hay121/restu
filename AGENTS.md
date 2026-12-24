@@ -1,3 +1,82 @@
+# Panduan untuk AI *coding agent*
+
+Produk: **Restu**, agen operasional toko chat yang selalu minta restu untuk keputusan penting.
+
+- Isi produk mengikuti [docs/PRD.md](docs/PRD.md). Bila kode sengaja berbeda dari PRD, alasannya ada di [docs/adr/](docs/adr/README.md).
+- Yang masih harus lulus sebelum rilis ada di [docs/CHECKLIST_P0.md](docs/CHECKLIST_P0.md).
+
+## Aturan kerja (ringkasan PRD §0.2)
+
+1. Satu *milestone* tiap kali, berurutan. P1 tidak disentuh sebelum daftar periksa P0 lulus di URL produksi.
+2. Satu perubahan punya satu tujuan, tesnya ditulis lebih dulu, dan *diff*-nya di bawah ±300 baris.
+3. LLM memutuskan, kode menegakkan. Uang, stok, izin, dan identitas tidak pernah bergantung pada kepatuhan model.
+4. Jangan menebak bentuk API luar. Baca dokumentasi resminya dulu (PRD §14.1).
+5. Semua yang bisa berubah setelah kode dibekukan ditaruh di *environment variable*.
+6. Teks antarmuka dan dokumen berbahasa Indonesia, *identifier* kode berbahasa Inggris. Komentar hanya untuk hal yang tidak terbaca dari kodenya.
+7. Setiap modul inti punya `docs/penjelasan/<modul>.md`, maksimal satu halaman.
+8. Pekerjaan AI dicatat di [docs/DEKLARASI_AI.md](docs/DEKLARASI_AI.md).
+9. Jangan melaporkan sesuatu berhasil tanpa menjalankannya. Jangan melemahkan tes agar lulus.
+10. Kalau ragu antara menambah fitur dan menstabilkan, stabilkan.
+
+## Perintah
+
+| Perintah | Guna |
+|---|---|
+| `pnpm install` | Memasang pustaka sesuai *lockfile* |
+| `pnpm dev` | Menjalankan aplikasi untuk pengembangan |
+| `pnpm lint` | Memeriksa gaya dan aturan impor |
+| `pnpm typecheck` | Memeriksa tipe TypeScript |
+| `pnpm build` | Membuat versi produksi |
+| `pnpm licenses:write` | Memperbarui `THIRD_PARTY_LICENSES.md` setelah pustaka berubah |
+
+Skrip harus berjalan di Windows. Pakai skrip Node, bukan perintah khusus Unix.
+
+## Peta direktori dan aturan ketergantungan
+
+Susunan lengkap ada di PRD §6.3. Folder dibuat saat pertama kali diperlukan.
+
+| Folder | Isi | Boleh mengimpor |
+|---|---|---|
+| `src/app` | Halaman dan rute API, tanpa logika bisnis | semua |
+| `src/agent` | Inti agen: *runtime*, *tool*, kebijakan, restu | `domain`, `integrations`, `db`, `lib` |
+| `src/domain` | Aturan toko: pesanan, pembayaran, stok, audit | `db`, `lib`; **tidak boleh** `agent` |
+| `src/integrations` | Penyambung layanan luar, nyata dan simulasi | `lib` |
+| `src/db` | Skema, migrasi, `withTenant`, data demo | `lib` |
+| `src/lib` | Alat kecil: konfigurasi, sesi, uang, waktu | – |
+
+`src/agent/policy` tidak memanggil LLM.
+
+## Invarian (PRD §5.5)
+
+Aturan ini tidak bisa ditawar siapa pun, termasuk pemilik toko. Kalau sebuah tugas bertentangan dengannya, berhenti dan tanya.
+
+- **INV-01** Harga, ongkir, dan total hanya berasal dari katalog dan kutipan ongkir di server.
+- **INV-02** Diskon agen tidak melebihi `discount.hard_max_pct`. Total tidak pernah negatif.
+- **INV-03** *Refund* tidak melebihi jumlah yang sudah dibayar dan belum dikembalikan.
+- **INV-04** Kurir tidak dipesan untuk pesanan yang belum lunas.
+- **INV-05** Lunas hanya dari penyedia pembayaran atau konfirmasi manual yang direstui pemilik.
+- **INV-06** Run `customer` hanya menyentuh data pada percakapannya.
+- **INV-07** Stok tersedia tidak pernah negatif. Reservasi memakai transaksi dan kunci baris.
+- **INV-08** Pesan keluar hanya ke pelanggan pada percakapan run atau ke daftar yang direstui.
+- **INV-09** Tidak ada *tool* yang bisa mengubah Batas Kuasa, tingkat otonomi, Catatan Pemilik, atau memutuskan restu.
+- **INV-10** Setiap aksi tulis dicatat di audit dalam transaksi yang sama.
+
+## Larangan
+
+- Menulis rahasia di repositori. Hanya `.env.example` yang boleh masuk, tanpa nilai.
+- Mengubah migrasi yang sudah digabung. Buat migrasi baru.
+- Menambah pustaka tanpa persetujuan tim dan tanpa mencatat lisensinya.
+- Mengakses data toko tanpa `withTenant`.
+- Memanggil layanan luar dari tempat selain `src/integrations`.
+- Melewati mesin kebijakan atau gerbang restu, walau sementara.
+
+## Menambah *tool* agen (mulai M1)
+
+1. Berkas baru di `src/agent/tools` berisi skema masukan dan keluaran.
+2. Aturan kebijakannya, beserta tes untuk tiap kemungkinan keputusan.
+3. Label dan deskripsi yang tampil di Jejak.
+4. Catatan di `docs/penjelasan`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

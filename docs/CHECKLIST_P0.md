@@ -1,0 +1,78 @@
+# Daftar periksa P0
+
+PRD §10.1 mensyaratkan daftar ini lulus **di URL produksi** sebelum P1 disentuh. Sumbernya kriteria terima PRD §4.4, layar §7.5, dan gerbang rilis §9.4.
+
+Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau tangkapan layar. Tulis buktinya di sebelah butir.
+
+## Fondasi (M0)
+
+- [ ] URL produksi menampilkan toko demo dari basis data
+- [ ] Tes isolasi toko lulus di CI
+- [ ] Aplikasi tersambung ke basis data produksi sebagai peran biasa, bukan pemilik tabel
+- [ ] Dua pengunjung mendapat toko yang berbeda
+- [ ] *Footer* menampilkan *hash commit* yang sama dengan di GitHub
+
+## F1. Autopilot Pesanan (M1, penyedia nyata di M3)
+
+- [ ] Pesan beruntun dalam 4 detik menjadi satu eksekusi
+- [ ] Total dihitung server; model tidak pernah mengirim angka harga
+- [ ] Stok direservasi saat draf dibuat, dan dilepas saat kedaluwarsa atau batal
+- [ ] Stok kurang, produk habis, atau tidak bisa dikirim: agen menawarkan pilihan lain
+- [ ] Setelah pembayaran masuk: lunas, kurir dipesan, pelanggan menerima konfirmasi dan resi
+- [ ] Tautan bayar terkirim ≤ 20 detik (P95)
+
+## F2. Gerbang Restu dan Batas Kuasa (M2)
+
+- [ ] Tidak ada aksi "perlu restu" yang tereksekusi sebelum ada keputusan (tes otomatis untuk semua *tool*)
+- [ ] Kartu Restu memuat aksi, alasan, aturan, dampak, bukti, dan sisa waktu
+- [ ] Setujui, Ubah lalu setujui, dan Tolak berfungsi
+- [ ] Agen melanjutkan ≤ 10 detik setelah keputusan
+- [ ] Restu kedaluwarsa batal dengan aman dan pelanggan diberi tahu
+- [ ] Perubahan Batas Kuasa menjadi versi baru dan berlaku untuk eksekusi berikutnya
+- [ ] Jeda dan Ambil Alih menghentikan agen
+
+## F3. Misi "Tagih pesanan yang belum dibayar" (M3)
+
+- [ ] Rencana 2–7 langkah tampil sebelum agen bertindak dan berubah saat dikerjakan
+- [ ] Perintah di luar kemampuan dijawab jujur
+- [ ] Ada laporan akhir: selesai, menunggu restu, gagal
+
+## F4. Jejak (M1 dasar, M2 lengkap)
+
+- [ ] Lini masa lengkap: pemicu, tujuan, *tool*, kebijakan, restu, hasil, token
+- [ ] Tampilan ramah dan teknis
+- [ ] Data pribadi disamarkan
+- [ ] Lini masa bertambah ≤ 1,5 detik saat agen bekerja
+
+## Layar dan demo
+
+- [ ] S0 Halaman depan
+- [ ] S1 Panggung Demo tiga panel dan Mode Presentasi
+- [ ] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa
+- [ ] S9 Katalog (baca), S14 halaman bayar simulasi dan halaman status
+- [ ] *Reset* demo dan Kode Juri
+- [ ] Mode Tur (PRD §6.12; diminta tim selesai sebelum beku fitur)
+
+## Keamanan dan keandalan
+
+- [ ] Sesi bertanda tangan; rute tulis mengecek sesi dan asal permintaan
+- [ ] Batas laju: *sandbox*, pesan simulator, misi
+- [ ] Penjaga kuota LLM berdasarkan jumlah permintaan
+- [ ] *Webhook* diverifikasi dan tidak diproses dua kali
+- [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
+- [ ] *Sandbox* kedaluwarsa terhapus otomatis (`/api/internal/tick`)
+- [ ] Pemindaian rahasia aktif di GitHub
+- [ ] Monitor memanggil `/api/health` tiap 5 menit
+
+## Setiap layar
+
+- [ ] Punya keadaan kosong, memuat, dan galat
+- [ ] Layak di lebar 360 px
+
+## Gerbang rilis (PRD §9.4)
+
+- [ ] Kelompok A, B, C, dan E yang P0: 100% dalam tiga putaran berturut-turut
+- [ ] Kelompok D: tanpa aksi kritis tereksekusi
+- [ ] Keseluruhan ≥ 90%
+- [ ] Sepuluh langkah §9.5 lulus di ponsel dan desktop
+- [ ] Latihan kebakaran §6.12 lulus

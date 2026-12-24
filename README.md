@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Restu — agen operasional toko chat
+
+Agen yang mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat chat, dan selalu minta restu pemilik untuk keputusan penting.
+
+Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*.
+
+> **Status: fondasi (M0).** Agen belum ada di versi ini. Tautan aplikasi, video, dan nama tim menyusul.
+
+## Key Features
+
+Lima fitur berikut dibangun bertahap. Kemajuannya ada di [docs/CHECKLIST_P0.md](docs/CHECKLIST_P0.md).
+
+1. **Autopilot Pesanan** mengubah chat menjadi pesanan, tautan bayar, dan pemesanan kurir.
+2. **Gerbang Restu dan Batas Kuasa** menahan aksi di luar wewenang agen sampai pemilik memutuskan.
+3. **Misi** mengerjakan satu perintah pemilik langkah demi langkah.
+4. **Jejak** memperlihatkan apa yang dikerjakan agen dan alasannya.
+5. **Naik Kepercayaan** mengusulkan perluasan wewenang berdasarkan rekam jejak.
+
+## Tech Stack
+
+| Lapisan | Teknologi | Versi | Lisensi |
+|---|---|---|---|
+| Aplikasi web | Next.js (App Router), React | 16.5.3, 19.3.1 | MIT |
+| Tampilan | Tailwind CSS | 4.3.3 | MIT |
+| Bahasa | TypeScript | 5.9.3 | Apache-2.0 |
+| Basis data | PostgreSQL di Supabase | 17 | PostgreSQL |
+| Akses data | Drizzle ORM, postgres.js | 0.45.4, 3.4.11 | Apache-2.0, Unlicense |
+| Validasi | Zod | 4.6.7 | MIT |
+| Pengujian | Vitest | 5.1.2 | MIT |
+
+Daftar lengkap ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+## System Prerequisites
+
+- Node.js 24
+- pnpm 12.30.1 (`npm install --global pnpm@12.30.1`)
+
+## Environment Variables
+
+Belum ada variabel yang dibutuhkan.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+git clone <url-repositori>
+cd restu
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Usage Example
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Menyusul bersama Panggung Demo. Langkah ujinya sudah ditetapkan di PRD §9.5.
 
-## Learn More
+## Demo Credentials
 
-To learn more about Next.js, take a look at the following resources:
+Tanpa login. Seluruh data demo sintetis.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## License & Acknowledgments
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Kode berlisensi [MIT](LICENSE). Lisensi pustaka ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Pemakaian AI dinyatakan di [docs/DEKLARASI_AI.md](docs/DEKLARASI_AI.md).
