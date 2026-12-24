@@ -30,6 +30,6 @@ Jalankan `pnpm build`, `pnpm start`, lalu `pnpm smoke` di terminal lain. Uji asa
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Bagaimana kami tahu ini bukan data tempelan?** Di Panggung Demo, umur pesanan dihitung dari saat tokomu dibuat, dan kode tokonya berbeda untuk tiap pengunjung. Mengubah satu baris di basis data mengubah isinya. Tiga contoh di halaman depan memang ditulis tetap di kode.
-- **Apakah semua janji di halaman depan sudah jalan?** Belum. Membalas pelanggan dan membuat tagihan sudah jalan. Tagihan di atas Rp2.000.000 sudah ditahan, dan Meja pemilik menulis "Perlu keputusanmu". Tombol untuk menyetujuinya menyusul di M2, begitu juga diskon dan pengembalian uang. Pemesanan kurir menyusul di M3.
+- **Apakah semua janji di halaman depan sudah jalan?** Belum. Membalas pelanggan, membuat tagihan, dan menunggu restu untuk diskon besar atau pengembalian uang sudah jalan. Pemesanan kurir menyusul di M3, dan halamannya mengatakan begitu.
 - **Apa gunanya `/api/health`?** Alamat ini disiapkan untuk monitor yang memanggilnya tiap 5 menit. Monitornya belum dipasang. Jawabannya 503 bila basis data mati, atau bila aplikasi tersambung sebagai peran yang bisa melewati pemisah antartoko.
 - **Kenapa pemeriksaan itu tidak memanggil AI?** Kuota gratis dihitung per permintaan, dan monitor akan menghabiskannya.

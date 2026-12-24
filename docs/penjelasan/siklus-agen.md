@@ -1,6 +1,6 @@
 # Siklus agen
 
-Berkas: `src/agent/runtime/`, `src/agent/prompts/`. Tes: `tests/integration/agen.test.ts`, `tests/unit/batas-langkah.test.ts`, `tests/unit/prompt.test.ts`.
+Berkas: `src/agent/runtime/`, `src/agent/prompts/`. Tes: `tests/integration/agen.test.ts`, `tests/integration/jeda.test.ts`, `tests/integration/coba-lagi.test.ts`, `tests/integration/penyapu.test.ts`, `tests/unit/batas-langkah.test.ts`.
 
 ## Apa
 
@@ -14,25 +14,27 @@ Fungsi di Vercel hidup paling lama 300 detik dan bisa mati kapan saja. Karena it
 
 `takeStep` membaca ulang keadaan dari basis data, lalu mengerjakan satu hal saja:
 
-1. Agen dijeda, atau percakapannya diambil alih pemilik: run ditutup. Tombol untuk keduanya menyusul di M2.
-2. Ada panggilan *tool* yang belum punya hasil: kerjakan. *Tool* baca bersamaan, *tool* tulis satu per satu.
+1. Agen dijeda, atau percakapannya diambil alih pemilik: run ditutup.
+2. Ada panggilan *tool* yang belum punya hasil: kerjakan. *Tool* baca bersamaan, *tool* tulis satu per satu. Kalau perlu restu, run tidur sampai pemilik memutuskan ([restu.md](restu.md)).
 3. Ada pesan pelanggan yang baru masuk: jadikan giliran baru.
-4. Model menjawab tanpa memanggil *tool*: run selesai. Kalau pelanggan belum dibalas, agen diingatkan, satu kali untuk tiap pertanyaan.
-5. Selain itu: periksa batas pengaman, lalu minta satu giliran ke model. Kalau semua modelnya penuh, agen menunggu 30 detik lalu mencoba lagi, paling banyak dua kali ([lapisan-llm.md](lapisan-llm.md)).
+4. Model menjawab tanpa memanggil *tool*: run selesai. Kalau pelanggan belum dibalas, agen diingatkan satu kali.
+5. Selain itu: periksa batas pengaman, lalu minta satu giliran ke model ([lapisan-llm.md](lapisan-llm.md)).
 
-**Siapa yang memulai.** Rute pesan menyimpan pesannya, menjawab peramban, lalu menunggu 4 detik. Hanya pesan yang masih paling baru yang memulai run, jadi pesan beruntun dijawab sekaligus. Kalau prosesnya mati atau kehabisan waktu, run dilanjutkan oleh `/api/sync` selama pelanggan itu dibuka di Panggung Demo, paling lambat kira-kira 110 detik kemudian. Kalau tidak dibuka, run menunggu pesan berikutnya dari pelanggan itu. Penyapu berkala menyusul di M2.
+**Siapa yang memulai.** Rute pesan menyimpan pesannya, menjawab peramban, lalu menunggu 4 detik. Hanya pesan yang masih paling baru yang memulai run. Run yang ditinggal proses mati dilanjutkan `/api/sync` selama ada layar yang terbuka, dan oleh penyapu berkala (`tick.ts`) tiap menit bila tidak ada.
 
-**Satu run, satu pekerja.** Pekerja, yaitu proses server yang mengerjakan run, memegang kunci berisi token acak yang berlaku 90 detik. Itu sengaja lebih lama dari giliran model terpanjang, 60 detik. Setiap penulisan memperpanjang kunci itu dalam transaksi yang sama. Kalau tokennya sudah diganti pekerja lain, seluruh transaksi batal. Alasannya ada di [ADR 0003](../adr/0003-kunci-run.md).
+**Satu run, satu pekerja.** Pekerja, yaitu proses server yang mengerjakan run, memegang kunci berisi token acak yang berlaku 90 detik. Setiap penulisan memperpanjangnya dalam transaksi yang sama. Kalau tokennya sudah diganti pekerja lain, seluruh transaksi batal ([ADR 0003](../adr/0003-kunci-run.md)).
 
-**Kalau gagal.** Sebabnya bisa semua model gagal, batas pengaman tercapai, atau ada gangguan. Run ditutup sebagai `failed` dan tidak dicoba lagi sendiri. Pelanggan menerima satu pesan maaf yang memintanya menulis lagi, kecuali ia diblokir atau sudah dilayani pemilik. Kalau tautan bayarnya sudah terkirim dan yang gagal hanya ringkasan untuk pemilik, run dianggap selesai.
+**Dihentikan pemilik.** Jeda berlaku untuk seluruh toko, Ambil alih untuk satu percakapan. Agen berhenti di batas langkah berikutnya; langkah yang sedang dikirim ke penyedia tetap diselesaikan. Pesan yang belum terjawab kembali ke antrean, lalu dikerjakan dari awal saat agen dinyalakan lagi, paling banyak tiga kali.
+
+**Kalau gagal.** Run ditutup sebagai `failed` dan tidak dicoba lagi sendiri. Pelanggan menerima satu pesan maaf, kecuali ia diblokir, dilayani pemilik, atau pemilik ingin membaca setiap pesan lebih dulu. Pemilik bisa menekan **Coba lagi**. Kalau pelanggan menulis lagi, pesan lamanya ikut dijawab.
 
 ## Cara uji
 
-`pnpm test:integration agen`. Modelnya diganti naskah, basis datanya sungguhan.
+`pnpm test:integration agen jeda coba-lagi penyapu`. Modelnya diganti naskah, basis datanya sungguhan.
 
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Bagaimana kalau prosesnya mati di tengah jalan?** Tesnya membekukan pekerja di setiap giliran model, lalu melanjutkan dengan pekerja lain. Hasilnya tetap satu balasan, satu pesanan, dan stok yang benar.
-- **Apa yang mencegah agen berputar-putar?** Tiga batas di `budget.ts`: 16 giliran model, tiga giliran berturut-turut yang isinya sama, dan argumen satu *tool* yang salah di tiga giliran. Kalau tercapai, run ditutup sebagai gagal. Ketiganya dihitung ulang tiap pelanggan bertanya lagi.
+- **Apa yang mencegah agen berputar-putar?** Tiga batas di `budget.ts`: 16 giliran model, tiga giliran berturut-turut yang isinya sama, dan argumen satu *tool* yang salah di tiga giliran. Di atas itu ada sekring harian ([batas-kuasa.md](batas-kuasa.md)).
 - **Kenapa tidak memakai siklus bawaan AI SDK?** Siklus itu hidup di memori dan menjalankan *tool* langsung. Kita perlu menyimpan tiap langkah dan bertanya ke mesin kebijakan sebelum bertindak.
-- **Kenapa teks akhir model tidak dikirim ke pelanggan?** Teks itu laporan untuk pemilik. Kata-kata model hanya sampai ke pelanggan lewat `send_customer_message`, yang melewati kebijakan dan tercatat di Jejak. Satu-satunya pesan lain adalah pesan maaf saat run gagal, dan kalimatnya tetap.
+- **Kenapa teks akhir model tidak dikirim ke pelanggan?** Teks itu laporan untuk pemilik. Kata-kata model hanya sampai ke pelanggan lewat `send_customer_message`, yang melewati kebijakan dan tercatat di Jejak. Pesan lain dari sistem kalimatnya tetap.

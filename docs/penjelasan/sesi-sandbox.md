@@ -8,7 +8,7 @@ Tombol **Coba demo** membuat satu toko lengkap khusus untuk pengunjung itu (*san
 
 ## Kenapa
 
-Juri dan publik bisa mencoba bersamaan tanpa saling mengganggu. Toko demo berlaku 24 jam. Sesudah itu tokonya tidak bisa dibuka lagi, dan datanya dihapus saat ada pengunjung lain membuat toko baru. Penyapu berkala menyusul di M2. Hitungan batas laju yang lama juga belum pernah dihapus.
+Juri dan publik bisa mencoba bersamaan tanpa saling mengganggu. Toko demo berlaku 24 jam. Sesudah itu tokonya tidak bisa dibuka lagi, dan datanya dihapus penyapu berkala, atau saat ada pengunjung lain membuat toko baru. Penyapu juga menghapus hitungan batas laju yang berumur lebih dari 48 jam.
 
 ## Alur
 

@@ -1,10 +1,10 @@
 # Mulai dari sini
 
-Halaman ini mengikuti satu pesan pelanggan, dari layar sampai Jejak. Buka berkasnya sesuai urutan; tiap berkas pendek dan bisa dibaca dari atas ke bawah.
+Halaman ini mengikuti satu pesan pelanggan, dari layar sampai keputusan pemilik dan Jejak. Buka berkasnya sesuai urutan; tiap berkas pendek dan bisa dibaca dari atas ke bawah.
 
 Dua istilah dipakai di semua halaman:
 
-- **M0 sampai M6** adalah tahap pengerjaan (PRD §10.3). Halaman-halaman ini menggambarkan keadaan M1. Yang ditulis menyusul di M2, M3, atau M5 belum ada.
+- **M0 sampai M6** adalah tahap pengerjaan (PRD §10.3). Halaman-halaman ini menggambarkan keadaan M2. Yang ditulis menyusul di M3 atau M5 belum ada.
 - **Satu *run*** adalah satu kali agen bekerja, dari pesan pelanggan masuk sampai pekerjaannya selesai.
 
 | Langkah | Berkas | Yang terjadi |
@@ -17,21 +17,24 @@ Dua istilah dipakai di semua halaman:
 | 6 | `src/agent/runtime/calls.ts` | Memeriksa argumen, membaca fakta, bertanya ke mesin kebijakan, baru mengerjakan *tool*-nya |
 | 7 | `src/agent/policy/engine.ts` | Memutuskan: boleh, perlu restu, atau dilarang |
 | 8 | `src/domain/orders/draft.ts` | Menghitung total dari katalog dan mengunci stok |
-| 9 | `src/agent/runtime/finish.ts` | Menutup run, kecuali ada pesan pelanggan yang baru masuk |
-| 10 | `src/agent/trace/stage.ts` | Merakit isi layar, termasuk Jejak. Di Jejak, nama jalan dan nomor telepon disamarkan |
+| 9 | `src/agent/approvals/request.ts` | Kalau perlu restu: menyimpan Kartu Restu, mengabari pelanggan, lalu menidurkan run |
+| 10 | `src/agent/approvals/decide.ts` | Mencatat keputusan pemilik dan membangunkan run. Aksinya dikerjakan lagi lewat langkah 6 |
+| 11 | `src/agent/runtime/finish.ts` | Menutup run, kecuali ada pesan pelanggan yang baru masuk |
+| 12 | `src/agent/trace/stage.ts` | Merakit isi layar, termasuk Jejak. Di Jejak, nama jalan dan nomor telepon disamarkan |
 
-## Tiga gagasan yang harus bisa dijelaskan semua anggota
+## Empat gagasan yang harus bisa dijelaskan semua anggota
 
 1. **LLM memutuskan, kode menegakkan.** Model boleh meminta tagihan dibuat. Boleh atau tidaknya diputuskan `src/agent/policy`, dan angkanya dihitung `src/domain`.
 2. **Semua keadaan ada di basis data.** Proses boleh mati kapan saja. Run dilanjutkan dari langkah terakhir yang tersimpan.
-3. **Transaksi selalu singkat.** Model AI dan layanan luar dipanggil di luar transaksi, supaya kunci dan koneksi tidak tertahan menunggu jaringan.
+3. **Yang berisiko menunggu orang.** Persetujuan bukan *tool*, jadi model tidak punya jalan untuk menyetujui permintaannya sendiri.
+4. **Transaksi selalu singkat.** Model AI dan layanan luar dipanggil di luar transaksi, supaya kunci dan koneksi tidak tertahan menunggu jaringan.
 
 ## Daftar penjelasan
 
 | Topik | Halaman |
 |---|---|
 | Fondasi | [Konfigurasi](konfigurasi.md), [Isolasi antartoko](isolasi-tenant.md), [Sesi dan toko demo](sesi-sandbox.md) |
-| Inti agen | [Siklus agen](siklus-agen.md), [Mesin kebijakan](mesin-kebijakan.md), [*Tool* agen](tool-agen.md), [Lapisan LLM](lapisan-llm.md) |
+| Inti agen | [Siklus agen](siklus-agen.md), [Mesin kebijakan](mesin-kebijakan.md), [Gerbang restu](restu.md), [Batas Kuasa dan sekring](batas-kuasa.md), [*Tool* agen](tool-agen.md), [Lapisan LLM](lapisan-llm.md) |
 | Aturan toko | [Pesanan, ongkir, dan stok](pesanan-dan-stok.md), [Tagihan dan pembayaran](pembayaran.md) |
 | Layar | [Halaman depan](halaman-depan.md), [Panggung Demo](panggung-demo.md) |
 

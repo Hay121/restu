@@ -16,10 +16,10 @@ Angka uang dan stok tidak boleh bergantung pada model AI. Model mengisi SKU (kod
 2. **Cek ongkir.** Berat paket dihitung dari katalog, lalu ditanyakan ke penyedia kurir. Setiap pilihan disimpan sebagai kutipan yang berlaku 24 jam.
 3. **Simpan draf** (`upsertDraftOrder` di `draft.ts`), semuanya dalam satu transaksi:
    - harga diambil dari katalog dan ongkir dari kutipan yang kode pos serta beratnya sama persis;
-   - totalnya harga barang dikurangi diskon, lalu ditambah ongkir (`calculateTotals` di `src/lib/money.ts`). Di M1 diskonnya selalu 0;
+   - totalnya harga barang dikurangi diskon, lalu ditambah ongkir (`calculateTotals` di `src/lib/money.ts`). Diskon baru diberikan sesudah draf tersimpan, lewat *tool*-nya sendiri;
    - baris produk dikunci, lalu stoknya direservasi. Kalau kurang, tidak ada yang tersimpan dan draf sebelumnya tetap seperti semula;
    - setiap perubahan stok dicatat di `stock_movements`, dan drafnya dicatat di audit.
-4. **Ditinggal.** Draf yang tidak ditagih dalam 2 jam sejak terakhir disimpan dibatalkan dan stoknya dilepas. Di M1 itu terjadi saat run berikutnya di toko yang sama dimulai; penyapu berkala menyusul di M2. Pesanan yang sudah ditagih belum dibatalkan otomatis: stoknya tertahan sampai dibayar atau diganti pesanan baru.
+4. **Ditinggal.** Draf yang tidak ditagih dalam 2 jam sejak terakhir disimpan dibatalkan dan stoknya dilepas. Itu dikerjakan penyapu berkala tiap menit, dan juga saat run berikutnya di toko yang sama dimulai. Pesanan yang sudah ditagih belum dibatalkan otomatis (M3): stoknya tertahan sampai dibayar atau diganti pesanan baru.
 
 Satu pelanggan punya paling banyak satu pesanan yang belum dibayar. Kalau ia berubah pikiran sesudah ditagih, tagihan lama dibatalkan dan diganti draf baru dalam transaksi yang sama. Sebelum itu penyedia pembayaran ditanya dulu. Dari langkah yang tersimpan di run itu, kode tahu pesanan mana yang dikira agen belum dibayar. Kalau ternyata sudah lunas, draf barunya ditolak sampai agen mengecek pembayarannya. Sesudah itu drafnya menjadi pesanan tambahan, dan hasil *tool*-nya mengingatkan agen supaya barang yang sudah dibayar tidak ditagih lagi. Itu hanya pengingat, bukan larangan di kode.
 
