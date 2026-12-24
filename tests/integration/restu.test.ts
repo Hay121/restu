@@ -1,10 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { decideApproval, expireApprovals } from "@/agent/approvals/decide";
-import type { RunRef } from "@/agent/runtime/history";
+import { handleOpenCalls } from "@/agent/runtime/calls";
+import { appendStep, type RunRef } from "@/agent/runtime/history";
+import { acquireLock } from "@/agent/runtime/locks";
+import { loadState } from "@/agent/runtime/state";
 import { findTool } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
-import { agentRuns, auditLog, conversations, customers, orders, payments, tenants } from "@/db/schema";
+import { agentRuns, auditLog, conversations, customers, orders, payments, products, tenants } from "@/db/schema";
 import { mockPayments } from "@/integrations/payments/mock";
 import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
@@ -80,6 +83,20 @@ describe("saat agen meminta restu", () => {
     });
     expect(await readApprovals()).toHaveLength(1);
     expect(await readChat()).toHaveLength(1);
+  });
+
+  // Kalau tidak, proses yang mati tepat sesudahnya menahan run ini 90 detik walau pemilik sudah memutuskan.
+  it("kunci run dilepas bersama kartunya, bukan menunggu pekerjanya selesai", async () => {
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await startRun("Halimun 1");
+    const lock = await acquireLock(run);
+    if (!lock) throw new Error("Kuncinya tidak didapat.");
+    const draft = { id: "panggilan-1", ...call("upsert_draft_order", { items: [{ sku: "KTH-HLM-200", qty: 1 }] }) };
+    const payload = { text: "", toolCalls: [draft], usage: { inputTokens: 0, outputTokens: 0 }, model: "uji" };
+    await inStore((tx) => appendStep(tx, run, { type: "model", payload, providerRaw: null, durationMs: 0 }));
+
+    expect(await handleOpenCalls(lock, await loadState(run))).toBe(true);
+    expect(await readRun(run)).toMatchObject({ status: "waiting_approval", lockToken: null, lockedUntil: null });
   });
 
   it("tidak ada kartu bila Jeda ditekan tepat sesudah keadaannya dibaca", async () => {
@@ -214,6 +231,20 @@ describe("sesudah pemilik memutuskan", () => {
     expect(await newBills()).toBe(0);
   });
 
+  it("yang dikerjakan argumen di kartunya, bukan yang tertulis di langkah model", async () => {
+    const { run, llm, createLink } = await askToBill();
+    await owner`update agent_steps set payload = jsonb_set(payload, '{toolCalls,0,args,order_code}', '"KTH-1007"') where run_id = ${run.runId} and type = 'model'`;
+    await decide({ kind: "approve" });
+    await work(run, llm);
+    expect(createLink.mock.calls.map(([request]) => request.orderCode)).toEqual(["KTH-1016"]);
+  });
+
+  it("kartu yang run-nya sudah tidak menunggu tidak bisa diputuskan", async () => {
+    const { run } = await askToBill();
+    await owner`update agent_runs set status = 'cancelled' where id = ${run.runId}`;
+    await expect(decide({ kind: "approve" })).rejects.toMatchObject({ code: "ALREADY_DECIDED" });
+  });
+
   it("tidak bisa disetujui bila isi kartunya sudah diubah di basis data, tetapi masih bisa ditolak", async () => {
     const { run } = await askToBill();
     await owner`update approvals set card = jsonb_set(card, '{title}', '"Tagih Rp1.000"') where tenant_id = ${run.tenantId}`;
@@ -233,6 +264,18 @@ describe("sesudah pemilik memutuskan", () => {
     await work(run, llm);
     expect((await resultsOf(run))[0]).toEqual({ tool: "create_payment_link", code: "STALE" });
     expect(createLink).not.toHaveBeenCalled();
+  });
+
+  it("draf yang stoknya habis selama menunggu tidak disimpan, dan model tahu sebabnya", async () => {
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await startRun("Gayo 3");
+    const llm = script({ calls: [call("upsert_draft_order", { items: [{ sku: "KTH-GYO-200", qty: 3 }] })] }, reply);
+    await work(run, llm);
+    await inStore((tx) => tx.update(products).set({ stock: 2 }).where(eq(products.sku, "KTH-GYO-200")));
+    await decide({ kind: "approve" });
+    await work(run, llm);
+    expect((await resultsOf(run))[0]).toEqual({ tool: "upsert_draft_order", code: "STALE" });
+    expect(JSON.stringify(llm.seen[1]?.messages.at(-1))).toContain("Kopi Arabika Gayo 200 g");
   });
 
   it("aksi yang ditulis model sebelum keputusan itu disusun ulang, dan pesan susulan pelanggan dibaca lebih dulu", async () => {
