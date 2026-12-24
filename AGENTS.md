@@ -48,7 +48,7 @@ Susunan lengkap ada di PRD §6.3. Folder dibuat saat pertama kali diperlukan.
 | `src/domain` | Aturan toko: pesanan, pembayaran, stok, audit | `db`, `lib`; **tidak boleh** `agent` |
 | `src/integrations` | Penyambung layanan luar, nyata dan simulasi | `lib` |
 | `src/db` | Skema, migrasi, `withTenant`, data demo | `lib` |
-| `src/lib` | Alat kecil: konfigurasi, sesi, uang, waktu | – |
+| `src/lib` | Alat kecil: konfigurasi, sesi, uang, waktu, batas laju | –, kecuali `ratelimit.ts` yang memakai `db` |
 
 `src/agent/policy` tidak memanggil LLM.
 

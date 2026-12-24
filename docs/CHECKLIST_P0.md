@@ -60,7 +60,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Penjaga kuota LLM berdasarkan jumlah permintaan
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali
 - [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
-- [ ] *Sandbox* kedaluwarsa terhapus otomatis (`/api/internal/tick`)
+- [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`)
 - [ ] Pemindaian rahasia aktif di GitHub
 - [ ] Monitor memanggil `/api/health` tiap 5 menit
 
