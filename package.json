@@ -14,6 +14,9 @@
     "start": "next start",
     "lint": "eslint --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "env:check": "node scripts/check-env.ts",
     "licenses:write": "node scripts/licenses.ts",
     "licenses:check": "node scripts/licenses.ts --check"
   },

@@ -1,0 +1,112 @@
+import { z } from "zod";
+
+const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
+
+const text = z.string();
+const positiveInt = z.coerce.number({ error: "harus angka" }).int("harus bilangan bulat").positive("harus lebih dari 0");
+const secret = text.refine((value) => Buffer.byteLength(value) >= 32, "minimal 32 byte acak");
+const trueOrFalse = z.enum(["true", "false"], { error: "pilih true atau false" }).transform((value) => value === "true");
+
+const appUrl = text
+  .refine((value) => /^https?:$/.test(readUrl(value)?.protocol ?? ""), "harus alamat lengkap, misalnya https://contoh.vercel.app")
+  .refine((value) => {
+    const url = readUrl(value);
+    return url?.protocol !== "http:" || LOCAL_HOSTS.includes(url.hostname);
+  }, "harus https, kecuali di localhost")
+  .transform((value) => new URL(value).origin);
+
+// Pooler Supabase menambahkan kode proyek di belakang nama peran: restu_app.<kode>.
+const appDatabaseUrl = text.refine(
+  (value) => readUrl(value)?.username.split(".")[0] === "restu_app",
+  "harus memakai peran restu_app (postgres://restu_app:...), bukan pemilik tabel",
+);
+
+const schema = z.object({
+  APP_URL: appUrl,
+  DATABASE_URL: appDatabaseUrl,
+  SESSION_SECRET: secret,
+  INTERNAL_CRON_SECRET: secret,
+  APPROVAL_HMAC_SECRET: secret,
+
+  DEMO_SANDBOX_TTL_HOURS: positiveInt.default(24),
+  DEMO_SANDBOX_PER_IP_PER_HOUR: positiveInt.default(5),
+  INVOICE_TTL_HOURS: positiveInt.default(96),
+
+  ALLOW_SIM_FALLBACK: trueOrFalse.default(false),
+  LLM_MODE: z.enum(["live", "fake"], { error: "pilih live atau fake" }).default("fake"),
+  GOOGLE_GENERATIVE_AI_API_KEY: text.optional(),
+  PAYMENT_PROVIDER: z.enum(["xendit", "mock"], { error: "pilih xendit atau mock" }).default("mock"),
+  XENDIT_SECRET_KEY: text.optional(),
+  XENDIT_WEBHOOK_TOKEN: text.optional(),
+  SHIPPING_PROVIDER: z.enum(["biteship", "mock"], { error: "pilih biteship atau mock" }).default("mock"),
+  BITESHIP_API_KEY: text.optional(),
+});
+
+export type Env = z.output<typeof schema>;
+
+// Kunci yang wajib ada bila penyedia nyata dipilih. LLM tidak punya simulasi:
+// jawaban palsu tidak boleh menggantikan agen tanpa sepengetahuan siapa pun.
+const REAL_PROVIDERS = [
+  { variable: "LLM_MODE", real: "live", keys: ["GOOGLE_GENERATIVE_AI_API_KEY"], simulation: null },
+  { variable: "PAYMENT_PROVIDER", real: "xendit", keys: ["XENDIT_SECRET_KEY", "XENDIT_WEBHOOK_TOKEN"], simulation: "mock" },
+  { variable: "SHIPPING_PROVIDER", real: "biteship", keys: ["BITESHIP_API_KEY"], simulation: "mock" },
+];
+
+export function parseEnv(source: Record<string, string | undefined>): { values: Env; warnings: string[] } {
+  const filled = keepFilled(source);
+  const { problems, warnings } = checkProviders(filled);
+
+  const parsed = schema.safeParse(filled);
+  if (parsed.success && problems.length === 0) return { values: parsed.data, warnings };
+
+  // Pesan hanya menyebut nama variabel, tidak pernah nilainya.
+  const invalid = (parsed.error?.issues ?? []).map((issue) => {
+    const name = String(issue.path[0]);
+    return `${name}: ${name in filled ? issue.message : "belum diisi"}`;
+  });
+  throw new Error(
+    `Konfigurasi belum benar:\n- ${[...invalid, ...problems].join("\n- ")}\nPenjelasan tiap variabel ada di .env.example.`,
+  );
+}
+
+let cached: Env | undefined;
+
+export function env(): Env {
+  if (!cached) {
+    const { values, warnings } = parseEnv(process.env);
+    for (const warning of warnings) console.warn(`[konfigurasi] ${warning}`);
+    cached = values;
+  }
+  return cached;
+}
+
+function keepFilled(source: Record<string, string | undefined>): Record<string, string> {
+  const filled: Record<string, string> = {};
+  for (const [name, value] of Object.entries(source)) {
+    if (value?.trim()) filled[name] = value.trim();
+  }
+  return filled;
+}
+
+// Memeriksa kunci penyedia nyata. Bila diizinkan, penyedia tanpa kunci diganti simulasi.
+function checkProviders(filled: Record<string, string>): { problems: string[]; warnings: string[] } {
+  const problems: string[] = [];
+  const warnings: string[] = [];
+
+  for (const { variable, real, keys, simulation } of REAL_PROVIDERS) {
+    const missing = keys.filter((key) => !(key in filled));
+    if (filled[variable] !== real || missing.length === 0) continue;
+
+    if (simulation && filled.ALLOW_SIM_FALLBACK === "true") {
+      filled[variable] = simulation;
+      warnings.push(`${variable} memakai simulasi karena ${missing.join(" dan ")} belum diisi.`);
+    } else {
+      problems.push(`${missing.join(" dan ")}: wajib diisi karena ${variable}=${real}`);
+    }
+  }
+  return { problems, warnings };
+}
+
+function readUrl(value: string): URL | null {
+  return URL.canParse(value) ? new URL(value) : null;
+}

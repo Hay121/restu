@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { parseEnv } from "@/lib/env";
+
+const CORE = {
+  APP_URL: "http://localhost:3000",
+  DATABASE_URL: "postgres://restu_app:sandi-uji@localhost:5432/restu",
+  SESSION_SECRET: "sesi-".padEnd(32, "x"),
+  INTERNAL_CRON_SECRET: "cron-".padEnd(32, "x"),
+  APPROVAL_HMAC_SECRET: "restu-".padEnd(32, "x"),
+};
+
+describe("variabel inti", () => {
+  it.each(Object.keys(CORE))("menyebut %s bila belum diisi", (name) => {
+    expect(() => parseEnv({ ...CORE, [name]: undefined })).toThrow(`${name}: belum diisi`);
+  });
+
+  it("menganggap nilai kosong sebagai belum diisi", () => {
+    expect(() => parseEnv({ ...CORE, SESSION_SECRET: "  " })).toThrow("SESSION_SECRET: belum diisi");
+  });
+
+  it("menyebut semua yang bermasalah sekaligus", () => {
+    const attempt = () => parseEnv({ PAYMENT_PROVIDER: "xendit" });
+    for (const name of [...Object.keys(CORE), "XENDIT_SECRET_KEY"]) {
+      expect(attempt).toThrow(name);
+    }
+  });
+
+  it.each(["SESSION_SECRET", "INTERNAL_CRON_SECRET", "APPROVAL_HMAC_SECRET"])(
+    "menolak %s yang lebih pendek dari 32 byte",
+    (name) => {
+      expect(() => parseEnv({ ...CORE, [name]: "x".repeat(31) })).toThrow(`${name}: minimal 32 byte`);
+    },
+  );
+
+  it("menolak peran pemilik tabel di DATABASE_URL", () => {
+    const owner = "postgres://postgres:sandi-uji@localhost:5432/restu";
+    expect(() => parseEnv({ ...CORE, DATABASE_URL: owner })).toThrow("DATABASE_URL: harus memakai peran restu_app");
+  });
+
+  it("menerima nama peran berakhiran kode proyek, seperti di pooler Supabase", () => {
+    const pooled = "postgres://restu_app.abcdefgh:sandi-uji@pooler.example.com:6543/postgres";
+    expect(parseEnv({ ...CORE, DATABASE_URL: pooled }).values.DATABASE_URL).toBe(pooled);
+  });
+
+  it("menolak alamat http selain localhost, karena cookie sesi harus lewat https", () => {
+    expect(() => parseEnv({ ...CORE, APP_URL: "http://restu.example.com" })).toThrow("APP_URL: harus https");
+  });
+});
+
+it("tidak pernah menampilkan nilai di pesan galat", () => {
+  const bad = Object.fromEntries(Object.keys(CORE).map((name) => [name, "nilai-bocor"]));
+  let message = "";
+  try {
+    parseEnv({ ...bad, LLM_MODE: "nilai-bocor", DEMO_SANDBOX_TTL_HOURS: "nilai-bocor" });
+  } catch (error) {
+    message = String(error);
+  }
+  expect(message).toContain("SESSION_SECRET");
+  expect(message).toContain("DEMO_SANDBOX_TTL_HOURS");
+  expect(message).not.toContain("nilai-bocor");
+});
+
+describe("penyedia luar", () => {
+  it("jalan dengan simulasi tanpa kunci apa pun", () => {
+    const { values, warnings } = parseEnv(CORE);
+    expect(values).toMatchObject({ LLM_MODE: "fake", PAYMENT_PROVIDER: "mock", SHIPPING_PROVIDER: "mock" });
+    expect(warnings).toEqual([]);
+  });
+
+  it.each([
+    ["LLM_MODE", "live", "GOOGLE_GENERATIVE_AI_API_KEY"],
+    ["PAYMENT_PROVIDER", "xendit", "XENDIT_SECRET_KEY"],
+    ["SHIPPING_PROVIDER", "biteship", "BITESHIP_API_KEY"],
+  ])("%s=%s mewajibkan %s", (variable, provider, key) => {
+    expect(() => parseEnv({ ...CORE, [variable]: provider })).toThrow(key);
+  });
+
+  it("beralih ke simulasi dan memberi peringatan bila diizinkan", () => {
+    const { values, warnings } = parseEnv({ ...CORE, PAYMENT_PROVIDER: "xendit", ALLOW_SIM_FALLBACK: "true" });
+    expect(values.PAYMENT_PROVIDER).toBe("mock");
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("XENDIT_SECRET_KEY");
+  });
+
+  it("tidak mengganti LLM nyata dengan LLM palsu secara diam-diam", () => {
+    expect(() => parseEnv({ ...CORE, LLM_MODE: "live", ALLOW_SIM_FALLBACK: "true" })).toThrow(
+      "GOOGLE_GENERATIVE_AI_API_KEY",
+    );
+  });
+});
+
+it("memberi nilai bawaan untuk sandbox", () => {
+  expect(parseEnv(CORE).values).toMatchObject({
+    DEMO_SANDBOX_TTL_HOURS: 24,
+    DEMO_SANDBOX_PER_IP_PER_HOUR: 5,
+    INVOICE_TTL_HOURS: 96,
+  });
+});
