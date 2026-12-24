@@ -110,9 +110,9 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
     <>
       {/* Di layar lebar, kepala dan ketiga panel pas satu layar, jadi semuanya terlihat dalam satu bingkai. */}
       <div className="flex flex-col gap-3 pt-3 lg:h-dvh lg:max-h-240 lg:min-h-160 lg:pb-5">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <div className="grow">{header}</div>
-          <AgentSwitch agent={agent} act={act} className="max-lg:hidden" />
+        <div className="flex items-center gap-x-6">
+          <div className="min-w-0 grow">{header}</div>
+          <AgentSwitch agent={agent} act={act} className="shrink-0 max-lg:hidden" />
         </div>
         {children}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">

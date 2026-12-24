@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import Link from "next/link";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, type Tx } from "@/db/tenant";
 import { SCENARIOS } from "@/domain/demo/scenarios";
@@ -32,13 +33,19 @@ export default async function DemoPage() {
         ownerName={store.ownerName}
         scenarios={SCENARIOS}
         header={
-          <header className="flex flex-wrap items-center gap-x-4">
+          // Di layar lebar selalu satu baris: nama toko yang panjang dipotong, bukan turun ke baris kedua.
+          <header className="flex flex-wrap items-center gap-x-4 lg:flex-nowrap">
             <Logo />
-            <h1 className="border-l border-garis-kuat pl-4 text-lg font-semibold">{store.name}</h1>
-            <p className="text-sm text-tinta-2 lg:ml-auto">
-              <span className="max-lg:hidden">Toko contohmu {store.slug}. </span>
+            <h1 title={store.name} className="min-w-0 truncate border-l border-garis-kuat pl-4 text-lg font-semibold">
+              {store.name}
+            </h1>
+            <p className="text-sm text-tinta-2 lg:ml-auto lg:shrink-0">
+              <span className="max-2xl:hidden">Toko contohmu {store.slug}. </span>
               {store.expiresAt && <>Berlaku sampai {formatWib(store.expiresAt)}</>}
             </p>
+            <Link href="/beranda" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4">
+              Buka konsol
+            </Link>
           </header>
         }
       >

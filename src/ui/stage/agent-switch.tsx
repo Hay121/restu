@@ -19,7 +19,7 @@ export const AgentSwitch = ({ agent, act, className }: { agent: Agent; act: Act;
     <AgentBadge {...agent} />
     {/* Di layar yang belum cukup lebar hanya "Atur" yang muat di samping tombol Jeda. */}
     <Link href="/batas-kuasa" className="mr-auto inline-flex min-h-11 min-w-11 items-center gap-1 px-1 text-sm font-semibold underline underline-offset-4">
-      Atur <span className="max-lg:sr-only">Batas Kuasa</span>
+      Atur <span className="max-xl:sr-only">Batas Kuasa</span>
     </Link>
     <PauseButton agent={agent} act={act} />
   </div>
@@ -65,7 +65,8 @@ export function PauseButton({ agent: { isPaused, blownBecause }, act }: { agent:
           <Pause size={16} strokeWidth={1.75} aria-hidden /> {isSending ? "Menjeda…" : "Jeda"}
         </button>
       )}
-      <div className="basis-full empty:hidden">{!isAsking && <Problem text={problem} />}</div>
+      {/* Selebar barisnya, tanpa ikut melebarkan barisnya. */}
+      <div className="order-last w-0 min-w-full empty:hidden">{!isAsking && <Problem text={problem} />}</div>
 
       <dialog ref={dialog} onClose={() => setAsking(false)} aria-labelledby={titleId} className="m-auto w-88 max-w-[calc(100vw-2.5rem)] rounded-l bg-permukaan p-5 text-tinta shadow-kartu backdrop:bg-tinta/50">
         <h2 id={titleId} className="text-lg font-bold">
