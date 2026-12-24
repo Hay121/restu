@@ -1,0 +1,54 @@
+import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { customers, orderItems, orders, payments } from "../../db/schema.ts";
+import type { Tx } from "../../db/tenant.ts";
+import { recordAudit } from "../audit/record.ts";
+import { lockProducts } from "../catalog/find.ts";
+import { changeReservation } from "../catalog/stock.ts";
+import { moveOrder } from "./status.ts";
+
+type Cancellation = { tenantId: string; orderId: string; actor: "agent" | "system"; why: string };
+
+// Membatalkan pesanan yang belum dibayar: tagihannya ditutup dan stoknya dilepas, semuanya dalam satu transaksi.
+export async function cancelOrder(tx: Tx, { tenantId, orderId, actor, why }: Cancellation) {
+  const order = await moveOrder(tx, orderId, "cancelled");
+  if (!order) return;
+
+  const closedBills = await tx
+    .update(payments)
+    .set({ status: "expired" })
+    .where(and(eq(payments.orderId, orderId), eq(payments.status, "pending")))
+    .returning({ id: payments.id });
+  const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  await changeReservation(tx, { tenantId, orderId, actor }, lines, []);
+  if (closedBills.length > 0) {
+    // order_count hanya menghitung pesanan yang pernah ditagih dan tidak dibatalkan.
+    await tx.update(customers).set({ orderCount: sql`${customers.orderCount} - 1` }).where(eq(customers.id, order.customerId));
+  }
+  await recordAudit(tx, {
+    tenantId,
+    actorType: actor,
+    action: "order.cancelled",
+    entityType: "order",
+    entityId: orderId,
+    summary: `Pesanan ${order.code} dibatalkan: ${why}`,
+  });
+}
+
+// Draf yang ditinggal pelanggan tidak boleh menahan stok selamanya. Barisnya dikunci saat dibaca: draf yang sedang
+// ditagih atau diperbarui run lain ditunggu dulu, lalu dilewati bila ternyata sudah tidak kedaluwarsa.
+export async function cancelExpiredDrafts(tx: Tx, tenantId: string, now: Date) {
+  const expired = await tx
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(eq(orders.status, "draft"), lte(orders.expiresAt, now)))
+    .orderBy(asc(orders.id))
+    .for("no key update");
+  if (expired.length === 0) return;
+
+  // Barang dari semua draf dikunci sekaligus, supaya urutannya tidak terbalik dengan transaksi lain.
+  const lines = await tx.select().from(orderItems).where(inArray(orderItems.orderId, expired.map(({ id }) => id)));
+  await lockProducts(tx, lines.map((line) => line.productId));
+  for (const { id } of expired) {
+    await cancelOrder(tx, { tenantId, orderId: id, actor: "system", why: "draf ditinggal terlalu lama" });
+  }
+}
