@@ -303,6 +303,17 @@ describe("batas otomatis yang dinaikkan pemilik", () => {
     expect(await readApprovals()).toMatchObject([{ ruleId: "MND-RFND", policyReason: "Di atas batas refund otomatis Rp76.499." }]);
   });
 
+  it("refund yang pernah ditolak pemilik ditanyakan lagi, walau yang diminta sekarang di dalam batasnya", async () => {
+    await setMandate(automaticUpTo(100_000));
+    const whole = await askForRefund("Mbak Intan", { order_code: "KTH-1015" });
+    await decide({ kind: "reject" });
+    await whole.resume();
+    const part = await askForRefund("Mbak Intan", { order_code: "KTH-1015", items: [{ sku: COLD_BREW, qty: 1 }] });
+    expect((await readRun(part.run)).status).toBe("waiting_approval");
+    expect((await readApprovals())[0]).toMatchObject({ ruleId: "MND-RFND", policyReason: "Pemilik pernah menolak refund pesanan ini." });
+    expect(await readMoney("KTH-1015")).toMatchObject({ refundedIdr: 0 });
+  });
+
   it("pada tingkat Dampingi tetap menunggu restu", async () => {
     await setMandate({ ...automaticUpTo(1_000_000), autonomy_level: "dampingi" });
     await askForRefund("Dimas Aryo", partial);

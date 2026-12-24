@@ -31,7 +31,8 @@ export const issueRefund = defineTool({
   load: (tx, { order_code: code, items }, { customerId }) => planRefund(tx, { customerId, code, items }),
   rule({ input, facts, ctx }) {
     if ("problem" in facts) return { kind: "DENY", ruleId: "INV-03", reason: facts.problem };
-    return refundRule({ amountIdr: input.amount_idr ?? facts.amountIdr, paidIdr: facts.payment.amountIdr }, ctx.mandate);
+    const { payment, history } = facts;
+    return refundRule({ amountIdr: input.amount_idr ?? facts.amountIdr, paidIdr: payment.amountIdr, refusals: history.refusals }, ctx.mandate);
   },
   usage: async (tx, { ctx }) => ({ fuse: "refunds_per_day", total: (await countRefunds(tx, ctx.now)) + 1 }),
   card({ facts, ctx }) {

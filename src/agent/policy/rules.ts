@@ -53,11 +53,14 @@ export const discountLimits = (mandate: Mandate): DiscountLimits => ({
   highestPct: mandate.discount.hard_max_pct,
 });
 
-// INV-03 berlaku juga untuk jumlah yang diubah pemilik di kartunya.
-export function refundRule(refund: { amountIdr: number; paidIdr: number }, mandate: Mandate): Decision {
+// INV-03 berlaku juga untuk jumlah yang diubah pemilik di kartunya. refusals: berapa kali pemilik menolak refund pesanan ini.
+export function refundRule(refund: { amountIdr: number; paidIdr: number; refusals: number }, mandate: Mandate): Decision {
   if (refund.amountIdr > refund.paidIdr) {
     const reason = `Refund ${formatRupiah(refund.amountIdr)} melebihi jumlah yang dibayar, ${formatRupiah(refund.paidIdr)}.`;
     return { kind: "DENY", ruleId: "INV-03", reason };
+  }
+  if (refund.refusals > 0) {
+    return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Pemilik pernah menolak refund pesanan ini." };
   }
   const limit = mandate.refund.auto_max_idr;
   if (refund.amountIdr <= limit) return { kind: "ALLOW", ruleId: "MND-RFND" };

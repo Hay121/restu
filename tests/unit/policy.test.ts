@@ -181,7 +181,7 @@ describe("MND-RFND", () => {
     [50_000, 148_001, "DENY", "INV-03"],
     [9_000_000, 148_001, "DENY", "INV-03"], // Batas otomatis yang longgar tidak menembus invarian.
   ])("batas otomatis %d, refund %d dari Rp148.000 yang dibayar: %s", (limitIdr, amountIdr, kind, ruleId) => {
-    expect(refundRule({ amountIdr, paidIdr: 148_000 }, upTo(limitIdr))).toMatchObject({ kind, ruleId });
+    expect(refundRule({ amountIdr, paidIdr: 148_000, refusals: 0 }, upTo(limitIdr))).toMatchObject({ kind, ruleId });
   });
 });
 
