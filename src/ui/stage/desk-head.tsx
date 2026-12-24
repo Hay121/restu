@@ -1,8 +1,8 @@
 "use client";
 
 import type { StageView } from "@/agent/trace/stage";
-import { Problem } from "./problem";
-import { useAction, type Act } from "./use-action";
+import { Problem } from "@/ui/problem";
+import { useAction, type Act } from "@/ui/use-action";
 
 type Props = { stage: StageView; customerName: string; isLoading: boolean; act: Act };
 

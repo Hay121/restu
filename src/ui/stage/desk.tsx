@@ -11,7 +11,7 @@ import { DeskHead } from "./desk-head";
 import { News } from "./news";
 import { QuestionCard } from "./question-card";
 import { ReplyCard } from "./reply-card";
-import type { Act } from "./use-action";
+import type { Act } from "@/ui/use-action";
 
 type Order = StageView["orders"][number];
 type Props = {

@@ -4,7 +4,7 @@ import { Hourglass } from "lucide-react";
 import type { ReactNode } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalView } from "@/agent/approvals/read";
-import { Problem } from "./problem";
+import { Problem } from "@/ui/problem";
 
 export type CardProps = {
   approval: ApprovalView;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
-import type { Act } from "./use-action";
+import type { Act } from "@/ui/use-action";
 
 const RETRY_MS = 2_000;
 // Setiap jawaban tanpa kabar baru memakan kira-kira 20 detik. Sesudah 10 menit layar berhenti bertanya, supaya

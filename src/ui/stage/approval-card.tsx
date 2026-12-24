@@ -7,7 +7,7 @@ import { discountImpact, formatField } from "@/lib/money";
 import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, type CardProps } from "./card-frame";
 import { EditField, isWithinLimit } from "./edit-field";
 import { RejectForm } from "./reject-form";
-import { useAction } from "./use-action";
+import { useAction } from "@/ui/use-action";
 
 const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 

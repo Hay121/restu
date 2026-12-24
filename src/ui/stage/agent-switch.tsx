@@ -1,10 +1,11 @@
 "use client";
 
 import { Bot, CirclePause, Pause, Play } from "lucide-react";
+import Link from "next/link";
 import { useId, useRef } from "react";
 import type { StageView } from "@/agent/trace/stage";
-import { Problem } from "./problem";
-import { useAction, type Act } from "./use-action";
+import { Problem } from "@/ui/problem";
+import { useAction, type Act } from "@/ui/use-action";
 
 const LEVEL = { pantau: "Mode Pantau", dampingi: "Mode Dampingi", mandat: "Mode Mandat" };
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-m px-4 text-sm font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
@@ -31,6 +32,10 @@ export function AgentSwitch({ agent: { isPaused, level }, act, className }: Prop
         <p className={`flex items-center gap-1.5 rounded-s px-2.5 py-1 text-sm font-semibold ${isPaused ? "bg-manual-lembut text-manual" : "bg-agen-lembut text-agen"}`}>
           <Icon size={16} strokeWidth={1.75} aria-hidden /> <span className="sr-only">Status Restu:</span> {isPaused ? "Dijeda" : LEVEL[level]}
         </p>
+        {/* Di layar sempit hanya "Atur" yang muat di samping tombol Jeda. */}
+        <Link href="/batas-kuasa" className="mr-auto inline-flex min-h-11 items-center gap-1 px-1 text-sm font-semibold underline underline-offset-4">
+          Atur <span className="max-lg:sr-only">Batas Kuasa</span>
+        </Link>
         {isPaused ? (
           <button
             type="button"

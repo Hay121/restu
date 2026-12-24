@@ -21,13 +21,13 @@ describe("status agen", () => {
     ["mandat", "Mode Mandat"],
   ] as const)("menyebut tingkat %s dan menawarkan Jeda", (level, label) => {
     const shown = show({ isPaused: false, level });
-    expect(shown).toContain(`Status Restu: ${label} Jeda`);
+    expect(shown).toContain(`Status Restu: ${label} Atur Batas Kuasa Jeda`);
     expect(shown).not.toContain("Nyalakan lagi");
   });
 
   it("selama dijeda, yang ditawarkan menyalakannya lagi", () => {
     const shown = show({ isPaused: true, level: "mandat" });
-    expect(shown).toContain("Status Restu: Dijeda Nyalakan lagi");
+    expect(shown).toContain("Status Restu: Dijeda Atur Batas Kuasa Nyalakan lagi");
     expect(shown).not.toContain("Mode Mandat");
   });
 });

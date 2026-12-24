@@ -4,8 +4,8 @@ import { Bot, CircleX, Hand, LoaderCircle, Stamp, type LucideIcon } from "lucide
 import { useRef } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { formatClock } from "@/lib/time";
-import { Problem } from "./problem";
-import { useAction } from "./use-action";
+import { Problem } from "@/ui/problem";
+import { useAction } from "@/ui/use-action";
 
 type NewsItem = { icon: LucideIcon; tone: string; title: string; text: string; time?: string };
 

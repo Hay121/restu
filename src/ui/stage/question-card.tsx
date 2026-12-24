@@ -3,7 +3,7 @@
 import { useId, useState, type SubmitEvent } from "react";
 import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, type CardProps } from "./card-frame";
 import { QuickText } from "./quick-text";
-import { useAction } from "./use-action";
+import { useAction } from "@/ui/use-action";
 
 // Pertanyaan dari agen. Yang ditunggu jawabannya, jadi tidak ada yang disetujui atau ditolak.
 export function QuestionCard({ onDecide, ...frame }: CardProps) {

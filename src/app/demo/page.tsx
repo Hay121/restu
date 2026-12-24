@@ -8,9 +8,8 @@ import { env } from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { formatWib } from "@/lib/time";
 import { Logo } from "@/ui/logo";
-import { MessagePage } from "@/ui/message-page";
+import { NoStore } from "@/ui/no-store";
 import { Stage } from "@/ui/stage/stage";
-import { StartDemoButton } from "@/ui/start-demo-button";
 
 export const metadata: Metadata = { title: "Panggung Demo" };
 
@@ -22,16 +21,7 @@ async function readDemo(tx: Tx) {
 export default async function DemoPage() {
   const session = await readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
   const demo = session && (await withTenant(session.tenantId, readDemo));
-  if (!demo) {
-    return (
-      <MessagePage
-        title="Belum ada toko demo di peramban ini"
-        text="Toko demo terhapus otomatis setelah masa berlakunya habis. Kamu bisa membuat yang baru sekarang."
-      >
-        <StartDemoButton />
-      </MessagePage>
-    );
-  }
+  if (!demo) return <NoStore />;
 
   const { store, view } = demo;
   return (

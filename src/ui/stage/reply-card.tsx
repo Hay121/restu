@@ -2,8 +2,8 @@
 
 import { User } from "lucide-react";
 import { useId, useState, type SubmitEvent } from "react";
-import { Problem } from "./problem";
-import { useAction } from "./use-action";
+import { Problem } from "@/ui/problem";
+import { useAction } from "@/ui/use-action";
 
 const QUOTES_SHOWN = 3; // Selebihnya tetap terbaca di percakapannya.
 
