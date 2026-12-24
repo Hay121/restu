@@ -6,10 +6,8 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 |---|---|---|
 | [0001](0001-bawaan-m0.md) | Pilihan bawaan M0 yang berbeda dari PRD | Disetujui tim, 24 Des 2026 |
 | [0002](0002-pekerjaan-lintas-toko.md) | Pekerjaan lintas toko lewat fungsi yang hanya mengembalikan id | Disetujui tim, 24 Des 2026 |
+| [0003](0003-kunci-run.md) | Kunci run diperpanjang tiap langkah dan hanya dilepas pemegangnya | **Menunggu tim** |
+| [0004](0004-niat-sebelum-layanan-luar.md) | Niat dicatat sebelum memanggil layanan luar, hasilnya sesudahnya | **Menunggu tim** |
+| [0005](0005-penyederhanaan-m1.md) | Bagian PRD yang disederhanakan di M1 | **Menunggu tim** |
 
-Usulan yang menunggu keputusan tim sebelum M1:
-
-| Usulan | Menyangkut |
-|---|---|
-| ADR b: audit mencatat niat sebelum memanggil layanan luar, lalu hasilnya | INV-10 |
-| ADR c: kunci run diperpanjang tiap langkah dan hanya bisa dilepas pemegangnya | PRD §5.2 |
+Tiga yang terakhir sudah dipakai di cabang `m1/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.
