@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { agentRuns, conversations, mandates, tenants } from "../../db/schema.ts";
+import { agentRuns, approvals, conversations, mandates, tenants } from "../../db/schema.ts";
 import { withTenant } from "../../db/tenant.ts";
 import { listUnclaimedMessages } from "../../domain/conversations/messages.ts";
 import type { Situation } from "../policy/engine.ts";
@@ -24,6 +24,7 @@ export function loadState({ tenantId, runId }: RunRef) {
       mandate: parseMandate(mandate.settings),
       conversation,
       steps: await listSteps(tx, runId),
+      approvals: await tx.select().from(approvals).where(eq(approvals.runId, runId)),
       unread: await listUnclaimedMessages(tx, conversation.id),
     };
   });

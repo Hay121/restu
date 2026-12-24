@@ -12,6 +12,7 @@ import { findCustomer } from "../../domain/customers/find.ts";
 import { cancelExpiredDrafts } from "../../domain/orders/cancel.ts";
 import { listActiveOrders } from "../../domain/orders/find.ts";
 import { logError } from "../../lib/logger.ts";
+import { expireApprovals } from "../approvals/decide.ts";
 import { agentLlm } from "../llm/models.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import { CHAT_LIMIT, openingPrompt } from "../prompts/context.ts";
@@ -35,6 +36,7 @@ export async function answerCustomer({ messageId, ...conversation }: Conversatio
 // Mengerjakan apa pun yang tertinggal di satu percakapan. Tidak ada yang menunggu hasilnya, jadi galatnya hanya dicatat.
 export async function workOn({ tenantId, conversationId }: ConversationRef) {
   try {
+    await expireApprovals(tenantId);
     const run = await startCustomerRun(tenantId, conversationId);
     if (run) await advance(run, { llm: agentLlm(), deadline: Date.now() + WORK_SECONDS * 1_000 });
   } catch (error) {

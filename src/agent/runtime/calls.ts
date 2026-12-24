@@ -2,10 +2,13 @@ import { z } from "zod";
 import { withTenant } from "../../db/tenant.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { logError } from "../../lib/logger.ts";
+import { requestApproval } from "../approvals/request.ts";
+import { canonical, isSealed, type Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { decide } from "../policy/engine.ts";
 import { findTool } from "../tools/registry.ts";
 import type { ToolResult } from "../tools/tool.ts";
+import { fingerprint } from "./budget.ts";
 import { appendStep, modelSteps, openCalls, resultOf } from "./history.ts";
 import { LockLostError, write, type RunLock } from "./locks.ts";
 import { contextOf, situationOf, type RunState } from "./state.ts";
@@ -13,41 +16,58 @@ import { contextOf, situationOf, type RunState } from "./state.ts";
 export const isWrite = (call: ToolCall) => !["read", "meta"].includes(findTool(call.name)?.risk ?? "read");
 
 // Tool baca dikerjakan bersamaan. Tool tulis satu per putaran, supaya yang berikutnya melihat hasil yang sebelumnya.
-export async function handleOpenCalls(lock: RunLock, state: RunState) {
+// true berarti run ini sekarang menunggu restu, jadi pekerjanya berhenti dulu.
+export async function handleOpenCalls(lock: RunLock, state: RunState): Promise<boolean> {
   const open = openCalls(state.steps);
   const reads = open.filter((call) => !isWrite(call));
-  await Promise.all((reads.length > 0 ? reads : open.slice(0, 1)).map((call) => handleCall(lock, state, call)));
+  const waits = await Promise.all((reads.length > 0 ? reads : open.slice(0, 1)).map((call) => handleCall(lock, state, call)));
+  return waits.includes(true);
 }
 
-// Satu panggilan: periksa argumen, baca fakta, tanya mesin kebijakan, baru kerjakan. Urutannya ada di sini,
-// bukan di tiap tool, jadi tidak ada tool yang bisa lupa bertanya ke mesin kebijakan.
-async function handleCall(lock: RunLock, state: RunState, call: ToolCall) {
+// Satu panggilan: periksa argumen, baca fakta, tanya mesin kebijakan, baru kerjakan. Urutannya ada di sini, bukan di
+// tiap tool, jadi tidak ada tool yang bisa lupa bertanya. Panggilan yang sudah diputuskan pemilik lewat jalan yang
+// sama: aturannya diperiksa lagi, karena keadaannya bisa berubah selama pemilik berpikir.
+async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promise<boolean> {
   const startedAt = Date.now();
   const ref = { callId: call.id, toolName: call.name };
   const resultStep = (payload: ToolResult) =>
     ({ type: "tool_result", ...ref, payload, durationMs: Date.now() - startedAt }) as const;
   const fail = async (code: string, message: string, retryable = false) => {
     await write(lock, (tx) => appendStep(tx, lock, resultStep({ ok: false, error: { code, message, retryable } })));
+    return false;
   };
 
   const tool = findTool(call.name);
   if (!tool) return fail("UNKNOWN_TOOL", `Tool ${call.name} tidak ada.`);
-  if (isWrite(call) && earlierWriteFailed(state, call)) {
-    return fail("SKIPPED", "Tidak dikerjakan karena langkah sebelumnya di giliran ini tidak berhasil. Periksa hasilnya dulu.");
-  }
-  const parsed = tool.input.safeParse(call.args);
+  const outdated = isWrite(call) && whyOutdated(state, call);
+  if (outdated) return fail("SKIPPED", outdated);
+
+  const approval = state.approvals.find(({ callId }) => callId === call.id);
+  const refusal = approval && refusalOf(approval);
+  if (refusal) return fail(refusal.code, refusal.message);
+
+  // Yang dikerjakan argumen di kartunya, yaitu yang dibaca pemilik.
+  const parsed = tool.input.safeParse(approval ? approval.args : call.args);
   if (!parsed.success) return fail("INVALID_ARGS", z.prettifyError(parsed.error), true);
 
   try {
     const ctx = contextOf(state);
     const input = parsed.data;
-    const { load, rule, callOut } = tool;
+    const { load, rule, card, callOut } = tool;
     const facts = load ? await withTenant(lock.tenantId, (tx) => load(tx, input, ctx)) : null;
     const decision = decide(tool, situationOf(state), () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
+
+    if (decision.kind === "REQUIRE_APPROVAL" && !approval) {
+      if (!card) throw new Error(`Tool ${tool.name} belum punya Kartu Restu.`);
+      if (wasRefused(state, call)) return fail("REJECTED_BY_OWNER", "Permintaan yang sama sudah diputuskan pemilik. Jangan diminta lagi.");
+      return await requestApproval(lock, state, { call, decision, card: card({ input, facts, ctx }) });
+    }
     // Dicatat sebelum dikerjakan. Bila proses mati saat memanggil layanan luar, Jejak tetap menunjukkan niatnya.
     await write(lock, (tx) => appendStep(tx, lock, { type: "policy", ...ref, payload: decision }));
-    if (decision.kind === "DENY") return fail("POLICY_DENIED", decision.reason);
-    if (decision.kind === "REQUIRE_APPROVAL") return fail("NEEDS_OWNER", needsOwnerMessage(decision.reason));
+    if (decision.kind === "DENY") return fail(approval ? "STALE" : "POLICY_DENIED", decision.reason);
+    if (approval && canonical(card?.({ input, facts, ctx }).impact) !== canonical(approval.card.impact)) {
+      return fail("STALE", "Keadaannya berubah sejak pemilik membaca kartunya, jadi tidak dikerjakan. Periksa lagi, lalu panggil ulang bila masih perlu.");
+    }
 
     const external = callOut ? await callOut({ input, facts, ctx }) : null;
     // Perubahan data dan hasilnya satu transaksi: keduanya tersimpan, atau tidak satu pun.
@@ -56,23 +76,44 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall) {
       const isFirst = await appendStep(tx, lock, resultStep({ ok: true, data }));
       if (!isFirst) throw new Error("Panggilan ini sudah pernah selesai.");
     });
+    return false;
   } catch (error) {
     if (error instanceof LockLostError) throw error;
-    if (error instanceof BusinessError) return fail(error.code, error.message);
+    if (error instanceof BusinessError) return fail(approval ? "STALE" : error.code, error.message);
     logError("tool gagal", { tenantId: lock.tenantId, runId: lock.runId, tool: call.name }, error);
     return fail("TOOL_ERROR", "Ada gangguan saat menjalankan tool ini. Boleh dicoba sekali lagi.", true);
   }
 }
 
-// Belum ada gerbang restu di M1. Aksinya tidak dikerjakan, dan M2 mengganti cabang ini dengan Kartu Restu.
-const needsOwnerMessage = (reason: string) =>
-  `${reason} Aksi ini butuh keputusan pemilik dan belum dikerjakan. Jangan diulang. ` +
-  "Beri tahu pelanggan bahwa permintaannya perlu diputuskan pemilik toko.";
+// Hanya kartu yang disetujui dan segelnya utuh yang boleh dikerjakan. Selain itu selalu ada alasan penolakannya.
+function refusalOf(approval: Approval): { code: string; message: string } | null {
+  if (approval.status === "rejected") {
+    const note = approval.decisionNote ? ` Catatannya: ${JSON.stringify(approval.decisionNote)}.` : "";
+    return { code: "REJECTED_BY_OWNER", message: `Pemilik menolak aksi ini.${note} Jangan diulang; tawarkan pilihan lain yang sesuai aturan.` };
+  }
+  if (approval.status === "expired") {
+    return { code: "APPROVAL_EXPIRED", message: "Pemilik belum sempat memutuskan, jadi aksi ini batal. Kabari pelanggan dengan sopan dan jangan diulang." };
+  }
+  const isApproved = approval.status === "approved" || approval.status === "edited_approved";
+  if (isApproved && isSealed(approval)) return null;
+  return { code: "NOT_APPROVED", message: "Aksi ini belum disetujui pemilik atau isi kartunya berubah, jadi tidak dikerjakan." };
+}
 
-// Satu giliran bisa berisi beberapa aksi tulis. Yang menyusul kegagalan tidak dikerjakan, supaya agen tidak mengirim
-// "pesanannya sudah kucatat" sesudah pesanannya gagal disimpan.
-function earlierWriteFailed({ steps }: RunState, call: ToolCall): boolean {
+// Model menulis semua aksi di satu giliran sebelum membaca hasil satu pun. Begitu satu di antaranya gagal atau harus
+// diputuskan pemilik, yang menyusul disusun ulang oleh model. Tanpa ini agen bisa mengirim "pesanannya sudah kucatat"
+// sesudah pesanannya gagal disimpan.
+function whyOutdated({ steps, approvals }: RunState, call: ToolCall): string | null {
   const turn = modelSteps(steps).at(-1)?.payload.toolCalls ?? [];
   const earlier = turn.slice(0, turn.findIndex(({ id }) => id === call.id)).filter(isWrite);
-  return earlier.some((other) => resultOf(steps, other)?.payload.ok === false);
+  if (earlier.some(({ id }) => approvals.some(({ callId }) => callId === id))) {
+    return "Tidak dikerjakan karena ditulis sebelum pemilik memutuskan langkah sebelumnya. Baca dulu keputusannya, lalu panggil lagi bila masih perlu.";
+  }
+  if (earlier.some((other) => resultOf(steps, other)?.payload.ok === false)) {
+    return "Tidak dikerjakan karena langkah sebelumnya di giliran ini tidak berhasil. Periksa hasilnya dulu.";
+  }
+  return null;
 }
+
+// Permintaan yang persis sama tidak ditanyakan dua kali di satu run, supaya model yang ngotot tidak membanjiri pemilik.
+const wasRefused = ({ approvals }: RunState, call: ToolCall) =>
+  approvals.some(({ status, toolName, args }) => (status === "rejected" || status === "expired") && fingerprint({ name: toolName, args }) === fingerprint(call));

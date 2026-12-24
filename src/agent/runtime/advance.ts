@@ -20,14 +20,14 @@ const NO_SUMMARY = "Tautan bayarnya sudah sampai ke pelanggan, tetapi ringkasann
 
 export type Worker = { llm: LlmClient; deadline: number; busyWaitMs?: number };
 
-// Mengerjakan satu run sampai selesai atau sampai waktunya habis. Boleh dipanggil kapan saja, berkali-kali,
+// Mengerjakan satu run sampai selesai, menunggu restu, atau waktunya habis. Boleh dipanggil kapan saja, berkali-kali,
 // oleh siapa saja: semua keadaan ada di basis data, dan hanya satu pemanggil yang mendapat kuncinya.
 export async function advance(ref: RunRef, worker: Worker) {
   const lock = await acquireLock(ref);
   if (!lock) return;
   try {
-    let isDone = false;
-    while (!isDone && Date.now() < worker.deadline) isDone = await takeStep(lock, worker);
+    let mayStop = false;
+    while (!mayStop && Date.now() < worker.deadline) mayStop = await takeStep(lock, worker);
   } catch (error) {
     if (error instanceof LockLostError) return;
     logError("run gagal", ref, error);
@@ -43,17 +43,14 @@ function reasonFor(error: unknown): string {
 }
 
 // Satu putaran mengerjakan satu hal, lalu keadaan dibaca ulang dari basis data. Karena itu run yang terhenti
-// di titik mana pun bisa dilanjutkan dari sini juga. true berarti run sudah ditutup.
+// di titik mana pun bisa dilanjutkan dari sini juga. true berarti run sudah ditutup atau menunggu restu.
 async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
   const state = await loadState(lock);
   const { steps, unread } = state;
   if (isStopped(state)) return finish(lock, STOPPED);
 
   // 1. Selesaikan dulu semua panggilan tool, termasuk yang tertinggal saat proses sebelumnya mati.
-  if (openCalls(steps).length > 0) {
-    await handleOpenCalls(lock, state);
-    return false;
-  }
+  if (openCalls(steps).length > 0) return handleOpenCalls(lock, state);
 
   // 2. Pesan yang datang selagi agen bekerja menjadi giliran baru sebelum model dipanggil lagi.
   if (unread.length > 0) {

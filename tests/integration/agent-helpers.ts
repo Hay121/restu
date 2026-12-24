@@ -1,14 +1,19 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, vi } from "vitest";
+import { decideApproval, type OwnerDecision } from "@/agent/approvals/decide";
 import type { LlmClient, LlmRequest } from "@/agent/llm/client";
 import { scriptedClient, type ScriptedTurn } from "@/agent/llm/fake";
 import { advance } from "@/agent/runtime/advance";
 import { listSteps, type RunRef } from "@/agent/runtime/history";
+import type { Mandate } from "@/agent/policy/mandate";
 import { startCustomerRun } from "@/agent/runtime/triggers";
-import { agentRuns, customers, messages } from "@/db/schema";
-import { withTenant } from "@/db/tenant";
+import { agentRuns, approvals, customers, mandates, messages } from "@/db/schema";
+import { DEFAULT_MANDATE } from "@/db/seed/data";
+import { withTenant, type Tx } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { createSandbox } from "@/domain/demo/sandbox";
+import { upsertDraftOrder } from "@/domain/orders/draft";
+import { saveQuotes } from "@/domain/shipping/quotes";
 import { cleanUp } from "./helpers";
 
 // Satu toko demo baru untuk tiap tes, dengan cara menulis sebagai pelanggan dan membaca hasil kerja agen.
@@ -25,8 +30,7 @@ export function freshStore() {
   const inStore = <T>(run: Parameters<typeof withTenant<T>>[1]) => withTenant(tenantId, run);
   const say = (text: string, name = "Sari Wulandari") =>
     inStore(async (tx) => {
-      const [customer] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, name));
-      return receiveCustomerMessage(tx, { tenantId, customerId: customer?.id ?? "", text });
+      return receiveCustomerMessage(tx, { tenantId, customerId: await customerId(tx, name), text });
     });
   const readRun = ({ runId }: RunRef) =>
     inStore(async (tx) => {
@@ -34,9 +38,18 @@ export function freshStore() {
       return { ...run, steps: await listSteps(tx, runId) };
     });
 
+  const readApprovals = () => inStore((tx) => tx.select().from(approvals).orderBy(desc(approvals.createdAt)));
+
   return {
     inStore,
     say,
+    readApprovals,
+    setMandate: (change: Partial<Mandate>) => inStore((tx) => tx.update(mandates).set({ settings: { ...DEFAULT_MANDATE, ...change } })),
+    // Memutuskan kartu yang terbaru, seperti pemilik yang menekan tombolnya.
+    async decide(decision: OwnerDecision, now?: Date) {
+      const [latest] = await readApprovals();
+      return decideApproval({ tenantId, approvalId: latest?.id ?? "" }, decision, now);
+    },
     async startRun(text: string, name?: string): Promise<RunRef> {
       const run = await startCustomerRun(tenantId, (await say(text, name)).conversationId);
       if (!run) throw new Error("Run tidak dibuat.");
@@ -63,6 +76,28 @@ export const send = (text: string, args: object = {}) => call("send_customer_mes
 export const turnsIn = ({ messages: history }: LlmRequest) => history.filter((message) => message.role === "model").length;
 
 type Turn = ScriptedTurn | ((request: LlmRequest) => ScriptedTurn | Promise<ScriptedTurn>);
+
+const customerId = async (tx: Tx, name: string) => {
+  const [customer] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, name));
+  return customer?.id ?? "";
+};
+
+// Draf yang siap ditagih, supaya create_payment_link benar-benar sampai ke pertanyaan "boleh otomatis atau tidak".
+export async function saveDraft(tx: Tx, { tenantId, conversationId, name, qty = 1 }: { tenantId: string; conversationId: string; name: string; qty?: number }) {
+  const now = new Date();
+  const trip = { originPostal: "16122", destPostal: "60281", weightGram: 230 * qty };
+  const rate = { courier: "simulasi", service: "reguler", costIdr: 22_000, eta: "2-4 hari" };
+  const [quote] = await saveQuotes(tx, { tenantId, provider: "mock", ...trip }, [rate], now);
+  return upsertDraftOrder(tx, {
+    tenantId,
+    conversationId,
+    customerId: await customerId(tx, name),
+    now,
+    items: [{ sku: "KTH-HLM-200", qty }],
+    destination: { recipient: name, street: "Jl. Contoh No. 21", city: "Surabaya", postalCode: "60281" },
+    shippingQuoteId: quote?.id,
+  });
+}
 
 // Naskah giliran demi giliran. Sesudah naskah habis, model menutup dengan teks. Isi seen: yang dibaca model tiap giliran.
 export function script(...turns: Turn[]) {

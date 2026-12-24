@@ -1,3 +1,4 @@
+import { canonical } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { modelSteps, resultOf, sinceQuestion, type Step } from "./history.ts";
 
@@ -31,6 +32,6 @@ function hasInvalidArgs(steps: Step[], call: ToolCall): boolean {
 }
 
 // Alasan (reason) boleh ditulis berbeda, tetapi langkahnya tetap langkah yang sama.
-function fingerprint({ name, args }: ToolCall): string {
-  return JSON.stringify([name, typeof args === "object" ? { ...args, reason: undefined } : args]);
+export function fingerprint({ name, args }: Pick<ToolCall, "name" | "args">): string {
+  return canonical([name, typeof args === "object" ? { ...args, reason: undefined } : args]);
 }

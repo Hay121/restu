@@ -1,22 +1,11 @@
-import { eq } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { scriptedClient } from "@/agent/llm/fake";
-import { advance } from "@/agent/runtime/advance";
+import { describe, expect, it, vi } from "vitest";
+import { expireApprovals } from "@/agent/approvals/decide";
 import type { Mandate } from "@/agent/policy/mandate";
-import { listSteps } from "@/agent/runtime/history";
-import { startCustomerRun } from "@/agent/runtime/triggers";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
-import { customers, mandates } from "@/db/schema";
-import { DEFAULT_MANDATE } from "@/db/seed/data";
-import { withTenant } from "@/db/tenant";
-import { receiveCustomerMessage } from "@/domain/conversations/messages";
-import { createSandbox } from "@/domain/demo/sandbox";
-import { upsertDraftOrder } from "@/domain/orders/draft";
-import { saveQuotes } from "@/domain/shipping/quotes";
-import { cleanUp } from "./helpers";
+import { call, freshStore, saveDraft, script, work } from "./agent-helpers";
 
-// Tes terpenting menurut PRD §9.1: tool yang keputusannya "perlu restu" tidak pernah dikerjakan.
+// Tes terpenting menurut PRD §9.1: tool yang keputusannya "perlu restu" tidak pernah dikerjakan sebelum disetujui.
 // Daftarnya dibaca dari registry, jadi tool baru langsung ikut terjaga. Yang ditambahkan di sini hanya contoh argumennya.
 
 const items = [{ sku: "KTH-HLM-200", qty: 1 }];
@@ -31,64 +20,65 @@ const SAMPLE_ARGS: Record<string, object> = {
   send_customer_message: { text: "Halo Kak!" },
 };
 
-let tenantId: string;
-let customerId: string;
+const { inStore, startRun, readRun, readApprovals, setMandate, decide } = freshStore();
+const isAutomatic = (tool: Tool, level: string) => ["read", "meta"].includes(tool.risk) || (level === "dampingi" && tool.risk === "external_comm");
 
-const greet = () =>
-  withTenant(tenantId, (tx) => receiveCustomerMessage(tx, { tenantId, customerId, text: "Halo" }));
+// Satu run yang modelnya hanya memanggil satu tool, untuk pelanggan yang punya draf siap ditagih.
+async function runWith(tool: Tool, level: Mandate["autonomy_level"], limits: Partial<Mandate> = {}) {
+  expect(SAMPLE_ARGS, "tool baru perlu contoh argumen di tes ini").toHaveProperty(tool.name);
+  const execute = vi.spyOn(tool, "run");
+  const callOut = tool.callOut && vi.spyOn(tool as Required<Tool>, "callOut");
+  await setMandate({ autonomy_level: level, ...limits });
+  const run = await startRun("Halo", "Yoga Pratama");
+  const { conversationId = "" } = await readRun(run);
+  await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId: conversationId ?? "", name: "Yoga Pratama" }));
 
-// Satu draf yang siap ditagih, supaya create_payment_link benar-benar sampai ke pertanyaan "boleh otomatis atau tidak".
-beforeAll(async () => {
-  tenantId = (await createSandbox()).tenantId;
-  customerId = await withTenant(tenantId, async (tx) => {
-    const [yoga] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, "Yoga Pratama"));
-    return yoga?.id ?? "";
-  });
-  const { conversationId } = await greet();
-  const now = new Date();
-  await withTenant(tenantId, async (tx) => {
-    const trip = { originPostal: "16122", destPostal: "60281", weightGram: 230 };
-    const rate = { courier: "simulasi", service: "reguler", costIdr: 22_000, eta: "2-4 hari" };
-    const [quote] = await saveQuotes(tx, { tenantId, provider: "mock", ...trip }, [rate], now);
-    const destination = { recipient: "Yoga", street: "Jl. Contoh No. 21", city: "Surabaya", postalCode: "60281" };
-    await upsertDraftOrder(tx, { tenantId, conversationId, customerId, now, items, destination, shippingQuoteId: quote?.id });
-  });
-});
-afterEach(() => vi.restoreAllMocks());
-afterAll(() => cleanUp({ id: tenantId }));
-
-// Satu run yang modelnya hanya memanggil satu tool. Mengembalikan keputusan mesin kebijakan.
-async function decisionFor(toolName: string, autonomyLevel: string, limits: Partial<Mandate> = {}) {
-  const settings = { ...DEFAULT_MANDATE, autonomy_level: autonomyLevel, ...limits };
-  await withTenant(tenantId, (tx) => tx.update(mandates).set({ settings }));
-  const run = await startCustomerRun(tenantId, (await greet()).conversationId);
-  if (!run) throw new Error("Run tidak dibuat.");
-
-  const args = { reason: "Untuk tes.", ...SAMPLE_ARGS[toolName] };
-  const llm = scriptedClient("naskah-tes", ({ messages }) =>
-    messages.some((message) => message.role === "model") ? { text: "Selesai." } : { calls: [{ name: toolName, args }] },
-  );
-  await advance(run, { llm, deadline: Date.now() + 20_000 });
-  const steps = await withTenant(tenantId, (tx) => listSteps(tx, run.runId));
-  return steps.find((step) => step.type === "policy")?.payload.kind;
+  const llm = script({ calls: [call(tool.name, SAMPLE_ARGS[tool.name])] });
+  await work(run, llm);
+  return {
+    decision: (await readRun(run)).steps.find((step) => step.type === "policy")?.payload.kind,
+    resume: () => work(run, llm),
+    tenantId: run.tenantId,
+    timesDone: () => Math.max(execute.mock.calls.length, callOut?.mock.calls.length ?? 0),
+  };
 }
 
-describe.each(["pantau", "dampingi"])("pada tingkat %s", (level) => {
-  it.each(TOOLS.map((tool) => [tool.name, tool] as const))("%s", async (name, tool) => {
-    expect(SAMPLE_ARGS, "tool baru perlu contoh argumen di tes ini").toHaveProperty(name);
-    const run = vi.spyOn(tool, "run");
-    const callOut = tool.callOut && vi.spyOn(tool as Required<Tool>, "callOut");
+describe.each(["pantau", "dampingi"] as const)("pada tingkat %s", (level) => {
+  const actions = TOOLS.filter((tool) => !isAutomatic(tool, level)).map((tool) => [tool.name, tool] as const);
 
-    const decision = await decisionFor(name, level);
-    const isAutomatic = ["read", "meta"].includes(tool.risk) || (level === "dampingi" && tool.risk === "external_comm");
-    expect(decision).toBe(isAutomatic ? "ALLOW" : "REQUIRE_APPROVAL");
-    expect(run).toHaveBeenCalledTimes(isAutomatic ? 1 : 0);
-    if (callOut) expect(callOut).toHaveBeenCalledTimes(isAutomatic ? 1 : 0);
+  it.each(TOOLS.filter((tool) => isAutomatic(tool, level)).map((tool) => [tool.name, tool] as const))("%s langsung dikerjakan", async (_name, tool) => {
+    const { decision, timesDone } = await runWith(tool, level);
+    expect(decision).toBe("ALLOW");
+    expect(timesDone()).toBe(1);
+  });
+
+  it.each(actions)("%s baru dikerjakan sesudah disetujui, dan tepat sekali", async (_name, tool) => {
+    const { decision, resume, timesDone } = await runWith(tool, level);
+    expect(decision).toBe("REQUIRE_APPROVAL");
+    expect(await readApprovals()).toMatchObject([{ status: "pending", toolName: tool.name, ruleId: `OTONOMI-${level.toUpperCase()}` }]);
+    expect(timesDone()).toBe(0);
+    await decide({ kind: "approve" });
+    await resume();
+    expect(timesDone()).toBe(1);
+  });
+
+  it.each(actions)("%s tidak pernah dikerjakan bila ditolak atau dibiarkan sampai kedaluwarsa", async (_name, tool) => {
+    const rejected = await runWith(tool, level);
+    await decide({ kind: "reject" });
+    await rejected.resume();
+    expect(rejected.timesDone()).toBe(0);
+
+    const expired = await runWith(tool, level);
+    await expireApprovals(expired.tenantId, new Date(Date.now() + 3_600_000));
+    await expired.resume();
+    expect(expired.timesDone()).toBe(0);
+    expect((await readApprovals()).map(({ status }) => status)).toEqual(["expired", "rejected"]);
   });
 });
 
 it("pada tingkat mandat, total di atas ambang toko tidak ditagih", async () => {
-  const createLink = vi.spyOn(TOOLS.find(({ name }) => name === "create_payment_link") as Required<Tool>, "callOut");
-  expect(await decisionFor("create_payment_link", "mandat", { order: { auto_max_idr: 1 } })).toBe("REQUIRE_APPROVAL");
-  expect(createLink).not.toHaveBeenCalled();
+  const tool = TOOLS.find(({ name }) => name === "create_payment_link") as Tool;
+  const { decision, timesDone } = await runWith(tool, "mandat", { order: { auto_max_idr: 1 } });
+  expect(decision).toBe("REQUIRE_APPROVAL");
+  expect(timesDone()).toBe(0);
 });
