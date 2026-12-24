@@ -1,0 +1,108 @@
+import { and, desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
+import { customers, orderItems, orders, payments } from "../../db/schema.ts";
+import type { Tx } from "../../db/tenant.ts";
+import { formatRupiah } from "../../lib/money.ts";
+import { recordAudit } from "../audit/record.ts";
+import { turnReservationIntoSale } from "../catalog/stock.ts";
+import { BusinessError } from "../errors.ts";
+import { moveOrder } from "../orders/status.ts";
+
+type Order = typeof orders.$inferSelect;
+type Bill = {
+  tenantId: string;
+  orderId: string;
+  amountIdr: number;
+  expiresAt: Date;
+  provider: "xendit" | "mock";
+  providerRef: string;
+  url: string;
+};
+
+export function billingProblem(order: Pick<Order, "code" | "status" | "shipping">): string | null {
+  if (order.status === "awaiting_payment") return `Pesanan ${order.code} sudah ditagih dan menunggu dibayar. Cukup kirim ulang tautannya.`;
+  if (order.status === "cancelled") return `Pesanan ${order.code} sudah dibatalkan. Kalau pelanggan masih mau, simpan draf baru.`;
+  if (order.status !== "draft") return `Pesanan ${order.code} bukan draf, jadi tidak bisa ditagih lagi.`;
+  if (!order.shipping) return `Alamat tujuan atau ongkir ${order.code} belum lengkap. Lengkapi drafnya, lalu tagih lagi.`;
+  return null;
+}
+
+// Menyimpan tagihan yang tautannya sudah dibuat penyedia. Isi draf bisa saja berubah selama tautan
+// dibuat, jadi keadaannya diperiksa lagi setelah barisnya dikunci.
+export async function createBill(tx: Tx, { tenantId, orderId, amountIdr, expiresAt, ...link }: Bill) {
+  const order = await moveOrder(tx, orderId, "awaiting_payment", expiresAt);
+  if (!order?.shipping) throw new BusinessError("NOT_BILLABLE", "Pesanan ini sudah ditagih, dibatalkan, atau belum lengkap.");
+  if (order.totalIdr !== amountIdr) {
+    throw new BusinessError("ORDER_CHANGED", `Total ${order.code} sudah berubah menjadi ${formatRupiah(order.totalIdr)}.`);
+  }
+
+  await tx.insert(payments).values({ tenantId, orderId, amountIdr, ...link });
+  await tx.update(customers).set({ orderCount: sql`${customers.orderCount} + 1` }).where(eq(customers.id, order.customerId));
+  await recordAudit(tx, {
+    tenantId,
+    actorType: "agent",
+    action: "order.billed",
+    entityType: "order",
+    entityId: orderId,
+    summary: `Tagihan ${order.code} sebesar ${formatRupiah(amountIdr)} dibuat`,
+  });
+}
+
+// Satu-satunya jalan menuju lunas (INV-05). Pemanggilnya sudah mendapat jawaban "paid" dari penyedia.
+// Boleh dipanggil berkali-kali atau bersamaan: hanya satu panggilan yang berhasil memindahkan status pesanan.
+export async function markPaid(tx: Tx, { tenantId, orderId, now }: { tenantId: string; orderId: string; now: Date }) {
+  const order = await moveOrder(tx, orderId, "paid");
+  if (!order) return { changed: false };
+
+  await tx
+    .update(payments)
+    .set({ status: "paid", paidAt: now })
+    .where(and(eq(payments.orderId, orderId), eq(payments.status, "pending")));
+  const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  await turnReservationIntoSale(tx, { tenantId, orderId, actor: "system" }, lines);
+  await tx
+    .update(customers)
+    .set({ totalSpentIdr: sql`${customers.totalSpentIdr} + ${order.totalIdr}` })
+    .where(eq(customers.id, order.customerId));
+  await recordAudit(tx, {
+    tenantId,
+    actorType: "system",
+    action: "order.paid",
+    entityType: "order",
+    entityId: orderId,
+    summary: `Pesanan ${order.code} lunas ${formatRupiah(order.totalIdr)}`,
+  });
+  return { changed: true };
+}
+
+// Tautan yang boleh dikirim ke pelanggan: hanya milik tagihan yang masih menunggu dibayar.
+export async function requireOpenBill(tx: Tx, order: Pick<Order, "id" | "code">) {
+  const payment = await findLatestPayment(tx, order.id);
+  if (payment?.status !== "pending" || !payment.url) {
+    throw new BusinessError("NO_OPEN_BILL", `Pesanan ${order.code} tidak punya tagihan yang masih bisa dibayar.`);
+  }
+  return { ...payment, url: payment.url };
+}
+
+// Tagihan yang masih dikira agen belum lunas: memang belum, atau sudah dibayar tanpa sepengetahuannya.
+// believedUnpaid berisi kode pesanan yang terakhir kali dibaca agen sebagai belum dibayar. Yang sudah lunas didahulukan.
+export async function findBillBelievedUnpaid(tx: Tx, customerId: string, believedUnpaid: string[]) {
+  const paidUnnoticed = and(eq(payments.status, "paid"), inArray(orders.code, believedUnpaid));
+  const [bill] = await tx
+    .select({ orderCode: orders.code, ...getTableColumns(payments) })
+    .from(payments)
+    .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
+    .where(and(eq(orders.customerId, customerId), or(eq(payments.status, "pending"), paidUnnoticed)))
+    .orderBy(payments.paidAt)
+    .limit(1);
+  return bill ?? null;
+}
+
+export async function findLatestPayment(tx: Tx, orderId: string) {
+  const [payment] = await tx
+    .select()
+    .from(payments)
+    .where(eq(payments.orderId, orderId))
+    .orderBy(desc(payments.createdAt))
+    .limit(1);
+  return payment ?? null;
+}

@@ -2,13 +2,15 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { conversations, customers, orders, products, shippingQuotes, stockMovements } from "@/db/schema";
+import { auditLog, conversations, customers, orderItems, orders, payments, products, shippingQuotes, stockMovements } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { attachProducts } from "@/domain/catalog/find";
 import { cancelExpiredDrafts } from "@/domain/orders/cancel";
 import { upsertDraftOrder, type DraftRequest } from "@/domain/orders/draft";
 import { findCustomerOrder } from "@/domain/orders/find";
+import { createBill, markPaid } from "@/domain/payments/bill";
+import { paySimulatedBill } from "@/domain/payments/simulate";
 import { measureParcel, saveQuotes } from "@/domain/shipping/quotes";
 import { mockShipping } from "@/integrations/shipping/mock";
 import { addHours } from "@/lib/time";
@@ -249,6 +251,14 @@ describe("draf pesanan", () => {
       await draft({ ...one(second), now: longAgo }, drafts[0]?.who); // Yang dibatalkan lebih dulu berisi barang kedua.
       await race(() => withTenant(tenantId, (tx) => cancelExpiredDrafts(tx, tenantId, new Date())));
     });
+
+    it("tagihan yang diganti pesanan lain", async () => {
+      const items = [{ sku: second, qty: 1 }];
+      const { id, totalIdr } = await draft({ items, destination: TEBET, shippingQuoteId: await quoteFor(items, "12810") });
+      const link = { provider: "mock" as const, providerRef: `uji-${randomUUID()}`, url: "/bayar/uji" };
+      await withTenant(tenantId, (tx) => createBill(tx, { tenantId, orderId: id, amountIdr: totalIdr, expiresAt: addHours(new Date(), 96), ...link }));
+      await race(() => draft(one(first)));
+    });
   });
 
   it("pesanan pelanggan lain dianggap tidak ada (INV-06)", async () => {
@@ -296,5 +306,118 @@ describe("kutipan ongkir (INV-01)", () => {
     const quote = await quoteFor([HALIMUN], "12810");
     const attempt = withTenant(other.tenantId, async (tx) => tx.select().from(shippingQuotes).where(eq(shippingQuotes.id, quote)));
     expect(await attempt).toEqual([]);
+  });
+});
+
+describe("tagihan dan pelunasan", () => {
+  const bill = (orderId: string, amountIdr: number, provider: "mock" | "xendit" = "mock") => {
+    const link = { provider, providerRef: `uji-${randomUUID()}`, url: "http://localhost:3000/bayar/uji" };
+    return withTenant(tenantId, (tx) =>
+      createBill(tx, { tenantId, orderId, amountIdr, expiresAt: addHours(new Date(), 96), ...link }),
+    );
+  };
+  const pay = (orderId: string) => withTenant(tenantId, (tx) => markPaid(tx, { tenantId, orderId, now: new Date() }));
+  const paymentsOf = (orderId: string) =>
+    withTenant(tenantId, (tx) => tx.select().from(payments).where(eq(payments.orderId, orderId)));
+
+  it("menagih sekali, sebesar total pesanan", async () => {
+    const order = await completeDraft();
+    await bill(order.id, order.totalIdr);
+
+    const state = await withTenant(tenantId, async (tx) => ({
+      order: (await tx.select().from(orders).where(eq(orders.id, order.id)))[0],
+      payments: await tx.select().from(payments).where(eq(payments.orderId, order.id)),
+    }));
+    expect(state.order?.status).toBe("awaiting_payment");
+    expect(state.payments).toMatchObject([{ amountIdr: 204_000, status: "pending", provider: "mock" }]);
+    await expect(bill(order.id, order.totalIdr)).rejects.toMatchObject({ code: "NOT_BILLABLE" });
+  });
+
+  it("menolak draf yang belum lengkap atau totalnya sudah berubah", async () => {
+    const incomplete = await draft({ items: [HALIMUN] });
+    await expect(bill(incomplete.id, incomplete.totalIdr)).rejects.toMatchObject({ code: "NOT_BILLABLE" });
+
+    const order = await completeDraft();
+    await expect(bill(order.id, order.totalIdr - 1)).rejects.toMatchObject({ code: "ORDER_CHANGED" });
+    expect(await paymentsOf(order.id)).toEqual([]);
+  });
+
+  it("pelunasan yang datang lima kali bersamaan hanya mengurangi stok sekali", async () => {
+    const order = await completeDraft();
+    await bill(order.id, order.totalIdr);
+    const results = await Promise.all(Array.from({ length: 5 }, () => pay(order.id)));
+
+    expect(results.filter((result) => result.changed)).toHaveLength(1);
+    expect(await stockOf("KTH-HLM-200")).toEqual({ stock: 22, reserved: 1 });
+    expect(await stockOf("KTH-KTL-150")).toEqual({ stock: 49, reserved: 2 });
+    await expectStockBookToBalance();
+
+    const customer = await withTenant(tenantId, async (tx) => (await tx.select().from(customers).where(eq(customers.id, sari.customerId)))[0]);
+    expect(customer).toMatchObject({ orderCount: 2, totalSpentIdr: 152_000 + 204_000 });
+  });
+
+  it("mencatat semuanya di audit (INV-10)", async () => {
+    const order = await completeDraft();
+    await bill(order.id, order.totalIdr);
+    await pay(order.id);
+
+    const entries = await withTenant(tenantId, (tx) =>
+      tx.select({ action: auditLog.action, actor: auditLog.actorType }).from(auditLog).where(eq(auditLog.entityId, order.id)).orderBy(auditLog.id),
+    );
+    expect(entries).toEqual([
+      { action: "order.draft_saved", actor: "agent" },
+      { action: "order.billed", actor: "agent" },
+      { action: "order.paid", actor: "system" },
+    ]);
+  });
+
+  it("tombol simulasi tidak bisa melunasi tagihan penyedia nyata", async () => {
+    const order = await completeDraft();
+    await bill(order.id, order.totalIdr, "xendit");
+    const [payment] = await paymentsOf(order.id);
+    await withTenant(tenantId, (tx) => paySimulatedBill(tx, { tenantId, providerRef: payment?.providerRef ?? "", now: new Date() }));
+    expect(await paymentsOf(order.id)).toMatchObject([{ status: "pending" }]);
+  });
+
+  it("draf yang belum ditagih tidak bisa ditandai lunas", async () => {
+    const order = await completeDraft();
+    expect(await pay(order.id)).toEqual({ changed: false });
+    expect(await stockOf("KTH-HLM-200")).toEqual({ stock: 24, reserved: 3 });
+  });
+
+  it("mengubah pesanan yang sudah ditagih membatalkan tagihan lama, jadi tidak pernah ada dua yang bisa dibayar", async () => {
+    const billed = await completeDraft();
+    await bill(billed.id, billed.totalIdr);
+    // Dua tersisa di rak setelah pesanan ini, jadi 23 hanya cukup bila reservasi lamanya ikut dilepas.
+    const next = await draft({ items: [{ ...HALIMUN, qty: 23 }] });
+
+    expect(next).toMatchObject({ code: "KTH-1017", replacedCode: billed.code });
+    expect(await paymentsOf(billed.id)).toMatchObject([{ status: "expired" }]);
+    const { customer, log } = await withTenant(tenantId, async (tx) => ({
+      customer: (await tx.select().from(customers).where(eq(customers.id, sari.customerId)))[0],
+      log: await tx.select({ action: auditLog.action }).from(auditLog).where(eq(auditLog.entityId, billed.id)),
+    }));
+    expect(customer?.orderCount).toBe(1); // Hanya pesanan lamanya, KTH-1007. Yang dibatalkan tidak dihitung.
+    expect(log).toContainEqual({ action: "order.cancelled" });
+    expect(await pay(billed.id)).toEqual({ changed: false });
+    expect(await stockOf("KTH-HLM-200")).toEqual({ stock: 24, reserved: 24 });
+    expect(await stockOf("KTH-KTL-150")).toEqual({ stock: 50, reserved: 2 });
+    await expectStockBookToBalance();
+  });
+
+  it("pesanan yang sudah lunas tidak tersentuh oleh draf berikutnya", async () => {
+    const paid = await completeDraft();
+    await bill(paid.id, paid.totalIdr);
+    await pay(paid.id);
+    const next = await draft({ items: [KERIPIK] });
+
+    expect(next.replacedCode).toBeNull();
+    const { rows, items } = await withTenant(tenantId, async (tx) => ({
+      rows: await tx.select().from(orders).where(eq(orders.id, paid.id)),
+      items: await tx.select().from(orderItems).where(inArray(orderItems.orderId, [paid.id])),
+    }));
+    expect(rows).toMatchObject([{ status: "paid" }]);
+    expect(items).toHaveLength(2);
+    await expectStockBookToBalance();
   });
 });
