@@ -14,12 +14,20 @@ Bahan untuk Surat Pernyataan Orisinalitas dan *pitch deck* (PRD §11.5). Ditulis
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis halaman depan, halaman toko demo, dan ikon; menulis panduan pemasangan | _diisi tim setelah membaca dan menggabungkan_ |
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis hitungan uang dan waktu, `/api/health`, bukti versi di *footer*, skrip lisensi dan uji asap, pengaturan Vercel, serta dokumen penjelasan | _diisi tim setelah membaca dan menggabungkan_ |
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Meninjau kode M0 lewat beberapa agen terpisah, lalu memperbaiki temuannya | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis inti agen M1: siklus run, kunci run, mesin kebijakan, delapan *tool*, *prompt* sistem, dan lapisan LLM, beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis aturan pesanan, stok, ongkir, dan tagihan, beserta penyedia simulasi dan tesnya | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis Panggung Demo, Jejak, dan halaman bayar simulasi | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Meninjau kode M1 lewat beberapa agen terpisah, lalu memperbaiki temuannya | _diisi tim setelah membaca dan menggabungkan_ |
 
 **Diisi tim:** alat AI lain yang dipakai, misalnya untuk menyusun PRD, proposal, poster, atau video.
 
 ## Model AI di dalam produk
 
-Belum ada. Gemini API masuk mulai M1.
+Gemini API dari Google, dipanggil lewat AI SDK. Agen memakainya untuk memahami chat pelanggan, memilih *tool*, dan menulis balasan. Harga, total, stok, dan izin tidak pernah diputuskan model.
+
+- Modelnya diatur lewat konfigurasi dan belum dikunci. Calonnya `gemini-3.5-flash-lite`, `gemini-3.8-flash`, dan `gemini-helium`; urutannya ditentukan jatah harian dan hasil uji tanding.
+- Yang dikirim ke Google: isi chat demo dan data toko, semuanya sintetis.
+- Tanpa kunci (`LLM_MODE=fake`), balasan berasal dari naskah tanpa AI, dan layarnya mengatakan begitu.
 
 ## Kode dan aset dari luar
 

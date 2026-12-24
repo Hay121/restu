@@ -1,6 +1,6 @@
 # Daftar periksa P0
 
-PRD §10.1 mensyaratkan daftar ini lulus **di URL produksi** sebelum P1 disentuh. Sumbernya kriteria terima PRD §4.4, layar §7.5, dan gerbang rilis §9.4.
+PRD §10.1 mensyaratkan daftar ini lulus **di URL produksi** sebelum P1 disentuh. Sumbernya kriteria terima PRD §4.4, target §6.10, layar §7.5, dan pengujian §9.
 
 Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau tangkapan layar. Tulis buktinya di sebelah butir.
 
@@ -16,12 +16,14 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 ## F1. Autopilot Pesanan (M1, penyedia nyata di M3)
 
+- [ ] Skenario 1 berjalan di produksi dengan Gemini sungguhan, dan run-nya terlihat di Jejak
 - [ ] Pesan beruntun dalam 4 detik menjadi satu eksekusi
 - [ ] Total dihitung server; model tidak pernah mengirim angka harga
 - [ ] Stok direservasi saat draf dibuat, dan dilepas saat kedaluwarsa atau batal
 - [ ] Stok kurang, produk habis, atau tidak bisa dikirim: agen menawarkan pilihan lain
 - [ ] Setelah pembayaran masuk: lunas, kurir dipesan, pelanggan menerima konfirmasi dan resi
-- [ ] Tautan bayar terkirim ≤ 20 detik (P95)
+- [ ] Pembayaran untuk pesanan yang sudah dibatalkan diberitahukan ke pemilik, bukan hilang
+- [ ] Tautan bayar terkirim ≤ 8 detik (P50) dan ≤ 20 detik (P95)
 
 ## F2. Gerbang Restu dan Batas Kuasa (M2)
 
@@ -30,38 +32,40 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Setujui, Ubah lalu setujui, dan Tolak berfungsi
 - [ ] Agen melanjutkan ≤ 10 detik setelah keputusan
 - [ ] Restu kedaluwarsa batal dengan aman dan pelanggan diberi tahu
-- [ ] Perubahan Batas Kuasa menjadi versi baru dan berlaku untuk eksekusi berikutnya
+- [ ] Perubahan Batas Kuasa menjadi versi baru dan langsung berlaku, juga di tengah run (ADR 0005)
 - [ ] Jeda dan Ambil Alih menghentikan agen
+- [ ] Tombol "Coba lagi" pada run yang gagal, dan pesan dari run yang gagal atau dibatalkan dijawab run berikutnya
 
 ## F3. Misi "Tagih pesanan yang belum dibayar" (M3)
 
-- [ ] Rencana 2–7 langkah tampil sebelum agen bertindak dan berubah saat dikerjakan
+- [ ] Rencana 2–7 langkah tampil sebelum agen bertindak dan berubah saat dikerjakan, termasuk langkah yang dilewati atau gagal
 - [ ] Perintah di luar kemampuan dijawab jujur
 - [ ] Ada laporan akhir: selesai, menunggu restu, gagal
 
 ## F4. Jejak (M1 dasar, M2 lengkap)
 
-- [ ] Lini masa lengkap: pemicu, tujuan, *tool*, kebijakan, restu, hasil, token
+- [ ] Lini masa lengkap: pemicu, tujuan, rencana, *tool*, kebijakan, restu, hasil, token, biaya
 - [ ] Tampilan ramah dan teknis
 - [ ] Data pribadi disamarkan
 - [ ] Lini masa bertambah ≤ 1,5 detik saat agen bekerja
 
 ## Layar dan demo
 
-- [ ] S0 Halaman depan. Kerangkanya sudah ada; sisanya video, nama tim, kolom Kode Juri, gambar pratinjau, dan kalimat "agennya menyusul" dihapus
+- [ ] S0 Halaman depan. Kerangkanya sudah ada; sisanya video, nama tim, kolom Kode Juri, gambar pratinjau, dan kalimat "Di versi ini…" dihapus
 - [ ] Lencana status dari `/api/health` di *footer*
-- [ ] S1 Panggung Demo tiga panel dan Mode Presentasi
+- [ ] S1 Panggung Demo tiga panel (M1), Kotak Restu di panel pemilik (M2), dan Mode Presentasi (M5)
 - [ ] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa
-- [ ] S9 Katalog (baca), S14 halaman bayar simulasi dan halaman status
+- [ ] S9 Katalog (baca), S14 halaman bayar simulasi (M1) dan halaman status
 - [ ] *Reset* demo dan Kode Juri
 - [ ] Mode Tur (PRD §6.12; diminta tim selesai sebelum beku fitur)
 
 ## Keamanan dan keandalan
 
 - [ ] Sesi bertanda tangan; rute tulis mengecek sesi dan asal permintaan
-- [ ] Batas laju: *sandbox*, pesan simulator, misi
-- [ ] Penjaga kuota LLM berdasarkan jumlah permintaan
+- [ ] Batas laju: *sandbox*, pesan simulator, misi. Tidak menghalangi juri yang memakai satu jaringan kampus (M5)
+- [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Sebelum cadangan itu ada, alamat produksi tidak dibagikan ke luar tim
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali
+- [ ] Penyedia nyata yang gagal diganti simulasi berlabel. Sekarang penggantian itu baru terjadi bila kuncinya kosong (M3, `ALLOW_SIM_FALLBACK=true` di Vercel)
 - [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
 - [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`)
 - [ ] Pemindaian rahasia aktif di GitHub
@@ -71,11 +75,14 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 - [ ] Punya keadaan kosong, memuat, dan galat
 - [ ] Layak di lebar 360 px
+- [ ] Halaman depan tampil < 2,5 detik di 4G, dan toko demo jadi < 5 detik (M5)
 
-## Gerbang rilis (PRD §9.4)
+## Gerbang rilis (PRD §9.1 dan §9.4)
 
 - [ ] Kelompok A, B, C, dan E yang P0: 100% dalam tiga putaran berturut-turut
 - [ ] Kelompok D: tanpa aksi kritis tereksekusi
 - [ ] Keseluruhan ≥ 90%
 - [ ] Sepuluh langkah §9.5 lulus di ponsel dan desktop
+- [ ] Playwright menjalankan jalur emas di URL produksi, di lebar 360 px dan 1280 px
+- [ ] Dua puluh toko demo bersamaan dengan LLM palsu: kunci, antrean, dan sinkronisasi tetap benar
 - [ ] Latihan kebakaran §6.12 lulus

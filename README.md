@@ -4,7 +4,7 @@ Agen yang mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat c
 
 Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*.
 
-> **Status: fondasi (M0).** Agen belum ada di versi ini. Tautan aplikasi, video, dan nama tim menyusul.
+> **Status: agen dasar (M1).** Agen sudah menerima pesanan, menghitung total, dan mengirim tagihan. Kartu Restu, kurir, dan misi menyusul, begitu juga tautan aplikasi, video, dan nama tim.
 
 ## Key Features
 
@@ -25,6 +25,7 @@ Lima fitur berikut dibangun bertahap. Kemajuannya ada di [docs/CHECKLIST_P0.md](
 | Bahasa | TypeScript | 5.9.3 | Apache-2.0 |
 | Basis data | PostgreSQL di Supabase | 17 | PostgreSQL |
 | Akses data | Drizzle ORM, postgres.js | 0.45.4, 3.4.11 | Apache-2.0, Unlicense |
+| Model AI | Gemini API lewat AI SDK (`ai`, `@ai-sdk/google`) | 7.1.18, 4.0.148 | Apache-2.0 |
 | Validasi | Zod | 4.6.7 | MIT |
 | Pengujian | Vitest | 5.1.2 | MIT |
 
@@ -52,11 +53,17 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 | `TEST_DATABASE_URL`, `TEST_DIRECT_DATABASE_URL` | Untuk tes integrasi | Basis data uji, peran `restu_app` dan pemilik tabel |
 | `DEMO_SANDBOX_TTL_HOURS` | Tidak (24) | Umur satu toko demo |
 | `DEMO_SANDBOX_PER_IP_PER_HOUR` | Tidak (5) | Jumlah toko demo baru per alamat IP per jam |
+| `SIM_MESSAGES_PER_MINUTE`, `SIM_MESSAGES_PER_DAY` | Tidak (10, 20) | Jumlah pesan pelanggan per toko demo |
+| `SIM_MESSAGES_PER_IP_PER_DAY` | Tidak (40) | Jumlah pesan pelanggan per alamat IP per hari |
+| `DRAFT_TTL_HOURS` | Tidak (2) | Umur draf pesanan yang belum ditagih |
 | `INVOICE_TTL_HOURS` | Tidak (96) | Masa berlaku tagihan |
 | `ALLOW_SIM_FALLBACK` | Tidak (`false`) | Mengganti penyedia tanpa kunci dengan simulasi |
 | `LLM_MODE`, `GOOGLE_GENERATIVE_AI_API_KEY` | Tidak (`fake`) | Model AI; kunci wajib bila `live` |
-| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Tidak (`mock`) | Pembayaran; kunci wajib bila `xendit` |
-| `SHIPPING_PROVIDER`, `BITESHIP_API_KEY` | Tidak (`mock`) | Kurir; kunci wajib bila `biteship` |
+| `LLM_MODEL_AGENT`, `LLM_DAILY_REQUEST_LIMITS` | Bila `live` | Model utama, dan jatah permintaan per hari untuk tiap model |
+| `LLM_FALLBACK_CHAIN` | Tidak | Model cadangan menurut urutan |
+| `LLM_THINKING_LEVEL`, `LLM_TIMEOUT_SECONDS` | Tidak (`low`, 20) | Ketelitian model dan batas waktu satu panggilan |
+| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Tidak (`mock`) | Pembayaran; `xendit` baru tersedia di M3 dan memerlukan kunci |
+| `SHIPPING_PROVIDER`, `BITESHIP_API_KEY` | Tidak (`mock`) | Kurir; `biteship` baru tersedia di M3 dan memerlukan kunci |
 
 ## Getting Started
 
@@ -71,6 +78,8 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 2. Siapkan basis data PostgreSQL kosong. Cara membuatnya di Supabase ada di [docs/PEMASANGAN.md](docs/PEMASANGAN.md).
 3. Salin `.env.example` menjadi `.env.local`, isi lima variabel wajib dan `DIRECT_DATABASE_URL`, lalu periksa.
 
+   `DIRECT_DATABASE_URL` memakai peran pemilik basis data. `DATABASE_URL` memakai peran `restu_app`, yang baru dibuat di langkah 4 dengan kata sandi yang kamu tulis di sini: `postgres://restu_app:<kata-sandi-baru>@localhost:5432/restu`.
+
    ```bash
    pnpm env:check
    ```
@@ -84,9 +93,17 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 
 5. Buka http://localhost:3000 dan tekan **Coba demo**. Tidak ada kunci layanan lain yang diperlukan.
 
+Untuk memahami kodenya, mulai dari [docs/penjelasan](docs/penjelasan/README.md).
+
 ## Usage Example
 
-Di versi ini **Coba demo** membuat toko *Kopi Tepi Hujan* khusus untukmu: 12 produk, 8 pelanggan, dan 15 pesanan dari basis data. Skenario agen menyusul bersama Panggung Demo.
+**Coba demo** membuat toko *Kopi Tepi Hujan* khusus untukmu, lalu membuka Panggung Demo.
+
+1. Tekan **1. Pesanan biasa**. Pesan Sari terisi: dua bungkus kopi Halimun dan satu keripik talas, dikirim ke Tebet.
+2. Tekan **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan setiap langkah dan alasannya.
+3. Buka tautan bayarnya, tekan **Bayar sekarang** (simulasi), lalu kembali. Pesanannya sudah lunas dan stoknya berkurang.
+
+Tanpa kunci Gemini (`LLM_MODE=fake`), balasannya berasal dari naskah untuk skenario ini saja, dan layarnya mengatakan begitu. Harga, stok, dan pesanannya tetap dihitung sungguhan.
 
 Untuk mencoba semuanya sekaligus dari terminal saat aplikasi berjalan:
 

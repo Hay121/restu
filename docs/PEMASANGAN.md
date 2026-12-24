@@ -1,25 +1,24 @@
 # Pemasangan
 
-Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
+Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
 
 ## 1. GitHub
 
 Memakai akun pribadi salah satu anggota. Vercel Hobby tidak bisa menyambung ke repositori milik organisasi.
 
 1. Di **Settings → Emails**, nyalakan **Keep my email addresses private** dan **Block command line pushes that expose my email**. Catat alamat `…@users.noreply.github.com` yang ditampilkan.
-2. **Sekali saja, sebelum pengiriman pertama:** ganti alamat surel di semua *commit*. Sampai langkah ini dijalankan, *commit* masih memuat alamat pribadi. GitHub akan menolak kirimannya, atau alamat itu menjadi publik dan tidak bisa ditarik lagi.
+2. *Commit* yang sudah ada memakai alamat *noreply* pemilik repositori, jadi tidak ada surel pribadi yang ikut terkirim. Setiap anggota mengatur alamat *noreply*-nya sendiri di salinannya, sebelum membuat *commit*:
 
    ```bash
    git config user.email "<alamat noreply>"
-   git filter-branch --env-filter "GIT_AUTHOR_EMAIL=<alamat noreply>; GIT_COMMITTER_EMAIL=<alamat noreply>" -- --branches
    ```
 
-   Isi berkasnya tidak berubah, hanya kode *commit*-nya. Anggota lain cukup menjalankan baris pertama di salinannya, dengan alamat *noreply* masing-masing.
 3. Buat repositori baru `restu`, **Public**, tanpa README, tanpa .gitignore, tanpa lisensi. Ketiganya sudah ada di sini.
-4. Sambungkan dan kirim semua cabang. Pengiriman pertama membuka halaman masuk GitHub di peramban.
+4. Sambungkan dan kirim semua cabang. `main` dikirim lebih dulu supaya menjadi cabang bawaan. Pengiriman pertama membuka halaman masuk GitHub di peramban.
 
    ```bash
    git remote add origin https://github.com/<akun>/restu.git
+   git push -u origin main
    git push -u origin --all
    ```
 
@@ -58,6 +57,8 @@ pnpm db:migrate
 pnpm test:integration
 ```
 
+Lewat internet, tes itu memakan belasan menit karena setiap kueri menempuh perjalanan ke Singapura. Untuk sehari-hari jalankan berkas yang berkaitan saja, misalnya `pnpm test:integration pesanan`. CI selalu menjalankan semuanya, dengan basis data di komputernya sendiri.
+
 **Proyek produksi.** Tulis kedua alamatnya di berkas terpisah bernama `.env.produksi` (sudah diabaikan git). Jangan pernah menaruhnya di `.env.local` atau di variabel `TEST_…`.
 
 ```bash
@@ -90,12 +91,37 @@ Mulai setelah semua cabang `m0/…` masuk ke `main`, dan basis data produksi sud
    pnpm smoke https://<nama-proyek>.vercel.app
    ```
 
+   Sampai bagian 4 dikerjakan, satu baris pasti GAGAL: `agennya memakai AI, bukan naskah`. Baris lainnya harus lulus.
+
 Region Singapura, versi pnpm, dan aturan "hanya `main` yang dipasang" sudah diatur di `vercel.json`.
 
-## 4. Setiap kali ada migrasi baru
+## 4. Google AI Studio
+
+Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1.
+
+1. Masuk ke [aistudio.google.com/apikey](https://aistudio.google.com/apikey) dengan akun Google salah satu anggota, lalu buat kunci. **Jangan menyambungkan akun penagihan**; tier gratis tidak memerlukannya. Google mungkin meminta proyeknya diverifikasi dulu.
+2. Buka [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) dan catat batas permintaan per hari (RPD) untuk `gemini-3.8-flash`, `gemini-helium`, dan `gemini-3.5-flash-lite`. Angkanya berbeda untuk tiap proyek. Jadikan model dengan RPD terbesar sebagai model utama: satu pesan pelanggan memakan 5 sampai 8 permintaan, jadi RPD 20 hanya cukup untuk kira-kira tiga pesan sehari.
+3. **Coba dulu di laptop.** Kode ini belum pernah berbicara dengan Gemini sungguhan. Isi variabel ini di `.env.local`, jalankan `pnpm dev`, lalu kirim **1. Pesanan biasa** di Panggung Demo.
+
+   | Variabel | Nilai |
+   |---|---|
+   | `LLM_MODE` | `live` |
+   | `GOOGLE_GENERATIVE_AI_API_KEY` | Kunci dari langkah 1 |
+   | `LLM_MODEL_AGENT` | Model dengan RPD terbesar. Menurut laporan pengguna, itu `gemini-3.5-flash-lite` |
+   | `LLM_FALLBACK_CHAIN` | Dua model lainnya, dipisah koma |
+   | `LLM_DAILY_REQUEST_LIMITS` | `gemini-3.5-flash-lite=…,gemini-3.8-flash=…,gemini-helium=…` dengan angka dari langkah 2 |
+
+   Jangan mengisi batas lebih tinggi dari angka Google. Agen bisa menunggu satu menit sebelum menyerah, dan pelanggan ikut menunggu.
+4. Kalau berhasil, isi variabel yang sama di Vercel, lalu pasang ulang. Laptop dan Vercel memakai jatah yang sama bila kuncinya dari satu proyek Google, sedangkan tiap basis data punya hitungan sendiri. Jadi bagi angkanya, misalnya 50 untuk laptop dan sisanya untuk Vercel.
+5. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Uji ini menjalankan skenario 1 dengan AI sungguhan dan memakan 5 sampai 8 permintaan.
+6. Jangan sebarkan alamat situsnya dulu. Semua pengunjung memakai jatah yang sama, dan cadangan untuk juri baru dibuat di M5.
+
+Di tier gratis, Google memakai isi percakapan untuk memperbaiki produknya. Karena itu hanya data sintetis yang boleh masuk.
+
+## 5. Setiap kali ada migrasi baru
 
 Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya tidak ikut berubah.
 
 1. **Sebelum** menggabungkan, jalankan `pnpm db:migrate .env.produksi` dari cabang itu. Aman, karena migrasi hanya menambah, dan versi lama tetap berjalan.
 2. Gabungkan, lalu tunggu Vercel selesai memasang.
-3. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Migrasi yang tertinggal ketahuan di sini, tidak di `/api/health`.
+3. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Migrasi yang tertinggal ketahuan di sini, tidak di `/api/health`. Kalau bagian 4 belum dikerjakan, baris `agennya memakai AI, bukan naskah` memang GAGAL.
