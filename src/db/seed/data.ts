@@ -7,6 +7,8 @@ export const STORE = {
   ownerName: "Rina",
   originPostalCode: "16122",
   originAddress: "Jl. Contoh No. 1, Bogor Tengah",
+  orderPrefix: "KTH",
+  firstOrderNumber: 1_001,
 };
 
 // Batas Kuasa bawaan (PRD §5.5).

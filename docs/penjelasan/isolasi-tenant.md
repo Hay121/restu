@@ -13,10 +13,10 @@ Setiap juri mendapat toko demo sendiri. Bila satu kueri lupa memakai `where tena
 ## Alur
 
 1. `withTenant(tenantId, fn)` membuka transaksi dan menyimpan id toko dengan `set_config('app.tenant_id', …, true)`. Argumen `true` membuat nilainya hilang saat transaksi selesai.
-2. Setiap tabel milik toko punya aturan `tenant_isolation`: hanya baris dengan `tenant_id` yang sama yang terlihat dan boleh ditulis. Satu-satunya tabel bersama, `usage_counters`, hanya berisi hitungan batas laju.
+2. Setiap tabel milik toko punya aturan `tenant_isolation`: hanya baris dengan `tenant_id` yang sama yang terlihat dan boleh ditulis. Satu-satunya tabel bersama, `usage_counters`, hanya berisi hitungan batas laju dan jatah AI.
 3. Aplikasi masuk sebagai `restu_app`, peran biasa yang bukan pemilik tabel dan tidak bisa menembus RLS.
 4. Kunci tamu selalu menyertakan `tenant_id`, sehingga pesanan toko A tidak bisa menunjuk pelanggan toko B.
-5. Tabel riwayat (`audit_log`, `stock_movements`, `mandate_versions`) hanya bisa dibaca dan ditambah.
+5. Tabel riwayat (`audit_log`, `stock_movements`, `mandate_versions`, `agent_steps`, `shipping_quotes`) hanya bisa dibaca dan ditambah.
 
 ## Cara uji
 

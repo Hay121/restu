@@ -14,6 +14,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
@@ -42,10 +43,15 @@ export const PAYMENT_STATUSES = ["pending", "paid", "expired"] as const;
 export const SHIPPING_PROVIDERS = ["biteship", "mock"] as const;
 export const SHIPMENT_STATUSES = ["booked", "in_transit", "delivered", "cancelled"] as const;
 export const AUDIT_ACTORS = ["owner", "agent", "customer", "system"] as const;
+export const RUN_TRIGGERS = ["customer_message", "owner_mission", "payment_event", "shipment_event", "schedule"] as const;
+export const RUN_SCOPES = ["customer", "event", "mission"] as const;
+export const RUN_STATUSES = ["queued", "running", "waiting_approval", "completed", "failed", "cancelled"] as const;
+export const STEP_TYPES = ["user_message", "model", "policy", "tool_result", "system"] as const;
 
 export type Address = { street: string; city: string; postalCode: string };
-export type OrderShipping = { address: Address; courier: string; service: string };
+export type OrderShipping = { recipient?: string; address: Address; courier: string; service: string; quoteId?: string };
 export type ProductConstraints = { onlyService?: string; onlyPostalPrefix?: string };
+export type PlanStep = { title: string; status: "pending" | "in_progress" | "done" };
 
 // ---------- Kolom dan aturan yang berulang ----------
 
@@ -79,6 +85,9 @@ export const tenants = pgTable(
     agentPaused: boolean("agent_paused").notNull().default(false),
     originPostalCode: text("origin_postal_code").notNull(),
     originAddress: text("origin_address").notNull(),
+    // Kode pesanan berikutnya: order_prefix-(last_order_number + 1).
+    orderPrefix: text("order_prefix").notNull().default("RST"),
+    lastOrderNumber: integer("last_order_number").notNull().default(1_000),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -217,6 +226,9 @@ export const conversations = pgTable(
       columns: [t.tenantId, t.customerId],
       foreignColumns: [customers.tenantId, customers.id],
     }),
+    uniqueIndex("conversations_one_open")
+      .on(t.tenantId, t.customerId, t.channel)
+      .where(sql`${t.status} <> 'closed'`),
     check("conversations_channel_valid", oneOf(t.channel, CHANNELS)),
     check("conversations_status_valid", oneOf(t.status, CONVERSATION_STATUSES)),
     onlyCurrentTenant(t.tenantId),
@@ -233,6 +245,8 @@ export const messages = pgTable(
     kind: text("kind", { enum: MESSAGE_KINDS }).notNull().default("text"),
     body: text("body").notNull(),
     mediaPath: text("media_path"),
+    // Pesan pelanggan: run yang sudah mengambilnya, kosong bila belum. Pesan agen: run yang mengirimnya.
+    runId: uuid("run_id"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -241,6 +255,11 @@ export const messages = pgTable(
       name: "messages_conversation_fk",
       columns: [t.tenantId, t.conversationId],
       foreignColumns: [conversations.tenantId, conversations.id],
+    }),
+    foreignKey({
+      name: "messages_run_fk",
+      columns: [t.tenantId, t.runId],
+      foreignColumns: [agentRuns.tenantId, agentRuns.id],
     }),
     check("messages_sender_valid", oneOf(t.sender, MESSAGE_SENDERS)),
     check("messages_kind_valid", oneOf(t.kind, MESSAGE_KINDS)),
@@ -281,6 +300,10 @@ export const orders = pgTable(
       columns: [t.tenantId, t.conversationId],
       foreignColumns: [conversations.tenantId, conversations.id],
     }),
+    // Satu pelanggan punya paling banyak satu pesanan yang belum dibayar.
+    uniqueIndex("orders_one_open")
+      .on(t.tenantId, t.customerId)
+      .where(sql`${t.status} in ('draft', 'awaiting_payment')`),
     check("orders_status_valid", oneOf(t.status, ORDER_STATUSES)),
     check(
       "orders_discount_valid",
@@ -384,6 +407,105 @@ export const shipments = pgTable(
     check("shipments_provider_valid", oneOf(t.provider, SHIPPING_PROVIDERS)),
     check("shipments_status_valid", oneOf(t.status, SHIPMENT_STATUSES)),
     check("shipments_cost_valid", sql`${t.costIdr} >= 0`),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// Ongkir yang pernah ditawarkan penyedia. Pesanan hanya boleh memakai ongkir dari sini (INV-01).
+export const shippingQuotes = pgTable(
+  "shipping_quotes",
+  {
+    tenantId: tenantId(),
+    id: id(),
+    originPostal: text("origin_postal").notNull(),
+    destPostal: text("dest_postal").notNull(),
+    weightGram: integer("weight_gram").notNull(),
+    courier: text("courier").notNull(),
+    service: text("service").notNull(),
+    costIdr: integer("cost_idr").notNull(),
+    eta: text("eta").notNull(),
+    provider: text("provider", { enum: SHIPPING_PROVIDERS }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.id] }),
+    check("shipping_quotes_provider_valid", oneOf(t.provider, SHIPPING_PROVIDERS)),
+    check("shipping_quotes_amounts_valid", sql`${t.costIdr} >= 0 and ${t.weightGram} > 0`),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// ---------- Kerja agen ----------
+
+export const agentRuns = pgTable(
+  "agent_runs",
+  {
+    tenantId: tenantId(),
+    id: id(),
+    triggerType: text("trigger_type", { enum: RUN_TRIGGERS }).notNull(),
+    scope: text("scope", { enum: RUN_SCOPES }).notNull(),
+    goal: text("goal").notNull(),
+    conversationId: uuid("conversation_id"),
+    status: text("status", { enum: RUN_STATUSES }).notNull().default("queued"),
+    plan: jsonb("plan").$type<PlanStep[]>().notNull().default([]),
+    // Batas Kuasa saat run dimulai, sebagai catatan. Setiap keputusan tetap memakai yang terbaru.
+    mandateVersion: integer("mandate_version").notNull(),
+    autonomyLevel: text("autonomy_level").notNull(),
+    resultSummary: text("result_summary"),
+    error: text("error"),
+    // Hanya pemegang lock_token yang boleh menulis. Sesudah locked_until, pekerja lain boleh merebutnya (docs/adr/0003).
+    lockToken: uuid("lock_token"),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    createdAt: createdAt(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.id] }),
+    foreignKey({
+      name: "agent_runs_conversation_fk",
+      columns: [t.tenantId, t.conversationId],
+      foreignColumns: [conversations.tenantId, conversations.id],
+    }),
+    // Dua run yang berjalan di percakapan yang sama bisa saling menimpa. Yang antre (queued) boleh lebih dari satu.
+    uniqueIndex("agent_runs_one_active")
+      .on(t.tenantId, t.conversationId)
+      .where(sql`${t.status} in ('running', 'waiting_approval')`),
+    check("agent_runs_trigger_valid", oneOf(t.triggerType, RUN_TRIGGERS)),
+    check("agent_runs_scope_valid", oneOf(t.scope, RUN_SCOPES)),
+    check("agent_runs_status_valid", oneOf(t.status, RUN_STATUSES)),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// Catatan lengkap satu run. Riwayat untuk model dan tampilan Jejak sama-sama dibaca dari sini.
+export const agentSteps = pgTable(
+  "agent_steps",
+  {
+    tenantId: tenantId(),
+    runId: uuid("run_id").notNull(),
+    seq: integer("seq").notNull(),
+    type: text("type", { enum: STEP_TYPES }).notNull(),
+    callId: text("call_id"),
+    toolName: text("tool_name"),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    // Pesan asli dari penyedia model, dikirim ulang apa adanya di giliran berikutnya.
+    providerRaw: jsonb("provider_raw"),
+    durationMs: integer("duration_ms"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.runId, t.seq] }),
+    foreignKey({
+      name: "agent_steps_run_fk",
+      columns: [t.tenantId, t.runId],
+      foreignColumns: [agentRuns.tenantId, agentRuns.id],
+    }),
+    // Satu panggilan tool punya tepat satu hasil, berapa kali pun run dilanjutkan.
+    uniqueIndex("agent_steps_one_result")
+      .on(t.tenantId, t.runId, t.callId)
+      .where(sql`${t.type} = 'tool_result'`),
+    check("agent_steps_type_valid", oneOf(t.type, STEP_TYPES)),
     onlyCurrentTenant(t.tenantId),
   ],
 );

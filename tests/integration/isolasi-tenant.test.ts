@@ -182,7 +182,7 @@ describe("susunan basis data", () => {
     ]);
   });
 
-  it.each(["audit_log", "mandate_versions", "stock_movements"])("%s hanya bisa ditambah", async (table) => {
+  it.each(["agent_steps", "audit_log", "mandate_versions", "shipping_quotes", "stock_movements"])("%s hanya bisa ditambah", async (table) => {
     for (const statement of [`update ${table} set tenant_id = tenant_id`, `delete from ${table}`]) {
       const attempt = withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
       await expect(attempt).rejects.toMatchObject({ cause: { message: `permission denied for table ${table}` } });

@@ -54,7 +54,7 @@ export function buildDemoStore({ tenantId, now, expiresAt, invoiceTtlHours }: Se
     orders.push({
       tenantId,
       id: orderId,
-      code: `KTH-${1001 + index}`,
+      code: `${STORE.orderPrefix}-${STORE.firstOrderNumber + index}`,
       customerId: customer.id,
       status: seed.status,
       ...totals,
@@ -126,6 +126,8 @@ export function buildDemoStore({ tenantId, now, expiresAt, invoiceTtlHours }: Se
       ownerName: STORE.ownerName,
       originPostalCode: STORE.originPostalCode,
       originAddress: STORE.originAddress,
+      orderPrefix: STORE.orderPrefix,
+      lastOrderNumber: STORE.firstOrderNumber + ORDERS.length - 1,
       expiresAt,
       createdAt: now,
     },
