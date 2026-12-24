@@ -5,10 +5,12 @@ import { listLatestMessages } from "../../domain/conversations/messages.ts";
 import { findCustomer } from "../../domain/customers/find.ts";
 import { readStoreContents } from "../../domain/demo/store.ts";
 import { listRecentOrders } from "../../domain/orders/find.ts";
+import { NEXT_PARCEL_STEPS } from "../../domain/shipping/simulate.ts";
 import { formatClock } from "../../lib/time.ts";
 import { listApprovals } from "../approvals/read.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import { listConversations } from "../runtime/conversations.ts";
+import type { DemoStep } from "../runtime/simulate.ts";
 import { collectSecrets } from "./mask.ts";
 import { readTrace } from "./read.ts";
 
@@ -59,7 +61,7 @@ export async function readStage(tx: Tx, customerId: string) {
       askAgainMs: isAgentBusy ? 0 : cards.some(({ status }) => status === "pending") ? CARD_CHECK_MS : null,
       approvals: cards,
       chat: chat.map(({ id, sender, body, createdAt }) => ({ id, sender, text: body, time: formatClock(createdAt) })),
-      orders: await withBills(tx, orders),
+      orders: await describeOrders(tx, orders),
       runs: await Promise.all(runs.map((run) => readTrace(tx, run, secrets))),
       contents: await readStoreContents(tx),
     },
@@ -82,21 +84,33 @@ const listLatestRuns = (tx: Tx, conversationId: string) =>
     .orderBy(desc(agentRuns.startedAt))
     .limit(RUNS_SHOWN);
 
-async function withBills(tx: Tx, orders: Awaited<ReturnType<typeof listRecentOrders>>) {
+async function describeOrders(tx: Tx, orders: Awaited<ReturnType<typeof listRecentOrders>>) {
   const bills = await tx
-    .select({ orderId: payments.orderId, url: payments.url })
+    .select({ orderId: payments.orderId, url: payments.url, provider: payments.provider })
     .from(payments)
     .where(and(inArray(payments.orderId, orders.map((order) => order.id)), eq(payments.status, "pending")));
-  return orders.map(({ id, code, status, items, discountPct, discountIdr, shippingCostIdr, totalIdr, refund, shipping }) => ({
-    code,
-    status,
-    items: items.map(({ name, qty, note, unitPriceIdr }) => ({ name, qty, note, totalIdr: unitPriceIdr * qty })),
-    discountPct,
-    discountIdr,
-    shippingCostIdr,
-    totalIdr,
-    refund: refund && { amountIdr: refund.amountIdr, goods: refund.items.map(({ qty, name }) => `${qty} ${name}`).join(", ") },
-    delivery: shipping && `${shipping.courier} ${shipping.service} ke ${shipping.address.city} ${shipping.address.postalCode}`,
-    payUrl: bills.find((bill) => bill.orderId === id)?.url ?? null,
-  }));
+  return orders.map(({ id, code, status, items, discountPct, discountIdr, shippingCostIdr, totalIdr, refund, shipping, shipment }) => {
+    const bill = bills.find(({ orderId }) => orderId === id);
+    return {
+      code,
+      status,
+      items: items.map(({ name, qty, note, unitPriceIdr }) => ({ name, qty, note, totalIdr: unitPriceIdr * qty })),
+      discountPct,
+      discountIdr,
+      shippingCostIdr,
+      totalIdr,
+      refund: refund && { amountIdr: refund.amountIdr, goods: refund.items.map(({ qty, name }) => `${qty} ${name}`).join(", "), status: refund.status },
+      delivery: shipping && `${shipping.courier} ${shipping.service} ke ${shipping.address.city} ${shipping.address.postalCode}`,
+      shipment: shipment && { courier: `${shipment.courier} ${shipment.service}`, waybill: shipment.waybill, isSimulated: shipment.provider === "mock" },
+      payUrl: bill?.url ?? null,
+      demoSteps: demoStepsFor(bill, shipment),
+    };
+  });
+}
+
+// Yang bisa dimainkan lewat tombol. Hanya untuk penyedia simulasi: pembayaran dan kurir sungguhan tidak bisa dipura-purakan.
+function demoStepsFor(bill: { provider: string } | undefined, shipment: Awaited<ReturnType<typeof listRecentOrders>>[number]["shipment"]): DemoStep[] {
+  if (bill?.provider === "mock") return ["pay"];
+  if (shipment?.provider !== "mock") return [];
+  return NEXT_PARCEL_STEPS[shipment.status].filter((step) => step !== "booked");
 }

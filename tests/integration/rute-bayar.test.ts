@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/demo/simulate/route";
-import { agentRuns, orders, payments } from "@/db/schema";
+import { POST as playStep } from "@/app/api/demo/step/route";
+import { agentRuns, customers, messages, orders, payments, shipments } from "@/db/schema";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore } from "./agent-helpers";
 
@@ -19,11 +20,12 @@ beforeEach(async () => {
   ref = bill?.ref ?? "";
 });
 
-async function press() {
+const headersFor = async (type: string) => {
   const session = await createSessionToken({ tenantId: storeId(), expiresAt: new Date(Date.now() + 60_000) });
-  const headers = { cookie: `${SESSION_COOKIE}=${session}`, host: "localhost:3000", origin: site, "content-type": "application/x-www-form-urlencoded" };
-  return POST(new NextRequest(`${site}/api/demo/simulate`, { method: "POST", headers, body: new URLSearchParams({ ref }) }));
-}
+  return { cookie: `${SESSION_COOKIE}=${session}`, host: "localhost:3000", origin: site, "content-type": type };
+};
+const press = async () =>
+  POST(new NextRequest(`${site}/api/demo/simulate`, { method: "POST", headers: await headersFor("application/x-www-form-urlencoded"), body: new URLSearchParams({ ref }) }));
 const statusOf = async () => (await inStore((tx) => tx.select({ status: orders.status }).from(orders).where(eq(orders.code, "KTH-1012"))))[0]?.status;
 
 it("melunasi pesanannya, menyuruh agen bekerja, lalu kembali ke halaman tagihannya", async () => {
@@ -34,9 +36,8 @@ it("melunasi pesanannya, menyuruh agen bekerja, lalu kembali ke halaman tagihann
   expect(scheduled).toHaveBeenCalledTimes(1);
 
   await scheduled.mock.calls[0]?.[0]();
-  const [run] = await inStore((tx) => tx.select().from(agentRuns));
-  expect(run?.triggerType).toBe("payment_event");
-  expect(run?.status).not.toBe("queued");
+  expect(await inStore((tx) => tx.select().from(agentRuns))).toMatchObject([{ triggerType: "payment_event", status: "completed" }]);
+  expect(await statusOf()).toBe("processing");
 });
 
 it("yang ditekan dua kali tidak memulai pekerjaan kedua", async () => {
@@ -44,4 +45,49 @@ it("yang ditekan dua kali tidak memulai pekerjaan kedua", async () => {
   await press();
   expect(scheduled).toHaveBeenCalledTimes(1);
   expect(await inStore((tx) => tx.$count(agentRuns))).toBe(1);
+});
+
+describe("tombol Alat demo di panggung", () => {
+  const RATNA = "Bu Ratna";
+  const play = async (step: string, orderCode = "KTH-1012") => {
+    const [customer] = await inStore((tx) => tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, RATNA)));
+    const body = JSON.stringify({ customerId: customer?.id, orderCode, step });
+    const answer = await playStep(new NextRequest(`${site}/api/demo/step`, { method: "POST", headers: await headersFor("application/json"), body }));
+    const agentWork = scheduled.mock.calls.at(-1)?.[0];
+    scheduled.mockClear();
+    await agentWork?.();
+    return answer;
+  };
+  const card = async (answer: Response) => (await answer.json()).orders.find(({ code }: { code: string }) => code === "KTH-1012");
+  const lastText = async () => (await inStore((tx) => tx.select().from(messages).orderBy(desc(messages.createdAt)).limit(1)))[0];
+
+  it("memainkan seluruh perjalanan pesanan: dibayar, dibawa kurir, sampai", async () => {
+    expect(await card(await play("pay"))).toMatchObject({ status: "paid", payUrl: null, demoSteps: [] });
+    const [shipment] = await inStore((tx) => tx.select().from(shipments).innerJoin(orders, eq(orders.id, shipments.orderId)).where(eq(orders.code, "KTH-1012")));
+    expect(shipment?.shipments).toMatchObject({ status: "booked", provider: "mock" });
+    expect((await lastText())?.body).toContain(`Nomor resi: ${shipment?.shipments.waybill}`);
+
+    expect(await card(await play("in_transit"))).toMatchObject({ status: "shipped", shipment: { isSimulated: true }, demoSteps: ["delivered", "cancelled"] });
+    expect(await lastText()).toMatchObject({ sender: "system", body: expect.stringContaining("Paket KTH-1012 sudah dibawa kurir, Kak.") });
+    expect(await card(await play("delivered"))).toMatchObject({ status: "delivered", demoSteps: [] });
+    expect((await lastText())?.body).toContain("Paket KTH-1012 sudah sampai, Kak.");
+    expect(await inStore((tx) => tx.$count(agentRuns))).toBe(1); // Perjalanan paketnya tidak memanggil AI.
+  });
+
+  it("kurir yang batal: agen mencarikan gantinya dan mengabari pelanggan", async () => {
+    await play("pay");
+    expect(await card(await play("cancelled"))).toMatchObject({ status: "paid", shipment: null });
+    const parcels = await inStore((tx) => tx.select({ status: shipments.status, waybill: shipments.waybill }).from(shipments).innerJoin(orders, eq(orders.id, shipments.orderId)).where(eq(orders.code, "KTH-1012")).orderBy(shipments.createdAt));
+    expect(parcels.map(({ status }) => status)).toEqual(["cancelled", "booked"]);
+    expect(parcels[1]?.waybill).not.toBe(parcels[0]?.waybill);
+    const told = (await lastText())?.body;
+    expect(told).toContain("batal mengantar");
+    expect(told).toContain(`Nomor resi: ${parcels[1]?.waybill}`);
+  });
+
+  it("yang tidak mungkin terjadi ditolak dengan sebabnya", async () => {
+    expect((await play("delivered")).status).toBe(409);
+    expect((await play("pay", "KTH-1004")).status).toBe(409); // Sudah lama lunas.
+    expect((await play("terbang")).status).toBe(400);
+  });
 });

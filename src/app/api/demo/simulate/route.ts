@@ -1,9 +1,7 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { receiveEvent } from "@/agent/runtime/inbox";
+import { simulatePayment } from "@/agent/runtime/simulate";
 import { workOnAll } from "@/agent/runtime/triggers";
-import { withTenant } from "@/db/tenant";
-import { paySimulatedBill } from "@/domain/payments/simulate";
 import { isSameOrigin } from "@/lib/http";
 import { logError } from "@/lib/logger";
 import { readSession } from "@/lib/session";
@@ -24,10 +22,8 @@ export async function POST(request: NextRequest) {
   try {
     if (session) {
       const { tenantId } = session;
-      if (await withTenant(tenantId, (tx) => paySimulatedBill(tx, providerRef))) {
-        const toWorkOn = await receiveEvent(tenantId, { provider: "mock", eventId: `payment.paid:${providerRef}`, kind: "payment", providerRef });
-        after(() => workOnAll(tenantId, toWorkOn));
-      }
+      const toWorkOn = await simulatePayment(tenantId, providerRef);
+      if (toWorkOn.length > 0) after(() => workOnAll(tenantId, toWorkOn));
     }
   } catch (error) {
     logError("pembayaran simulasi gagal", { tenantId: session?.tenantId }, error);

@@ -20,6 +20,15 @@ export async function findSimulatedBill(tx: Tx, providerRef: string) {
   return bill ?? null;
 }
 
+export async function findSimulatedBillOf(tx: Tx, orderCode: string): Promise<string | null> {
+  const [bill] = await tx
+    .select({ providerRef: payments.providerRef })
+    .from(payments)
+    .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
+    .where(and(eq(orders.code, orderCode), eq(payments.provider, "mock"), eq(payments.status, "pending")));
+  return bill?.providerRef ?? null;
+}
+
 // Tombol "Bayar" di halaman simulasi hanya mengubah catatan di sisi penyedia, seperti pelanggan yang membayar di halaman
 // penyedia nyata. Pesanannya dilunasi sesudah penyedianya ditanya (agent/runtime/inbox.ts).
 // false: tagihannya sudah dibayar, diganti, atau dibatalkan.

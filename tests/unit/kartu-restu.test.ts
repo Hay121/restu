@@ -66,7 +66,9 @@ const order: StageView["orders"][number] = {
   totalIdr: 148_000,
   refund: null,
   delivery: "simulasi instan ke Bogor 16122",
+  shipment: null,
   payUrl: null,
+  demoSteps: [],
 };
 const decided = (change: Partial<ApprovalView>): ApprovalView => ({ ...pending, status: "approved", decidedAt: "14.02", minutesLeft: 0, ...change });
 
@@ -191,9 +193,35 @@ describe("kartu yang sudah diputuskan", () => {
 });
 
 it("pesanan yang dananya kembali menyebut barang dan jumlahnya", () => {
-  const refund = { amountIdr: 65_000, goods: "1 Cold Brew 1 liter" };
+  const refund = { amountIdr: 65_000, goods: "1 Cold Brew 1 liter", status: "succeeded" as const };
   expect(show([], { orders: [{ ...order, refund }] })).toContain("Total Rp148.000 Dikembalikan: 1 Cold Brew 1 liter -Rp65.000");
+  expect(show([], { orders: [{ ...order, refund: { ...refund, status: "pending" } }] })).toContain("Sedang dikembalikan: 1 Cold Brew");
+  expect(show([], { orders: [{ ...order, refund: { ...refund, status: "failed" } }] })).toContain("Gagal dikembalikan, periksa di penyedianya: 1 Cold Brew");
   expect(show([], { orders: [order] })).not.toContain("Dikembalikan");
+});
+
+describe("kurir dan alat demo di kartu pesanan", () => {
+  const shipment = { courier: "simulasi instan", waybill: "SIM-12345678", isSimulated: true };
+  const withOrder = (change: Partial<typeof order>) => ({ orders: [{ ...order, ...change }] });
+
+  it("menyebut kurir dan nomor resinya, atau bahwa resinya menyusul", () => {
+    expect(show([], withOrder({ shipment }))).toContain("Kurir simulasi instan, resi SIM-12345678");
+    expect(show([], withOrder({ shipment: { ...shipment, waybill: null } }))).toContain("resi menyusul");
+    expect(show([])).not.toContain("resi");
+  });
+
+  it("kurir sungguhan yang diganti simulasi diberi label", () => {
+    expect(show([], withOrder({ shipment: { ...shipment, courier: "jne reg" } }))).toContain("Kurir jne reg (simulasi)");
+    expect(show([], withOrder({ shipment: { ...shipment, courier: "jne reg", isSimulated: false } }))).not.toContain("simulasi)");
+  });
+
+  it("tombolnya hanya untuk kejadian yang bisa terjadi berikutnya", () => {
+    expect(show([], withOrder({ demoSteps: ["pay"] }))).toContain("Pelanggan membayar");
+    const moving = show([], withOrder({ demoSteps: ["in_transit", "cancelled"] }));
+    for (const text of ["Kurir membawa paketnya", "Kurir batal"]) expect(moving).toContain(text);
+    expect(moving).not.toContain("Paketnya sampai");
+    expect(show([], withOrder({}))).not.toContain("Alat demo");
+  });
 });
 
 it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {

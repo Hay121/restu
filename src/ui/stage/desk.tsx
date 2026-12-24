@@ -3,17 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { StageView } from "@/agent/trace/stage";
-import { formatRupiah } from "@/lib/money";
-import { OrderStatusLabel } from "@/ui/order-status";
 import { ApprovalCard } from "./approval-card";
 import { DecidedCard, EarlierDecisions } from "./decided-card";
 import { DeskHead } from "./desk-head";
 import { News } from "./news";
+import { OrderCard } from "./order-card";
 import { QuestionCard } from "./question-card";
 import { ReplyCard } from "./reply-card";
 import type { Act } from "@/ui/use-action";
 
-type Order = StageView["orders"][number];
 type Props = {
   stage: StageView;
   ownerName: string;
@@ -113,7 +111,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
         ) : (
           <ul className="mt-2 grid grid-cols-1 gap-3">
             {orders.map((order) => (
-              <OrderCard key={order.code} {...order} />
+              <OrderCard key={order.code} order={order} act={act} />
             ))}
           </ul>
         )}
@@ -121,44 +119,3 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
     </section>
   );
 }
-
-function OrderCard(order: Order) {
-  const { code, status, items, totalIdr, refund, delivery, payUrl } = order;
-  return (
-    <li className="rounded-m border border-garis bg-permukaan p-4">
-      <p className="flex flex-wrap items-center justify-between gap-x-3">
-        <span className="font-semibold">{code}</span>
-        <OrderStatusLabel status={status} />
-      </p>
-      <dl className="mt-2 grid grid-cols-1 gap-1 text-sm">
-        {items.map(({ name, qty, note, totalIdr: lineTotal }, index) => (
-          <Line key={index} label={`${qty} ${name}${note ? ` (${note})` : ""}`} amountIdr={lineTotal} />
-        ))}
-        {order.discountIdr > 0 && <Line label={`Diskon ${order.discountPct}%`} amountIdr={-order.discountIdr} />}
-        {delivery && <Line label={`Ongkir ${delivery}`} amountIdr={order.shippingCostIdr} />}
-      </dl>
-      <p className="mt-2 flex flex-wrap gap-x-3 border-t border-garis pt-2 font-semibold">
-        Total <span className="ml-auto tabular-nums">{formatRupiah(totalIdr)}</span>
-      </p>
-      {/* Barangnya disebut, supaya yang dananya sudah kembali tidak ikut dikemas. */}
-      {refund && (
-        <dl className="mt-1 text-sm">
-          <Line label={`Dikembalikan: ${refund.goods}`} amountIdr={-refund.amountIdr} />
-        </dl>
-      )}
-      {payUrl && (
-        <a href={payUrl} target="_blank" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-          Buka halaman bayar
-        </a>
-      )}
-    </li>
-  );
-}
-
-// Nominalnya turun ke baris berikut bila hurufnya dibesarkan sampai tidak muat.
-const Line = ({ label, amountIdr }: { label: string; amountIdr: number }) => (
-  <div className="flex flex-wrap gap-x-3">
-    <dt className="min-w-0 flex-1 basis-20 text-pretty text-tinta-2">{label}</dt>
-    <dd className="ml-auto tabular-nums">{formatRupiah(amountIdr)}</dd>
-  </div>
-);

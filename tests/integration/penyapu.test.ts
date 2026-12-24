@@ -32,7 +32,7 @@ const sweep = (...storeIds: string[]) => {
 const senders = async () => (await readChat()).map(({ sender }) => sender);
 const backdate = (conversationId: string) => owner`update messages set created_at = now() - interval '1 minute' where conversation_id = ${conversationId}`;
 const eventRuns = async () =>
-  (await inStore((tx) => tx.select().from(agentRuns).where(eq(agentRuns.scope, "event")))).map(({ triggerType, status }) => ({ trigger: triggerType, hasStarted: status !== "queued" }));
+  (await inStore((tx) => tx.select().from(agentRuns).where(eq(agentRuns.scope, "event")))).map(({ triggerType, status }) => ({ trigger: triggerType, status }));
 const isListed = async () => (await listUnfinishedStores(10_000)).includes(storeId());
 
 beforeEach(() => {
@@ -108,8 +108,8 @@ describe("tagihan yang lewat waktu", () => {
   it("yang ternyata sudah dibayar dilunasi dan langsung diurus agen", async () => {
     await expire("KTH-1011");
     await sweep();
-    expect(await readBill("KTH-1011")).toMatchObject({ order: { status: "paid" }, payment: { status: "paid", linkClosedAt: null } });
-    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: true }]);
+    expect(await readBill("KTH-1011")).toMatchObject({ order: { status: "processing" }, payment: { status: "paid", linkClosedAt: null } });
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", status: "completed" }]);
   });
 
   it("menunggu menit berikutnya bila penyedianya sedang tidak bisa dihubungi", async () => {
@@ -132,7 +132,7 @@ describe("tagihan yang lewat waktu", () => {
     await inStore((tx) => tx.update(payments).set({ raw: { mock_status: "paid" } }).where(eq(payments.id, old.payment.id)));
     await sweep();
     expect(await readBill("KTH-1012")).toMatchObject({ order: { status: "cancelled" }, payment: { status: "paid" } });
-    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: true }]);
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", status: "waiting_approval" }]); // Dananya menunggu restu untuk dikembalikan.
   });
 });
 
@@ -144,7 +144,7 @@ describe("kabar penyedia yang tertinggal", () => {
     );
     expect(await isListed()).toBe(true);
     await sweep();
-    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: true }]);
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", status: "completed" }]);
   });
 
   it("peristiwa yang antre menunggu pekerjanya sendiri dulu, dan menunggu pemilik selama dijeda", async () => {
@@ -152,16 +152,16 @@ describe("kabar penyedia yang tertinggal", () => {
     await pay(bill?.payments.providerRef ?? "");
     expect(await isListed()).toBe(true);
     await sweep();
-    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: false }]);
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", status: "queued" }]);
 
     await owner`update agent_runs set created_at = now() - interval '1 minute' where tenant_id = ${storeId()}`;
     await inStore((tx) => tx.update(tenants).set({ agentPaused: true }));
     expect(await isListed()).toBe(false);
     await sweep();
-    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: false }]);
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", status: "queued" }]);
     await inStore((tx) => tx.update(tenants).set({ agentPaused: false }));
     await sweep();
-    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: true }]);
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", status: "completed" }]);
   });
 });
 

@@ -2,13 +2,16 @@ import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { demoScript } from "@/agent/llm/demo-script";
 import type { RunRef } from "@/agent/runtime/history";
-import { orders, payments, refunds } from "@/db/schema";
+import { receiveEvent } from "@/agent/runtime/inbox";
+import { orders, payments, refunds, shipments } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { SCENARIOS } from "@/domain/demo/scenarios";
+import { cancelOrder } from "@/domain/orders/cancel";
+import { moveSimulatedParcel } from "@/domain/shipping/simulate";
 import { freshStore, work } from "./agent-helpers";
 
 // Demo tanpa AI harus tetap jujur: apa pun keputusan pemilik, ceritanya berlanjut mengikuti keputusan itu.
-const { inStore, say, startRun, tryToStart, readRun, readChat, readApprovals, setMandate, decide } = freshStore();
+const { inStore, storeId, say, startRun, tryToStart, readRun, readChat, readApprovals, setMandate, decide, pay } = freshStore();
 const scenario = (wanted: number) => SCENARIOS.find(({ number }) => number === wanted) ?? SCENARIOS[0];
 
 async function play(wanted: number) {
@@ -31,6 +34,93 @@ async function approveAll(run: RunRef) {
   }
   return titles;
 }
+
+describe("skenario 3: sesudah pelanggan membayar", () => {
+  // Pesanan Sari dari skenario 1 sudah ditagih, lalu ia membayar.
+  async function buyAndPay() {
+    const first = await play(1);
+    const { conversationId } = await readRun(first);
+    const [bill] = await inStore((tx) => tx.select().from(payments).orderBy(desc(payments.createdAt)).limit(1));
+    expect(await pay(bill?.providerRef ?? "")).toEqual([conversationId]);
+    return next(conversationId ?? "");
+  }
+  const next = async (conversationId: string) => {
+    const run = await tryToStart(conversationId);
+    if (!run) throw new Error("Run tidak dibuat.");
+    await work(run, demoScript);
+    return run;
+  };
+  const parcel = async () => (await inStore((tx) => tx.select().from(shipments).orderBy(desc(shipments.createdAt)).limit(1)))[0];
+
+  it("kurirnya dipesan, dan pelanggan menerima konfirmasi beserta nomor resinya, tanpa bertanya", async () => {
+    const run = await buyAndPay();
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "Kurir KTH-1016 sudah dipesan dengan simulasi reguler, dan pelanggan sudah menerima nomor resinya." });
+    expect(await latestOrder()).toMatchObject({ code: "KTH-1016", status: "processing" });
+    expect(await readApprovals()).toEqual([]);
+    const { body = "" } = (await lastMessage()) ?? {};
+    for (const text of ["Pembayaran KTH-1016 sudah kami terima", `Nomor resi: ${(await parcel())?.waybill}`]) expect(body).toContain(text);
+    expect((await readRun(run)).plan).toEqual(["Pastikan pembayarannya", "Pesan kurir", "Kabari pelanggan"].map((title) => ({ title, status: "done" })));
+  });
+
+  it("kurir yang tidak disetujui pemilik: pelanggan tahu pembayarannya diterima, tanpa janji pengiriman", async () => {
+    await setMandate({ shipping: { ...DEFAULT_MANDATE.shipping, auto_book_when_paid: false } });
+    const run = await buyAndPay();
+    expect(await statusOf(run)).toBe("waiting_approval");
+    await decide({ kind: "reject" });
+    await work(run, demoScript);
+    expect((await readApprovals())[0]).toMatchObject({ toolName: "ask_owner", status: "pending" });
+    await decide({ kind: "approve", value: "Kupesan sendiri" });
+    await work(run, demoScript);
+    expect(await statusOf(run)).toBe("completed");
+    expect((await lastMessage())?.body).toMatch(/sudah kami terima.*sedang diatur pemilik toko/);
+    expect((await readRun(run)).plan?.map(({ status }) => status)).toEqual(["done", "failed", "done"]);
+    expect((await readRun(run)).resultSummary).toContain("kurirnya belum bisa dipesan");
+    expect(await parcel()).not.toMatchObject({ status: "booked", announcedAt: null });
+  });
+
+  it("disetujui pemilik: ceritanya lanjut sampai nomor resinya terkirim", async () => {
+    await setMandate({ autonomy_level: "pantau" });
+    const first = await play(1);
+    await approveAll(first);
+    const { conversationId } = await readRun(first);
+    const [bill] = await inStore((tx) => tx.select().from(payments).orderBy(desc(payments.createdAt)).limit(1));
+    await pay(bill?.providerRef ?? "");
+    const run = await next(conversationId ?? "");
+    expect(await approveAll(run)).toEqual(["Pesan kurir untuk pesanan KTH-1016", "Kirim pesan ke pelanggan"]);
+    expect(await statusOf(run)).toBe("completed");
+    expect((await lastMessage())?.body).toContain(`Nomor resi: ${(await parcel())?.waybill}`);
+  });
+
+  it("kurirnya batal: dicarikan gantinya, dan pesannya menyebut apa yang terjadi", async () => {
+    const run = await buyAndPay();
+    const { conversationId } = await readRun(run);
+    const providerRef = await inStore((tx) => moveSimulatedParcel(tx, { orderCode: "KTH-1016", step: "cancelled" }));
+    await receiveEvent(storeId(), { provider: "mock", eventId: `batal:${providerRef}`, kind: "shipment", providerRef: providerRef ?? "" });
+    const again = await next(conversationId ?? "");
+    expect(await readRun(again)).toMatchObject({ status: "completed", triggerType: "shipment_event" });
+    const { body = "" } = (await lastMessage()) ?? {};
+    expect(body).toMatch(/batal mengantar.*ganti dengan yang baru/);
+    expect(body).toContain(`Nomor resi: ${(await parcel())?.waybill}`);
+  });
+
+  it("dibayar sesudah pesanannya batal: dananya diajukan untuk dikembalikan, dan pesannya mengikuti keputusan pemilik", async () => {
+    const first = await play(1);
+    const { conversationId } = await readRun(first);
+    const order = await latestOrder();
+    const [bill] = await inStore((tx) => tx.select().from(payments).orderBy(desc(payments.createdAt)).limit(1));
+    await inStore((tx) => cancelOrder(tx, { tenantId: storeId(), orderId: order?.id ?? "", actor: "system", why: "uji" }));
+    await inStore((tx) => tx.update(payments).set({ raw: { mock_status: "paid" } }).where(eq(payments.id, bill?.id ?? "")));
+    await receiveEvent(storeId(), { provider: "mock", eventId: `telat:${bill?.providerRef}`, kind: "payment", providerRef: bill?.providerRef ?? "" });
+    const run = await next(conversationId ?? "");
+    expect(await readApprovals()).toMatchObject([{ toolName: "issue_refund", card: { title: "Kembalikan Rp204.000 untuk pesanan KTH-1016" } }]);
+    await decide({ kind: "approve" });
+    await work(run, demoScript);
+    expect(await statusOf(run)).toBe("completed");
+    expect((await lastMessage())?.body).toMatch(/masuk sesudah pesanannya dibatalkan, Kak\. Dananya, Rp204\.000, sudah kami kembalikan/);
+    expect(await inStore((tx) => tx.select({ amountIdr: refunds.amountIdr }).from(refunds).orderBy(desc(refunds.createdAt)).limit(1))).toEqual([{ amountIdr: 204_000 }]);
+    expect(await parcel()).not.toMatchObject({ orderId: order?.id });
+  });
+});
 
 describe("skenario 2: diskon di atas batas", () => {
   it("agen berhenti di Kartu Restu, dan belum ada yang berubah", async () => {

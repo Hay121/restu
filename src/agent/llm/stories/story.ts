@@ -26,18 +26,19 @@ export function progressOf(messages: LlmMessage[]) {
     all, // Semua hasil satu tool, dari yang paling lama.
     last: <T>(tool: string) => all<T>(tool).at(-1),
     refused: failures.filter(({ code }) => REFUSALS.includes(code)).map(({ toolName }) => toolName),
+    failed: failures.map(({ toolName }) => toolName), // Termasuk yang ditolak.
     isBroken: failures.some(({ code }) => !REFUSALS.includes(code)),
     isReplied: all("send_customer_message").length > 0,
-    isPlanDone: latestPlan?.steps.every(({ status }) => status === "done") ?? false,
+    isPlanDone: latestPlan?.steps.every(({ status }) => status === "done" || status === "failed") ?? false,
   };
 }
 
 export const call = (name: string, reason: string, args: object = {}) => ({ name, args: { reason, ...args } });
 
-// done: banyaknya langkah yang sudah selesai. Yang sesudahnya sedang dikerjakan.
-export const plan = (titles: string[], done: number) =>
+// done: banyaknya langkah yang sudah lewat. Yang sesudahnya sedang dikerjakan. failed: langkah yang gagal, bila ada.
+export const plan = (titles: string[], done: number, failed?: string) =>
   call("update_plan", "Supaya pemilik bisa mengikuti langkahnya.", {
-    steps: titles.map((title, index) => ({ title, status: index < done ? "done" : index === done ? "in_progress" : "pending" })),
+    steps: titles.map((title, index) => ({ title, status: index > done ? "pending" : index === done ? "in_progress" : title === failed ? "failed" : "done" })),
   });
 
 // Isi hasil tool yang dibaca naskah.
