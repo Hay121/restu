@@ -144,7 +144,7 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
                 }}
                 className={`${PLAIN_BUTTON} grow`}
               >
-                {isEditing ? `Kembali ke ${formatField(form.field, form.value)}` : EDIT[form.field]}
+                {isEditing ? "Batal ubah" : EDIT[form.field]}
               </button>
             )}
             {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}

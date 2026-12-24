@@ -52,7 +52,7 @@ function Amount({ form, value, onChange }: Props) {
         />
       </label>
       <p id={id} className="mt-1 text-xs text-tinta-2">
-        Paling banyak {formatRupiah(form.max)}, sebesar yang dibayar pelanggan.
+        Paling banyak {formatRupiah(form.max)}.
       </p>
     </>
   );
