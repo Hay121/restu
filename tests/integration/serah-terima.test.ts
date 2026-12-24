@@ -184,6 +184,14 @@ describe("pemilik mengambil alih", () => {
     expect(await auditOf("message.sent")).toMatchObject([{ actorType: "owner", entityId: conversationId }]);
   });
 
+  it("yang tidak dikirim dua kali hanya kalimat yang sama persis dengan pesan terakhir pemilik", async () => {
+    const { conversationId } = await say("Siap");
+    const conversation = inHand(conversationId);
+    await takeOver(conversation);
+    for (const text of ["Siap", "Siap", "Besok kukirim ya", "Siap"]) await replyAsOwner({ ...conversation, text, messagesSeen: 1 });
+    expect((await readChat()).map(({ sender, body }) => `${sender}: ${body}`)).toEqual(["customer: Siap", "owner: Siap", "owner: Besok kukirim ya", "owner: Siap"]);
+  });
+
   it("pesan yang belum tampil di layar pemilik tidak ikut dianggap terbalas", async () => {
     const { conversationId } = await say("Halimun ada?");
     const conversation = inHand(conversationId);

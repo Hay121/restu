@@ -178,6 +178,15 @@ describe("sesudah pemilik menurunkan 20% menjadi 5%", () => {
     expect(await readOrder(NEXT_CODE)).toMatchObject({ status: "draft", discountPct: 5 });
   });
 
+  it("hanya mengikat pelanggan itu, walau pelanggan lain memesan barang yang sama", async () => {
+    const { resume } = await askForDiscount(20, reply);
+    await decide({ kind: "approve", value: 5 });
+    await resume();
+    await work(await startRun("Halimun 5, diskon 10% ya", "Fajar Nugroho"), script({ calls: [draft()] }, { calls: [discount(10, NEXT_CODE)] }, reply));
+    expect(await readOrder(NEXT_CODE)).toMatchObject({ discountPct: 10 });
+    expect(await readApprovals()).toHaveLength(1);
+  });
+
   it("tidak mengikat lagi untuk pesanan berikutnya sesudah yang ini dibayar", async () => {
     const { resume } = await askForDiscount(20, reply);
     await decide({ kind: "approve", value: 5 });
@@ -229,6 +238,14 @@ describe("sesudah diskonnya ditolak", () => {
     await resume();
     expect((await readApprovals())[0]).toMatchObject({ status: "pending", args: { percent: 20 } });
     expect((await readRun(run)).status).toBe("waiting_approval");
+  });
+
+  it("di tagihan penggantinya pemilik boleh ditanya sekali lagi", async () => {
+    const { resume } = await askForDiscount(20, reply);
+    await decide({ kind: "reject" });
+    await resume();
+    await replaceBill({ calls: [discount(20, NEXT_CODE)] });
+    expect((await readApprovals())[0]).toMatchObject({ status: "pending", args: { order_code: NEXT_CODE, percent: 20 } });
   });
 
   it("pemilik sendiri boleh berubah pikiran lewat kartu yang baru", async () => {
@@ -357,6 +374,7 @@ describe("diskon pada draf yang disimpan ulang", () => {
   it.each([
     ["jumlahnya berubah", draft(6)],
     ["barangnya berubah", draft(5, "KTH-GAR-250")],
+    ["barangnya bertambah", call("upsert_draft_order", { items: [{ sku: "KTH-HLM-200", qty: 5 }, { sku: "KTH-GAR-250", qty: 1 }] })],
   ])("dilepas bila %s, dan model diberi tahu", async (_case, again) => {
     const { llm } = await askForDiscount(10, { calls: [again] }, reply);
     expect(await readOrder()).toMatchObject({ discountPct: 0, discountIdr: 0 });
