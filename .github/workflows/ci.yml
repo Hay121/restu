@@ -46,6 +46,18 @@ jobs:
       - run: pnpm test:unit
       - run: pnpm test:integration
       - run: pnpm build
+      # Menjalankan hasil build lalu mencobanya seperti pengunjung.
+      # Basis datanya sudah dimigrasi oleh tes integrasi di atas.
+      - name: Uji asap
+        run: |
+          pnpm start &
+          pnpm smoke
+        env:
+          APP_URL: http://localhost:3000
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          SESSION_SECRET: khusus-ci-sesi-khusus-ci-sesi-khusus-ci
+          INTERNAL_CRON_SECRET: khusus-ci-cron-khusus-ci-cron-khusus-ci
+          APPROVAL_HMAC_SECRET: khusus-ci-restu-khusus-ci-restu-khusus-ci
 
   # Memberi tahu bila pustaka yang dipakai aplikasi punya celah yang sudah diketahui.
   # Tidak menggagalkan CI: celah baru bisa muncul setelah kode dibekukan.
