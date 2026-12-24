@@ -2,10 +2,23 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// Aturan ketergantungan dari AGENTS.md yang dijaga mesin.
+const noDirectDatabase = {
+  group: ["**/db/client*", "**/db/connect*", "**/db/migrate*", "postgres", "drizzle-orm/postgres-js*"],
+  message: "Pakai withTenant atau withoutTenant dari src/db/tenant.ts.",
+};
+const noAgent = {
+  group: ["**/agent/**"],
+  message: "Aturan toko (domain) tidak boleh bergantung pada agen.",
+};
+const forbid = (...patterns) => ({ "no-restricted-imports": ["error", { patterns }] });
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+  { files: ["src/**/*.{ts,tsx}"], ignores: ["src/db/**"], rules: forbid(noDirectDatabase) },
+  { files: ["src/domain/**/*.ts"], rules: forbid(noDirectDatabase, noAgent) },
 ]);
 
 export default eslintConfig;

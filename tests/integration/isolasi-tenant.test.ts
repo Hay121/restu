@@ -1,0 +1,208 @@
+import { randomUUID } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { customers, orders, products, tenants } from "@/db/schema";
+import { withoutTenant, withTenant } from "@/db/tenant";
+import { cleanUp, createStore, owner, type Store } from "./helpers";
+
+let a: Store;
+let b: Store;
+
+beforeAll(async () => {
+  a = await createStore("A");
+  b = await createStore("B");
+});
+afterAll(() => cleanUp(a, b));
+
+const productNameOf = (store: Store) =>
+  withTenant(store.id, async (tx) => {
+    const [product] = await tx.select().from(products).where(eq(products.id, store.productId));
+    return product?.name;
+  });
+
+describe("toko A terhadap data toko B", () => {
+  it("hanya melihat datanya sendiri", async () => {
+    const seen = await withTenant(a.id, async (tx) => ({
+      tenants: await tx.select({ id: tenants.id }).from(tenants),
+      products: await tx.select({ id: products.id }).from(products),
+      customers: await tx.select({ id: customers.id }).from(customers),
+    }));
+    expect(seen).toEqual({
+      tenants: [{ id: a.id }],
+      products: [{ id: a.productId }],
+      customers: [{ id: a.customerId }],
+    });
+  });
+
+  it("tidak bisa membaca walau tahu id-nya", async () => {
+    const rows = await withTenant(a.id, (tx) => tx.select().from(products).where(eq(products.id, b.productId)));
+    expect(rows).toEqual([]);
+  });
+
+  it("tidak bisa mengubah", async () => {
+    const changed = await withTenant(a.id, (tx) =>
+      tx.update(products).set({ name: "Dibajak" }).where(eq(products.id, b.productId)).returning(),
+    );
+    expect(changed).toEqual([]);
+    expect(await productNameOf(b)).toBe("Produk B");
+  });
+
+  it("tidak bisa menghapus", async () => {
+    const deleted = await withTenant(a.id, (tx) => tx.delete(products).where(eq(products.id, b.productId)).returning());
+    expect(deleted).toEqual([]);
+    expect(await productNameOf(b)).toBe("Produk B");
+  });
+
+  it("tidak bisa menyisipkan baris atas nama B", async () => {
+    const attempt = withTenant(a.id, (tx) =>
+      tx.insert(products).values({
+        tenantId: b.id,
+        sku: "SUSUPAN",
+        name: "Susupan",
+        priceIdr: 1,
+        costIdr: 1,
+        weightGram: 1,
+        stock: 1,
+      }),
+    );
+    await expect(attempt).rejects.toMatchObject({ cause: { code: "42501" } });
+  });
+
+  it("tidak bisa memindahkan barisnya sendiri ke B", async () => {
+    const attempt = withTenant(a.id, (tx) => tx.update(products).set({ tenantId: b.id }));
+    await expect(attempt).rejects.toMatchObject({ cause: { code: "42501" } });
+  });
+
+  it("tidak bisa membuat pesanan untuk pelanggan B", async () => {
+    const attempt = withTenant(a.id, (tx) =>
+      tx.insert(orders).values({ tenantId: a.id, code: "X-1", customerId: b.customerId, subtotalIdr: 0, totalIdr: 0 }),
+    );
+    await expect(attempt).rejects.toMatchObject({ cause: { constraint_name: "orders_customer_fk" } });
+  });
+});
+
+describe("withTenant", () => {
+  it("memberi nol baris bila lupa dipakai, juga pada koneksi bekas toko lain", async () => {
+    const usedConnections = new Set<number>();
+    let reused = 0;
+
+    for (let round = 0; round < 10; round++) {
+      usedConnections.add(await withTenant(a.id, connectionId));
+      const { connection, rows } = await withoutTenant(async (tx) => ({
+        connection: await connectionId(tx),
+        rows: await tx.select().from(products),
+      }));
+      expect(rows).toEqual([]);
+      if (usedConnections.has(connection)) reused++;
+    }
+    expect(reused).toBeGreaterThan(0);
+  });
+
+  it("tidak tertukar saat banyak permintaan berjalan bersamaan", async () => {
+    const stores = Array.from({ length: 40 }, (_, index) => (index % 2 === 0 ? a : b));
+    const names = await Promise.all(stores.map(productNameOf));
+    expect(names).toEqual(stores.map((store) => (store === a ? "Produk A" : "Produk B")));
+  });
+
+  it("membatalkan semua perubahan bila fungsinya gagal", async () => {
+    const attempt = withTenant(a.id, async (tx) => {
+      await tx.update(products).set({ name: "Setengah jadi" });
+      throw new Error("gagal di tengah jalan");
+    });
+    await expect(attempt).rejects.toThrow("gagal di tengah jalan");
+    expect(await productNameOf(a)).toBe("Produk A");
+  });
+
+  it("menolak id toko yang bukan UUID", async () => {
+    await expect(withTenant("bukan-uuid", (tx) => tx.select().from(products))).rejects.toThrow();
+  });
+});
+
+describe("susunan basis data", () => {
+  it("setiap tabel memakai RLS yang juga berlaku bagi pemiliknya", async () => {
+    const tables = await owner`
+      select c.relname as name, c.relrowsecurity and c.relforcerowsecurity as locked
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind in ('r', 'p')`;
+    expect(tables.length).toBeGreaterThanOrEqual(14);
+    expect(tables.filter((table) => !table.locked).map((table) => table.name)).toEqual([]);
+  });
+
+  it("setiap tabel ber-tenant_id hanya bisa dibuka lewat aturan tenant_isolation", async () => {
+    const tables = await owner`
+      select c.relname as name,
+        (select json_agg(json_build_object(
+            'nama', p.polname,
+            'untuk', p.polcmd,
+            'baca', pg_get_expr(p.polqual, p.polrelid),
+            'tulis', pg_get_expr(p.polwithcheck, p.polrelid)))
+          from pg_policy p where p.polrelid = c.oid) as policies
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute t on t.attrelid = c.oid and t.attname = 'tenant_id'
+      where n.nspname = 'public' and c.relkind in ('r', 'p')`;
+    const rule = "(tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)";
+    expect(tables.length).toBeGreaterThanOrEqual(12);
+    for (const table of tables) {
+      expect(table.policies, table.name).toEqual([{ nama: "tenant_isolation", untuk: "*", baca: rule, tulis: rule }]);
+    }
+  });
+
+  it("aplikasi tersambung sebagai peran yang tidak bisa menembus RLS", async () => {
+    const [role] = await withoutTenant((tx) =>
+      tx.execute(sql`
+        select rolname as name, rolsuper as super, rolbypassrls as bypass,
+          (select count(*)::int from pg_class where relowner = r.oid) as owned,
+          (select count(*)::int from pg_auth_members where member = r.oid) as memberships
+        from pg_roles r where rolname = current_user`),
+    );
+    expect(role).toEqual({ name: "restu_app", super: false, bypass: false, owned: 0, memberships: 0 });
+  });
+
+  it("fungsi lintas toko hanya mengembalikan id dan hanya bisa dipanggil aplikasi", async () => {
+    const functions = await owner`
+      select p.proname as name, pg_get_function_result(p.oid) as result, p.proconfig as settings,
+        has_function_privilege('restu_app', p.oid, 'execute') as app,
+        exists (select from aclexplode(p.proacl) where grantee = 0) as everyone
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'internal'`;
+    expect([...functions]).toEqual([
+      {
+        name: "expired_sandboxes",
+        result: "TABLE(tenant_id uuid)",
+        settings: "{\"search_path=pg_catalog, pg_temp\"}",
+        app: true,
+        everyone: false,
+      },
+    ]);
+  });
+
+  it.each(["audit_log", "mandate_versions", "stock_movements"])("%s hanya bisa ditambah", async (table) => {
+    for (const statement of [`update ${table} set tenant_id = tenant_id`, `delete from ${table}`]) {
+      const attempt = withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
+      await expect(attempt).rejects.toMatchObject({ cause: { message: `permission denied for table ${table}` } });
+    }
+  });
+
+  it("menolak stok tersedia yang negatif dan total yang tidak cocok", async () => {
+    const oversold = withTenant(a.id, (tx) => tx.update(products).set({ reserved: 6 }));
+    await expect(oversold).rejects.toMatchObject({ cause: { constraint_name: "products_stock_available" } });
+
+    const wrongTotal = withTenant(a.id, (tx) =>
+      tx.insert(orders).values({
+        tenantId: a.id,
+        id: randomUUID(),
+        code: "X-2",
+        customerId: a.customerId,
+        subtotalIdr: 10_000,
+        totalIdr: 9_000,
+      }),
+    );
+    await expect(wrongTotal).rejects.toMatchObject({ cause: { constraint_name: "orders_total_matches" } });
+  });
+});
+
+async function connectionId(tx: Parameters<Parameters<typeof withoutTenant>[0]>[0]): Promise<number> {
+  const [row] = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
+  return row?.pid ?? 0;
+}
