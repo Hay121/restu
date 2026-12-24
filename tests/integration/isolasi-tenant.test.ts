@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { customers, orders, products, tenants } from "@/db/schema";
+import { customers, orders, payments, products, tenants } from "@/db/schema";
 import { withoutTenant, withTenant } from "@/db/tenant";
 import { cleanUp, createStore, owner, type Store } from "./helpers";
 
@@ -129,7 +129,7 @@ describe("susunan basis data", () => {
       select c.relname as name, c.relrowsecurity and c.relforcerowsecurity as locked
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind in ('r', 'p')`;
-    expect(tables.length).toBeGreaterThanOrEqual(14);
+    expect(tables.length).toBeGreaterThanOrEqual(16);
     expect(tables.filter((table) => !table.locked).map((table) => table.name)).toEqual([]);
   });
 
@@ -147,7 +147,7 @@ describe("susunan basis data", () => {
       join pg_attribute t on t.attrelid = c.oid and t.attname = 'tenant_id'
       where n.nspname = 'public' and c.relkind in ('r', 'p')`;
     const rule = "(tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)";
-    expect(tables.length).toBeGreaterThanOrEqual(12);
+    expect(tables.length).toBeGreaterThanOrEqual(14);
     for (const table of tables) {
       expect(table.policies, table.name).toEqual([{ nama: "tenant_isolation", untuk: "*", baca: rule, tulis: rule }]);
     }
@@ -182,11 +182,34 @@ describe("susunan basis data", () => {
     ]);
   });
 
-  it.each(["agent_steps", "audit_log", "mandate_versions", "shipping_quotes", "stock_movements"])("%s hanya bisa ditambah", async (table) => {
+  it.each(["agent_steps", "audit_log", "mandate_versions", "refunds", "shipping_quotes", "stock_movements"])("%s hanya bisa ditambah", async (table) => {
     for (const statement of [`update ${table} set tenant_id = tenant_id`, `delete from ${table}`]) {
       const attempt = withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
       await expect(attempt).rejects.toMatchObject({ cause: { message: `permission denied for table ${table}` } });
     }
+  });
+
+  it("Kartu Restu yang sudah dibuat hanya bisa diisi keputusannya, tidak bisa diganti isinya atau dihapus", async () => {
+    const run = (statement: string) => withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
+    for (const column of ["args", "card", "tool_name", "call_id", "run_id", "rule_id", "expires_at"]) {
+      await expect(run(`update approvals set ${column} = ${column}`)).rejects.toMatchObject({ cause: { code: "42501" } });
+    }
+    await expect(run("delete from approvals")).rejects.toMatchObject({ cause: { code: "42501" } });
+    await run("update approvals set status = status, final_args = final_args, seal = seal, decided_at = decided_at");
+  });
+
+  it.each([
+    ["melebihi yang dibayar", { status: "paid" as const, paidAt: new Date(), refundedIdr: 10_001 }],
+    ["atas tagihan yang belum dibayar", { refundedIdr: 1 }],
+    ["bernilai negatif", { status: "paid" as const, paidAt: new Date(), refundedIdr: -1 }],
+  ])("menolak refund %s (INV-03)", async (_case, change) => {
+    const attempt = withTenant(a.id, async (tx) => {
+      const order = { tenantId: a.id, id: randomUUID(), code: `X-${randomUUID()}`, customerId: a.customerId };
+      await tx.insert(orders).values({ ...order, status: "cancelled", subtotalIdr: 10_000, totalIdr: 10_000 });
+      const ref = `uji-${randomUUID()}`;
+      await tx.insert(payments).values({ tenantId: a.id, orderId: order.id, provider: "mock", providerRef: ref, url: "/", amountIdr: 10_000, ...change });
+    });
+    await expect(attempt).rejects.toMatchObject({ cause: { constraint_name: "payments_refund_within_paid" } });
   });
 
   it("menolak stok tersedia yang negatif dan total yang tidak cocok", async () => {

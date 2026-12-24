@@ -47,11 +47,26 @@ export const RUN_TRIGGERS = ["customer_message", "owner_mission", "payment_event
 export const RUN_SCOPES = ["customer", "event", "mission"] as const;
 export const RUN_STATUSES = ["queued", "running", "waiting_approval", "completed", "failed", "cancelled"] as const;
 export const STEP_TYPES = ["user_message", "model", "policy", "tool_result", "system"] as const;
+export const APPROVAL_STATUSES = ["pending", "approved", "edited_approved", "rejected", "expired", "cancelled"] as const;
 
 export type Address = { street: string; city: string; postalCode: string };
 export type OrderShipping = { recipient?: string; address: Address; courier: string; service: string; quoteId?: string };
 export type ProductConstraints = { onlyService?: string; onlyPostalPrefix?: string };
 export type PlanStep = { title: string; status: "pending" | "in_progress" | "done" };
+// Isi Kartu Restu (PRD §5.6). Disimpan saat agen meminta, jadi yang diputuskan pemilik persis yang ia baca.
+export type ApprovalCard = {
+  title: string;
+  risk: "sedang" | "tinggi";
+  undo: string; // Bisa dibatalkan atau tidak, dan sampai kapan.
+  impact: { label: string; before?: string; after: string }[];
+  evidence: string[];
+  quote: string | null; // Pesan pelanggan yang memicunya.
+  form: ApprovalForm | null; // Yang boleh diubah pemilik sebelum menyetujui.
+};
+export type ApprovalForm =
+  | { field: "percent"; value: number; max: number; subtotalIdr: number; shippingCostIdr: number; costIdr: number }
+  | { field: "amount_idr"; value: number; max: number }
+  | { field: "answer"; options: string[] };
 
 // ---------- Kolom dan aturan yang berulang ----------
 
@@ -83,6 +98,10 @@ export const tenants = pgTable(
     kind: text("kind", { enum: TENANT_KINDS }).notNull(),
     ownerName: text("owner_name").notNull(),
     agentPaused: boolean("agent_paused").notNull().default(false),
+    // Diisi bila yang menjeda sekring, bukan pemilik.
+    pausedReason: text("paused_reason"),
+    // Sekring menghitung lagi dari nol sejak agen dinyalakan pemilik. Tanpa ini ia langsung putus lagi.
+    resumedAt: timestamp("resumed_at", { withTimezone: true }),
     originPostalCode: text("origin_postal_code").notNull(),
     originAddress: text("origin_address").notNull(),
     // Kode pesanan berikutnya: order_prefix-(last_order_number + 1).
@@ -247,6 +266,8 @@ export const messages = pgTable(
     mediaPath: text("media_path"),
     // Pesan pelanggan: run yang sudah mengambilnya, kosong bila belum. Pesan agen: run yang mengirimnya.
     runId: uuid("run_id"),
+    // Pesan pelanggan: kapan dibalas agen atau pemilik. Pesan templat dari sistem tidak dihitung.
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -358,6 +379,7 @@ export const payments = pgTable(
     providerRef: text("provider_ref").notNull(),
     url: text("url").notNull(),
     amountIdr: integer("amount_idr").notNull(),
+    refundedIdr: integer("refunded_idr").notNull().default(0),
     status: text("status", { enum: PAYMENT_STATUSES }).notNull().default("pending"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     raw: jsonb("raw").$type<Record<string, unknown>>().notNull().default({}),
@@ -376,6 +398,11 @@ export const payments = pgTable(
     check("payments_status_valid", oneOf(t.status, PAYMENT_STATUSES)),
     check("payments_amount_valid", sql`${t.amountIdr} > 0`),
     check("payments_paid_at_matches", sql`(${t.status} = 'paid') = (${t.paidAt} is not null)`),
+    // INV-03: yang dikembalikan tidak pernah melebihi yang sudah dibayar.
+    check(
+      "payments_refund_within_paid",
+      sql`${t.refundedIdr} between 0 and ${t.amountIdr} and (${t.refundedIdr} = 0 or ${t.status} = 'paid')`,
+    ),
     onlyCurrentTenant(t.tenantId),
   ],
 );
@@ -506,6 +533,80 @@ export const agentSteps = pgTable(
       .on(t.tenantId, t.runId, t.callId)
       .where(sql`${t.type} = 'tool_result'`),
     check("agent_steps_type_valid", oneOf(t.type, STEP_TYPES)),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// ---------- Restu pemilik ----------
+
+// Satu kartu untuk satu panggilan tool. Barisnya ditulis dua kali saja: saat agen meminta dan saat diputuskan.
+// Hasil pengerjaannya ada di agent_steps, pada callId yang sama.
+export const approvals = pgTable(
+  "approvals",
+  {
+    tenantId: tenantId(),
+    id: id(),
+    runId: uuid("run_id").notNull(),
+    callId: text("call_id").notNull(),
+    toolName: text("tool_name").notNull(),
+    args: jsonb("args").$type<Record<string, unknown>>().notNull(),
+    ruleId: text("rule_id").notNull(),
+    policyReason: text("policy_reason").notNull(),
+    card: jsonb("card").$type<ApprovalCard>().notNull(),
+    status: text("status", { enum: APPROVAL_STATUSES }).notNull().default("pending"),
+    // Argumen sesudah diubah pemilik. Kosong bila disetujui apa adanya.
+    finalArgs: jsonb("final_args").$type<Record<string, unknown>>(),
+    // Tanda tangan server atas isi kartu dan keputusannya (src/agent/approvals/seal.ts).
+    seal: text("seal").notNull(),
+    decisionNote: text("decision_note"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.id] }),
+    foreignKey({
+      name: "approvals_run_fk",
+      columns: [t.tenantId, t.runId],
+      foreignColumns: [agentRuns.tenantId, agentRuns.id],
+    }),
+    unique("approvals_one_per_call").on(t.tenantId, t.runId, t.callId),
+    // Agen menunggu satu keputusan dulu, baru meminta yang berikutnya.
+    uniqueIndex("approvals_one_pending").on(t.tenantId, t.runId).where(sql`${t.status} = 'pending'`),
+    check("approvals_status_valid", oneOf(t.status, APPROVAL_STATUSES)),
+    check("approvals_decided_at_matches", sql`(${t.status} = 'pending') = (${t.decidedAt} is null)`),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+export const refunds = pgTable(
+  "refunds",
+  {
+    tenantId: tenantId(),
+    id: id(),
+    paymentId: uuid("payment_id").notNull(),
+    amountIdr: integer("amount_idr").notNull(),
+    reason: text("reason").notNull(),
+    providerRef: text("provider_ref").notNull(),
+    // Kosong bila jumlahnya di bawah batas otomatis.
+    approvalId: uuid("approval_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.id] }),
+    foreignKey({
+      name: "refunds_payment_fk",
+      columns: [t.tenantId, t.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+    }),
+    foreignKey({
+      name: "refunds_approval_fk",
+      columns: [t.tenantId, t.approvalId],
+      foreignColumns: [approvals.tenantId, approvals.id],
+    }),
+    // Agen hanya bisa mengembalikan dana satu kali per pembayaran, berapa kali pun run-nya diulang.
+    unique("refunds_one_per_payment").on(t.tenantId, t.paymentId),
+    check("refunds_amount_valid", sql`${t.amountIdr} > 0`),
     onlyCurrentTenant(t.tenantId),
   ],
 );
