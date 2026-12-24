@@ -1,0 +1,35 @@
+import { formatRupiah } from "../../lib/money.ts";
+import type { Decision } from "./decision.ts";
+import type { Mandate } from "./mandate.ts";
+
+const HOUR_MS = 3_600_000;
+
+// Aturan mandat (PRD §5.5). Semuanya fungsi murni: fakta dibaca pemanggilnya dari basis data.
+
+export function orderRule(order: { totalIdr: number; problem: string | null }, mandate: Mandate): Decision {
+  if (order.problem) return { kind: "DENY", ruleId: "MND-ORDER", reason: order.problem };
+  const limit = mandate.order.auto_max_idr;
+  if (order.totalIdr <= limit) return { kind: "ALLOW", ruleId: "MND-ORDER" };
+  return {
+    kind: "REQUIRE_APPROVAL",
+    ruleId: "MND-ORDER",
+    reason: `Total ${formatRupiah(order.totalIdr)} di atas batas otomatis ${formatRupiah(limit)}.`,
+  };
+}
+
+export function messageRule(
+  customer: { isBlocked: boolean; lastMessageAt: Date | null; now: Date },
+  mandate: Mandate,
+): Decision {
+  if (customer.isBlocked) {
+    return { kind: "DENY", ruleId: "MND-MSG", reason: "Pelanggan ini diblokir." };
+  }
+  const hours = mandate.messaging.active_window_hours;
+  const isActive = customer.lastMessageAt && customer.now.getTime() - customer.lastMessageAt.getTime() <= hours * HOUR_MS;
+  if (isActive) return { kind: "ALLOW", ruleId: "MND-MSG" };
+  return {
+    kind: "REQUIRE_APPROVAL",
+    ruleId: "MND-MSG",
+    reason: `Pelanggan tidak menulis dalam ${hours} jam terakhir.`,
+  };
+}

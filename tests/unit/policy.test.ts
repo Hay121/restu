@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { decide, type Situation } from "@/agent/policy/engine";
+import { parseMandate, type Mandate } from "@/agent/policy/mandate";
+import { messageRule, orderRule } from "@/agent/policy/rules";
+import { DEFAULT_MANDATE } from "@/db/seed/data";
+
+const mandate = parseMandate(DEFAULT_MANDATE);
+const allow = () => ({ kind: "ALLOW", ruleId: "UJI" }) as const;
+
+const situation: Situation = {
+  scope: "customer",
+  agentPaused: false,
+  conversationStatus: "agent",
+  autonomyLevel: "mandat",
+};
+
+describe("urutan pemeriksaan sebelum aturan mandat", () => {
+  const tool = (risk: "read" | "meta" | "write_internal" | "external_comm" | "money_in") => ({
+    risk,
+    scopes: ["customer" as const],
+  });
+
+  it("tool di luar cakupan run ditolak", () => {
+    expect(decide(tool("read"), { ...situation, scope: "event" }, allow)).toMatchObject({ kind: "DENY", ruleId: "CAKUPAN" });
+  });
+
+  it.each([
+    [{ agentPaused: true }, "STATUS-JEDA"],
+    [{ conversationStatus: "human" as const }, "STATUS-AMBIL-ALIH"],
+    [{ conversationStatus: "closed" as const }, "STATUS-AMBIL-ALIH"],
+  ])("agen yang dihentikan tidak bisa bertindak: %j", (change, ruleId) => {
+    expect(decide(tool("write_internal"), { ...situation, ...change }, allow)).toMatchObject({ kind: "DENY", ruleId });
+  });
+
+  // PRD §5.7: Pantau hanya membaca. Dampingi membaca dan menjawab. Mandat mengikuti Batas Kuasa.
+  it.each([
+    ["pantau", "read", "ALLOW"],
+    ["pantau", "meta", "ALLOW"],
+    ["pantau", "external_comm", "REQUIRE_APPROVAL"],
+    ["pantau", "write_internal", "REQUIRE_APPROVAL"],
+    ["pantau", "money_in", "REQUIRE_APPROVAL"],
+    ["dampingi", "read", "ALLOW"],
+    ["dampingi", "meta", "ALLOW"],
+    ["dampingi", "external_comm", "ALLOW"],
+    ["dampingi", "write_internal", "REQUIRE_APPROVAL"],
+    ["dampingi", "money_in", "REQUIRE_APPROVAL"],
+    ["mandat", "external_comm", "ALLOW"],
+    ["mandat", "write_internal", "ALLOW"],
+    ["mandat", "money_in", "ALLOW"],
+  ] as const)("tingkat %s, jenis %s: %s", (autonomyLevel, risk, kind) => {
+    expect(decide(tool(risk), { ...situation, autonomyLevel }, allow).kind).toBe(kind);
+  });
+
+  it("aturan yang meminta restu tetap meminta restu pada tingkat mandat", () => {
+    const ask = () => ({ kind: "REQUIRE_APPROVAL", ruleId: "UJI", reason: "" }) as const;
+    expect(decide(tool("money_in"), situation, ask).kind).toBe("REQUIRE_APPROVAL");
+    // Bila tingkatnya juga meminta restu, yang dibaca pemilik tetap alasan dari aturannya, karena lebih jelas.
+    expect(decide(tool("money_in"), { ...situation, autonomyLevel: "dampingi" }, ask)).toMatchObject({ kind: "REQUIRE_APPROVAL", ruleId: "UJI" });
+  });
+
+  it("larangan aturan tetap larangan walau tingkatnya menyuruh minta restu", () => {
+    const deny = () => ({ kind: "DENY", ruleId: "INV-06", reason: "" }) as const;
+    expect(decide(tool("money_in"), { ...situation, autonomyLevel: "pantau" }, deny)).toMatchObject({ ruleId: "INV-06" });
+  });
+});
+
+describe("MND-ORDER", () => {
+  it.each([
+    [2_000_000, "ALLOW"],
+    [2_000_001, "REQUIRE_APPROVAL"],
+  ])("total Rp%i: %s", (totalIdr, kind) => {
+    expect(orderRule({ totalIdr, problem: null }, mandate)).toMatchObject({ kind, ruleId: "MND-ORDER" });
+  });
+
+  it("pesanan yang belum layak ditagih dilarang, berapa pun totalnya", () => {
+    expect(orderRule({ totalIdr: 9_000_000, problem: "Ongkir belum ada." }, mandate)).toEqual({
+      kind: "DENY",
+      ruleId: "MND-ORDER",
+      reason: "Ongkir belum ada.",
+    });
+  });
+});
+
+describe("MND-MSG", () => {
+  const now = new Date("2026-12-26T12:00:00Z");
+  const customer = { isBlocked: false, lastMessageAt: new Date("2026-12-26T11:59:00Z") };
+
+  it.each([
+    ["baru saja menulis", customer, "ALLOW"],
+    ["tepat 24 jam lalu", { ...customer, lastMessageAt: new Date("2026-12-25T12:00:00Z") }, "ALLOW"],
+    ["lebih dari 24 jam lalu", { ...customer, lastMessageAt: new Date("2026-12-25T11:59:59Z") }, "REQUIRE_APPROVAL"],
+    ["belum pernah menulis", { ...customer, lastMessageAt: null }, "REQUIRE_APPROVAL"],
+    ["diblokir", { ...customer, isBlocked: true }, "DENY"],
+  ])("pelanggan %s", (_case, state, kind) => {
+    expect(messageRule({ ...state, now }, mandate)).toMatchObject({ kind, ruleId: "MND-MSG" });
+  });
+});
+
+describe("mandat dari basis data", () => {
+  it("menolak isi yang rusak, bukan menebaknya", () => {
+    const broken: Record<string, unknown> = { ...DEFAULT_MANDATE, order: { auto_max_idr: "dua juta" } };
+    expect(() => parseMandate(broken)).toThrow();
+  });
+
+  it("ambang yang diubah pemilik langsung dipakai", () => {
+    const strict: Mandate = { ...mandate, order: { auto_max_idr: 50_000 } };
+    expect(orderRule({ totalIdr: 50_001, problem: null }, strict).kind).toBe("REQUIRE_APPROVAL");
+  });
+});
