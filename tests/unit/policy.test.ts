@@ -12,11 +12,12 @@ const situation: Situation = {
   agentPaused: false,
   conversationStatus: "agent",
   mandate,
+  usage: null,
   isApproved: false,
 };
 const at = (level: Mandate["autonomy_level"], change: Partial<Mandate["actions"]> = {}): Situation => ({
   ...situation,
-  mandate: { autonomy_level: level, actions: { ...mandate.actions, ...change } },
+  mandate: { ...mandate, autonomy_level: level, actions: { ...mandate.actions, ...change } },
 });
 
 describe("urutan pemeriksaan sebelum aturan mandat", () => {

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { discountProblem, findDiscountRulings, setDiscount, weighDiscount } from "../../domain/orders/discount.ts";
 import { findCustomerOrder } from "../../domain/orders/find.ts";
-import { discountImpact, formatRupiah } from "../../lib/money.ts";
+import { sumDiscounts } from "../../domain/store/usage.ts";
+import { applyDiscount as priceWith, discountImpact, formatRupiah } from "../../lib/money.ts";
 import { discountRule } from "../policy/rules.ts";
 import { orderCode, reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
@@ -24,6 +25,10 @@ export const applyDiscount = defineTool({
   },
   rule: ({ input: { percent }, facts: { order, rulings }, ctx }) =>
     discountRule({ percent, ...rulings, problem: discountProblem(order) }, ctx.mandate),
+  usage: async (tx, { input: { percent }, facts: { order }, ctx }) => ({
+    fuse: "discount_total_per_day_idr",
+    total: (await sumDiscounts(tx, ctx.now, order.id)) + priceWith({ ...order, discountPct: percent }).discountIdr,
+  }),
   card({ input: { percent }, facts: { order, lines, costIdr, past }, ctx }) {
     const { subtotalIdr, shippingCostIdr, discountPct: currentPct } = order;
     const goods = { currentPct, subtotalIdr, shippingCostIdr, costIdr };

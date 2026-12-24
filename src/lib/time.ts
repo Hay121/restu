@@ -33,6 +33,12 @@ export function addMinutes(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * MINUTE_MS);
 }
 
+// Awal hari ini menurut WIB, yang selalu tujuh jam di depan UTC.
+export function startOfDay(now: Date): Date {
+  const offsetMs = 7 * HOUR_MS, dayMs = 24 * HOUR_MS;
+  return new Date(Math.floor((now.getTime() + offsetMs) / dayMs) * dayMs - offsetMs);
+}
+
 export function hoursSince(date: Date, now: Date): number {
   return Math.floor((now.getTime() - date.getTime()) / HOUR_MS);
 }

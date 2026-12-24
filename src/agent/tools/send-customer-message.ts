@@ -3,6 +3,7 @@ import { listLatestMessages, readRecipient, sendAgentMessage } from "../../domai
 import { BusinessError } from "../../domain/errors.ts";
 import { findCustomerOrder } from "../../domain/orders/find.ts";
 import { requireOpenBill } from "../../domain/payments/bill.ts";
+import { countMessages } from "../../domain/store/usage.ts";
 import { env } from "../../lib/env.ts";
 import { outboundProblem } from "../guards/outbound.ts";
 import { messageRule } from "../policy/rules.ts";
@@ -39,6 +40,10 @@ export const sendCustomerMessage = defineTool({
     return { ...(await readRecipient(tx, conversationId)), payUrl };
   },
   rule: ({ facts: recipient, ctx }) => messageRule({ ...recipient, now: ctx.now }, ctx.mandate),
+  usage: async (tx, { ctx: { now, conversationId } }) => ({
+    fuse: "agent_messages_per_conversation_per_hour",
+    total: (await countMessages(tx, now, conversationId)) + 1,
+  }),
   card: ({ input, facts }) => ({
     title: "Kirim pesan ke pelanggan",
     button: "Kirim pesan ini",

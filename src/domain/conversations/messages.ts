@@ -83,6 +83,7 @@ export async function readRecipient(tx: Tx, conversationId: string) {
       lastMessageAt: conversations.lastCustomerMessageAt,
       status: conversations.status,
       agentPaused: tenants.agentPaused,
+      pausedReason: tenants.pausedReason,
     })
     .from(conversations)
     .innerJoin(customers, and(eq(customers.tenantId, conversations.tenantId), eq(customers.id, conversations.customerId)))

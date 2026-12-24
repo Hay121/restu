@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isUnsent, planRefund, recordRefund, type RefundPlan } from "../../domain/payments/refund.ts";
+import { countRefunds } from "../../domain/store/usage.ts";
 import { paymentProvider } from "../../integrations/payments/index.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { formatAge } from "../../lib/time.ts";
@@ -32,6 +33,7 @@ export const issueRefund = defineTool({
     if ("problem" in facts) return { kind: "DENY", ruleId: "INV-03", reason: facts.problem };
     return refundRule({ amountIdr: input.amount_idr ?? facts.amountIdr, paidIdr: facts.payment.amountIdr }, ctx.mandate);
   },
+  usage: async (tx, { ctx }) => ({ fuse: "refunds_per_day", total: (await countRefunds(tx, ctx.now)) + 1 }),
   card({ facts, ctx }) {
     const { order, payment, goods, amountIdr, isWhole, history } = allowed(facts);
     return {

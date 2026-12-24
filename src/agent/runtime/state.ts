@@ -35,22 +35,23 @@ export async function readState(tx: Tx, runId: string) {
 }
 
 export const PAUSED = "toko dijeda pemilik";
+export const BLOWN = "sekring putus";
 export const TAKEN_OVER = "percakapan diambil alih pemilik";
 
 // Kenapa run ini tidak boleh dilanjutkan, atau null bila boleh. Balasan pemilik di tengah run juga menghentikannya, walau
 // percakapannya sudah dikembalikan: model sedang menyusun jawaban tanpa membaca balasan itu.
 export async function readStopReason(tx: Tx, run: { conversationId: string; createdAt: Date }) {
-  const { isPaused, isTakenOver } = await readRecipient(tx, run.conversationId);
-  if (isPaused) return PAUSED;
+  const { isPaused, pausedReason, isTakenOver } = await readRecipient(tx, run.conversationId);
+  if (isPaused) return pausedReason ? BLOWN : PAUSED;
   return isTakenOver || (await hasOwnerWritten(tx, run.conversationId, run.createdAt)) ? TAKEN_OVER : null;
 }
 
-export const situationOf = ({ run, store, conversation, mandate }: RunState, isApproved: boolean): Situation => ({
+export const situationOf = ({ run, store, conversation, mandate }: RunState, call: Pick<Situation, "usage" | "isApproved">): Situation => ({
   scope: run.scope,
   agentPaused: store.agentPaused,
   conversationStatus: conversation.status,
   mandate,
-  isApproved,
+  ...call,
 });
 
 export const contextOf = ({ run, store, conversation, mandate, steps }: RunState, approvalId: string | null): RunContext => ({

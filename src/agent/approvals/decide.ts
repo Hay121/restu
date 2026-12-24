@@ -143,7 +143,7 @@ async function record(tx: Tx, approval: Approval, { status, finalArgs, note }: O
     .where(eq(approvals.id, id));
   await recordAudit(tx, {
     tenantId,
-    actorType: status === "expired" ? "system" : "owner",
+    actorType: status === "expired" || status === "cancelled" ? "system" : "owner",
     action: `approval.${status}`,
     entityType: "approval",
     entityId: id,

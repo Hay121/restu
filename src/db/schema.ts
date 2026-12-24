@@ -102,7 +102,8 @@ export const tenants = pgTable(
     agentPaused: boolean("agent_paused").notNull().default(false),
     // Diisi bila yang menjeda sekring, bukan pemilik.
     pausedReason: text("paused_reason"),
-    // Sekring menghitung lagi dari nol sejak agen dinyalakan pemilik. Tanpa ini ia langsung putus lagi.
+    // Kapan pemilik menyalakan agen sesudah sekringnya putus. Hitungan sekring mulai lagi dari sini; tanpa ini ia langsung
+    // putus lagi.
     resumedAt: timestamp("resumed_at", { withTimezone: true }),
     originPostalCode: text("origin_postal_code").notNull(),
     originAddress: text("origin_address").notNull(),

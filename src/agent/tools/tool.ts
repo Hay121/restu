@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { ApprovalCard } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import type { Figures } from "../guards/outbound.ts";
+import type { Usage } from "../policy/breaker.ts";
 import type { Decision } from "../policy/decision.ts";
 import type { RunScope, ToolRisk } from "../policy/engine.ts";
 import type { Mandate } from "../policy/mandate.ts";
@@ -44,6 +45,8 @@ export type ToolDefinition<Input, Facts, External, Output> = {
   load?: (tx: Tx, input: Input, ctx: RunContext) => Promise<Facts>;
   // Invarian dan aturan mandat. Fungsi murni. Tanpa ini yang berlaku hanya cakupan, status, dan tingkat otonomi.
   rule?: (call: Call<Input, Facts>) => Decision;
+  // Hanya untuk aksi yang dibatasi sekring: pemakaiannya bila aksi ini jadi dikerjakan.
+  usage?: (tx: Tx, call: Call<Input, Facts>) => Promise<Usage>;
   // Yang dibaca pemilik sebelum memutuskan. Wajib untuk semua aksi, karena di tingkat Pantau semuanya perlu restu.
   // Dihitung lagi sesudah disetujui: bila impact-nya sudah berbeda, aksinya tidak dikerjakan.
   card?: (call: Call<Input, Facts>) => ToolCard;

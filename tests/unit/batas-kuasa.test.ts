@@ -50,7 +50,7 @@ describe("yang tampil di halaman sama dengan yang ditegakkan", () => {
       ] as const) {
         const zones = zonesOf(rowOf(name), settings);
         for (const value of values) {
-          const situation = { scope: "customer", agentPaused: false, conversationStatus: "agent", mandate, isApproved: false } as const;
+          const situation = { scope: "customer", agentPaused: false, conversationStatus: "agent", mandate, usage: null, isApproved: false } as const;
           const enforced = decide(toolNamed(name), situation, () => RULES[name](value, mandate));
           const shown = zones.find(({ upTo }) => upTo === null || value <= upTo);
           expect(shown?.control, `${name} ${value}`).toBe(CONTROL[enforced.kind]);

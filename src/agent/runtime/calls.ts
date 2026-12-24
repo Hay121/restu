@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { withTenant } from "../../db/tenant.ts";
 import { BusinessError } from "../../domain/errors.ts";
+import { pauseStore } from "../../domain/store/pause.ts";
 import { logError } from "../../lib/logger.ts";
+import { withdrawApprovals } from "../approvals/decide.ts";
 import { requestApproval } from "../approvals/request.ts";
 import { canonical, isQuestion, isSealed, type Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
+import { isBlown } from "../policy/breaker.ts";
 import { decide } from "../policy/engine.ts";
 import { findTool } from "../tools/registry.ts";
 import type { ToolCard, ToolResult } from "../tools/tool.ts";
@@ -55,9 +58,13 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
   try {
     const ctx = contextOf(state, approval?.id ?? null);
     const input = approval?.finalArgs ? (tool.ownerInput ?? tool.input).parse(approval.finalArgs) : asked.data;
-    const { load, rule, card, callOut } = tool;
-    const facts = load ? await withTenant(lock.tenantId, (tx) => load(tx, input, ctx)) : null;
-    const decision = decide(tool, situationOf(state, approval !== undefined), () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
+    const { rule, card, callOut } = tool;
+    const { facts, usage } = await withTenant(lock.tenantId, async (tx) => {
+      const loaded = await tool.load?.(tx, input, ctx);
+      return { facts: loaded, usage: (await tool.usage?.(tx, { input, facts: loaded, ctx })) ?? null };
+    });
+    const situation = situationOf(state, { usage, isApproved: approval !== undefined });
+    const decision = decide(tool, situation, () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
 
     if (decision.kind === "REQUIRE_APPROVAL" && !approval) {
       if (!card) throw new Error(`Tool ${tool.name} belum punya Kartu Restu.`);
@@ -66,7 +73,12 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
       return await requestApproval(lock, state, { call, decision, card: newCard });
     }
     // Dicatat sebelum dikerjakan. Bila proses mati saat memanggil layanan luar, Jejak tetap menunjukkan niatnya.
-    await write(lock, (tx) => appendStep(tx, lock, { type: "policy", ...ref, payload: { ...decision, mandateVersion: state.mandateVersion } }));
+    // Sekring yang putus menjeda tokonya di transaksi yang sama, jadi tidak ada celah untuk aksi berikutnya.
+    await write(lock, async (tx) => {
+      await appendStep(tx, lock, { type: "policy", ...ref, payload: { ...decision, mandateVersion: state.mandateVersion } });
+      if (decision.kind === "DENY" && isBlown(decision)) await pauseStore(tx, lock.tenantId, decision.reason);
+    });
+    if (isBlown(decision)) await withdrawApprovals(lock.tenantId);
     if (decision.kind === "DENY") return fail(approval ? "STALE" : "POLICY_DENIED", decision.reason);
     // Dampaknya dihitung lagi dari permintaan aslinya, karena itu yang tertulis di kartu.
     if (approval && canonical(card?.({ input: asked.data, facts, ctx }).impact) !== canonical(approval.card.impact)) {

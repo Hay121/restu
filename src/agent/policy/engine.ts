@@ -1,3 +1,4 @@
+import { checkBreaker, type Usage } from "./breaker.ts";
 import type { Decision } from "./decision.ts";
 import type { Mandate } from "./mandate.ts";
 
@@ -8,7 +9,8 @@ export type Situation = {
   scope: RunScope;
   agentPaused: boolean;
   conversationStatus: "agent" | "human" | "closed";
-  mandate: Pick<Mandate, "autonomy_level" | "actions">;
+  mandate: Pick<Mandate, "autonomy_level" | "actions" | "breaker">;
+  usage: Usage | null; // Kosong bila aksinya tidak dibatasi sekring.
   isApproved: boolean; // Pemilik sudah menyetujui kartunya.
 };
 type ToolTraits = { name: string; risk: ToolRisk; scopes: RunScope[] };
@@ -38,12 +40,16 @@ export function decide(tool: ToolTraits, situation: Situation, toolRule: () => D
   const standing = standingRule(tool, situation.mandate);
   // Pemilik boleh mengizinkan sekali sesuatu yang biasanya ia larang, jadi larangannya sendiri tidak menahan persetujuannya.
   if (standing?.kind === "DENY") return situation.isApproved ? decision : standing;
-  return decision.kind === "ALLOW" && standing ? standing : decision;
+  const verdict = decision.kind === "ALLOW" && standing ? standing : decision;
+
+  // Sekring hanya menjaga yang dikerjakan agen sendiri. Yang disetujui pemilik sudah ditimbang orang.
+  const isAutomatic = verdict.kind === "ALLOW" && !situation.isApproved;
+  return (isAutomatic && situation.usage && checkBreaker(situation.usage, situation.mandate)) || verdict;
 }
 
 // Yang berlaku untuk satu aksi berapa pun nilainya: pilihan pemilik di matriks aksi, lalu tingkat otonominya.
 // null berarti aturan toolnya yang menentukan.
-export function standingRule({ name, risk }: Omit<ToolTraits, "scopes">, { autonomy_level: level, actions }: Situation["mandate"]): Decision | null {
+export function standingRule({ name, risk }: Omit<ToolTraits, "scopes">, { autonomy_level: level, actions }: Pick<Mandate, "autonomy_level" | "actions">): Decision | null {
   const choice = actions[name as keyof typeof actions];
   if (choice === "deny") return { kind: "DENY", ruleId: "MND-AKSI", reason: "Pemilik tidak mengizinkan Restu melakukan ini." };
   if (choice === "ask") return { kind: "REQUIRE_APPROVAL", ruleId: "MND-AKSI", reason: "Di Batas Kuasa, aksi ini selalu minta restu." };

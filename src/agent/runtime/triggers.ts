@@ -7,9 +7,12 @@ import { claimMessages, isQueued, listUnansweredMessages, listUnclaimedMessages 
 import { findCustomer } from "../../domain/customers/find.ts";
 import { cancelExpiredDrafts } from "../../domain/orders/cancel.ts";
 import { listActiveOrders } from "../../domain/orders/find.ts";
+import { pauseStore } from "../../domain/store/pause.ts";
+import { countRuns } from "../../domain/store/usage.ts";
 import { logError } from "../../lib/logger.ts";
 import { withdrawApprovals } from "../approvals/decide.ts";
 import { agentLlm } from "../llm/models.ts";
+import { checkBreaker } from "../policy/breaker.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import { CHAT_LIMIT, openingPrompt } from "../prompts/context.ts";
 import { advance } from "./advance.ts";
@@ -64,11 +67,18 @@ export async function startCustomerRun(tenantId: string, conversationId: string)
     const newMessages = await listUnansweredMessages(tx, conversationId);
     const [conversation] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
     const [store] = await tx.select().from(tenants);
-    const [mandate] = await tx.select().from(mandates);
-    if (!conversation || !store || !mandate) throw new Error("Data percakapan tidak lengkap.");
+    const [saved] = await tx.select().from(mandates);
+    if (!conversation || !store || !saved) throw new Error("Data percakapan tidak lengkap.");
+    const mandate = parseMandate(saved.settings);
 
     const customer = await findCustomer(tx, conversation.customerId);
     if (!newMessages.some(isQueued) || store.agentPaused || conversation.status !== "agent" || customer.isBlocked) return null;
+
+    const blown = checkBreaker({ fuse: "runs_per_day", total: (await countRuns(tx, now)) + 1 }, mandate);
+    if (blown) {
+      await pauseStore(tx, tenantId, blown.reason);
+      return null;
+    }
 
     const chat = await listLatestMessages(tx, conversationId, CHAT_LIMIT + newMessages.length);
     const opening = openingPrompt({
@@ -85,8 +95,8 @@ export async function startCustomerRun(tenantId: string, conversationId: string)
         scope: "customer",
         goal: `Menjawab pesan ${customer.displayName}`,
         conversationId,
-        mandateVersion: mandate.version,
-        autonomyLevel: parseMandate(mandate.settings).autonomy_level,
+        mandateVersion: saved.version,
+        autonomyLevel: mandate.autonomy_level,
       })
       .returning({ id: agentRuns.id });
     if (!run) throw new Error("Run tidak tersimpan.");
