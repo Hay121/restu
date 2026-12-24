@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { findCustomerOrder } from "../../domain/orders/find.ts";
+import { findCustomerOrder, listOrderItems } from "../../domain/orders/find.ts";
 import { billingProblem, createBill } from "../../domain/payments/bill.ts";
 import { paymentProvider } from "../../integrations/payments/index.ts";
 import { env } from "../../lib/env.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { addHours, formatWib } from "../../lib/time.ts";
 import { orderRule } from "../policy/rules.ts";
+import { destinationLine, goodsLine } from "./card-lines.ts";
 import { orderCode, reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
 
@@ -21,7 +22,7 @@ export const createPaymentLink = defineTool({
   source: "pembayaran",
   async load(tx, { order_code: code }, { customerId, now }) {
     const order = await findCustomerOrder(tx, { code, customerId });
-    return { ...order, billExpiresAt: addHours(now, env().INVOICE_TTL_HOURS) };
+    return { ...order, items: await listOrderItems(tx, order.id), billExpiresAt: addHours(now, env().INVOICE_TTL_HOURS) };
   },
   rule: ({ facts: order, ctx }) =>
     orderRule({ valueIdr: order.subtotalIdr + order.shippingCostIdr, problem: billingProblem(order) }, ctx.mandate),
@@ -30,7 +31,12 @@ export const createPaymentLink = defineTool({
     button: "Buat tagihan",
     risk: "sedang",
     undo: "Bisa dibatalkan sebelum dibayar.",
-    impact: [{ label: "Tagihan", after: `${formatRupiah(order.totalIdr)}, termasuk ongkir ${formatRupiah(order.shippingCostIdr)}` }],
+    impact: [
+      goodsLine(order.items),
+      ...(order.shipping ? [destinationLine({ recipient: order.shipping.recipient, ...order.shipping.address })] : []),
+      ...(order.discountPct > 0 ? [{ label: "Diskon", after: `${order.discountPct}% (${formatRupiah(order.discountIdr)})` }] : []),
+      { label: "Tagihan", after: `${formatRupiah(order.totalIdr)}, termasuk ongkir ${formatRupiah(order.shippingCostIdr)}` },
+    ],
     evidence: [],
     form: null,
   }),

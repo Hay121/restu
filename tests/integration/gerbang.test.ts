@@ -9,12 +9,13 @@ import { call, freshStore, saveDraft, script, work } from "./agent-helpers";
 // Daftarnya dibaca dari registry, jadi tool baru langsung ikut terjaga. Yang ditambahkan di sini hanya contoh argumennya.
 
 const items = [{ sku: "KTH-HLM-200", qty: 1 }];
+const destination = { recipient: "Yoga Pratama", street: "Jl. Contoh No. 9", city: "Beji, Depok", postal_code: "16424" };
 const SAMPLE_ARGS: Record<string, object> = {
   update_plan: { steps: [{ title: "Satu", status: "done" }, { title: "Dua", status: "pending" }] },
   search_products: { query: "halimun" },
   get_customer_context: {},
   check_shipping_rates: { items, postal_code: "16424" },
-  upsert_draft_order: { items },
+  upsert_draft_order: { items: [{ ...items[0], note: "Giling halus" }], destination },
   apply_discount: { order_code: "KTH-1016", percent: 5 },
   create_payment_link: { order_code: "KTH-1016" },
   check_payment_status: { order_code: "KTH-1016" },
@@ -23,6 +24,12 @@ const SAMPLE_ARGS: Record<string, object> = {
 
 const { inStore, startRun, readRun, readApprovals, setMandate, decide } = freshStore();
 const isAutomatic = (tool: Tool, level: string) => ["read", "meta"].includes(tool.risk) || (level === "dampingi" && tool.risk === "external_comm");
+
+// Isian yang akan dikerjakan tetapi tidak terbaca di kartunya. Kode barang tampil sebagai nama barangnya.
+function hiddenFrom(card: object | undefined, value: unknown, field = ""): string[] {
+  if (typeof value === "object" && value !== null) return Object.entries(value).flatMap(([key, inner]) => hiddenFrom(card, inner, key));
+  return field === "sku" || JSON.stringify(card).includes(String(value)) ? [] : [`${field}: ${value}`];
+}
 
 // Satu run yang modelnya hanya memanggil satu tool, untuk pelanggan yang punya draf siap ditagih.
 async function runWith(tool: Tool, level: Mandate["autonomy_level"], limits: Partial<Mandate> = {}) {
@@ -56,7 +63,9 @@ describe.each(["pantau", "dampingi"] as const)("pada tingkat %s", (level) => {
   it.each(actions)("%s baru dikerjakan sesudah disetujui, dan tepat sekali", async (_name, tool) => {
     const { decision, resume, timesDone } = await runWith(tool, level);
     expect(decision).toBe("REQUIRE_APPROVAL");
-    expect(await readApprovals()).toMatchObject([{ status: "pending", toolName: tool.name, ruleId: `OTONOMI-${level.toUpperCase()}` }]);
+    const cards = await readApprovals();
+    expect(cards).toMatchObject([{ status: "pending", toolName: tool.name, ruleId: `OTONOMI-${level.toUpperCase()}` }]);
+    expect(hiddenFrom(cards[0]?.card, SAMPLE_ARGS[tool.name]), "pemilik tidak boleh menyetujui yang tidak ia lihat").toEqual([]);
     expect(timesDone()).toBe(0);
     await decide({ kind: "approve" });
     await resume();

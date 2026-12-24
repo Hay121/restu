@@ -5,6 +5,7 @@ import { listActiveOrders } from "../../domain/orders/find.ts";
 import { findBillBelievedUnpaid } from "../../domain/payments/bill.ts";
 import { paymentProvider } from "../../integrations/payments/index.ts";
 import { formatRupiah } from "../../lib/money.ts";
+import { destinationLine, goodsLine } from "./card-lines.ts";
 import { item, postalCode, reason } from "./inputs.ts";
 import { defineTool, type RunContext } from "./tool.ts";
 
@@ -43,13 +44,14 @@ export const upsertDraftOrder = defineTool({
     const request = draftRequest(input, ctx);
     return { request, draft: await priceDraft(tx, request), bill: await findBillBelievedUnpaid(tx, ctx.customerId, ctx.unpaidOrders) };
   },
-  card: ({ facts: { draft, bill } }) => ({
+  card: ({ facts: { request, draft, bill } }) => ({
     title: `Simpan draf pesanan ${formatRupiah(draft.price.totalIdr)}`,
     button: "Simpan draf",
     risk: "sedang",
     undo: "Draf bisa diubah lagi sebelum ditagih.",
     impact: [
-      { label: "Barang", after: draft.items.map(({ qty, name }) => `${qty} ${name}`).join(", ") },
+      goodsLine(draft.items),
+      ...(request.destination ? [destinationLine(request.destination)] : []),
       { label: "Total", after: `${formatRupiah(draft.price.totalIdr)}, ${draft.missing.length > 0 ? "ongkir belum ada" : `termasuk ongkir ${formatRupiah(draft.price.shippingCostIdr)}`}` },
       ...(draft.droppedDiscountPct > 0 ? [{ label: "Diskon", before: `${draft.droppedDiscountPct}%`, after: "dilepas, karena barangnya berubah" }] : []),
       ...(bill ? [{ label: "Tagihan lama", after: `${bill.orderCode} dibatalkan dan diganti draf ini` }] : []),

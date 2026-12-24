@@ -50,7 +50,16 @@ describe("saat agen meminta restu", () => {
       toolName: "create_payment_link",
       ruleId: "MND-ORDER",
       policyReason: "Nilai pesanan Rp107.000 di atas batas otomatis Rp50.000.",
-      card: { title: "Tagih Rp107.000 untuk pesanan KTH-1016", quote: "Tagih ya Kak", evidence: ["Sari Wulandari: 1 pesanan, total belanja Rp152.000"] },
+      card: {
+        title: "Tagih Rp107.000 untuk pesanan KTH-1016",
+        impact: [
+          { label: "Barang", after: "1 Kopi Arabika Halimun 200 g" },
+          { label: "Kirim ke", after: "Sari Wulandari, Jl. Contoh No. 21, Surabaya 60281" },
+          { label: "Tagihan", after: "Rp107.000, termasuk ongkir Rp22.000" },
+        ],
+        quote: "Tagih ya Kak",
+        evidence: ["Sari Wulandari: 1 pesanan, total belanja Rp152.000"],
+      },
     });
     expect((approval?.expiresAt.getTime() ?? 0) - Date.now()).toBeGreaterThan(29 * 60_000);
     expect((await readChat()).map(({ body }) => body)).toEqual(["Tagih ya Kak", WAITING]);

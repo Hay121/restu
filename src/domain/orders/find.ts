@@ -12,6 +12,9 @@ export async function findCustomerOrder(tx: Tx, { code, customerId }: { code: st
   return order;
 }
 
+export const listOrderItems = (tx: Tx, orderId: string) =>
+  tx.select().from(orderItems).where(eq(orderItems.orderId, orderId)).orderBy(asc(orderItems.name));
+
 export const listRecentOrders = (tx: Tx, customerId: string) => listOrders(tx, eq(orders.customerId, customerId));
 
 export const listActiveOrders = (tx: Tx, customerId: string) =>

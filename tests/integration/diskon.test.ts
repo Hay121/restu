@@ -284,7 +284,7 @@ it("diskon otomatis tidak meloloskan tagihan yang nilai pesanannya di atas amban
     {
       status: "pending",
       policyReason: "Nilai pesanan Rp447.000 di atas batas otomatis Rp420.000.",
-      card: { title: "Tagih Rp404.500 untuk pesanan KTH-1016" },
+      card: { title: "Tagih Rp404.500 untuk pesanan KTH-1016", impact: expect.arrayContaining([{ label: "Diskon", after: "10% (Rp42.500)" }]) },
     },
   ]);
 });
