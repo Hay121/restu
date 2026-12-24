@@ -1,0 +1,50 @@
+import type { z } from "zod";
+import type { Tx } from "../../db/tenant.ts";
+import type { Decision } from "../policy/decision.ts";
+import type { RunScope, ToolRisk } from "../policy/engine.ts";
+import type { Mandate } from "../policy/mandate.ts";
+
+// Diisi server dari baris run. Model tidak bisa mengisi atau mengubahnya, jadi tool selalu tahu
+// pelanggan mana yang sedang dilayani tanpa percaya pada ucapan model (INV-06, INV-08).
+export type RunContext = {
+  tenantId: string;
+  runId: string;
+  conversationId: string;
+  customerId: string;
+  originPostal: string;
+  mandate: Mandate;
+  knownAmounts: Set<number>; // Nominal yang pernah diberikan server ke model di run ini.
+  unpaidOrders: string[]; // Kode pesanan yang menurut bacaan terakhir model belum dibayar.
+  now: Date;
+};
+
+export type ToolResult =
+  | { ok: true; data: unknown }
+  | { ok: false; error: { code: string; message: string; retryable: boolean } };
+
+// Satu tool dikerjakan dalam urutan load, rule, callOut, run. Yang tidak diperlukan tidak ditulis.
+export type ToolDefinition<Input, Facts, External, Output> = {
+  name: string;
+  label: string; // Judul di Jejak.
+  description: string; // Dibaca model: kapan dipakai dan kapan tidak.
+  input: z.ZodType<Input>;
+  risk: ToolRisk;
+  scopes: RunScope[];
+  source: "basis data" | "kurir" | "pembayaran" | "pesan"; // Lencana di Jejak: ke mana tool ini bekerja.
+  // Fakta dari basis data. Tidak mengubah apa pun.
+  load?: (tx: Tx, input: Input, ctx: RunContext) => Promise<Facts>;
+  // Invarian dan aturan mandat. Fungsi murni. Tanpa ini yang berlaku hanya cakupan, status, dan tingkat otonomi.
+  rule?: (facts: Facts, ctx: RunContext) => Decision;
+  // Panggilan ke layanan luar, di luar transaksi.
+  callOut?: (facts: Facts, ctx: RunContext) => Promise<External>;
+  // Perubahan data dan hasil untuk model. Satu transaksi dengan catatan langkahnya.
+  run: (tx: Tx, call: { input: Input; facts: Facts; external: External; ctx: RunContext }) => Promise<Output>;
+  // Kalimat untuk pemilik di Jejak. output kosong bila tool belum atau tidak berhasil dikerjakan.
+  describe: (input: Input, output: Output | null) => string;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Tiap tool punya tipenya sendiri, dan daftar bersamanya tidak bisa menyebut semuanya.
+export type Tool = ToolDefinition<any, any, any, any>;
+
+// Di sinilah tipe tiap tool diperiksa: fakta dari load, jawaban callOut, dan hasil run harus cocok satu sama lain.
+export const defineTool = <Input, Output, Facts = null, External = null>(tool: ToolDefinition<Input, Facts, External, Output>): Tool => tool;
