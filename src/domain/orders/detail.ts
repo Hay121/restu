@@ -1,0 +1,94 @@
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { approvals, auditLog, customers, orders, payments, refunds, shipments } from "../../db/schema.ts";
+import type { Tx } from "../../db/tenant.ts";
+import { formatRupiah } from "../../lib/money.ts";
+import { listOrderItems } from "./find.ts";
+
+export type OrderView = NonNullable<Awaited<ReturnType<typeof readOrder>>>;
+type Event = {
+  id: string;
+  at: Date;
+  text: string;
+  actor: (typeof auditLog.$inferSelect)["actorType"] | null; // null: terjadi sebelum ada audit, jadi pelakunya tidak diketahui.
+  isApproved: boolean; // Dikerjakan agen atas restu pemilik.
+  action: string;
+};
+
+// Satu pesanan lengkap untuk pemilik. null bila kodenya tidak ada di toko ini.
+export async function readOrder(tx: Tx, code: string) {
+  const [found] = await tx
+    .select({ order: orders, customer: { name: customers.displayName, phone: customers.phone } })
+    .from(orders)
+    .innerJoin(customers, and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)))
+    .where(eq(orders.code, code));
+  if (!found) return null;
+  const { order, customer } = found;
+  const items = await listOrderItems(tx, order.id);
+  // Tagihan dan kiriman yang terakhir dibuat, karena yang lama bisa sudah kedaluwarsa atau dibatalkan.
+  const [payment] = await tx.select().from(payments).where(eq(payments.orderId, order.id)).orderBy(desc(payments.createdAt)).limit(1);
+  const [shipment] = await tx.select().from(shipments).where(eq(shipments.orderId, order.id)).orderBy(desc(shipments.createdAt)).limit(1);
+  const [refund] = payment ? await tx.select().from(refunds).where(eq(refunds.paymentId, payment.id)) : [];
+  const { status, createdAt, expiresAt, conversationId, subtotalIdr, discountPct, discountIdr, shippingCostIdr, totalIdr, shipping } = order;
+  return {
+    code,
+    status,
+    createdAt,
+    expiresAt,
+    customer,
+    conversationId,
+    items: items.map(({ id, name, qty, unitPriceIdr, note }) => ({ id, name, qty, unitPriceIdr, note })),
+    subtotalIdr,
+    discountPct,
+    discountIdr,
+    shippingCostIdr,
+    totalIdr,
+    shipping: shipping && { recipient: shipping.recipient, address: shipping.address, courier: shipping.courier, service: shipping.service },
+    payment: payment
+      ? { status: payment.status, amountIdr: payment.amountIdr, paidAt: payment.paidAt, url: payment.url, isSimulated: payment.provider === "mock" }
+      : null,
+    refund: refund
+      ? { amountIdr: refund.amountIdr, goods: refund.items.map(({ qty, name }) => `${qty} ${name}`).join(", "), reason: refund.reason, status: refund.status, createdAt: refund.createdAt }
+      : null,
+    shipment: shipment
+      ? { courier: shipment.courier, service: shipment.service, waybill: shipment.waybill, status: shipment.status, isSimulated: shipment.provider === "mock" }
+      : null,
+    timeline: await readTimeline(tx, order, payment, shipment),
+  };
+}
+
+// Perjalanan pesanan dari audit, termasuk restu yang diminta untuknya. Pesanan contoh dibuat sebelum ada audit, jadi
+// waktunya diambil dari tabelnya.
+async function readTimeline(
+  tx: Tx,
+  { id, code, createdAt }: typeof orders.$inferSelect,
+  payment: typeof payments.$inferSelect | undefined,
+  shipment: typeof shipments.$inferSelect | undefined,
+): Promise<Event[]> {
+  const cards = await tx.select({ id: approvals.id }).from(approvals).where(sql`${approvals.args} ->> 'order_code' = ${code}`);
+  const audits = await tx
+    .select()
+    .from(auditLog)
+    .where(
+      or(
+        and(eq(auditLog.entityType, "order"), eq(auditLog.entityId, id)),
+        and(eq(auditLog.entityType, "approval"), inArray(auditLog.entityId, cards.map((card) => card.id))),
+      ),
+    )
+    .orderBy(asc(auditLog.id));
+  const events: Event[] = audits.map((row) => ({
+    id: `${row.id}`,
+    at: row.createdAt,
+    text: row.summary,
+    actor: row.actorType,
+    isApproved: typeof row.data.approval_id === "string",
+    action: row.action,
+  }));
+
+  const isAudited = (action: string) => audits.some((row) => row.action === action);
+  const add = (action: string, at: Date, text: string) => events.push({ id: `${action}-${at.getTime()}`, at, text, actor: null, isApproved: false, action });
+  if (!isAudited("order.draft_saved")) add("order.draft_saved", createdAt, "Pesanan dibuat");
+  if (payment?.paidAt && !isAudited("order.paid")) add("order.paid", payment.paidAt, `Pembayaran ${formatRupiah(payment.amountIdr)} diterima`);
+  if (shipment) add("order.shipped", shipment.createdAt, `Paket diserahkan ke kurir, resi ${shipment.waybill ?? "belum ada"}`);
+  shipment?.tracking.forEach(({ note, at }) => add("shipment.tracked", new Date(at), note));
+  return events.sort((a, b) => a.at.getTime() - b.at.getTime());
+}

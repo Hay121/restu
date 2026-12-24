@@ -14,6 +14,8 @@ const STATUS: Record<OrderStatus, { label: string; icon: LucideIcon; finished?: 
   refunded: { label: "Dana kembali", icon: Undo2, finished: true },
 };
 
+export const orderStatusLabel = (status: OrderStatus) => STATUS[status].label;
+
 // Sengaja tanpa warna kendali: warna itu khusus untuk siapa yang memutuskan, bukan status pesanan.
 export function OrderStatusLabel({ status }: { status: OrderStatus }) {
   const { label, icon: Icon, finished } = STATUS[status];
