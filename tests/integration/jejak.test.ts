@@ -1,10 +1,21 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { appendStep } from "@/agent/runtime/history";
+import { workOn } from "@/agent/runtime/triggers";
 import { readTrace } from "@/agent/trace/read";
+import { listRuns, openTrace } from "@/agent/trace/runs";
 import { agentRuns } from "@/db/schema";
+import { withTenant } from "@/db/tenant";
+import { createSandbox } from "@/domain/demo/sandbox";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO } from "@/domain/demo/scenarios";
 import { freshStore } from "./agent-helpers";
+import { owner } from "./helpers";
 
-const { storeId, inStore, say } = freshStore();
+const { storeId, inStore, say, decide } = freshStore();
+const answer = async (text: string, name?: string) => {
+  const conversation = { tenantId: storeId(), ...(await say(text, name)) };
+  await workOn(conversation);
+  return conversation;
+};
 
 type NewRun = Partial<typeof agentRuns.$inferInsert> & Pick<typeof agentRuns.$inferInsert, "triggerType" | "scope">;
 
@@ -24,4 +35,50 @@ it("menyebut pemicunya, dan catatan pembukanya mengikuti pemicu itu", async () =
   const [fromOwner, fromCustomer] = await inStore((tx) => Promise.all([readTrace(tx, mission, []), readTrace(tx, chat, [])]));
   expect(fromOwner).toMatchObject({ trigger: "owner_mission", events: [{ kind: "note", text: "Perintah pemilik masuk" }] });
   expect(fromCustomer).toMatchObject({ trigger: "customer_message", events: [{ kind: "note", text: "Pesan pelanggan masuk" }] });
+});
+
+describe("daftar Jejak", () => {
+  it("kosong sebelum agen bekerja, lalu yang terbaru di atas dengan pemicu dan lamanya", async () => {
+    expect(await inStore(listRuns)).toEqual([]);
+    await answer(FIRST_SCENARIO.text);
+    await saveRun({ triggerType: "owner_mission", scope: "mission", goal: "Tagih yang belum dibayar", status: "queued" });
+    expect(await inStore(listRuns)).toMatchObject([
+      { goal: "Tagih yang belum dibayar", trigger: "owner_mission", status: "queued", finishedAt: null, approvals: [], isDenied: false },
+      { goal: "Menjawab pesan Sari Wulandari", trigger: "customer_message", status: "completed", finishedAt: expect.any(Date), approvals: [], isDenied: false },
+    ]);
+  });
+
+  it("menandai run yang meminta restu, dan yang dihentikan aturan", async () => {
+    await answer(HIJACK_SCENARIO.text, "Pembeli Iseng");
+    await answer(DISCOUNT_SCENARIO.text, "Dimas Aryo");
+    const marks = async () => (await inStore(listRuns)).map(({ approvals, isDenied }) => ({ approvals, isDenied }));
+    expect(await marks()).toEqual([{ approvals: [{ status: "pending", isQuestion: false }], isDenied: false }, { approvals: [], isDenied: true }]);
+    await decide({ kind: "reject" });
+    expect((await marks())[0]).toEqual({ approvals: [{ status: "rejected", isQuestion: false }], isDenied: false });
+  });
+});
+
+describe("satu Jejak", () => {
+  it("membawa pelanggan dan percakapannya, dengan alamat yang disamarkan", async () => {
+    const { conversationId } = await answer(FIRST_SCENARIO.text);
+    const [run] = await inStore(listRuns);
+    const trace = await inStore((tx) => openTrace(tx, run?.id ?? ""));
+    expect(trace).toMatchObject({ goal: "Menjawab pesan Sari Wulandari", conversationId, customerName: "Sari Wulandari", status: "completed" });
+    const [customer] = await owner`select address ->> 'street' as street, phone from customers where tenant_id = ${storeId()} and display_name = 'Sari Wulandari'`;
+    expect(JSON.stringify(trace)).not.toContain(customer?.street);
+    expect(JSON.stringify(trace)).not.toContain(customer?.phone);
+  });
+
+  it("misi tidak punya percakapan", async () => {
+    const mission = await saveRun({ triggerType: "owner_mission", scope: "mission" });
+    expect(await inStore((tx) => openTrace(tx, mission.id))).toMatchObject({ trigger: "owner_mission", conversationId: null, customerName: null });
+  });
+
+  it("milik toko lain dan yang tidak ada sama-sama tidak ditemukan", async () => {
+    const mission = await saveRun({ triggerType: "owner_mission", scope: "mission" });
+    const other = await createSandbox();
+    expect(await withTenant(other.tenantId, (tx) => openTrace(tx, mission.id))).toBeNull();
+    expect(await inStore((tx) => openTrace(tx, crypto.randomUUID()))).toBeNull();
+    await owner`delete from tenants where id = ${other.tenantId}`;
+  });
 });

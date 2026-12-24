@@ -20,12 +20,14 @@ export const TRIGGER: Record<Trace["trigger"], string> = {
 };
 
 // Kepala Jejak: sebabnya dimulai, akhirnya, dan biayanya.
-export function RunFacts({ trigger, status, error, mandateVersion, startedAt, finishedAt, models, tokens }: Trace) {
+// time menggantikan durasinya di konsol, karena run yang dibuka di sana bisa dari kemarin.
+export function RunFacts({ time, trigger, status, error, mandateVersion, startedAt, finishedAt, models, tokens }: Trace & { time?: string }) {
   const facts = [
     ["Status", RUN_STATUS[status]],
     ["Sebab", error],
     ["Pemicu", TRIGGER[trigger]],
-    ["Durasi", finishedAt && formatDuration(Date.parse(finishedAt) - Date.parse(startedAt))],
+    ["Waktu", time],
+    ["Durasi", !time && finishedAt && formatDuration(Date.parse(finishedAt) - Date.parse(startedAt))],
     ["Model", models.map((model) => (model === "naskah" ? "naskah, bukan AI" : model)).join(", ")],
     ["Token", tokens > 0 && tokens.toLocaleString("id-ID")],
     ["Batas Kuasa", `versi ${mandateVersion}`],

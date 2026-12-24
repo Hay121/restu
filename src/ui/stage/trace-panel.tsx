@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Trace } from "@/agent/trace/read";
 import { formatClock } from "@/lib/time";
+import { TraceHead } from "@/ui/trace/head";
 import { Plan } from "@/ui/trace/plan";
 import { RUN_STATUS, RunFacts, RunSteps } from "@/ui/trace/run";
 
@@ -16,12 +17,8 @@ export function TracePanel({ runs, isLoading }: { runs: Trace[]; isLoading: bool
       aria-label="Jejak"
       className="flex h-full flex-col overflow-hidden rounded-l bg-jejak-latar text-jejak-teks **:focus-visible:outline-jejak-teks"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 px-4 pt-2">
-        <h2 className="text-lg font-bold">Jejak</h2>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" className="size-4 accent-agen-lembut" checked={isTechnical} onChange={(event) => setTechnical(event.target.checked)} />
-          Tampilan teknis
-        </label>
+      <div className="px-4 pt-2">
+        <TraceHead isTechnical={isTechnical} onTechnical={setTechnical} />
       </div>
 
       <div ref={panel} className="panel-gulung relative min-h-0 flex-1 px-4 pb-4" tabIndex={0} role="group" aria-label="Langkah agen">

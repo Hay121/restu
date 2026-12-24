@@ -22,6 +22,13 @@ export function formatDuration(ms: number): string {
   return ms < 100 ? "kurang dari 0,1 detik" : `${seconds.format(ms / 1_000)} detik`;
 }
 
+// Lamanya run di konsol. Yang menunggu pemilik bisa berjam-jam, jadi mulai satu menit ditulis dalam menit dan jam.
+export function formatSpan(ms: number): string {
+  if (ms < MINUTE_MS) return formatDuration(ms);
+  const hours = Math.floor(ms / HOUR_MS), minutes = Math.floor((ms % HOUR_MS) / MINUTE_MS);
+  return [hours > 0 && `${hours} jam`, minutes > 0 && `${minutes} menit`].filter(Boolean).join(" ");
+}
+
 // Jam dan menit saja, misalnya 14.02.
 export const formatClock = (date: Date) => clock.format(date);
 

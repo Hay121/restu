@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addHours, formatAge, formatClock, formatDate, formatDuration, formatMoment, formatWib, hoursSince, startOfDay } from "@/lib/time";
+import { addHours, formatAge, formatClock, formatDate, formatDuration, formatMoment, formatSpan, formatWib, hoursSince, startOfDay } from "@/lib/time";
 
 it("menampilkan waktu UTC sebagai WIB", () => {
   expect(formatWib(new Date("2026-12-24T04:20:00Z"))).toBe("24 Des 2026, 11.20 WIB");
@@ -21,6 +21,18 @@ it.each([
   [75_000, "75,0 detik"],
 ])("menulis lama %i ms sebagai %s", (ms, text) => {
   expect(formatDuration(ms)).toBe(text);
+});
+
+// Run yang menunggu restu bisa berumur berjam-jam, dan tidak ada yang membaca 7.500,0 detik.
+it.each([
+  [4_000, "4,0 detik"],
+  [59_999, "60,0 detik"],
+  [60_000, "1 menit"],
+  [150_000, "2 menit"],
+  [7_200_000, "2 jam"],
+  [7_500_000, "2 jam 5 menit"],
+])("menulis lama run %i ms sebagai %s", (ms, text) => {
+  expect(formatSpan(ms)).toBe(text);
 });
 
 it("menghitung umur dalam jam penuh", () => {
