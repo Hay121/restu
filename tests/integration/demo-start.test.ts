@@ -1,14 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, type NextResponse } from "next/server";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/demo/start/route";
 import { auditLog, products, tenants } from "@/db/schema";
 import { seedDemoStore } from "@/db/seed";
 import { withTenant } from "@/db/tenant";
+import { recordAudit } from "@/domain/audit/record";
 import { purgeExpiredSandboxes } from "@/domain/demo/sandbox";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { addHours } from "@/lib/time";
 import { cleanUp, createStore, owner } from "./helpers";
+
+vi.mock("@/domain/audit/record", { spy: true });
+vi.mock("@/domain/demo/sandbox", { spy: true });
 
 const created: { id: string }[] = [];
 afterAll(async () => {
@@ -35,6 +39,7 @@ async function start({ ip = randomUUID(), cookie, headers }: Visitor = {}) {
   return { response, tenantId, location: response.headers.get("location") };
 }
 
+const randomIp = () => `203.0.113.${Math.floor(Math.random() * 255)}`;
 const cookieOf = (response: NextResponse) => response.cookies.get(SESSION_COOKIE)?.value;
 const tenantIn = async (response: NextResponse) => (await readSessionToken(cookieOf(response)))?.tenantId;
 
@@ -95,7 +100,7 @@ describe("penyalahgunaan", () => {
   });
 
   it("membatasi toko baru per alamat IP tanpa mengganggu alamat lain", async () => {
-    const ip = `203.0.113.${Math.floor(Math.random() * 255)}`;
+    const ip = randomIp();
     const attempts = await Promise.all(Array.from({ length: 8 }, () => start({ ip })));
     expect(attempts.filter((attempt) => attempt.location === "/demo")).toHaveLength(5);
     expect(attempts.filter((attempt) => attempt.location === "/tertunda?alasan=batas")).toHaveLength(3);
@@ -104,18 +109,32 @@ describe("penyalahgunaan", () => {
     const scopes = await owner`select scope from usage_counters where scope like ${`%${ip}%`}`;
     expect(scopes).toHaveLength(0);
   });
+
+  it("tidak memotong jatah pengunjung bila tokonya gagal dibuat", async () => {
+    const ip = randomIp();
+    for (let attempt = 1; attempt <= 6; attempt++) {
+      vi.mocked(recordAudit).mockRejectedValueOnce(new Error("gangguan buatan tes"));
+      expect((await start({ ip })).location).toBe("/tertunda?alasan=gangguan");
+    }
+    expect((await start({ ip })).location).toBe("/demo");
+  });
+});
+
+it("pembersihan yang gagal tidak menghalangi pengunjung baru", async () => {
+  vi.mocked(purgeExpiredSandboxes).mockRejectedValueOnce(new Error("gangguan buatan tes"));
+  expect((await start()).location).toBe("/demo");
 });
 
 it("toko yang kedaluwarsa dihapus beserta seluruh isinya, yang lain tidak tersentuh", async () => {
   const active = await createStore("Masih berlaku");
   const expired = { id: randomUUID() };
   created.push(active, expired);
-  const yesterday = addHours(new Date(), -48);
+  const longAgo = new Date("2000-01-01T00:00:00Z");
   await withTenant(expired.id, (tx) =>
-    seedDemoStore(tx, { tenantId: expired.id, now: yesterday, expiresAt: addHours(yesterday, 24), invoiceTtlHours: 96 }),
+    seedDemoStore(tx, { tenantId: expired.id, now: longAgo, expiresAt: addHours(longAgo, 24), invoiceTtlHours: 96 }),
   );
 
-  await purgeExpiredSandboxes(1_000);
+  await start();
 
   const tables = await owner`
     select c.relname as name from pg_class c

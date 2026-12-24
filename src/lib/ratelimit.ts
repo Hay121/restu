@@ -1,25 +1,37 @@
-import { lt, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import { usageCounters } from "../db/schema.ts";
 import { withoutTenant } from "../db/tenant.ts";
 
-type Limit = { scope: string; limit: number; windowSeconds: number; now?: Date };
+type Slot = { scope: string; windowSeconds: number; now: Date };
 
 // Mengambil satu slot. Memeriksa dan menambah hitungan terjadi dalam satu perintah basis data,
 // jadi permintaan yang datang bersamaan tidak bisa sama-sama lolos di slot terakhir.
-export async function takeSlot({ scope, limit, windowSeconds, now = new Date() }: Limit): Promise<boolean> {
-  const windowMs = windowSeconds * 1_000;
-  const windowStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
-
+export async function takeSlot(slot: Slot & { limit: number }): Promise<boolean> {
   const taken = await withoutTenant((tx) =>
     tx
       .insert(usageCounters)
-      .values({ scope, windowStart, count: 1 })
+      .values({ scope: slot.scope, windowStart: windowStartOf(slot), count: 1 })
       .onConflictDoUpdate({
         target: [usageCounters.scope, usageCounters.windowStart],
         set: { count: sql`${usageCounters.count} + 1` },
-        setWhere: lt(usageCounters.count, limit),
+        setWhere: lt(usageCounters.count, slot.limit),
       })
       .returning({ count: usageCounters.count }),
   );
   return taken.length > 0;
+}
+
+// Dipakai bila pekerjaannya gagal, supaya gangguan di sisi kita tidak memotong jatah pengunjung.
+export async function returnSlot(slot: Slot) {
+  await withoutTenant((tx) =>
+    tx
+      .update(usageCounters)
+      .set({ count: sql`${usageCounters.count} - 1` })
+      .where(and(eq(usageCounters.scope, slot.scope), eq(usageCounters.windowStart, windowStartOf(slot)))),
+  );
+}
+
+function windowStartOf({ now, windowSeconds }: Slot): Date {
+  const windowMs = windowSeconds * 1_000;
+  return new Date(Math.floor(now.getTime() / windowMs) * windowMs);
 }
