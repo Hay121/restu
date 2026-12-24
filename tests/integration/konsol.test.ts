@@ -2,18 +2,19 @@ import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readPulse, readShell } from "@/agent/console/shell";
+import { LlmUnavailableError } from "@/agent/llm/chain";
 import { workOn } from "@/agent/runtime/triggers";
 import { GET as sync } from "@/app/api/sync/console/route";
 import { agentRuns, conversations, tenants } from "@/db/schema";
 import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
-import { freshStore } from "./agent-helpers";
+import { freshStore, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const scheduled = vi.hoisted(() => vi.fn());
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
 
-const { storeId, inStore, say, readApprovals } = freshStore();
+const { storeId, inStore, say, startRun, readApprovals } = freshStore();
 const shell = () => inStore(readShell);
 const pulse = () => inStore(readPulse);
 const askDiscount = async () => workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
@@ -26,7 +27,7 @@ describe("kerangka konsol", () => {
       store: { name: "Kopi Tepi Hujan", ownerName: "Rina" },
       agent: { isPaused: false, blownBecause: null, level: "mandat" },
       pending: [],
-      awaitingReply: [],
+      needsYou: [],
     });
   });
 
@@ -34,7 +35,13 @@ describe("kerangka konsol", () => {
     await askDiscount();
     const { conversationId } = await say("Halo, ada orang?");
     await inStore((tx) => tx.update(conversations).set({ status: "human" }).where(eq(conversations.id, conversationId)));
-    expect(await shell()).toMatchObject({ pending: [{ customerName: "Dimas Aryo", isQuestion: false }], awaitingReply: ["Sari Wulandari"] });
+    expect(await shell()).toMatchObject({ pending: [{ customerName: "Dimas Aryo", isQuestion: false }], needsYou: [{ customerName: "Sari Wulandari", isTakenOver: true }] });
+  });
+
+  it("pesan yang gagal dijawab Restu ikut menunggu pemilik", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await work(await startRun("Halimun ada?"), { generate: () => Promise.reject(new LlmUnavailableError("utama: habis", "out_of_quota")) });
+    expect(await shell()).toMatchObject({ needsYou: [{ customerName: "Sari Wulandari", isTakenOver: false }] });
   });
 
   it("kosong bila tokonya sudah terhapus", async () => {

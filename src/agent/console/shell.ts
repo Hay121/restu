@@ -27,7 +27,10 @@ export async function readShell(tx: Tx, now = Date.now()) {
     store,
     agent: await readAgent(tx),
     pending: cards.filter(({ status }) => status === "pending").map(({ customerId, customerName, isQuestion, card }) => ({ customerId, customerName, isQuestion, card })),
-    awaitingReply: chats.filter(({ isTakenOver, unanswered }) => isTakenOver && unanswered.length > 0).map(({ customerName }) => customerName),
+    // Pelanggan yang tidak akan dijawab Restu sendiri: percakapannya dipegang pemilik, atau Restu gagal menjawabnya.
+    needsYou: chats
+      .filter(({ isTakenOver, unanswered, activity }) => (isTakenOver && unanswered.length > 0) || activity === "stuck")
+      .map(({ customerName, isTakenOver }) => ({ customerName, isTakenOver })),
   };
 }
 

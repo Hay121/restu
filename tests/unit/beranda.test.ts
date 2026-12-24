@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import type { Activity } from "@/domain/audit/latest";
+import type { Today } from "@/domain/store/today";
+import { ActivityList } from "@/ui/console/activity-list";
+import { TodayNote } from "@/ui/console/today-note";
+import { HeldList, WorkingList } from "@/ui/console/working-list";
+import { markupOf, textOf } from "./stage-view";
+
+const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
+
+describe("nota hari ini", () => {
+  const today: Today = {
+    newOrders: 3,
+    incomeIdr: 204_000,
+    awaiting: { count: 3, totalIdr: 468_000, oldestAt: new Date("2026-12-23T06:02:00Z") },
+    toShip: [{ code: "KTH-1015", customerName: "Mbak Intan" }],
+  };
+  const markup = (change: Partial<Today> = {}) => markupOf(TodayNote, { today: { ...today, ...change }, now });
+
+  it("menyebut keempat angkanya, dan yang bisa langsung dikerjakan", () => {
+    const html = markup();
+    for (const text of ["25 Des 2026", "Pesanan masuk 3", "Omzet Rp204.000 termasuk ongkir", "Menunggu dibayar Rp468.000", "3 pesanan, yang paling lama dibuat 49 jam lalu", "Siap dikirim 1 pesanan", "KTH-1015 untuk Mbak Intan"]) {
+      expect(textOf(html)).toContain(text);
+    }
+    for (const href of ["/pesanan?status=awaiting_payment", "/pesanan/KTH-1015"]) expect(html).toContain(`href="${href}"`);
+  });
+
+  it("hari yang sepi tetap terbaca, tanpa jalan ke daftar yang kosong", () => {
+    const html = markup({ newOrders: 0, incomeIdr: 0, awaiting: { count: 0, totalIdr: 0, oldestAt: null }, toShip: [] });
+    expect(textOf(html)).toMatch(/Pesanan masuk 0 .*Rp0 .*Menunggu dibayar tidak ada .*Siap dikirim tidak ada/);
+    expect(html).not.toContain("<a");
+  });
+
+  it("yang siap dikirim disebut paling banyak tiga, sisanya di halaman Pesanan", () => {
+    const toShip = ["KTH-1015", "KTH-1016", "KTH-1017", "KTH-1018"].map((code) => ({ code, customerName: "Mbak Intan" }));
+    const html = markup({ toShip });
+    expect(textOf(html)).toContain("Siap dikirim 4 pesanan");
+    expect(textOf(html)).toContain("1 lainnya");
+    expect(textOf(html)).not.toContain("KTH-1018");
+  });
+});
+
+describe("aktivitas terbaru", () => {
+  const row: Activity = {
+    id: 1, actor: "agent", isApproved: false, action: "order.billed", entityType: "order", entityId: "o1", orderCode: "KTH-1016", customerName: null,
+    summary: "Tagihan KTH-1016 sebesar Rp204.000 dibuat", createdAt: new Date("2026-12-25T07:01:00Z"),
+  };
+  const chat = { entityType: "conversation", entityId: "c1", orderCode: null, customerName: "Dimas Aryo" };
+  const markup = (change: Partial<Activity>) => markupOf(ActivityList, { rows: [{ ...row, ...change }], now });
+
+  it.each<[string, Partial<Activity>, string, string]>([
+    ["agen sendiri", {}, "Tagihan KTH-1016 sebesar Rp204.000 dibuat Otomatis, 14.01", "/pesanan/KTH-1016"],
+    ["agen atas restu", { isApproved: true, action: "order.discounted", summary: "Diskon 15% untuk KTH-1016" }, "Diskon 15% untuk KTH-1016 Direstui, 14.01", "/pesanan/KTH-1016"],
+    ["agen meminta restu", { action: "approval.requested", entityType: "approval", entityId: "a1", orderCode: null, summary: "Minta restu: Beri diskon" }, "Minta restu: Beri diskon Perlu restu, 14.01", "/restu"],
+    ["pelanggan menulis", { ...chat, actor: "customer", action: "message.received" }, "Dimas Aryo menulis Pelanggan, 14.01", "/percakapan/c1"],
+    ["agen membalas", { ...chat, action: "message.sent" }, "Restu membalas Dimas Aryo Otomatis, 14.01", "/percakapan/c1"],
+    ["pemilik membalas", { ...chat, actor: "owner", action: "message.sent" }, "Kamu membalas Dimas Aryo Kamu, 14.01", "/percakapan/c1"],
+    ["templat terkirim", { ...chat, actor: "system", action: "message.sent" }, "Pesan otomatis terkirim ke Dimas Aryo Sistem, 14.01", "/percakapan/c1"],
+    ["diambil alih", { ...chat, actor: "owner", action: "conversation.taken_over" }, "Kamu mengambil alih percakapan Dimas Aryo Kamu", "/percakapan/c1"],
+    ["run yang gagal", { actor: "system", action: "run.failed", entityType: "run", entityId: "r1", orderCode: null, summary: "Run agen berhenti: jatah AI habis" }, "Run agen berhenti: jatah AI habis Sistem", "/jejak/r1"],
+    ["keputusan pemilik", { actor: "owner", action: "approval.approved", entityType: "approval", entityId: "a1", orderCode: null, summary: "Disetujui pemilik: Beri diskon" }, "Disetujui pemilik: Beri diskon Kamu", "/restu?tab=diputuskan"],
+    ["Batas Kuasa", { actor: "owner", action: "mandate.updated", entityType: "mandate", entityId: "t1", orderCode: null, summary: "Batas Kuasa versi 2 disimpan" }, "Batas Kuasa versi 2 disimpan Kamu", "/batas-kuasa"],
+  ])("%s", (_case, change, text, href) => {
+    const html = markup(change);
+    expect(textOf(html).trim()).toContain(text);
+    expect(html).toContain(`href="${href}"`);
+  });
+
+  it("yang tidak punya halaman sendiri tidak menjadi tautan, dan yang bukan hari ini menyebut tanggalnya", () => {
+    const html = markup({ actor: "system", action: "sandbox.created", entityType: "tenant", entityId: "t1", orderCode: null, summary: "Toko demo dibuat", createdAt: new Date("2026-12-24T07:01:00Z") });
+    expect(html).not.toContain("<a");
+    expect(textOf(html)).toContain("Sistem, 24 Des");
+  });
+});
+
+describe("yang sedang berjalan", () => {
+  const run = { id: "r1", goal: "Menjawab pesan Sari Wulandari", status: "running" as const, lastStep: "Mengecek ongkir ke Tebet" };
+
+  it("menyebut tujuan, keadaan, dan langkah terakhirnya, menuju Jejak", () => {
+    const html = markupOf(WorkingList, { runs: [run, { ...run, id: "r2", status: "queued", lastStep: null }] });
+    expect(textOf(html)).toMatch(/Menjawab pesan Sari Wulandari Berjalan Mengecek ongkir ke Tebet .*Menunggu giliran Belum ada langkah/);
+    expect(html).toContain('href="/jejak/r1"');
+    expect(textOf(markupOf(WorkingList, { runs: [] }))).toContain("Tidak ada yang sedang dikerjakan.");
+  });
+
+  it("percakapan di tanganmu menyebut siapa yang masih menunggu, dan pesan terakhirnya", () => {
+    const html = markupOf(HeldList, {
+      chats: [
+        { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, unanswered: ["Halo?", "Kak?"] },
+        { id: "c2", customerName: "Lia Kusuma", isTakenOver: true, unanswered: [] },
+        { id: "c3", customerName: "Bu Ratna", isTakenOver: false, unanswered: ["Ada diskon?"] },
+      ],
+    });
+    expect(textOf(html)).toMatch(/Sari Wulandari menunggu balasanmu Kak\? .*Lia Kusuma sudah kamu balas .*Bu Ratna belum terjawab Restu Ada diskon\?/);
+    expect(html).toContain('href="/percakapan/c1"');
+  });
+});

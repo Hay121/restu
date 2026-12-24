@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addHours, formatAge, formatClock, formatDuration, formatWib, hoursSince, startOfDay } from "@/lib/time";
+import { addHours, formatAge, formatClock, formatDate, formatDuration, formatMoment, formatWib, hoursSince, startOfDay } from "@/lib/time";
 
 it("menampilkan waktu UTC sebagai WIB", () => {
   expect(formatWib(new Date("2026-12-24T04:20:00Z"))).toBe("24 Des 2026, 11.20 WIB");
@@ -46,4 +46,14 @@ it.each([
   ["2026-12-31T18:30:00.000Z", "2026-12-31T17:00:00.000Z"],
 ])("hari dimulai tengah malam WIB: %s", (now, start) => {
   expect(startOfDay(new Date(now)).toISOString()).toBe(start);
+});
+
+it("menulis tanggal menurut WIB", () => {
+  expect(formatDate(new Date("2027-01-04T17:05:00Z"))).toBe("5 Jan 2027");
+});
+
+it("menulis jam untuk hari ini, dan tanggal untuk yang lebih lama", () => {
+  const now = new Date("2026-06-10T03:00:00Z"); // 10.00 WIB
+  expect(formatMoment(new Date("2026-06-09T17:30:00Z"), now)).toBe("00.30");
+  expect(formatMoment(new Date("2026-06-09T16:30:00Z"), now)).toBe("9 Jun");
 });

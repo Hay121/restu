@@ -107,6 +107,11 @@
   }
 }
 
+/* Tepi bawah nota yang bergerigi. Gigi segitiganya selebar 12 px, digambar berulang sebagai topeng. */
+@utility tepi-nota {
+  mask: conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) center / 12px 100%;
+}
+
 /* Panel yang menggulung sendiri. Bilahnya tipis dan mengikuti warna teks panelnya, terang maupun gelap.
    Garis fokusnya di dalam, karena bingkai panel memotong yang di luar. */
 @utility panel-gulung {

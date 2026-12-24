@@ -123,7 +123,7 @@ function Count({ href, waiting: { decisions, replies }, className = "" }: { href
   if (href === "/percakapan" && replies > 0) {
     return (
       <span className={`${look} bg-manual text-permukaan ${className}`}>
-        {replies} <span className="sr-only">menunggu balasanmu</span>
+        {replies} <span className="sr-only">menunggu kamu</span>
       </span>
     );
   }

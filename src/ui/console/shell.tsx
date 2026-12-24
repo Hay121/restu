@@ -9,8 +9,8 @@ import { TopBar } from "./top-bar";
 // Kerangka semua layar konsol (PRD §7.4): menu, bilah atas, lalu isi halamannya. --dasar-lekat adalah tempat bilah tombol
 // menempel di dasar layar: di ponsel tepat di atas navigasi bawah.
 export function ConsoleShell({ shell, children }: { shell: Shell; children: React.ReactNode }) {
-  const { mark, store, agent, pending, awaitingReply } = shell;
-  const waiting = { decisions: pending.length, replies: awaitingReply.length };
+  const { mark, store, agent, pending, needsYou } = shell;
+  const waiting = { decisions: pending.length, replies: needsYou.length };
   const validity = (
     <p className="text-xs text-tinta-2">
       Toko contohmu <span className="wrap-anywhere">{store.slug}</span>
@@ -44,10 +44,13 @@ export function ConsoleShell({ shell, children }: { shell: Shell; children: Reac
         {children}
         {/* Selalu ada di halaman, supaya pembaca layar membacakan yang baru masuk. */}
         <p role="status" className="sr-only">
-          {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...awaitingReply.map((name) => `${name} menunggu balasanmu.`)].join(" ").trim()}
+          {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...needsYou.map(needingSentence)].join(" ").trim()}
         </p>
         <BottomNav waiting={waiting} />
       </div>
     </div>
   );
 }
+
+const needingSentence = ({ customerName, isTakenOver }: Shell["needsYou"][number]) =>
+  isTakenOver ? `${customerName} menunggu balasanmu.` : `Pesan ${customerName} belum terjawab.`;

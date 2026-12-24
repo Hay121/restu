@@ -25,6 +25,15 @@ export function formatDuration(ms: number): string {
 // Jam dan menit saja, misalnya 14.02.
 export const formatClock = (date: Date) => clock.format(date);
 
+const day = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" });
+const shortDay = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+
+// Tanggalnya saja, misalnya 5 Jan 2027.
+export const formatDate = (date: Date) => day.format(date);
+
+// Untuk daftar yang rapat: jam bila terjadi hari ini, tanggal bila lebih lama.
+export const formatMoment = (date: Date, now: Date) => (date >= startOfDay(now) ? formatClock(date) : shortDay.format(date));
+
 export function addHours(date: Date, hours: number): Date {
   return new Date(date.getTime() + hours * HOUR_MS);
 }

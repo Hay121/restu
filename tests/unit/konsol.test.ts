@@ -15,8 +15,9 @@ const calm: Shell = {
   store: { name: "Kopi Tepi Hujan", ownerName: "Rina", slug: "kopi-tepi-hujan-ab12cd34", expiresAt: new Date("2026-12-26T05:00:00.000Z"), customerId: "dimas" },
   agent: { isPaused: false, blownBecause: null, level: "mandat" },
   pending: [],
-  awaitingReply: [],
+  needsYou: [],
 };
+const held = { customerName: "Sari Wulandari", isTakenOver: true };
 const markup = (change: Partial<Shell> = {}) => markupOf(ConsoleShell, { shell: { ...calm, ...change }, children: "ISI HALAMAN" });
 const partOf = (html: string, start: string, end: string) => {
   const from = html.indexOf(start);
@@ -42,9 +43,10 @@ describe("navigasi konsol", () => {
 
   it("menghitung yang menunggu pemilik, dengan sebutannya untuk pembaca layar", () => {
     const pending = [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, card }];
-    const html = markup({ pending, awaitingReply: ["Sari Wulandari", "Lia Kusuma"] });
-    expect(bottomNav(html)).toBe("Beranda Restu 1 menunggu keputusanmu Chat 2 menunggu balasanmu Pesanan Misi");
-    expect(sideNav(html)).toContain("Percakapan 2 menunggu balasanmu");
+    const html = markup({ pending, needsYou: [held, { customerName: "Lia Kusuma", isTakenOver: false }] });
+    expect(bottomNav(html)).toBe("Beranda Restu 1 menunggu keputusanmu Chat 2 menunggu kamu Pesanan Misi");
+    expect(sideNav(html)).toContain("Percakapan 2 menunggu kamu");
+    expect(textOf(html)).toContain("Sari Wulandari menunggu balasanmu. Pesan Lia Kusuma belum terjawab.");
     expect(textOf(markup())).not.toMatch(/\d+ menunggu/);
   });
 });
@@ -58,7 +60,7 @@ describe("bilah atas dan kabarnya", () => {
   });
 
   it("membacakan restu baru sesudah isi halamannya, supaya kabar halaman itu sendiri tetap yang pertama", () => {
-    const html = markup({ pending: [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, card }], awaitingReply: ["Sari Wulandari"] });
+    const html = markup({ pending: [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, card }], needsYou: [held] });
     const status = html.indexOf('role="status"');
     expect(status).toBeGreaterThan(html.indexOf("ISI HALAMAN"));
     expect(textOf(html.slice(status))).toContain("Restu minta izin untuk Dimas Aryo: beri diskon 20% untuk pesanan KTH-1016. Sari Wulandari menunggu balasanmu.");
