@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["sin1"],
-  "installCommand": "npx pnpm@12.30.1 install --frozen-lockfile",
-  "buildCommand": "node scripts/check-env.ts && npx pnpm@12.30.1 build",
+  "installCommand": "npx --yes pnpm@12.30.1 install --frozen-lockfile",
+  "buildCommand": "node scripts/check-env.ts && npx --yes pnpm@12.30.1 build",
   "git": {
     "deploymentEnabled": {
       "**": false,
