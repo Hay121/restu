@@ -8,12 +8,12 @@ Semua toko berbagi tabel yang sama, tetapi satu toko tidak bisa membaca, menguba
 
 ## Kenapa
 
-Setiap juri mendapat toko demo sendiri. Bila satu kueri lupa memakai `where tenant_id = …`, data toko lain bisa bocor. Dengan *Row Level Security* (RLS), kueri yang lupa hanya mendapat nol baris.
+Setiap juri mendapat toko demo sendiri. Bila satu kueri lupa memakai `where tenant_id = …`, data toko lain bisa bocor. Dengan *Row Level Security* (RLS), kueri yang lupa tetap hanya melihat toko sendiri, dan kueri di luar `withTenant` mendapat nol baris.
 
 ## Alur
 
 1. `withTenant(tenantId, fn)` membuka transaksi dan menyimpan id toko dengan `set_config('app.tenant_id', …, true)`. Argumen `true` membuat nilainya hilang saat transaksi selesai.
-2. Setiap tabel punya aturan `tenant_isolation`: hanya baris dengan `tenant_id` yang sama yang terlihat dan boleh ditulis.
+2. Setiap tabel milik toko punya aturan `tenant_isolation`: hanya baris dengan `tenant_id` yang sama yang terlihat dan boleh ditulis. Satu-satunya tabel bersama, `usage_counters`, hanya berisi hitungan batas laju.
 3. Aplikasi masuk sebagai `restu_app`, peran biasa yang bukan pemilik tabel dan tidak bisa menembus RLS.
 4. Kunci tamu selalu menyertakan `tenant_id`, sehingga pesanan toko A tidak bisa menunjuk pelanggan toko B.
 5. Tabel riwayat (`audit_log`, `stock_movements`, `mandate_versions`) hanya bisa dibaca dan ditambah.
@@ -30,4 +30,5 @@ Setiap juri mendapat toko demo sendiri. Bila satu kueri lupa memakai `where tena
 - **Bagaimana kalau ada tabel baru yang lupa diberi RLS?** Tes membaca daftar tabel langsung dari basis data, jadi tabel itu ikut diperiksa dan CI gagal.
 - **Bagaimana penyapu bekerja kalau semua toko tertutup?** Lewat fungsi khusus yang hanya mengembalikan id. Lihat [ADR 0002](../adr/0002-pekerjaan-lintas-toko.md).
 - **Kenapa semua kueri harus transaksi?** Pooler Supabase meminjamkan koneksi per transaksi. Di luar transaksi, id toko tidak terbawa dan jawaban kueri beruntun bisa tertukar.
-- **Kenapa koneksi yang menganggur 10 detik dibuang?** Vercel membekukan fungsi yang menganggur. Koneksinya bisa sudah putus saat bangun, dan permintaan pertama akan menggantung.
+- **Kenapa kumpulan koneksi diganti bila basis data 10 detik tidak menjawab?** Vercel membekukan fungsi yang menganggur. Koneksinya bisa sudah putus saat bangun, dan permintaan berikutnya akan menggantung. Akibatnya setiap transaksi harus singkat.
+- **Bagaimana kalau seseorang menyamar sebagai server basis data?** Sambungannya memakai TLS dan sertifikat server dicocokkan dengan sertifikat akar Supabase (`src/db/connect.ts`). Server palsu ditolak sebelum kata sandi dikirim.

@@ -1,6 +1,6 @@
 # Sesi dan toko demo
 
-Berkas: `src/app/api/demo/start/route.ts`, `src/domain/demo/sandbox.ts`, `src/lib/session.ts`, `src/lib/ratelimit.ts`, `src/lib/http.ts`. Tes: `tests/unit/session.test.ts`, `tests/integration/demo-start.test.ts`, `tests/integration/ratelimit.test.ts`.
+Berkas: `src/ui/start-demo-button.tsx`, `src/app/api/demo/start/route.ts`, `src/domain/demo/sandbox.ts`, `src/lib/session.ts`, `src/lib/ratelimit.ts`, `src/lib/http.ts`. Tes: `tests/unit/session.test.ts`, `tests/integration/demo-start.test.ts`, `tests/integration/ratelimit.test.ts`.
 
 ## Apa
 
@@ -8,15 +8,16 @@ Tombol **Coba demo** membuat satu toko lengkap khusus untuk pengunjung itu (*san
 
 ## Kenapa
 
-Juri dan publik bisa mencoba bersamaan tanpa saling mengganggu. Toko demo hilang sendiri setelah 24 jam, jadi tidak ada data yang menumpuk.
+Juri dan publik bisa mencoba bersamaan tanpa saling mengganggu. Toko demo berlaku 24 jam lalu dihapus otomatis, jadi tidak ada data yang menumpuk.
 
 ## Alur
 
+0. Tombolnya berubah menjadi "Menyiapkan toko…" dan mengabaikan klik berikutnya, supaya pengunjung yang tidak sabar tidak membuat beberapa toko.
 1. Permintaan dari situs lain ditolak dengan membandingkan *header* `Origin` dan `Host`.
 2. Pengunjung yang tokonya masih ada dikembalikan ke toko itu.
 3. Batas laju mengambil satu slot untuk alamat IP pengunjung. Alamatnya diacak dengan HMAC lebih dulu, jadi tidak pernah tersimpan.
 4. Paling banyak lima toko kedaluwarsa dihapus beserta isinya. Kalau gagal, pengunjung baru tetap dilayani.
-5. Toko, data demo, dan catatan audit dibuat dalam satu transaksi: semuanya jadi, atau tidak sama sekali.
+5. Toko, data demo, dan catatan audit dibuat dalam satu transaksi: semuanya jadi, atau tidak sama sekali. Kalau gagal, slotnya dikembalikan.
 6. *Cookie* berisi id toko yang ditandatangani (JWT, HS256). Masa berlakunya sama dengan tokonya.
 
 ## Cara uji

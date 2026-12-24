@@ -74,7 +74,8 @@ Aturan ini tidak bisa ditawar siapa pun, termasuk pemilik toko. Kalau sebuah tug
 - Menulis rahasia di repositori. Hanya `.env.example` yang boleh masuk, tanpa isi rahasia.
 - Mengubah migrasi yang sudah digabung. Buat migrasi baru.
 - Menambah pustaka tanpa persetujuan tim dan tanpa mencatat lisensinya.
-- Mengakses data toko tanpa `withTenant`. ESLint menolak impor `src/db/client.ts` dari luar `src/db`.
+- Mengakses data toko tanpa `withTenant`. ESLint menolak kode `src` di luar `src/db` yang mengimpor `src/db/client.ts`.
+- Memanggil LLM atau layanan luar di dalam `withTenant`. Transaksi harus singkat; yang lama bisa dibatalkan saat koneksinya diganti.
 - Membuat tabel tanpa RLS, `FORCE`, dan hak untuk `restu_app`. Contohnya di `src/db/migrations/0002_pengaman.sql`.
 - Memanggil layanan luar dari tempat selain `src/integrations`.
 - Melewati mesin kebijakan atau gerbang restu, walau sementara.

@@ -35,6 +35,7 @@ Daftar lengkap ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - Node.js 24
 - pnpm 12.30.1 (`npm install --global pnpm@12.30.1`)
 - PostgreSQL 17, misalnya proyek gratis di Supabase
+- Di Windows, jalankan perintahnya di Git Bash, yang ikut terpasang bersama Git. Kalau memakai PowerShell, izinkan dulu skrip lokal, sekali saja: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
 ## Environment Variables
 

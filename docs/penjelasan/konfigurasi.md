@@ -29,4 +29,4 @@ Satu tempat yang membaca dan memeriksa semua *environment variable*. Kode lain m
 
 - **Kenapa `DATABASE_URL` harus memakai peran `restu_app`?** Pemilik tabel di Supabase menembus RLS. Bila aplikasi tersambung sebagai pemilik, isolasi antartoko tidak berlaku.
 - **Kenapa rahasia minimal 32 byte?** Rahasia dipakai untuk tanda tangan HMAC-SHA256, yang keluarannya 32 byte. Rahasia yang lebih pendek lebih mudah ditebak.
-- **Bagaimana kalau kunci Xendit dicabut saat penjurian?** Bila `ALLOW_SIM_FALLBACK=true`, aplikasi tetap menyala dengan pembayaran simulasi.
+- **Bagaimana kalau kunci Xendit belum diisi atau dihapus dari konfigurasi?** Bila `ALLOW_SIM_FALLBACK=true`, aplikasi tetap menyala dengan pembayaran simulasi.

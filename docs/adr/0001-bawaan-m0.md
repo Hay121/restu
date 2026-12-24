@@ -22,6 +22,7 @@ Beberapa bagian PRD saling bertentangan, belum diputuskan, atau berbeda dari dok
 ## Temuan saat mengerjakan
 
 - **Aturan RLS.** Bentuk di PRD baris 1113, `current_setting('app.tenant_id', true)::uuid`, menghasilkan galat pada koneksi bekas pakai karena nilainya teks kosong. Yang dipakai `nullif(current_setting('app.tenant_id', true), '')::uuid`, yang memberi nol baris seperti maksud PRD.
+- **Versi yang bukan paling baru.** Node.js 24 dipakai atas permintaan tim. postgres.js tetap di versi 3 karena Drizzle ORM 0.45 dikembangkan dengan versi itu. TypeScript 5.9 adalah bawaan `create-next-app`; versi 7 belum didukung `typescript-eslint`.
 
 ## Akibat
 

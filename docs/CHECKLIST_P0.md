@@ -4,6 +4,8 @@ PRD §10.1 mensyaratkan daftar ini lulus **di URL produksi** sebelum P1 disentuh
 
 Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau tangkapan layar. Tulis buktinya di sebelah butir.
 
+**Perlu keputusan tim sebelum M4.** PRD §10.3 menaruh P1 di M4, tetapi sebagian butir di sini (Mode Presentasi, Mode Tur, halaman depan final, gerbang rilis) baru di M5. Kalau aturannya dibaca apa adanya, P1 tidak pernah boleh dimulai. Usulan: butir M5 dan gerbang rilis diperiksa di M5, sisanya harus lulus sebelum P1 disentuh.
+
 ## Fondasi (M0)
 
 - [ ] URL produksi menampilkan toko demo dari basis data

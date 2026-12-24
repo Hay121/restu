@@ -12,6 +12,8 @@ Bahan untuk Surat Pernyataan Orisinalitas dan *pitch deck* (PRD §11.5). Ditulis
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis skema basis data, aturan isolasi toko (RLS), dan tes yang membuktikannya | _diisi tim setelah membaca dan menggabungkan_ |
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis data toko demo, sesi, batas laju, dan tombol Coba demo beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis halaman depan, halaman toko demo, dan ikon; menulis panduan pemasangan | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis hitungan uang dan waktu, `/api/health`, bukti versi di *footer*, skrip lisensi dan uji asap, pengaturan Vercel, serta dokumen penjelasan | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Meninjau kode M0 lewat beberapa agen terpisah, lalu memperbaiki temuannya | _diisi tim setelah membaca dan menggabungkan_ |
 
 **Diisi tim:** alat AI lain yang dipakai, misalnya untuk menyusun PRD, proposal, poster, atau video.
 
@@ -26,4 +28,4 @@ Belum ada. Gemini API masuk mulai M1.
 
 ## Status karya
 
-Karya baru, dimulai 24 Desember 2026. **Dipastikan tim:** belum pernah diikutkan atau memenangkan lomba lain.
+Karya baru, dimulai 24 Desember 2026. **Perlu dipastikan tim sebelum dikumpulkan:** belum pernah diikutkan atau memenangkan lomba lain.
