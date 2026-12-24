@@ -1,0 +1,130 @@
+import { randomUUID } from "node:crypto";
+import { NextRequest, type NextResponse } from "next/server";
+import { afterAll, describe, expect, it } from "vitest";
+import { POST } from "@/app/api/demo/start/route";
+import { auditLog, products, tenants } from "@/db/schema";
+import { seedDemoStore } from "@/db/seed";
+import { withTenant } from "@/db/tenant";
+import { purgeExpiredSandboxes } from "@/domain/demo/sandbox";
+import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
+import { addHours } from "@/lib/time";
+import { cleanUp, createStore, owner } from "./helpers";
+
+const created: { id: string }[] = [];
+afterAll(async () => {
+  await owner`delete from usage_counters where scope like 'sandbox:%'`;
+  await cleanUp(...created);
+});
+
+type Visitor = { ip?: string; cookie?: string; headers?: Record<string, string> };
+
+async function start({ ip = randomUUID(), cookie, headers }: Visitor = {}) {
+  const request = new NextRequest("http://localhost:3000/api/demo/start", {
+    method: "POST",
+    headers: {
+      host: "localhost:3000",
+      origin: "http://localhost:3000",
+      "x-forwarded-for": ip,
+      ...(cookie && { cookie: `${SESSION_COOKIE}=${cookie}` }),
+      ...headers,
+    },
+  });
+  const response = await POST(request);
+  const tenantId = await tenantIn(response);
+  if (tenantId) created.push({ id: tenantId });
+  return { response, tenantId, location: response.headers.get("location") };
+}
+
+const cookieOf = (response: NextResponse) => response.cookies.get(SESSION_COOKIE)?.value;
+const tenantIn = async (response: NextResponse) => (await readSessionToken(cookieOf(response)))?.tenantId;
+
+describe("tombol Coba demo", () => {
+  it("membuat toko demo lengkap, mencatatnya di audit, lalu membuka /demo", async () => {
+    const { response, tenantId = "", location } = await start();
+    expect(response.status).toBe(303);
+    expect(location).toBe("/demo");
+
+    const store = await withTenant(tenantId, async (tx) => ({
+      tenant: (await tx.select().from(tenants))[0],
+      products: await tx.select().from(products),
+      audit: await tx.select().from(auditLog),
+    }));
+    expect(store.tenant).toMatchObject({ name: "Kopi Tepi Hujan", kind: "sandbox" });
+    expect(store.products).toHaveLength(12);
+    expect(store.audit).toMatchObject([{ actorType: "system", action: "sandbox.created", entityId: tenantId }]);
+  });
+
+  it("memasang cookie yang habis bersamaan dengan tokonya", async () => {
+    const { response, tenantId = "" } = await start();
+    const [tenant] = await withTenant(tenantId, (tx) => tx.select().from(tenants));
+    expect(response.cookies.get(SESSION_COOKIE)).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
+    expect(tenant?.expiresAt).toEqual(new Date(response.cookies.get(SESSION_COOKIE)?.expires ?? 0));
+  });
+
+  it("memberi toko yang berbeda untuk tiap pengunjung", async () => {
+    const [first, second] = await Promise.all([start(), start()]);
+    expect(first.tenantId).toBeDefined();
+    expect(second.tenantId).toBeDefined();
+    expect(first.tenantId).not.toBe(second.tenantId);
+  });
+
+  it("mengembalikan pengunjung ke tokonya sendiri bila masih ada", async () => {
+    const first = await start();
+    const again = await start({ cookie: cookieOf(first.response) });
+    expect(again.location).toBe("/demo");
+    expect(again.tenantId).toBeUndefined();
+  });
+
+  it("membuat toko baru bila toko lamanya sudah terhapus", async () => {
+    const first = await start();
+    await owner`delete from tenants where id = ${first.tenantId ?? ""}`;
+    const again = await start({ cookie: cookieOf(first.response) });
+    expect(again.tenantId).toBeDefined();
+    expect(again.tenantId).not.toBe(first.tenantId);
+  });
+});
+
+describe("penyalahgunaan", () => {
+  it.each([
+    ["situs lain", { origin: "https://situs-lain.example" }],
+    ["asal yang disembunyikan", { origin: "null" }],
+  ])("menolak permintaan dari %s", async (_, headers) => {
+    const { response, tenantId } = await start({ headers });
+    expect(response.status).toBe(403);
+    expect(tenantId).toBeUndefined();
+  });
+
+  it("membatasi toko baru per alamat IP tanpa mengganggu alamat lain", async () => {
+    const ip = `203.0.113.${Math.floor(Math.random() * 255)}`;
+    const attempts = await Promise.all(Array.from({ length: 8 }, () => start({ ip })));
+    expect(attempts.filter((attempt) => attempt.location === "/demo")).toHaveLength(5);
+    expect(attempts.filter((attempt) => attempt.location === "/tertunda?alasan=batas")).toHaveLength(3);
+    expect((await start()).location).toBe("/demo");
+
+    const scopes = await owner`select scope from usage_counters where scope like ${`%${ip}%`}`;
+    expect(scopes).toHaveLength(0);
+  });
+});
+
+it("toko yang kedaluwarsa dihapus beserta seluruh isinya, yang lain tidak tersentuh", async () => {
+  const active = await createStore("Masih berlaku");
+  const expired = { id: randomUUID() };
+  created.push(active, expired);
+  const yesterday = addHours(new Date(), -48);
+  await withTenant(expired.id, (tx) =>
+    seedDemoStore(tx, { tenantId: expired.id, now: yesterday, expiresAt: addHours(yesterday, 24), invoiceTtlHours: 96 }),
+  );
+
+  await purgeExpiredSandboxes(1_000);
+
+  const tables = await owner`
+    select c.relname as name from pg_class c
+    join pg_attribute a on a.attrelid = c.oid and a.attname = 'tenant_id'
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`;
+  for (const { name } of tables) {
+    const rows = await owner`select 1 from ${owner(name)} where tenant_id = ${expired.id}`;
+    expect(rows, name).toHaveLength(0);
+  }
+  const remaining = await owner`select id from tenants where id in ${owner([active.id, expired.id])}`;
+  expect(remaining.map((tenant) => tenant.id)).toEqual([active.id]);
+});
