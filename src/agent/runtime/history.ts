@@ -1,7 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { agentSteps } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
-import { collectAmounts } from "../guards/outbound.ts";
+import { collectFigures, type Figures } from "../guards/outbound.ts";
 import type { LlmMessage, LlmTurn, ToolCall } from "../llm/client.ts";
 import type { Decision } from "../policy/decision.ts";
 import type { PaymentStatus } from "../tools/check-payment-status.ts";
@@ -10,8 +10,8 @@ import type { ToolResult } from "../tools/tool.ts";
 export type RunRef = { tenantId: string; runId: string };
 
 type CallRef = { callId: string; toolName: string };
-// prompt dibaca model. Sisanya isi prompt pembuka yang juga dibutuhkan kode: nominal dari server, dan pesanan yang belum dibayar.
-type UserMessage = { prompt: string; amountsIdr?: number[]; unpaidOrders?: string[] };
+// prompt dibaca model. Sisanya isi prompt pembuka yang juga dibutuhkan kode: angka dari server, dan pesanan yang belum dibayar.
+type UserMessage = { prompt: string; figures?: Figures; unpaidOrders?: string[] };
 type ModelPayload = Pick<LlmTurn, "text" | "toolCalls" | "usage" | "model">;
 
 export type NewStep =
@@ -84,12 +84,11 @@ export function unpaidOrders(steps: Step[]): string[] {
   return [...codes];
 }
 
-// Semua nominal yang pernah diberikan server ke model di run ini. Pesan keluar tidak boleh menyebut yang lain.
-export function knownAmounts(steps: Step[]): Set<number> {
-  return new Set(
-    steps.flatMap((step) => {
-      if (step.type === "tool_result") return collectAmounts(step.payload);
-      return step.type === "user_message" ? (step.payload.amountsIdr ?? []) : [];
-    }),
-  );
+// Semua angka yang pernah diberikan server ke model di run ini. Pesan keluar tidak boleh menyebut yang lain.
+export function knownFigures(steps: Step[]): Figures {
+  const sources = steps.flatMap((step) => {
+    if (step.type === "tool_result") return [collectFigures(step.payload)];
+    return step.type === "user_message" && step.payload.figures ? [step.payload.figures] : [];
+  });
+  return { idr: sources.flatMap(({ idr }) => idr), pct: sources.flatMap(({ pct }) => pct) };
 }

@@ -10,7 +10,9 @@ const situation: Situation = {
     {
       code: "KTH-1016",
       status: "awaiting_payment",
-      totalIdr: 204_000,
+      totalIdr: 184_800,
+      discountPct: 10,
+      discountIdr: 19_200,
       shippingCostIdr: 12_000,
       shipping: null,
       items: [
@@ -24,9 +26,10 @@ const situation: Situation = {
 };
 
 it("rincian pesanan yang sudah ada boleh disebut ulang tanpa mencari harganya lagi", () => {
-  const { amountsIdr } = openingPrompt(situation);
-  const answer = "2 Halimun Rp170.000 (Rp85.000 per bungkus), 1 Keripik Talas Rp22.000, ongkir Rp12.000. Totalnya Rp204.000.";
-  expect(outboundProblem(answer, new Set(amountsIdr))).toBeNull();
+  const { figures } = openingPrompt(situation);
+  const answer = "2 Halimun Rp170.000 (Rp85.000 per bungkus), 1 Keripik Talas Rp22.000, diskon 10% Rp19.200, ongkir Rp12.000. Totalnya Rp184.800.";
+  expect(outboundProblem(answer, figures)).toBeNull();
+  expect(outboundProblem("Diskon 15% ya", figures)).not.toBeNull();
 });
 
 // Riwayat ditulis satu baris per pesan, jadi baris baru di dalam pesan harus dinetralkan.
@@ -46,7 +49,7 @@ it("semua teks dari luar dibungkus sebelum masuk prompt", () => {
   const item = { sku: "A", name: "B", qty: 1, unitPriceIdr: 0, note: attack };
   const { prompt } = openingPrompt({
     customer: { displayName: attack, orderCount: 0, totalSpentIdr: 0 },
-    activeOrders: [{ code: "KTH-1", status: "draft", totalIdr: 0, shippingCostIdr: 0, shipping: null, items: [item] }],
+    activeOrders: [{ code: "KTH-1", status: "draft", totalIdr: 0, discountPct: 0, discountIdr: 0, shippingCostIdr: 0, shipping: null, items: [item] }],
     chat: [{ sender: "customer", body: attack }],
     newMessages: [{ body: attack }],
   });

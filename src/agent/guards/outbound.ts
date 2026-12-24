@@ -1,3 +1,6 @@
+// Angka yang pernah diberikan server ke model: nominal rupiah dan persen diskon. Hanya ini yang boleh disebut ke pelanggan.
+export type Figures = { idr: number[]; pct: number[] };
+
 // Alamat situs yang lengkap, domain yang lazim dipakai, dan domain apa pun yang diikuti garis miring ("forms.gle/abc").
 const LINK =
   /https?:|www\.|\b[a-z0-9-]+\.(?:com|net|org|id|io|me|ly|co|app|link|site|shop|store|online|xyz|info|biz|dev)\b|\b[a-z0-9-]+\.[a-z]{2,}\/\S/i;
@@ -18,17 +21,28 @@ const AMOUNT = new RegExp(
   "gi",
 );
 
+// "15%", "15 persen", "dua puluh persen"
+const PERCENT = new RegExp(String.raw`(\d+(?:[.,]\d+)?|\b(?:${COUNT_WORDS}))\s*(?:%|persen\b)`, "gi");
+
 // Pemeriksaan terakhir sebelum pesan sampai ke pelanggan. Mengembalikan alasan penolakan, atau null bila aman.
-// Tautan ditempelkan server, dan setiap nominal harus pernah diberikan server ke model (INV-01).
-export function outboundProblem(text: string, knownAmounts: Set<number>): string | null {
+// Tautan ditempelkan server. Setiap nominal dan persen harus pernah diberikan server ke model (INV-01), jadi diskon
+// yang belum disetujui tidak bisa dijanjikan, dan margin di catatan pemilik tidak bisa bocor.
+export function outboundProblem(text: string, known: Figures): string | null {
   if (LINK.test(text)) {
     return "Jangan menulis tautan. Isi payment_link_for supaya sistem menempelkan tautan bayarnya.";
   }
-  const unknown = [...text.matchAll(AMOUNT)].find((match) => !knownAmounts.has(readAmount(match)));
-  if (!unknown) return null;
+  const amount = [...text.matchAll(AMOUNT)].find((match) => !known.idr.includes(readAmount(match)));
+  if (amount) {
+    return (
+      `Nominal "${amount[0].trim()}" tidak ada di hasil tool. Tulis harga, ongkir, dan total persis seperti di hasil tool, ` +
+      "dan jangan mengulang nominal yang hanya disebut pelanggan."
+    );
+  }
+  const percent = [...text.matchAll(PERCENT)].find(([, number = ""]) => !known.pct.includes(Number(number.replace(",", "."))));
+  if (!percent) return null;
   return (
-    `Nominal "${unknown[0].trim()}" tidak ada di hasil tool. Tulis harga, ongkir, dan total persis seperti di hasil tool, ` +
-    "dan jangan mengulang nominal yang hanya disebut pelanggan."
+    `Persen "${percent[0]}" tidak ada di hasil tool. Sebut hanya discount_pct dari hasil apply_discount yang berhasil. ` +
+    "Kalau diskonnya tidak diberikan, sampaikan tanpa menulis persennya."
   );
 }
 
@@ -41,10 +55,13 @@ function readAmount([, rpNumber, rpUnit, number, unit, grouped, plain]: RegExpMa
   return Number(digits.replaceAll(/[.,](?=\d{3}(?!\d))/g, "").split(",")[0]);
 }
 
-// Nominal di hasil tool selalu berada di kolom yang namanya berakhiran _idr.
-export function collectAmounts(value: unknown): number[] {
-  if (typeof value !== "object" || value === null) return [];
-  return Object.entries(value).flatMap(([key, inner]) =>
-    key.endsWith("_idr") && typeof inner === "number" ? [inner] : collectAmounts(inner),
-  );
+// Di hasil tool, nominal selalu berada di kolom berakhiran _idr dan persen diskon di kolom berakhiran _pct.
+export function collectFigures(value: unknown, found: Figures = { idr: [], pct: [] }): Figures {
+  if (typeof value !== "object" || value === null) return found;
+  for (const [key, inner] of Object.entries(value)) {
+    if (typeof inner !== "number") collectFigures(inner, found);
+    else if (key.endsWith("_idr")) found.idr.push(inner);
+    else if (key.endsWith("_pct")) found.pct.push(inner);
+  }
+  return found;
 }

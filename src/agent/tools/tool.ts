@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { ApprovalCard } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import type { Figures } from "../guards/outbound.ts";
 import type { Decision } from "../policy/decision.ts";
 import type { RunScope, ToolRisk } from "../policy/engine.ts";
 import type { Mandate } from "../policy/mandate.ts";
@@ -14,7 +15,7 @@ export type RunContext = {
   customerId: string;
   originPostal: string;
   mandate: Mandate;
-  knownAmounts: Set<number>; // Nominal yang pernah diberikan server ke model di run ini.
+  knownFigures: Figures; // Nominal dan persen yang pernah diberikan server ke model di run ini.
   unpaidOrders: string[]; // Kode pesanan yang menurut bacaan terakhir model belum dibayar.
   approvalId: string | null; // Terisi bila aksinya sudah direstui pemilik.
   now: Date;

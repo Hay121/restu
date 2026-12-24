@@ -1,5 +1,5 @@
 import type { Address } from "../../db/schema.ts";
-import { collectAmounts } from "../guards/outbound.ts";
+import { collectFigures } from "../guards/outbound.ts";
 import { wrapUntrusted } from "../guards/untrusted.ts";
 
 export const CHAT_LIMIT = 12;
@@ -10,6 +10,8 @@ type Order = {
   code: string;
   status: string;
   totalIdr: number;
+  discountPct: number;
+  discountIdr: number;
   shippingCostIdr: number;
   shipping: { address: Address } | null;
   items: { sku: string; name: string; qty: number; note: string | null; unitPriceIdr: number }[];
@@ -37,6 +39,7 @@ export function openingPrompt({ customer, activeOrders, chat, newMessages }: Sit
       unit_price_idr: unitPriceIdr,
       line_total_idr: unitPriceIdr * qty,
     })),
+    ...(order.discountPct > 0 && { discount_pct: order.discountPct, discount_idr: order.discountIdr }),
     shipping_cost_idr: order.shippingCostIdr,
     total_idr: order.totalIdr,
     destination: order.shipping?.address ?? null,
@@ -52,7 +55,7 @@ export function openingPrompt({ customer, activeOrders, chat, newMessages }: Sit
       wrapUntrusted("pesan_pelanggan", joinBodies(newMessages)),
       "</pemicu>",
     ].join("\n"),
-    amountsIdr: collectAmounts([about, orders]),
+    figures: collectFigures([about, orders]),
     unpaidOrders: activeOrders.filter(({ status }) => status === "awaiting_payment").map(({ code }) => code),
   };
 }

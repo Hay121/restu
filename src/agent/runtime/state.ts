@@ -5,7 +5,7 @@ import { listUnclaimedMessages } from "../../domain/conversations/messages.ts";
 import type { Situation } from "../policy/engine.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import type { RunContext } from "../tools/tool.ts";
-import { knownAmounts, listSteps, unpaidOrders, type RunRef } from "./history.ts";
+import { knownFigures, listSteps, unpaidOrders, type RunRef } from "./history.ts";
 
 export type RunState = Awaited<ReturnType<typeof readState>>;
 
@@ -46,7 +46,7 @@ export const contextOf = ({ run, store, conversation, mandate, steps }: RunState
   customerId: conversation.customerId,
   originPostal: store.originPostalCode,
   mandate,
-  knownAmounts: knownAmounts(steps),
+  knownFigures: knownFigures(steps),
   unpaidOrders: unpaidOrders(steps),
   approvalId,
   now: new Date(),

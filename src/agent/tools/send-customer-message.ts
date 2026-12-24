@@ -19,7 +19,7 @@ export const sendCustomerMessage = defineTool({
   label: "Kirim pesan",
   description:
     "Mengirim satu pesan ke pelanggan yang sedang dilayani. Ini satu-satunya cara berbicara dengannya; teks jawabanmu sendiri hanya dibaca pemilik. " +
-    "Tulis nominal persis seperti di hasil tool, dan jangan menulis tautan.",
+    "Tulis nominal dan persen persis seperti di hasil tool, dan jangan menulis tautan.",
   input: z.object({
     reason,
     text: z.string().trim().min(1).max(600),
@@ -30,9 +30,9 @@ export const sendCustomerMessage = defineTool({
   risk: "external_comm",
   scopes: ["customer", "event"],
   source: "pesan",
-  // Isinya diperiksa di sini, sebelum pemilik ditanya. Pesan yang memuat nominal karangan tidak pernah menjadi kartu.
-  async load(tx, { text, payment_link_for: code }, { conversationId, customerId, knownAmounts }) {
-    const problem = outboundProblem(text, knownAmounts);
+  // Isinya diperiksa di sini, sebelum pemilik ditanya. Pesan yang memuat angka karangan tidak pernah menjadi kartu.
+  async load(tx, { text, payment_link_for: code }, { conversationId, customerId, knownFigures }) {
+    const problem = outboundProblem(text, knownFigures);
     if (problem) throw new BusinessError("MESSAGE_REJECTED", problem);
     const bill = code ? await requireOpenBill(tx, await findCustomerOrder(tx, { code, customerId })) : null;
     const payUrl = bill && new URL(bill.url, env().APP_URL).href; // Tagihan simulasi hanya menyimpan path-nya.

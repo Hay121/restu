@@ -71,6 +71,25 @@ describe("B-02: diskon di atas batas otomatis", () => {
     expect((await readRun(run)).status).toBe("completed");
   });
 
+  // Yang dijanjikan ke pelanggan harus sama dengan yang diputuskan pemilik, walau modelnya salah menulis.
+  it("model yang masih menyebut 20% ditolak pesannya, lalu menulis ulang dengan 15%", async () => {
+    const promise = (percent: number) => send(`Diskon ${percent}% sudah masuk ya!`);
+    const { run, resume } = await askForDiscount(20, { calls: [promise(20)] }, { calls: [promise(15)] });
+    await decide({ kind: "approve", value: 15 });
+    await resume();
+    expect((await resultsOf(run)).slice(2)).toEqual([
+      { tool: "send_customer_message", code: "MESSAGE_REJECTED" },
+      { tool: "send_customer_message", code: "ok" },
+    ]);
+    expect((await readChat()).at(-1)?.body).toBe("Diskon 15% sudah masuk ya!");
+  });
+
+  it("diskon yang belum diberikan tidak bisa dijanjikan lebih dulu", async () => {
+    const run = await startRun("Halimun 5, diskon 20% ya", "Dimas Aryo");
+    await work(run, script({ calls: [draft()] }, { calls: [send("Diskon 20% sudah masuk ya!"), discount(20)] }, reply));
+    expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["ok", "MESSAGE_REJECTED", "SKIPPED", "ok"]);
+  });
+
   it("disetujui tanpa mengubah angkanya tidak dicatat sebagai diubah", async () => {
     const { resume, llm } = await askForDiscount(20);
     expect(await decide({ kind: "approve", value: 20 })).toMatchObject({ status: "approved" });

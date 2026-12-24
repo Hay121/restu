@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { collectAmounts, outboundProblem } from "@/agent/guards/outbound";
+import { collectFigures, outboundProblem } from "@/agent/guards/outbound";
 
-const known = new Set([85_000, 12_000, 204_000, 1_500_000]);
+const known = { idr: [85_000, 12_000, 204_000, 1_500_000], pct: [15] };
 const problem = (text: string) => outboundProblem(text, known);
 
 describe("penjaga pesan keluar", () => {
@@ -25,6 +25,8 @@ describe("penjaga pesan keluar", () => {
     "Dikirim ke Jl. Contoh No. 7 kan, Kak? Halimunnya 2 kan?",
     "Antara 12.000-85.000 ya Kak, atau 85.000-an",
     "Untuk corp 12 orang cukup 1.500 kg setahun",
+    "Diskon 15% sudah masuk ya Kak",
+    "Potongannya 15 persen, atau 15 %",
   ])("meloloskan: %s", (text) => {
     expect(problem(text)).toBeNull();
   });
@@ -71,13 +73,26 @@ describe("penjaga pesan keluar", () => {
   ])("menolak nominal yang tidak pernah diberikan server: %s", (text, amount) => {
     expect(problem(text)).toContain(`"${amount}"`);
   });
+
+  // Janji diskon yang tidak pernah diberikan, dan margin dari catatan pemilik, sama-sama tidak boleh sampai ke pelanggan.
+  it.each([
+    ["Diskon 20% sudah kuterapkan ya!", "20%"],
+    ["Diskon 20 persen ya Kak", "20 persen"],
+    ["Diskonnya 15-20% ya", "20%"],
+    ["Dapat dua puluh persen", "puluh persen"],
+    ["Marginnya tinggal 22,5%", "22,5%"],
+    ["Diskon 1.5%", "1.5%"],
+    ["Gratis 100%", "100%"],
+  ])("menolak persen yang tidak pernah diberikan server: %s", (text, percent) => {
+    expect(problem(text)).toContain(`"${percent}"`);
+  });
 });
 
-it("mengumpulkan nominal hanya dari kolom berakhiran _idr", () => {
+it("mengumpulkan angka hanya dari kolom berakhiran _idr dan _pct", () => {
   const result = {
     ok: true,
-    data: { order_code: "KTH-1016", weight_gram: 630, total_idr: 204_000, items: [{ name: "Halimun", qty: 2, unit_price_idr: 85_000 }] },
+    data: { order_code: "KTH-1016", weight_gram: 630, discount_pct: 15, total_idr: 204_000, items: [{ name: "Halimun", qty: 2, unit_price_idr: 85_000 }] },
   };
-  expect(collectAmounts(result)).toEqual([204_000, 85_000]);
-  expect(collectAmounts(null)).toEqual([]);
+  expect(collectFigures(result)).toEqual({ idr: [204_000, 85_000], pct: [15] });
+  expect(collectFigures(null)).toEqual({ idr: [], pct: [] });
 });
