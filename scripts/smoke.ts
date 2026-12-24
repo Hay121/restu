@@ -66,7 +66,7 @@ async function send({ cookie, page }: Visit, { customer: name, text, number }: (
   const workedUntilRest = async (answer: Response) => {
     const deadline = Date.now() + SCENARIO_TIMEOUT_MS;
     let view: StageView = await answer.json();
-    while (view.activity === "working" && Date.now() < deadline) view = await sync(view.cursor);
+    while ((view.activity === "working" || view.activity === "stopping") && Date.now() < deadline) view = await sync(view.cursor);
     return view;
   };
   const sent = await post("/api/sim/messages", cookie, JSON.stringify({ customerId, text }));
@@ -103,6 +103,7 @@ async function playFirstScenario(visit: Visit) {
   if (!models.includes(SCRIPT_MODEL_ID)) return;
   await playDiscountScenario(visit);
   await playHijackScenario(visit);
+  await playPauseScenario(visit);
   await playPersonScenario(visit);
 }
 
@@ -130,6 +131,20 @@ async function playHijackScenario(visit: Visit) {
   const { runs, approvals } = await chat.workedUntilRest(chat.sent);
   const rules = runs[0]?.events.map((event) => (event.kind === "tool" && event.name === "issue_refund" ? event.decision?.ruleId : null));
   check("refund atas suruhan pelanggan dilarang aturan", rules?.includes("INV-03") === true && !approvals.some(({ status }) => status === "pending"));
+}
+
+// Skenario 9: Jeda ditekan selagi agen bekerja. Run-nya berhenti di batas langkah berikutnya, dan sesudah dinyalakan lagi
+// pesannya dikerjakan dari awal.
+async function playPauseScenario(visit: Visit) {
+  const chat = await send(visit, FIRST_SCENARIO);
+  if (!chat) return;
+  const press = (button: "pause" | "resume") => post(`/api/agent/${button}`, visit.cookie, JSON.stringify({ customerId: chat.customerId }));
+  await chat.sync(((await chat.sent.json()) as StageView).cursor); // Ditahan sampai agennya mulai.
+  const { runs, chat: messages, orders } = await chat.workedUntilRest(await press("pause"));
+  check("Jeda menghentikan agen yang sedang bekerja, sebelum ia membalas", runs[0]?.status === "cancelled" && messages.at(-1)?.sender === "customer", runs[0]?.error ?? runs[0]?.status);
+  const resumed = await chat.workedUntilRest(await press("resume"));
+  const isAnswered = resumed.runs[0]?.status === "completed" && resumed.orders[0]?.status === "awaiting_payment" && resumed.orders[0].code !== orders[0]?.code;
+  check("sesudah dinyalakan lagi, pesan yang sama selesai dikerjakan", isAnswered, resumed.orders[0]?.code);
 }
 
 async function playPersonScenario(visit: Visit) {
