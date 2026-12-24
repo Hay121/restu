@@ -8,6 +8,10 @@ Bahan untuk Surat Pernyataan Orisinalitas dan *pitch deck* (PRD §11.5). Ditulis
 |---|---|---|---|
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Membaca PRD, mencari pertentangan dan risikonya, menyusun rencana M0 | Menyetujui rencana dan pilihan bawaan M0 |
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis kerangka proyek, CI, dan dokumen dasar | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis validasi konfigurasi beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis skema basis data, aturan isolasi toko (RLS), dan tes yang membuktikannya | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis data toko demo, sesi, batas laju, dan tombol Coba demo beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
+| 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis halaman depan, halaman toko demo, dan ikon; menulis panduan pemasangan | _diisi tim setelah membaca dan menggabungkan_ |
 
 **Diisi tim:** alat AI lain yang dipakai, misalnya untuk menyusun PRD, proposal, poster, atau video.
 
@@ -18,7 +22,7 @@ Belum ada. Gemini API masuk mulai M1.
 ## Kode dan aset dari luar
 
 - Kerangka awal berasal dari `create-next-app` 16.5.3 (MIT). *Commit*-nya dipisah agar mudah dibedakan dari kode tim.
-- Pustaka dan lisensinya ada di [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md).
+- Pustaka, huruf, dan lisensinya ada di [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md).
 
 ## Status karya
 

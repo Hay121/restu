@@ -29,6 +29,7 @@ Produk: **Restu**, agen operasional toko chat yang selalu minta restu untuk kepu
 | `pnpm test:unit` | Tes unit |
 | `pnpm test:integration` | Tes dengan basis data uji (`TEST_DATABASE_URL`) |
 | `pnpm build` | Membuat versi produksi |
+| `pnpm smoke [alamat]` | Mencoba aplikasi yang sedang berjalan seperti pengunjung |
 | `pnpm env:check` | Memeriksa isi `.env.local` |
 | `pnpm db:generate --name=<nama>` | Membuat berkas migrasi dari perubahan `src/db/schema.ts` |
 | `pnpm db:migrate` | Menjalankan migrasi ke basis data di `.env.local` |
@@ -48,6 +49,7 @@ Susunan lengkap ada di PRD §6.3. Folder dibuat saat pertama kali diperlukan.
 | `src/domain` | Aturan toko: pesanan, pembayaran, stok, audit | `db`, `lib`; **tidak boleh** `agent` |
 | `src/integrations` | Penyambung layanan luar, nyata dan simulasi | `lib` |
 | `src/db` | Skema, migrasi, `withTenant`, data demo | `lib` |
+| `src/ui` | Komponen tampilan | `lib`, dan tipe dari `domain` atau `db` |
 | `src/lib` | Alat kecil: konfigurasi, sesi, uang, waktu, batas laju | –, kecuali `ratelimit.ts` yang memakai `db` |
 
 `src/agent/policy` tidak memanggil LLM.

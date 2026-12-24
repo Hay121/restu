@@ -46,7 +46,8 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 ## Layar dan demo
 
-- [ ] S0 Halaman depan
+- [ ] S0 Halaman depan. Kerangkanya sudah ada; sisanya video, nama tim, kolom Kode Juri, gambar pratinjau, dan kalimat "agennya menyusul" dihapus
+- [ ] Lencana status dari `/api/health` di *footer*
 - [ ] S1 Panggung Demo tiga panel dan Mode Presentasi
 - [ ] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa
 - [ ] S9 Katalog (baca), S14 halaman bayar simulasi dan halaman status
