@@ -40,6 +40,8 @@ export default defineConfig({
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
           globalSetup: "tests/integration/setup.ts",
+          // Satu tes bisa bolak-balik puluhan kali ke Supabase. Lewat internet ponsel itu lebih dari 5 detik.
+          testTimeout: 30_000,
           env: { ...secrets, APP_URL: "http://localhost:3000", DATABASE_URL: process.env.TEST_DATABASE_URL ?? "" },
         },
       },

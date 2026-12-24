@@ -73,6 +73,11 @@ describe("toko A terhadap data toko B", () => {
     await expect(attempt).rejects.toMatchObject({ cause: { code: "42501" } });
   });
 
+  it("tidak bisa mengganti id tokonya sendiri", async () => {
+    const attempt = withTenant(a.id, (tx) => tx.update(tenants).set({ id: randomUUID() }));
+    await expect(attempt).rejects.toMatchObject({ cause: { code: "42501" } });
+  });
+
   it("tidak bisa membuat pesanan untuk pelanggan B", async () => {
     const attempt = withTenant(a.id, (tx) =>
       tx.insert(orders).values({ tenantId: a.id, code: "X-1", customerId: b.customerId, subtotalIdr: 0, totalIdr: 0 }),
