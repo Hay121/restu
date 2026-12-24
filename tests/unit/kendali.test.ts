@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Trace } from "@/agent/trace/read";
+import type { ToolEvent, Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
 import { AgentSwitch, pausedNote } from "@/ui/stage/agent-switch";
 import { CallBar } from "@/ui/stage/call-bar";
@@ -9,6 +9,10 @@ import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 const run = (change: Partial<Trace>): Trace => ({
   id: "r1", goal: "Menjawab pesan Dimas", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
   startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, events: [], ...change,
+});
+const toolEvent = (change: Partial<ToolEvent>): ToolEvent => ({
+  kind: "tool", id: "p1", name: "apply_discount", label: "Beri diskon", source: "basis data", isSimulated: false, sentence: "Diskon 20% untuk KTH-1016", reason: null,
+  decision: null, approval: null, state: "running", problem: null, durationMs: null, args: {}, output: null, ...change,
 });
 const paused = { isPaused: true, blownBecause: null, level: "mandat" } as const;
 const conversation = (change: Partial<NonNullable<StageView["conversation"]>>) => ({ id: "c1", isTakenOver: false, unanswered: [], ...change });
@@ -96,6 +100,15 @@ describe("kabar run terakhir", () => {
   it("mengaku sudah memberi tahu pelanggan hanya bila pesannya memang ada", () => {
     expect(showDesk({ activity: "stuck", runs: [failed], chat: [message("system")] })).toContain("jatah AI hari ini sudah habis. Pelanggan sudah diberi tahu.");
     expect(showDesk({ activity: "stuck", runs: [failed], chat: [message("customer")] })).not.toContain("diberi tahu");
+  });
+
+  // Pesan otomatis terakhirnya "Sebentar ya, Kak", dari saat kartunya dibuat. Penarikannya sendiri tidak dikabarkan.
+  it("yang kartunya ditarik karena dijeda tidak disebut sudah diberi tahu, yang waktunya habis disebut", () => {
+    const withCard = (status: "cancelled" | "expired", error: string) =>
+      showDesk({ runs: [run({ status: "cancelled", error, events: [toolEvent({ approval: { status } as ToolEvent["approval"] })] })], chat: [message("system")] });
+    expect(withCard("cancelled", "toko dijeda pemilik")).toContain("Restu berhenti karena toko dijeda pemilik.");
+    expect(withCard("cancelled", "toko dijeda pemilik")).not.toContain("diberi tahu");
+    expect(withCard("expired", "waktu restu habis")).toContain("waktu restu habis. Pelanggan sudah diberi tahu.");
   });
 
   it("Coba lagi hanya ditawarkan bila agen tidak akan mencobanya sendiri", () => {

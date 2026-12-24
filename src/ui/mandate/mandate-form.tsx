@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { MandateView, OwnerSettings } from "@/agent/mandate/view";
 import { Problem } from "@/ui/problem";
@@ -11,48 +12,69 @@ import { History } from "./history";
 import { LevelPicker } from "./level-picker";
 import { LockedRules } from "./locked-rules";
 import { Slider } from "./slider";
+import { controlOf } from "./zones";
 
+const UNSAVED = "Perubahanmu belum disimpan. Simpan atau batalkan dulu.";
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-m px-4 font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
 
 // Batas Kuasa (PRD §7.5 S8). Perubahan baru berlaku sesudah disimpan, dan tiap simpanan menjadi versi baru.
 export function MandateForm({ initial }: { initial: MandateView }) {
   const [saved, setSaved] = useState(initial);
   const [settings, setSettings] = useState(initial.settings);
+  const [openedVersion] = useState(initial.version);
   const { isSending, problem, setProblem, run } = useAction();
+  const router = useRouter();
+  const statusLine = useRef<HTMLParagraphElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const isChanged = JSON.stringify(settings) !== JSON.stringify(saved.settings);
 
+  // Yang belum disimpan tidak hilang tanpa pemberitahuan: saat tabnya ditutup, dan saat tautan mana pun di halaman ini
+  // ditekan. Tombol Kembali milik browser tidak bisa ditahan dari sini.
   useEffect(() => {
     if (!isChanged) return;
-    const askFirst = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", askFirst);
-    return () => window.removeEventListener("beforeunload", askFirst);
-  }, [isChanged]);
+    const keepTab = (event: BeforeUnloadEvent) => event.preventDefault();
+    const keepPage = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest("a[href]")) return;
+      event.preventDefault();
+      setProblem(UNSAVED);
+      saveButton.current?.focus();
+    };
+    window.addEventListener("beforeunload", keepTab);
+    document.addEventListener("click", keepPage, true);
+    return () => {
+      window.removeEventListener("beforeunload", keepTab);
+      document.removeEventListener("click", keepPage, true);
+    };
+  }, [isChanged, setProblem]);
 
-  function show(next: MandateView) {
-    setSaved(next);
-    setSettings(next.settings);
-  }
   function change(next: OwnerSettings) {
     setSettings(next);
     setProblem(null);
   }
-  const save = () => run(() => put({ version: saved.version, settings }, show));
-
-  // Yang belum disimpan tidak hilang tanpa pemberitahuan.
-  function handleLeave(event: { preventDefault: () => void }) {
-    if (!isChanged) return;
-    event.preventDefault();
-    setProblem("Perubahanmu belum disimpan. Simpan atau batalkan dulu.");
-    saveButton.current?.focus();
+  // Kedua tombolnya hilang begitu tidak ada lagi yang berubah, jadi fokusnya dipindahkan ke kalimat keadaannya.
+  function discard() {
+    change(saved.settings);
+    statusLine.current?.focus();
+  }
+  async function save() {
+    const isDone = await run(() =>
+      put({ version: saved.version, settings }, (next) => {
+        setSaved(next);
+        setSettings((current) => (current === settings ? next.settings : current)); // Yang digeser selagi menyimpan tidak ditimpa.
+      }),
+    );
+    if (!isDone) return;
+    statusLine.current?.focus();
+    router.refresh(); // Halaman ini disimpan browser. Tanpa ini, tombol Kembali membuka versi yang lama.
   }
 
-  const isSaved = saved.version > initial.version;
+  const isSaved = saved.version > openedVersion;
   const status = isChanged ? "Belum berlaku sebelum disimpan." : isSaved ? `Versi ${saved.version} tersimpan, berlaku mulai langkah Restu berikutnya.` : "";
+  const isToldAutomatically = saved.actions.some((row) => row.name === "send_customer_message" && controlOf(row, settings) === "auto");
 
   return (
     <>
-      <Link href="/demo" onNavigate={handleLeave} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+      <Link href="/demo" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
         Kembali ke Panggung Demo
       </Link>
       <h1 className="mt-4 text-2xl font-bold md:text-3xl">Batas Kuasa</h1>
@@ -87,7 +109,7 @@ export function MandateForm({ initial }: { initial: MandateView }) {
               format={(minutes) => `${minutes} menit`}
               onChange={(ttl_minutes) => change({ ...settings, approval: { ttl_minutes } })}
             />
-            <p>Lewat dari itu, aksinya batal dengan aman dan pelanggan dikabari.</p>
+            <p>Lewat dari itu, aksinya batal dengan aman{isToldAutomatically ? " dan pelanggan dikabari" : ""}.</p>
           </section>
 
           <Fuses settings={settings} saved={saved} onChange={change} />
@@ -101,12 +123,12 @@ export function MandateForm({ initial }: { initial: MandateView }) {
       {/* Muncul begitu ada yang diubah. Tempat kalimatnya selalu ada, supaya pembaca layar membacakan isinya. */}
       <div className={`sticky bottom-0 z-10 -mx-5 mt-12 px-5 ${status ? "border-t border-garis-kuat bg-kertas py-3" : ""}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <p role="status" className="grow font-semibold max-sm:basis-full">
+          <p ref={statusLine} tabIndex={-1} role="status" className="grow font-semibold max-sm:basis-full">
             {status}
           </p>
           {isChanged && (
             <>
-              <button type="button" onClick={() => change(saved.settings)} className={`${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut max-sm:grow`}>
+              <button type="button" onClick={discard} className={`${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut max-sm:grow`}>
                 Batalkan
               </button>
               <button ref={saveButton} type="button" aria-disabled={isSending} onClick={save} className={`${BUTTON} bg-tinta text-kertas max-sm:grow`}>

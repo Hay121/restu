@@ -56,7 +56,9 @@ function newsOf({ runs: [run], activity, chat }: StageView): NewsItem {
   // Kabar ini ditulis saat agen selesai. Jamnya menunjukkan apa saja yang terjadi sesudahnya, misalnya pembayaran.
   const time = run.finishedAt ? formatClock(new Date(run.finishedAt)) : undefined;
   if (run.status === "failed" || run.status === "cancelled") {
-    const isTold = chat.at(-1)?.sender === "system";
+    // Yang dikabari hanya pelanggan yang run-nya gagal atau kartunya habis waktu. Yang dihentikan pemilik tidak.
+    const isExpired = calls.some(({ approval }) => approval?.status === "expired");
+    const isTold = (run.status === "failed" || isExpired) && chat.at(-1)?.sender === "system";
     const text = `Restu berhenti karena ${run.error}.${isTold ? " Pelanggan sudah diberi tahu." : ""}`;
     if (run.status === "failed") return { icon: CircleX, tone: "text-tinta", title: "Belum berhasil", text, time };
     return { icon: Hand, tone: "text-manual", title: "Dihentikan", text, time };

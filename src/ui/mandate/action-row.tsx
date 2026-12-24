@@ -20,7 +20,7 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
 };
 const NOTE: Partial<Record<Action, { text: string; when: Control[] }>> = {
   send_customer_message: { text: "Untuk menghentikan semua balasan, pakai tombol Jeda.", when: ["auto", "ask"] },
-  create_payment_link: { text: "Dihitung dari harga barang sebelum dipotong diskon.", when: ["auto"] },
+  create_payment_link: { text: "Dihitung dari harga barang ditambah ongkir, sebelum dipotong diskon.", when: ["auto"] },
   issue_refund: { text: "Refund tidak pernah melebihi yang sudah dibayar pelanggan.", when: ["auto", "ask"] },
 };
 

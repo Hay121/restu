@@ -29,7 +29,7 @@ const tabs = Object.keys(TABS) as Tab[];
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
 export function Stage({ initial, storeName, ownerName, scenarios, header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({}); // Yang sedang ditulis, menurut pelanggannya.
   const [isSending, setSending] = useState(false);
   const [tab, setTab] = useState<Tab>("phone");
   const sendButton = useRef<HTMLButtonElement>(null);
@@ -39,11 +39,14 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
   const { customers } = contents;
   const customerName = customers.find((customer) => customer.id === customerId)?.name ?? "";
   const pending = approvals.filter(({ status }) => status === "pending");
+  const draft = drafts[customerId] ?? "";
+  const setDraft = (id: string, change: (typed: string) => string) => setDrafts((current) => ({ ...current, [id]: change(current[id] ?? "") }));
 
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
   function prepare({ customer, text }: Scenario) {
-    open(customers.find(({ name }) => name === customer)?.id ?? customerId);
-    setDraft(text);
+    const id = customers.find(({ name }) => name === customer)?.id ?? customerId;
+    open(id);
+    setDraft(id, () => text);
     setTab("phone");
     requestAnimationFrame(() => {
       sendButton.current?.focus({ preventScroll: true });
@@ -60,10 +63,10 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
   // Kotaknya langsung kosong supaya bisa dipakai lagi. Bila gagal, isinya kembali di atas ketikan yang baru, dan
   // tab Pelanggan dibuka karena sebabnya tampil di sana.
   async function sendDraft() {
-    setDraft("");
+    setDraft(customerId, () => "");
     setSending(true);
     if (!(await send(draft))) {
-      setDraft((typed) => (typed ? `${draft}\n${typed}` : draft));
+      setDraft(customerId, (typed) => (typed ? `${draft}\n${typed}` : draft));
       setTab("phone");
     }
     setSending(false);
@@ -82,7 +85,7 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
         problem={sendProblem}
         sendRef={sendButton}
         draft={draft}
-        onDraft={setDraft}
+        onDraft={(text) => setDraft(customerId, () => text)}
         onSend={sendDraft}
         isSending={isSending}
       />

@@ -1,24 +1,23 @@
 "use client";
 
 import { User } from "lucide-react";
-import { useId, useState, type SubmitEvent } from "react";
+import { useId, type SubmitEvent } from "react";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 
 const QUOTES_SHOWN = 3; // Selebihnya tetap terbaca di percakapannya.
 
-type Props = { customerName: string; unanswered: string[]; onReply: (text: string) => Promise<string | null> };
+type Props = { customerName: string; unanswered: string[]; text: string; onText: (text: string) => void; onReply: (text: string) => Promise<string | null> };
 
 // Balasan pemilik sendiri, selama percakapannya ia ambil alih (PRD §7.5, S4).
-export function ReplyCard({ customerName, unanswered, onReply }: Props) {
+export function ReplyCard({ customerName, unanswered, text, onText, onReply }: Props) {
   const { isSending, problem, setProblem, run } = useAction();
-  const [text, setText] = useState("");
   const id = useId();
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (!text.trim()) return setProblem("Tulis balasanmu dulu.");
-    if (await run(() => onReply(text))) setText("");
+    if (await run(() => onReply(text))) onText("");
   }
 
   return (
@@ -42,7 +41,7 @@ export function ReplyCard({ customerName, unanswered, onReply }: Props) {
         value={text}
         readOnly={isSending}
         onChange={(event) => {
-          setText(event.target.value);
+          onText(event.target.value);
           setProblem(null);
         }}
         onKeyDown={(event) => {

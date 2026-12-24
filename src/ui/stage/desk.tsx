@@ -33,6 +33,8 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   const isBusy = activity === "working" || activity === "stopping";
   const hasNews = isBusy || (runs[0] !== undefined && runs[0].status !== "waiting_approval");
   const isTakenOver = conversation?.isTakenOver === true;
+  // Balasan yang sedang ditulis, menurut percakapannya. Tidak hilang saat pelanggan lain dibuka.
+  const [replies, setReplies] = useState<Record<string, string>>({});
 
   const panel = useRef<HTMLDivElement>(null);
   const firstPendingId = pending[0]?.id;
@@ -75,6 +77,8 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
             key={conversation.id}
             customerName={customerName}
             unanswered={conversation.unanswered}
+            text={replies[conversation.id] ?? ""}
+            onText={(text) => setReplies((current) => ({ ...current, [conversation.id]: text }))}
             onReply={(text) => act(`conversations/${conversation.id}/reply`, { text, messagesSeen: conversation.unanswered.length })}
           />
         )}

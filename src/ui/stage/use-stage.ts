@@ -79,6 +79,7 @@ export function useStage(initial: StageView) {
       setSendProblem(null);
       return true;
     } catch (error) {
+      setStale(true); // Bisa saja sudah tersimpan dan hanya jawabannya yang tidak sampai. Layarnya memeriksa dulu.
       setSendProblem(error instanceof Refusal ? error.message : "Pesannya belum terkirim. Periksa sambunganmu, lalu coba lagi.");
       return false;
     }

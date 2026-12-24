@@ -2,7 +2,7 @@
 
 import { Bot, CirclePause, Pause, Play } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { Problem } from "@/ui/problem";
 import { useAction, type Act } from "@/ui/use-action";
@@ -23,6 +23,7 @@ type Props = { agent: StageView["agent"]; act: Act; className: string };
 export function AgentSwitch({ agent: { isPaused, blownBecause, level }, act, className }: Props) {
   const { isSending, problem, setProblem, run } = useAction();
   const dialog = useRef<HTMLDialogElement>(null);
+  const [isAsking, setAsking] = useState(false);
   const titleId = useId();
   const Icon = isPaused ? CirclePause : Bot;
 
@@ -45,6 +46,7 @@ export function AgentSwitch({ agent: { isPaused, blownBecause, level }, act, cla
             type="button"
             onClick={() => {
               setProblem(null);
+              setAsking(true);
               dialog.current?.showModal();
             }}
             className={PLAIN}
@@ -57,9 +59,9 @@ export function AgentSwitch({ agent: { isPaused, blownBecause, level }, act, cla
           </button>
         )}
       </div>
-      {!isPaused && <Problem text={problem} />}
+      {!isAsking && <Problem text={problem} />}
 
-      <dialog ref={dialog} aria-labelledby={titleId} className="m-auto w-88 max-w-[calc(100vw-2.5rem)] rounded-l bg-permukaan p-5 text-tinta shadow-kartu backdrop:bg-tinta/50">
+      <dialog ref={dialog} onClose={() => setAsking(false)} aria-labelledby={titleId} className="m-auto w-88 max-w-[calc(100vw-2.5rem)] rounded-l bg-permukaan p-5 text-tinta shadow-kartu backdrop:bg-tinta/50">
         <h2 id={titleId} className="text-lg font-bold">
           Nyalakan Restu lagi?
         </h2>

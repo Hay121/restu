@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MandateView } from "@/agent/mandate/view";
 import { decide, standingRule } from "@/agent/policy/engine";
 import { ACTIONS, ALL_AUTO, LEVELS, ownerSettingsOf, parseMandate, type Action, type OwnerSettings } from "@/agent/policy/mandate";
@@ -8,6 +8,8 @@ import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { MandateForm } from "@/ui/mandate/mandate-form";
 import { controlOf, sentenceOf, zonesOf, type RangedAction } from "@/ui/mandate/zones";
 import { markupOf, textOf } from "./stage-view";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) })); // Hanya ada di dalam Next.js.
 
 const toolNamed = (name: Action) => {
   const tool = findTool(name);
@@ -125,6 +127,14 @@ describe("halamannya", () => {
     expect(checkedIn(message)).toEqual(["auto"]);
     expect(message[0]).not.toMatch(/disabled/);
     expect(textOf(html)).toContain("Di tingkat Dampingi, aksi ini selalu minta restu.");
+  });
+
+  it("menyebut dari apa nilai tagihannya dihitung, dan kapan pelanggan dikabari", () => {
+    expect(textOf(htmlOf())).toContain("Dihitung dari harga barang ditambah ongkir, sebelum dipotong diskon.");
+    expect(textOf(htmlOf())).toContain("aksinya batal dengan aman dan pelanggan dikabari.");
+    for (const change of [{ autonomy_level: "pantau" }, { actions: { ...bundled.actions, send_customer_message: "ask" } }] as const) {
+      expect(textOf(htmlOf(change))).toContain("aksinya batal dengan aman.");
+    }
   });
 
   it("mengirim pesan tidak punya pilihan Dilarang", () => {
