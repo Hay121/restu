@@ -4,7 +4,7 @@ import { decideApproval, expireApprovals } from "@/agent/approvals/decide";
 import type { RunRef } from "@/agent/runtime/history";
 import { findTool } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
-import { agentRuns, auditLog, conversations, orders, payments, tenants } from "@/db/schema";
+import { agentRuns, auditLog, conversations, customers, orders, payments, tenants } from "@/db/schema";
 import { mockPayments } from "@/integrations/payments/mock";
 import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
@@ -70,6 +70,15 @@ describe("saat agen meminta restu", () => {
     });
     expect((await readRun(run)).status).toBe("cancelled");
     expect(await readApprovals()).toEqual([]);
+    expect(await readChat()).toHaveLength(1);
+  });
+
+  it("pelanggan yang diblokir selagi agen bekerja tidak dikirimi pesan apa pun", async () => {
+    await askToBill(async () => {
+      await inStore((tx) => tx.update(customers).set({ isBlocked: true }));
+      return { calls: [bill] };
+    });
+    expect(await readApprovals()).toHaveLength(1);
     expect(await readChat()).toHaveLength(1);
   });
 
@@ -146,6 +155,30 @@ describe("sesudah pemilik memutuskan", () => {
     expect((await readRun(run)).status).toBe("completed");
   });
 
+  it("ditolak tanpa catatan juga tidak dikerjakan", async () => {
+    const { run, llm, createLink } = await askToBill();
+    await decide({ kind: "reject" });
+    await work(run, llm);
+    expect((await resultsOf(run))[0]).toEqual({ tool: "create_payment_link", code: "REJECTED_BY_OWNER" });
+    expect(createLink).not.toHaveBeenCalled();
+  });
+
+  it("kartu yang sudah diputuskan tidak bisa diputuskan lagi selagi run-nya menunggu kartu berikutnya", async () => {
+    const draft = (qty: number) => ({ calls: [call("upsert_draft_order", { items: [{ sku: "KTH-HLM-200", qty }] })] });
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await startRun("Halimun 1, eh 2");
+    const llm = script(draft(1), draft(2), reply);
+    await work(run, llm);
+    const [first] = await readApprovals();
+    await decide({ kind: "approve" });
+    await work(run, llm);
+
+    const again = decideApproval({ tenantId: run.tenantId, approvalId: first?.id ?? "" }, { kind: "reject" });
+    await expect(again).rejects.toMatchObject({ code: "ALREADY_DECIDED" });
+    expect((await readApprovals()).map(({ status }) => status)).toEqual(["pending", "approved"]);
+    expect((await readRun(run)).status).toBe("waiting_approval");
+  });
+
   it.each([
     ["ditekan sesudah waktunya habis", (now: Date) => decide({ kind: "approve" }, now)],
     ["ditandai penyapu", (now: Date, run: RunRef) => expireApprovals(run.tenantId, now)],
@@ -156,6 +189,8 @@ describe("sesudah pemilik memutuskan", () => {
 
     await expire(new Date(Date.now() + HOUR_MS), run);
     expect((await readApprovals())[0]?.status).toBe("expired");
+    const audit = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "approval.expired")));
+    expect(audit).toMatchObject([{ actorType: "system" }]); // Bukan keputusan pemilik.
     await work(run, llm);
     expect(JSON.stringify(llm.seen[1])).toContain("APPROVAL_EXPIRED");
     expect(createLink).not.toHaveBeenCalled();
