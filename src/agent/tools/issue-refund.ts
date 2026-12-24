@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withTenant } from "../../db/tenant.ts";
 import { BusinessError } from "../../domain/errors.ts";
-import { isUnsent, planRefund, recordRefund, type RefundPlan } from "../../domain/payments/refund.ts";
+import { planRefund, recordRefund, type RefundPlan } from "../../domain/payments/refund.ts";
 import { dropShipment, moveShipment } from "../../domain/shipping/shipment.ts";
 import { countRefunds } from "../../domain/store/usage.ts";
 import { paymentProvider, refundPayment } from "../../integrations/payments/index.ts";
@@ -41,7 +41,7 @@ export const issueRefund = defineTool({
   },
   usage: async (tx, { ctx }) => ({ fuse: "refunds_per_day", total: (await countRefunds(tx, ctx.now)) + 1 }),
   card({ facts, ctx }) {
-    const { order, payment, goods, amountIdr, isWhole, courier, history } = allowed(facts);
+    const { order, payment, goods, amountIdr, isWhole, courier, isInStore, history } = allowed(facts);
     return {
       title: `Kembalikan ${formatRupiah(amountIdr)} untuk pesanan ${order.code}`,
       button: "Kembalikan",
@@ -50,7 +50,7 @@ export const issueRefund = defineTool({
       impact: [
         goodsLine(goods.map(({ qty, name }) => ({ qty, name, note: null }))),
         { label: "Dibayar pelanggan", after: formatRupiah(payment.amountIdr) },
-        { label: "Stok", after: isUnsent(order) ? "Barangnya kembali ke stok, karena belum dikirim" : "Tidak berubah, karena barangnya sudah dikirim" },
+        { label: "Stok", after: isInStore ? "Barangnya kembali ke stok, karena belum dikirim" : "Tidak berubah, karena barangnya sudah keluar dari toko" },
         ...(courier ? [{ label: "Kurir", after: isWhole ? "Pemesanannya dibatalkan" : "Tetap menjemput. Keluarkan barang ini dari paketnya" }] : []),
         ...(isWhole ? [{ label: "Pesanan", after: "Ditutup" }] : []),
       ],

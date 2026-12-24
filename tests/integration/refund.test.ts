@@ -170,7 +170,7 @@ describe("refund sebagian", () => {
       impact: [
         { label: "Barang", after: "1 Kopi Arabika Halimun 200 g" },
         { label: "Dibayar pelanggan", after: "Rp239.500" },
-        { label: "Stok", after: "Tidak berubah, karena barangnya sudah dikirim" },
+        { label: "Stok", after: "Tidak berubah, karena barangnya sudah keluar dari toko" },
       ],
       form: { value: 76_500, max: 239_500 },
     });

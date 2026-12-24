@@ -78,9 +78,22 @@ describe("seluruhnya, selagi paketnya belum dijemput", () => {
     // Diminta lagi: sekarang pemilik tahu barangnya di jalan, dan tidak ada kurir yang perlu dibatalkan.
     const again = await askForRefund();
     expect(await impactOf()).toEqual(expect.not.arrayContaining([expect.objectContaining({ label: "Kurir" })]));
-    expect(JSON.stringify(await impactOf())).not.toContain("kembali ke stok, karena");
+    expect(await impactOf()).toContainEqual({ label: "Stok", after: "Tidak berubah, karena barangnya sudah keluar dari toko" });
     await again.approve();
     expect(await readMoney()).toMatchObject({ status: "refunded", refundedIdr: 148_000 });
+  });
+
+  it("paket yang sempat dibawa kurir lalu batal: dananya kembali, tetapi stoknya tidak bertambah sendiri", async () => {
+    const before = await stock();
+    const { id = "" } = (await parcel()) ?? {};
+    const tracking = [{ status: "in_transit" as const, note: "Dijemput", at: new Date().toISOString() }, { status: "cancelled" as const, note: "Dimusnahkan kurir", at: new Date().toISOString() }];
+    await inStore((tx) => tx.update(shipments).set({ status: "cancelled", tracking }).where(eq(shipments.id, id)));
+    await inStore((tx) => tx.update(orders).set({ status: "paid" }).where(eq(orders.code, CODE)));
+    const { approve } = await askForRefund();
+    expect(await impactOf()).toContainEqual({ label: "Stok", after: "Tidak berubah, karena barangnya sudah keluar dari toko" });
+    await approve();
+    expect(await readMoney()).toMatchObject({ status: "refunded", refundedIdr: 148_000 });
+    expect(await stock()).toBe(before);
   });
 
   it("kurirnya batal tetapi refund-nya gagal: pesanannya kembali lunas tanpa kurir, dan bisa dicoba lagi", async () => {

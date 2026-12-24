@@ -8,7 +8,7 @@ import { returnToStock } from "../catalog/stock.ts";
 import { BusinessError } from "../errors.ts";
 import { isWithin, listOrderItems, type OrderReach } from "../orders/find.ts";
 import { moveOrder } from "../orders/status.ts";
-import { findActiveShipment, type Shipment } from "../shipping/shipment.ts";
+import { findActiveShipment, isInStore, type Shipment } from "../shipping/shipment.ts";
 
 type Order = typeof orders.$inferSelect;
 type Payment = typeof payments.$inferSelect;
@@ -23,6 +23,7 @@ export type RefundPlan = {
   amountIdr: number;
   isWhole: boolean; // Seluruh barangnya, jadi pesanannya ditutup.
   courier: Shipment | null; // Sudah dipesan, tetapi paketnya belum dijemput.
+  isInStore: boolean; // Barangnya belum pernah keluar, jadi bisa kembali ke stok.
   history: Awaited<ReturnType<typeof readRefundHistory>>;
 };
 
@@ -53,6 +54,7 @@ export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: st
     isWhole,
     amountIdr: isWhole ? payment.amountIdr : priceOf(goods, order),
     courier: order.status === "processing" ? await findActiveShipment(tx, order.id) : null,
+    isInStore: await isInStore(tx, order),
     history: await readRefundHistory(tx, order),
   };
 }
@@ -140,8 +142,9 @@ export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhol
   const { tenantId, id: orderId } = order;
   const items = goods.map(({ sku, name, qty }) => ({ sku, name, qty }));
   await tx.insert(refunds).values({ tenantId, paymentId, amountIdr, items, reason, providerRef, status, approvalId });
+  const mayBeSold = await isInStore(tx, order);
   if (isWhole) await moveOrder(tx, orderId, "refunded");
-  if (isUnsent(order)) await returnToStock(tx, { tenantId, orderId, actor: "agent" }, goods);
+  if (mayBeSold) await returnToStock(tx, { tenantId, orderId, actor: "agent" }, goods);
   await tx
     .update(customers)
     .set({ totalSpentIdr: sql`${customers.totalSpentIdr} - ${amountIdr}` })
@@ -178,5 +181,3 @@ export async function settleRefund(tx: Tx, { tenantId, refundId, status }: { ten
   });
   return order;
 }
-
-export const isUnsent = ({ status }: Pick<Order, "status">) => status === "paid" || status === "processing";

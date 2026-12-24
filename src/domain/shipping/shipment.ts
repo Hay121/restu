@@ -82,6 +82,11 @@ export async function findCancelledShipment(tx: Tx, orderId: string) {
   return last ? { note: last.tracking.at(-1)?.note ?? "", hasLeftStore: hasLeftStore(last) } : null;
 }
 
+// Paket yang sempat dibawa kurir lalu batal belum tentu kembali utuh, jadi barangnya tidak dianggap ada di toko.
+export async function isInStore(tx: Tx, { id, status }: Pick<Order, "id" | "status">): Promise<boolean> {
+  return status === "processing" || (status === "paid" && !(await findCancelledShipment(tx, id))?.hasLeftStore);
+}
+
 // Barang yang dananya sudah dikembalikan tidak ikut dikemas.
 function withoutRefunded<Line extends { sku: string; qty: number }>(lines: Line[], refunded: RefundItem[]): Line[] {
   const left = new Map(refunded.map(({ sku, qty }) => [sku, qty]));
