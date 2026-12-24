@@ -4,7 +4,7 @@ Agen yang mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat c
 
 Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*.
 
-> **Status: agen dasar (M1).** Agen sudah menerima pesanan, menghitung total, dan mengirim tagihan. Kartu Restu, kurir, dan misi menyusul, begitu juga tautan aplikasi, video, dan nama tim.
+> **Status: gerbang restu (M2).** Agen sudah menerima pesanan dan mengirim tagihan, lalu berhenti untuk diskon besar, *refund*, dan tagihan besar sampai pemilik memutuskan. Kurir dan misi menyusul, begitu juga tautan aplikasi, video, dan nama tim.
 
 ## Key Features
 
@@ -102,8 +102,11 @@ Untuk memahami kodenya, mulai dari [docs/penjelasan](docs/penjelasan/README.md).
 1. Tekan **1. Pesanan biasa**. Pesan Sari terisi: dua bungkus kopi Halimun dan satu keripik talas, dikirim ke Tebet.
 2. Tekan **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan setiap langkah dan alasannya.
 3. Buka tautan bayarnya, tekan **Bayar sekarang** (simulasi), lalu kembali. Pesanannya sudah lunas dan stoknya berkurang.
+4. Sekarang tekan **2. Minta diskon besar**, lalu **Kirim**. Diskon 20% melewati batasmu, jadi agen berhenti dan sebuah **Kartu Restu** muncul di Meja pemilik.
+5. Setujui, ubah menjadi 15%, atau tolak. Agen melanjutkan sesuai keputusanmu.
+6. Buka **Batas Kuasa** untuk mengubah apa saja yang boleh dikerjakan agen tanpa bertanya.
 
-Tanpa kunci Gemini (`LLM_MODE=fake`), balasannya berasal dari naskah untuk skenario ini saja, dan layarnya mengatakan begitu. Harga, stok, dan pesanannya tetap dihitung sungguhan.
+Tanpa kunci Gemini (`LLM_MODE=fake`), balasannya berasal dari naskah untuk skenario 1, 2, 4, 6, dan 8, dan layarnya mengatakan begitu. Harga, stok, kebijakan, dan restunya tetap berjalan sungguhan.
 
 Untuk mencoba semuanya sekaligus dari terminal saat aplikasi berjalan:
 

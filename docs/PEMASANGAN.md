@@ -1,6 +1,6 @@
 # Pemasangan
 
-Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
+Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, dan bagian 5 sesudah cabang `m2/…`. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
 
 ## 1. GitHub
 
@@ -65,7 +65,7 @@ Lewat internet, tes itu memakan belasan menit karena setiap kueri menempuh perja
 pnpm db:migrate .env.produksi
 ```
 
-Supabase menjeda proyek gratis yang sepi sekitar seminggu. Kalau itu terjadi, buka dasbornya dan pulihkan.
+Supabase menjeda proyek gratis yang sepi sekitar seminggu. Kalau itu terjadi, buka dasbornya dan pulihkan. PRD §6.5 memperkirakan penyapu berkala di bagian 5 mencegahnya, tetapi dokumentasi Supabase tidak menyebut itu, jadi tetap periksa dasbornya tiap beberapa hari.
 
 Untuk mengganti kata sandi `restu_app` dengan sengaja, jalankan `alter role restu_app password '…'` di **SQL Editor**, lalu segera perbarui `DATABASE_URL` di Vercel dan pasang ulang. Selama keduanya belum sama, situs tidak bisa membuka data, dan Supabase bisa [memblokir sambungan beberapa menit](https://supabase.com/docs/guides/troubleshooting/supavisor-error-circuit-breaker-open-after-password-rotation-0fdb72).
 
@@ -97,7 +97,7 @@ Region Singapura, versi pnpm, dan aturan "hanya `main` yang dipasang" sudah diat
 
 ## 4. Google AI Studio
 
-Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1.
+Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1, 2, 4, 6, dan 8.
 
 1. Masuk ke [aistudio.google.com/apikey](https://aistudio.google.com/apikey) dengan akun Google salah satu anggota, lalu buat kunci. **Jangan menyambungkan akun penagihan**; tier gratis tidak memerlukannya. Google mungkin meminta proyeknya diverifikasi dulu.
 2. Buka [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) dan catat batas permintaan per hari (RPD) untuk `gemini-3.8-flash`, `gemini-helium`, dan `gemini-3.5-flash-lite`. Angkanya berbeda untuk tiap proyek. Jadikan model dengan RPD terbesar sebagai model utama: satu pesan pelanggan memakan 5 sampai 8 permintaan, jadi RPD 20 hanya cukup untuk kira-kira tiga pesan sehari.
@@ -118,7 +118,44 @@ Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1.
 
 Di tier gratis, Google memakai isi percakapan untuk memperbaiki produknya. Karena itu hanya data sintetis yang boleh masuk.
 
-## 5. Setiap kali ada migrasi baru
+## 5. Penyapu berkala
+
+Alamat `/api/internal/tick` menarik Kartu Restu yang kedaluwarsa, melepas stok draf yang ditinggal, melanjutkan pekerjaan yang terputus, dan menghapus toko demo lama. Yang memanggilnya tiap menit adalah Supabase Cron (PRD §6.5). Langkah ini disusun dari dokumentasi Supabase ([Cron](https://supabase.com/docs/guides/cron), [pg_net](https://supabase.com/docs/guides/database/extensions/pg_net), [Vault](https://supabase.com/docs/guides/database/vault)) dan **belum pernah dicoba** di proyek sungguhan.
+
+1. Di proyek `restu-produksi`, buka **Database → Extensions**, lalu nyalakan `pg_cron` dan `pg_net`.
+2. Di **SQL Editor**, simpan rahasianya. Nilainya sama dengan `INTERNAL_CRON_SECRET` di Vercel.
+
+   ```sql
+   select vault.create_secret('<isi INTERNAL_CRON_SECRET>', 'restu_cron');
+   ```
+
+3. Buat jadwalnya:
+
+   ```sql
+   select cron.schedule('restu-tick', '* * * * *', $$
+     select net.http_post(
+       url := 'https://<nama-proyek>.vercel.app/api/internal/tick',
+       headers := jsonb_build_object(
+         'Content-Type', 'application/json',
+         'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'restu_cron')
+       )
+     );
+   $$);
+
+   select cron.schedule('restu-bersihkan-riwayat', '0 0 * * *', $$
+     delete from cron.job_run_details where end_time < now() - interval '7 days';
+   $$);
+   ```
+
+4. Tunggu dua menit, lalu periksa jawabannya. Yang benar **202**. **401** berarti rahasianya berbeda dengan yang di Vercel.
+
+   ```sql
+   select status_code, created from net._http_response order by created desc limit 5;
+   ```
+
+Untuk menghentikannya: `select cron.unschedule('restu-tick');`. Riwayat tugas tidak pernah dibersihkan Supabase sendiri; karena itu ada jadwal yang kedua. Tanpa penyapu, aplikasi tetap jalan: bagian yang sama dikerjakan selama ada pengunjung yang membuka Panggung Demo.
+
+## 6. Setiap kali ada migrasi baru
 
 Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya tidak ikut berubah.
 

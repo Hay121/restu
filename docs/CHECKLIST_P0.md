@@ -4,6 +4,8 @@ PRD §10.1 mensyaratkan daftar ini lulus **di URL produksi** sebelum P1 disentuh
 
 Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau tangkapan layar. Tulis buktinya di sebelah butir.
 
+"Tes:" di belakang sebuah butir berarti sudah lulus di komputer pengembangan dengan basis data uji dan naskah tanpa AI. Butirnya tetap belum dicentang, karena belum diperiksa di URL produksi.
+
 **Perlu keputusan tim sebelum M4.** PRD §10.3 menaruh P1 di M4, tetapi sebagian butir di sini (Mode Presentasi, Mode Tur, halaman depan final, gerbang rilis) baru di M5. Kalau aturannya dibaca apa adanya, P1 tidak pernah boleh dimulai. Usulan: butir M5 dan gerbang rilis diperiksa di M5, sisanya harus lulus sebelum P1 disentuh.
 
 ## Fondasi (M0)
@@ -27,14 +29,15 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 ## F2. Gerbang Restu dan Batas Kuasa (M2)
 
-- [ ] Tidak ada aksi "perlu restu" yang tereksekusi sebelum ada keputusan (tes otomatis untuk semua *tool*)
-- [ ] Kartu Restu memuat aksi, alasan, aturan, dampak, bukti, dan sisa waktu
-- [ ] Setujui, Ubah lalu setujui, dan Tolak berfungsi
-- [ ] Agen melanjutkan ≤ 10 detik setelah keputusan
-- [ ] Restu kedaluwarsa batal dengan aman dan pelanggan diberi tahu
-- [ ] Perubahan Batas Kuasa menjadi versi baru dan langsung berlaku, juga di tengah run (ADR 0005)
-- [ ] Jeda dan Ambil Alih menghentikan agen
-- [ ] Tombol "Coba lagi" pada run yang gagal, dan pesan dari run yang gagal atau dibatalkan dijawab run berikutnya
+- [ ] Tidak ada aksi "perlu restu" yang tereksekusi sebelum ada keputusan (tes otomatis untuk semua *tool*). Tes: `gerbang`
+- [ ] Kartu Restu memuat aksi, alasan, aturan, dampak, bukti, dan sisa waktu. Tes: `kartu-restu`, `kartu-panel`
+- [ ] Setujui, Ubah lalu setujui, dan Tolak berfungsi. Tes: `restu`, `rute-keputusan`, `diskon`, `refund`
+- [ ] Agen melanjutkan ≤ 10 detik setelah keputusan. Baru bisa diukur dengan Gemini sungguhan
+- [ ] Restu kedaluwarsa batal dengan aman dan pelanggan diberi tahu. Tes: `restu`, `penyapu`
+- [ ] Perubahan Batas Kuasa menjadi versi baru dan langsung berlaku, juga di tengah run (ADR 0005). Tes: `batas-kuasa`, `rute-batas-kuasa`
+- [ ] Jeda dan Ambil Alih menghentikan agen. Tes: `jeda`, `percakapan`, `rute-kendali`
+- [ ] Tombol "Coba lagi" pada run yang gagal, dan pesan dari run yang gagal atau dibatalkan dijawab run berikutnya. Tes: `coba-lagi`, `jeda`
+- [ ] Sekring menjeda toko bila agen bekerja jauh di luar kebiasaan, dan pemilik membaca sebabnya. Tes: `sekring`
 
 ## F3. Misi "Tagih pesanan yang belum dibayar" (M3)
 
@@ -67,7 +70,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali
 - [ ] Penyedia nyata yang gagal diganti simulasi berlabel. Sekarang penggantian itu baru terjadi bila kuncinya kosong (M3, `ALLOW_SIM_FALLBACK=true` di Vercel)
 - [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
-- [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`)
+- [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`). Tes: `penyapu`, `rute-penyapu`. Pemanggilnya di Supabase belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 5)
 - [ ] Pemindaian rahasia aktif di GitHub
 - [ ] Monitor memanggil `/api/health` tiap 5 menit
 

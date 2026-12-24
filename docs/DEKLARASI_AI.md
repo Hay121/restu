@@ -18,6 +18,9 @@ Bahan untuk Surat Pernyataan Orisinalitas dan *pitch deck* (PRD §11.5). Ditulis
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis aturan pesanan, stok, ongkir, dan tagihan, beserta penyedia simulasi dan tesnya | _diisi tim setelah membaca dan menggabungkan_ |
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis Panggung Demo, Jejak, dan halaman bayar simulasi | _diisi tim setelah membaca dan menggabungkan_ |
 | 24 Des 2026 | Claude Code (model Claude Opus 5.6) | Meninjau kode M1 lewat beberapa agen terpisah, lalu memperbaiki temuannya | _diisi tim setelah membaca dan menggabungkan_ |
+| 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis gerbang restu: kartu, segel, keputusan pemilik, dan *tool* diskon, *refund*, tanya pemilik, serta serah-terima, beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
+| 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis Jeda, Ambil Alih, balasan pemilik, halaman Batas Kuasa, sekring, dan penyapu berkala, beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
+| 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Meninjau kode M2 lewat beberapa agen terpisah, lalu memperbaiki temuannya | _diisi tim setelah membaca dan menggabungkan_ |
 
 **Diisi tim:** alat AI lain yang dipakai, misalnya untuk menyusun PRD, proposal, poster, atau video.
 
