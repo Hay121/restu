@@ -4,7 +4,7 @@ import { z } from "zod";
 import { withdrawApprovals } from "@/agent/approvals/decide";
 import { workOnAll } from "@/agent/runtime/triggers";
 import { readCursor, readStage } from "@/agent/trace/stage";
-import { withTenant } from "@/db/tenant";
+import { readTenant, withTenant } from "@/db/tenant";
 import { customerExists } from "@/domain/customers/find";
 import { refuse } from "@/lib/http";
 import { logError } from "@/lib/logger";
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
 
   const { tenantId } = session;
   const { customer, after: seen } = query.data;
-  const read = () => withTenant(tenantId, (tx) => readStage(tx, customer));
+  const read = () => readTenant(tenantId, (tx) => readStage(tx, customer));
   try {
     if (!(await withTenant(tenantId, (tx) => customerExists(tx, customer)))) {
       return refuse(404, "Pelanggan ini tidak ada di toko demomu. Muat ulang halamannya.");

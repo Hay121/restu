@@ -1,3 +1,4 @@
+import type { PgTransactionConfig } from "drizzle-orm/pg-core";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { env } from "../lib/env.ts";
 import { connect } from "./connect.ts";
@@ -33,12 +34,12 @@ function currentPool(): Pool {
 
 // Satu-satunya jalan ke basis data. Semuanya transaksi, karena di luar transaksi postgres.js
 // bisa mengirim kueri beruntun sekaligus dan pooler Supabase mengembalikan jawaban yang tertukar.
-export async function transaction<T>(run: (tx: Tx) => Promise<T>): Promise<T> {
+export async function transaction<T>(run: (tx: Tx) => Promise<T>, config?: PgTransactionConfig): Promise<T> {
   const pool = currentPool();
   return pool.db.transaction((tx) => {
     pool.lastAnswerAt = Date.now(); // Perintah "begin" baru saja dijawab, jadi koneksinya hidup.
     return run(tx);
-  });
+  }, config);
 }
 
 export async function closePool() {

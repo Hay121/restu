@@ -2,7 +2,7 @@ import { after, type NextRequest } from "next/server";
 import type { z } from "zod";
 import { workOnAll } from "@/agent/runtime/triggers";
 import { readStage } from "@/agent/trace/stage";
-import { withTenant } from "@/db/tenant";
+import { readTenant, withTenant } from "@/db/tenant";
 import { customerExists } from "@/domain/customers/find";
 import { refuse } from "@/lib/http";
 import { ownerRequest } from "./owner-request";
@@ -27,7 +27,7 @@ export function ownerAction<Input extends { customerId: string }>(
       }
       const toWorkOn = await act(tenantId, input);
       if (toWorkOn.length > 0) after(() => workOnAll(tenantId, toWorkOn));
-      return Response.json((await withTenant(tenantId, (tx) => readStage(tx, input.customerId))).view);
+      return Response.json((await readTenant(tenantId, (tx) => readStage(tx, input.customerId))).view);
     },
     params,
   );

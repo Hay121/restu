@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { readStage } from "@/agent/trace/stage";
-import { withTenant, type Tx } from "@/db/tenant";
+import { readTenant, type Tx } from "@/db/tenant";
 import { SCENARIOS } from "@/domain/demo/scenarios";
 import { openDemoStore } from "@/domain/demo/store";
 import { env } from "@/lib/env";
@@ -20,7 +20,7 @@ async function readDemo(tx: Tx) {
 
 export default async function DemoPage() {
   const session = await readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
-  const demo = session && (await withTenant(session.tenantId, readDemo));
+  const demo = session && (await readTenant(session.tenantId, readDemo));
   if (!demo) return <NoStore />;
 
   const { store, view } = demo;
