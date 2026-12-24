@@ -19,6 +19,7 @@
     "test:integration": "vitest run --project integration",
     "smoke": "node scripts/smoke.ts",
     "env:check": "node scripts/check-env.ts",
+    "providers:try": "node scripts/try-providers.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.ts",
     "db:seed": "node scripts/seed.ts",

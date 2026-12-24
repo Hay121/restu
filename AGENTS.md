@@ -31,6 +31,7 @@ Produk: **Restu**, agen operasional toko chat yang selalu minta restu untuk kepu
 | `pnpm build` | Membuat versi produksi |
 | `pnpm smoke [alamat]` | Mencoba aplikasi yang sedang berjalan seperti pengunjung |
 | `pnpm env:check` | Memeriksa isi `.env.local` |
+| `pnpm providers:try` | Mencoba Xendit dan Biteship mode uji dengan kunci di `.env.local` |
 | `pnpm db:generate --name=<nama>` | Membuat berkas migrasi dari perubahan `src/db/schema.ts` |
 | `pnpm db:migrate` | Menjalankan migrasi ke basis data di `.env.local` |
 | `pnpm db:seed` | Membuat satu toko demo baru |
