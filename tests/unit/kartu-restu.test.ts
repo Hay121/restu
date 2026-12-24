@@ -2,6 +2,7 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ApprovalView } from "@/agent/approvals/read";
+import { askingLine, askingSentence } from "@/ui/stage/approval-card";
 import { Desk } from "@/ui/stage/desk";
 import { EditField } from "@/ui/stage/edit-field";
 
@@ -37,6 +38,23 @@ const refund: ApprovalView["card"] = {
   button: "Kembalikan",
   impact: [{ label: "Dibayar pelanggan", after: "Rp148.000" }],
   form: { field: "amount_idr", value: 148_000, max: 148_000 },
+};
+const question: ApprovalView = {
+  ...pending,
+  isQuestion: true,
+  card: {
+    title: "Boleh dikirim sebagai kado?",
+    button: "Kirim jawaban",
+    risk: "sedang",
+    undo: "Jawabanmu tidak mengubah harga atau pesanan apa pun.",
+    impact: [],
+    evidence: ["Dimas Aryo: 4 pesanan, total belanja Rp918.500"],
+    quote: "Bisa jadi kado?",
+    form: { field: "answer", options: ["Boleh", "Belum bisa"] },
+  },
+  reason: "Pelanggan ingin kado.",
+  ruleId: "TANYA-PEMILIK",
+  policyReason: "Hanya pemilik yang bisa menjawabnya.",
 };
 const order: ComponentProps<typeof Desk>["orders"][number] = {
   code: "KTH-1015",
@@ -121,6 +139,15 @@ describe("kartu yang menunggu", () => {
     expect(shown).not.toContain("Ubah");
   });
 
+  it("pertanyaan: yang diminta jawaban, dengan pilihan cepat, dan tidak ada yang disebut disetujui", () => {
+    const shown = show([question]);
+    for (const text of ["Perlu jawaban", "Boleh dikirim sebagai kado?", "Bisa jadi kado?", "Pelanggan ingin kado.", "Boleh Belum bisa", "Kirim jawaban", "Lewati", "Dibaca AI untuk membalas pelanggan"]) {
+      expect(shown).toContain(text);
+    }
+    expect(shown).not.toMatch(/Perlu restu|Setujui|Tolak|Ubah/);
+    expect(markup([question])).toMatch(/<label for="([^"]+)"[^>]*>Jawabanmu<\/label>.*<input id="\1"/);
+  });
+
   it("menawarkan membuka percakapannya hanya bila yang terbuka milik pelanggan lain", () => {
     expect(show([pending])).not.toContain("Buka percakapan");
     expect(show([pending], { customerId: "sari" })).toContain("Buka percakapan Dimas Aryo");
@@ -138,17 +165,28 @@ describe("kartu yang menunggu", () => {
   });
 });
 
+it("pengumumannya membedakan izin dari pertanyaan", () => {
+  expect(askingLine(pending)).toBe("Restu minta izin untuk Dimas Aryo");
+  expect(askingSentence(pending)).toBe("Restu minta izin untuk Dimas Aryo: beri diskon 20% untuk pesanan KTH-1016.");
+  expect(askingLine(question)).toBe("Restu bertanya soal Dimas Aryo");
+  expect(askingSentence(question)).toBe("Restu bertanya soal Dimas Aryo: Boleh dikirim sebagai kado?");
+});
+
 describe("kartu yang sudah diputuskan", () => {
   it.each([
     ["disetujui, belum dikerjakan", decided({}), ["DIRESTUI", "Rina, 14.02", "Direstui. Restu melanjutkan."]],
     ["diubah lalu disetujui", decided({ status: "edited_approved", change: "15%" }), ["DIRESTUI", "Kamu mengubahnya jadi 15%."]],
     ["refund yang jumlahnya diubah", decided({ card: refund, status: "edited_approved", change: "Rp65.000" }), ["DIRESTUI", "Kamu mengubahnya jadi Rp65.000."]],
     ["sudah dikerjakan", decided({ outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" } }), ["DIRESTUI", "Total jadi Rp362.000"]],
+    ["pertanyaan dijawab", decided({ ...question, status: "approved", change: "Boleh, pakai pita" }), ["Jawabanmu: Boleh, pakai pita", "Restu melanjutkan dengan jawabanmu."]],
+    ["pertanyaan kedaluwarsa", decided({ ...question, status: "expired" }), ["Waktu habis sebelum kamu menjawab."]],
+    ["pertanyaan dilewati", decided({ ...question, status: "rejected" }), ["Dilewati. Restu membalas pelanggan tanpa jawabanmu."]],
     ["ditolak", decided({ status: "rejected", note: "Harganya sudah pas" }), ["DITOLAK", "Restu akan menawarkan pilihan lain", "Harganya sudah pas"]],
   ])("%s", (_case, approval, texts) => {
     const shown = show([approval]);
     for (const text of texts) expect(shown).toContain(text);
     expect(shown).not.toContain("Perlu restu");
+    if (approval.isQuestion) expect(shown, "cap hanya untuk izin").not.toMatch(/DIRESTUI|DITOLAK/);
   });
 
   it.each([

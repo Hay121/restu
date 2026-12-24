@@ -38,6 +38,13 @@ it("menyebut sebab kegagalan yang terjadi sebelum mesin kebijakan ditanya", () =
   expect(show({ problem: failure("NOT_DELIVERABLE", "Cold brew hanya bisa dikirim instan.") })).toContain("Tidak berhasil: Cold brew hanya bisa dikirim instan.");
 });
 
+// Misalnya pesan yang ditulis agen sesudah ia menyerahkan percakapannya.
+it("langkah yang tidak sempat dikerjakan tidak terlihat seperti sudah dikerjakan", () => {
+  const events = [{ ...event, state: "running" as const, durationMs: null }];
+  expect(showRuns([{ ...run, events }])).toContain("tidak dikerjakan");
+  expect(showRuns([{ ...run, status: "running", finishedAt: null, events }])).toContain("sedang berjalan");
+});
+
 it("menyebut penolakan kebijakan satu kali", () => {
   const reason = "Pelanggan ini diblokir.";
   const shown = show({ decision: { kind: "DENY", ruleId: "MND-MSG", reason }, problem: failure("POLICY_DENIED", reason) });
@@ -70,6 +77,14 @@ describe("keputusan pemilik di Jejak", () => {
     const shown = showCard({ status: "rejected", note: "Harganya sudah pas" }, { state: "failed", problem });
     expect(shown).toMatch(/Ditolak .*Ditolak pemilik pukul 14\.02: Harganya sudah pas/);
     expect(shown).not.toContain("Jangan diulang");
+  });
+
+  it("pertanyaan disebut dijawab atau dilewati, bukan disetujui atau ditolak", () => {
+    expect(showCard({ isQuestion: true, status: "pending" }, { state: "running" })).toContain("Perlu jawaban");
+    expect(showCard({ isQuestion: true, status: "approved", change: "Boleh, pakai pita" })).toMatch(/Dijawab .*Jawaban pemilik pukul 14\.02: Boleh, pakai pita/);
+    const skipped = showCard({ isQuestion: true, status: "rejected" }, { state: "failed", problem: failure("REJECTED_BY_OWNER", "Pemilik tidak menjawab.") });
+    expect(skipped).toMatch(/Dilewati .*Dilewati pemilik pukul 14\.02\./);
+    expect(skipped).not.toMatch(/Ditolak|Direstui/);
   });
 
   it("yang tidak sempat diputuskan tidak disebut sedang berjalan", () => {

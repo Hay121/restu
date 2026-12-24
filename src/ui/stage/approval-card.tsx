@@ -1,50 +1,35 @@
 "use client";
 
-import { ArrowRight, Hourglass } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
-import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalView } from "@/agent/approvals/read";
 import { discountImpact, formatField } from "@/lib/money";
+import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, useDecision, type CardProps } from "./card-frame";
 import { EditField, isWithinLimit } from "./edit-field";
 import { RejectForm } from "./reject-form";
 
-type Props = {
-  approval: ApprovalView;
-  isFirst: boolean;
-  onDecide: (decision: OwnerDecision) => Promise<string | null>;
-  onOpenChat: (() => void) | null; // null bila percakapannya sudah terbuka di layar.
-};
-
-const BUTTON = "min-h-11 cursor-pointer rounded-m px-4 py-2 font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
 const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
-const PLAIN_BUTTON = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
 
-// Kalimat untuk pembaca layar dan untuk bilah di tab lain.
-export const askingLine = ({ customerName, card }: ApprovalView) =>
-  `Restu minta izin untuk ${customerName}: ${card.title.charAt(0).toLowerCase()}${card.title.slice(1)}.`;
+// Kalimat untuk bilah di tab lain, lalu yang lengkap untuk pembaca layar.
+export const askingLine = ({ customerName, isQuestion }: ApprovalView) => `Restu ${isQuestion ? "bertanya soal" : "minta izin untuk"} ${customerName}`;
+export const askingSentence = (approval: ApprovalView) =>
+  approval.isQuestion
+    ? `${askingLine(approval)}: ${approval.card.title}`
+    : `${askingLine(approval)}: ${approval.card.title.charAt(0).toLowerCase()}${approval.card.title.slice(1)}.`;
 
-// Kartu Restu yang menunggu (PRD §5.6). Atribut name membuat peramban hanya membuka satu kartu: satu layar, satu keputusan.
-export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props) {
-  const { card, customerName, minutesLeft, newMessages } = approval;
+// Kartu Restu untuk satu aksi (PRD §5.6): setujui, ubah lalu setujui, atau tolak.
+export function ApprovalCard({ onDecide, ...frame }: CardProps) {
+  const { card, reason, policyReason, newMessages } = frame.approval;
   const form = card.form?.field === "answer" ? null : card.form;
+  const { isSending, problem, setProblem, decide } = useDecision(onDecide);
   const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);
   const [isRejecting, setRejecting] = useState(false);
   const [hasTurnedBack, setTurnedBack] = useState(false);
-  const [isSending, setSending] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  // Bila diterima, kartunya diganti kartu yang sudah dicap. Bila tidak, sebabnya tampil di sini.
-  async function decide(decision: OwnerDecision) {
-    if (isSending) return;
-    setSending(true);
-    setProblem(await onDecide(decision));
-    setSending(false);
-  }
 
   function approve() {
     if (form && !isWithinLimit(form, value)) return setProblem(`Isi antara ${formatField(form.field, 1)} dan ${formatField(form.field, form.max)}.`);
-    return decide({ kind: "approve", value: form ? value : undefined, messagesSeen: newMessages.length });
+    decide({ kind: "approve", value: form ? value : undefined, messagesSeen: newMessages.length });
   }
 
   function change(next: number) {
@@ -52,109 +37,48 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
     setProblem(null);
   }
 
+  const actions = isRejecting ? (
+    <RejectForm
+      isAboutPrice={form?.field === "percent"}
+      isSending={isSending}
+      onReject={(note) => decide({ kind: "reject", note })}
+      onCancel={() => {
+        setRejecting(false);
+        setTurnedBack(true);
+      }}
+    />
+  ) : (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" aria-disabled={isSending} onClick={approve} className={`${MAIN_BUTTON} w-full`}>
+        {isSending ? "Menyimpan keputusanmu…" : `${card.button}${form ? ` ${formatField(form.field, value)}` : ""}`}
+      </button>
+      {form && (
+        <button
+          type="button"
+          aria-expanded={isEditing}
+          onClick={() => {
+            change(form.value);
+            setEditing(!isEditing);
+          }}
+          className={PLAIN_BUTTON}
+        >
+          {isEditing ? "Batal ubah" : EDIT[form.field]}
+        </button>
+      )}
+      {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}
+      <button type="button" autoFocus={hasTurnedBack} onClick={() => setRejecting(true)} className={PLAIN_BUTTON}>
+        Tolak
+      </button>
+    </div>
+  );
+
   return (
-    <details name="kartu-restu" open={isFirst} className="group rounded-m border-2 border-tunggu-isi bg-permukaan shadow-kartu">
-      <summary className="cursor-pointer list-none p-4 group-open:pb-0 [&::-webkit-details-marker]:hidden">
-        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-          <span className="inline-flex items-center gap-1 rounded-s bg-tunggu-lembut px-2 py-0.5 font-semibold text-tunggu">
-            <Hourglass size={16} strokeWidth={1.75} aria-hidden /> Perlu restu
-          </span>
-          {minutesLeft} menit, lalu batal otomatis
-        </span>
-        <h3 className="mt-2 text-lg leading-snug font-bold">{card.title}</h3>
-        <span className="text-sm font-semibold underline underline-offset-4 group-open:hidden">Baca permintaan {customerName}</span>
-      </summary>
-
-      <div className="px-4">
-        {card.quote && (
-          <p className="mt-2 line-clamp-4 text-sm wrap-anywhere text-tinta-2">
-            {customerName}: “{card.quote}”
-          </p>
-        )}
-        <Impact lines={form?.field === "percent" ? discountImpact(form, value) : card.impact} />
-        {isEditing && form && <EditField form={form} value={value} onChange={change} />}
-
-        <p className="mt-3 text-sm">
-          <strong>Alasan Restu:</strong> {approval.reason}
-        </p>
-        <p className="mt-1 text-sm">
-          <strong>Kenapa ditanyakan:</strong> {approval.policyReason}
-        </p>
-        <details className="mt-1 text-sm">
-          <summary className="min-h-11 cursor-pointer content-center font-semibold">Bahan pertimbangan</summary>
-          <ul className="grid gap-1 pb-3 text-tinta-2">
-            {card.evidence.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-            <li>
-              Risiko {card.risk}. {card.undo}
-            </li>
-            <li>Aturan {approval.ruleId}</li>
-          </ul>
-        </details>
-        {onOpenChat && (
-          <button type="button" onClick={onOpenChat} className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4">
-            Buka percakapan {customerName}
-          </button>
-        )}
-      </div>
-
-      {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. Minus empat
-          menutup jarak bawah panelnya. */}
-      <div className="sticky -bottom-4 rounded-b-m border-t border-garis bg-permukaan px-4 py-3">
-        <div role="status">
-          {newMessages.length > 0 && (
-            <div className="mb-3 rounded-s bg-tunggu-lembut px-3 py-2 text-sm">
-              <p className="font-semibold">{customerName} menulis lagi:</p>
-              {newMessages.map((text, index) => (
-                <p key={index} className="wrap-anywhere">
-                  “{text}”
-                </p>
-              ))}
-            </div>
-          )}
-        </div>
-        {problem && (
-          <p role="alert" className="mb-3 text-sm font-semibold text-tolak">
-            {problem}
-          </p>
-        )}
-        {isRejecting ? (
-          <RejectForm
-            isAboutPrice={form?.field === "percent"}
-            isSending={isSending}
-            onReject={(note) => decide({ kind: "reject", note })}
-            onCancel={() => {
-              setRejecting(false);
-              setTurnedBack(true);
-            }}
-          />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" aria-disabled={isSending} onClick={approve} className={`${BUTTON} w-full bg-tunggu-isi text-tinta`}>
-              {isSending ? "Menyimpan keputusanmu…" : `${card.button}${form ? ` ${formatField(form.field, value)}` : ""}`}
-            </button>
-            {form && (
-              <button
-                type="button"
-                aria-expanded={isEditing}
-                onClick={() => {
-                  change(form.value);
-                  setEditing(!isEditing);
-                }}
-                className={`${PLAIN_BUTTON} grow`}
-              >
-                {isEditing ? "Batal ubah" : EDIT[form.field]}
-              </button>
-            )}
-            {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}
-            <button type="button" autoFocus={hasTurnedBack} onClick={() => setRejecting(true)} className={`${PLAIN_BUTTON} grow`}>
-              Tolak
-            </button>
-          </div>
-        )}
-      </div>
-    </details>
+    <CardFrame {...frame} badge="Perlu restu" problem={problem} actions={actions}>
+      <Impact lines={form?.field === "percent" ? discountImpact(form, value) : card.impact} />
+      {isEditing && form && <EditField form={form} value={value} onChange={change} />}
+      <Reason title="Alasan Restu" text={reason} />
+      <Reason title="Kenapa ditanyakan" text={policyReason} />
+    </CardFrame>
   );
 }
 

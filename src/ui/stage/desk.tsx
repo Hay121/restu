@@ -9,6 +9,7 @@ import { formatClock } from "@/lib/time";
 import { OrderStatusLabel } from "@/ui/order-status";
 import { ApprovalCard } from "./approval-card";
 import { DecidedCard, EarlierDecisions } from "./decided-card";
+import { QuestionCard } from "./question-card";
 
 type Order = StageView["orders"][number];
 type Run = StageView["runs"][number];
@@ -55,15 +56,18 @@ export function Desk({ ownerName, customerId, customerName, approvals, orders, l
       <h2 className="px-4 pt-4 text-lg font-bold">Meja pemilik</h2>
       <div ref={panel} className="panel-gulung min-h-0 flex-1 px-4 pb-4" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
         <div className="mt-3 grid grid-cols-1 gap-3 empty:hidden">
-          {pending.map((approval) => (
-            <ApprovalCard
-              key={approval.id}
-              approval={approval}
-              isFirst={approval.id === firstPendingId}
-              onDecide={(decision) => decide(approval.id, decision)}
-              onOpenChat={approval.customerId === customerId ? null : () => onOpenChat(approval.customerId)}
-            />
-          ))}
+          {pending.map((approval) => {
+            const Card = approval.isQuestion ? QuestionCard : ApprovalCard;
+            return (
+              <Card
+                key={approval.id}
+                approval={approval}
+                isFirst={approval.id === firstPendingId}
+                onDecide={(decision) => decide(approval.id, decision)}
+                onOpenChat={approval.customerId === customerId ? null : () => onOpenChat(approval.customerId)}
+              />
+            );
+          })}
         </div>
         {lastDecided && (
           <DecidedCard key={lastDecided.id} approval={lastDecided} ownerName={ownerName} isFresh={lastDecided.id === freshId} headingRef={decidedHeading} />

@@ -4,7 +4,7 @@ import { Hourglass } from "lucide-react";
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { SCENARIOS } from "@/domain/demo/scenarios";
-import { askingLine } from "./approval-card";
+import { askingLine, askingSentence } from "./approval-card";
 import { Desk } from "./desk";
 import { Phone } from "./phone";
 import { StoreLists } from "./store-lists";
@@ -166,7 +166,7 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
             />
             {/* Di layar lebar kartunya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
             <p role="status" className="sr-only">
-              {pending.map(askingLine).join(" ")}
+              {pending.map(askingSentence).join(" ")}
             </p>
             {pending[0] && tab !== "desk" && (
               <button
@@ -175,7 +175,7 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
                 className="flex min-h-11 cursor-pointer items-center gap-2 rounded-m bg-tunggu-lembut px-3 py-2 text-left text-sm font-semibold text-tunggu lg:hidden"
               >
                 <Hourglass size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
-                <span className="grow">Restu minta izin untuk {pending.length > 1 ? `${pending.length} hal` : pending[0].customerName}</span>
+                <span className="grow">{pending.length > 1 ? `Restu menunggu ${pending.length} keputusanmu` : askingLine(pending[0])}</span>
                 <span className="underline underline-offset-4">Lihat</span>
               </button>
             )}

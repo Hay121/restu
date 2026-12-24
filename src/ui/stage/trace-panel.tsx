@@ -154,7 +154,13 @@ const LOOK: Record<Decision["kind"] | Approval["status"], Look> = {
   cancelled: undecided("Dibatalkan"),
 };
 
-function verdictOf({ status, time, change, note }: Approval): string | null {
+// Kartu dari ask_owner: yang diputuskan jawabannya, bukan izinnya.
+const QUESTION_LABEL: Partial<Record<Approval["status"], string>> = { pending: "Perlu jawaban", approved: "Dijawab", rejected: "Dilewati" };
+const lookOf = ({ status, isQuestion }: Approval): Look => ({ ...LOOK[status], ...(isQuestion && QUESTION_LABEL[status] && { label: QUESTION_LABEL[status] }) });
+
+function verdictOf({ status, isQuestion, time, change, note }: Approval): string | null {
+  if (isQuestion && status === "approved") return `Jawaban pemilik pukul ${time}: ${change}`;
+  if (isQuestion && status === "rejected") return `Dilewati pemilik pukul ${time}.`;
   switch (status) {
     case "approved":
       return `Disetujui pemilik pukul ${time}.`;
@@ -173,7 +179,7 @@ type ToolCardProps = ToolEvent & { isRunOver: boolean; isTechnical: boolean };
 
 function ToolCard({ label, sentence, reason, decision, approval, state, problem, source, isSimulated, durationMs, isRunOver, isTechnical, ...raw }: ToolCardProps) {
   // Larangan aturan berlaku juga atas aksi yang sudah disetujui, jadi lencananya yang menang.
-  const look = decision?.kind === "DENY" ? LOOK.DENY : approval ? LOOK[approval.status] : decision && LOOK[decision.kind];
+  const look = decision?.kind === "DENY" ? LOOK.DENY : approval ? lookOf(approval) : decision && LOOK[decision.kind];
   const limit = decision && decision.kind !== "ALLOW" ? decision.reason : null;
   const verdict = approval && verdictOf(approval);
   const isApproved = approval?.status === "approved" || approval?.status === "edited_approved";
@@ -197,7 +203,7 @@ function ToolCard({ label, sentence, reason, decision, approval, state, problem,
       <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-jejak-redup">
         {source && <span>{isSimulated ? `${source}, simulasi` : source}</span>}
         {state !== "running" && durationMs !== null && <span>{formatDuration(durationMs)}</span>}
-        {state === "running" && !isRunOver && <span>{approval?.status === "pending" ? "menunggu pemilik" : "sedang berjalan"}</span>}
+        {state === "running" && <span>{isRunOver ? "tidak dikerjakan" : approval?.status === "pending" ? "menunggu pemilik" : "sedang berjalan"}</span>}
       </p>
       {isTechnical && <Technical name={raw.name} ruleId={decision?.ruleId} args={raw.args} result={raw.output ?? problem} />}
     </li>
