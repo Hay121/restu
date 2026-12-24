@@ -19,3 +19,10 @@ export function addHours(date: Date, hours: number): Date {
 export function hoursSince(date: Date, now: Date): number {
   return Math.floor((now.getTime() - date.getTime()) / HOUR_MS);
 }
+
+// Sampai tiga hari ditulis dalam jam, karena umur tagihan dihitung dalam jam.
+export function formatAge(date: Date, now: Date): string {
+  const hours = hoursSince(date, now);
+  if (hours < 1) return "baru saja";
+  return hours < 72 ? `${hours} jam lalu` : `${Math.floor(hours / 24)} hari lalu`;
+}
