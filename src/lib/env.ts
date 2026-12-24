@@ -3,7 +3,8 @@ import { z } from "zod";
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
 const text = z.string();
-const positiveInt = z.coerce.number({ error: "harus angka" }).int("harus bilangan bulat").positive("harus lebih dari 0");
+const wholeNumber = z.coerce.number({ error: "harus angka" }).int("harus bilangan bulat");
+const positiveInt = wholeNumber.positive("harus lebih dari 0");
 const secret = text.refine((value) => Buffer.byteLength(value) >= 32, "minimal 32 byte acak");
 // Contoh: model-a, model-b
 const modelList = text.transform((value) => value.split(",").map((id) => id.trim()).filter(Boolean));
@@ -47,6 +48,7 @@ const variables = z.object({
 
   ALLOW_SIM_FALLBACK: trueOrFalse.default(false),
   LLM_MODE: z.enum(["live", "fake"], { error: "pilih live atau fake" }).default("fake"),
+  LLM_FAKE_TURN_MS: wholeNumber.min(0, "tidak boleh negatif").default(600),
   GOOGLE_GENERATIVE_AI_API_KEY: text.optional(),
   LLM_MODEL_AGENT: text.optional(),
   LLM_FALLBACK_CHAIN: modelList.default([]),

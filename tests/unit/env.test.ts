@@ -119,8 +119,14 @@ describe("model AI", () => {
   });
 });
 
-it("memberi nilai bawaan untuk toko demo dan pesanan", () => {
+it("jeda tiap langkah naskah boleh nol, tetapi tidak negatif", () => {
+  expect(parseEnv({ ...CORE, LLM_FAKE_TURN_MS: "0" }).values.LLM_FAKE_TURN_MS).toBe(0);
+  expect(() => parseEnv({ ...CORE, LLM_FAKE_TURN_MS: "-1" })).toThrow("LLM_FAKE_TURN_MS: tidak boleh negatif");
+});
+
+it("memberi nilai bawaan untuk naskah, toko demo, dan pesanan", () => {
   expect(parseEnv(CORE).values).toMatchObject({
+    LLM_FAKE_TURN_MS: 600,
     DEMO_SANDBOX_TTL_HOURS: 24,
     DEMO_SANDBOX_PER_IP_PER_HOUR: 5,
     INVOICE_TTL_HOURS: 96,

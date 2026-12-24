@@ -43,7 +43,7 @@ export default defineConfig({
           testTimeout: 300_000, // Satu tes bisa bolak-balik seribu kali lebih ke basis data uji yang jauh.
           maxWorkers: 6, // Tiap pekerja memakai sampai dua koneksi pemilik tabel, dan Session pooler Supabase gratis memberi 15.
           sequence: { groupOrder: 1 }, // Dijalankan sesudah tes unit. Vitest memintanya karena jumlah pekerjanya berbeda.
-          env: { ...secrets, APP_URL: "http://localhost:3000", DATABASE_URL: process.env.TEST_DATABASE_URL ?? "" },
+          env: { ...secrets, APP_URL: "http://localhost:3000", DATABASE_URL: process.env.TEST_DATABASE_URL ?? "", LLM_FAKE_TURN_MS: "0" },
         },
       },
     ],

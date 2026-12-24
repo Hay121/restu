@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import { createGoogle } from "@ai-sdk/google";
 import { agentModels, env, type Env } from "../../lib/env.ts";
 import { returnSlot, takeSlot } from "../../lib/ratelimit.ts";
@@ -10,7 +11,7 @@ const DAY_SECONDS = 86_400;
 
 // Model yang dipakai agen. Semuanya dari environment variable, jadi bisa diganti setelah kode dibekukan.
 export function agentLlm(config: Env = env()): LlmClient {
-  if (config.LLM_MODE === "fake") return demoScript;
+  if (config.LLM_MODE === "fake") return paced(demoScript, config.LLM_FAKE_TURN_MS);
 
   const google = createGoogle({ apiKey: config.GOOGLE_GENERATIVE_AI_API_KEY });
   const models = agentModels(config).map((id): ChainModel => {
@@ -34,6 +35,14 @@ export function agentLlm(config: Env = env()): LlmClient {
   });
   return chain(models, { attemptMs: config.LLM_TIMEOUT_SECONDS * 1_000 });
 }
+
+// Naskah menjawab seketika. Jedanya membuat tiap langkah sempat terlihat, dan tombol Jeda sempat ditekan selagi agen bekerja.
+const paced = (llm: LlmClient, turnMs: number): LlmClient => ({
+  async generate(request) {
+    await setTimeout(turnMs);
+    return llm.generate(request);
+  },
+});
 
 const pacificDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" });
 
