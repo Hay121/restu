@@ -7,6 +7,7 @@ type Slot = { scope: string; windowSeconds: number; now: Date };
 // Mengambil satu slot. Memeriksa dan menambah hitungan terjadi dalam satu perintah basis data,
 // jadi permintaan yang datang bersamaan tidak bisa sama-sama lolos di slot terakhir.
 export async function takeSlot(slot: Slot & { limit: number }): Promise<boolean> {
+  if (slot.limit < 1) return false; // Baris pertama tidak melewati setWhere, jadi batas nol harus ditolak di sini.
   const taken = await withoutTenant((tx) =>
     tx
       .insert(usageCounters)

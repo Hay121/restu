@@ -8,9 +8,21 @@ const wib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
 });
 
+const clock = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+
 export function formatWib(date: Date): string {
   return `${wib.format(date)} WIB`;
 }
+
+const seconds = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// Lamanya satu langkah atau satu run, misalnya 1,2 detik.
+export function formatDuration(ms: number): string {
+  return ms < 100 ? "kurang dari 0,1 detik" : `${seconds.format(ms / 1_000)} detik`;
+}
+
+// Jam dan menit saja, misalnya 14.02.
+export const formatClock = (date: Date) => clock.format(date);
 
 export function addHours(date: Date, hours: number): Date {
   return new Date(date.getTime() + hours * HOUR_MS);

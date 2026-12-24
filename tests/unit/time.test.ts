@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addHours, formatAge, formatWib, hoursSince } from "@/lib/time";
+import { addHours, formatAge, formatClock, formatDuration, formatWib, hoursSince } from "@/lib/time";
 
 it("menampilkan waktu UTC sebagai WIB", () => {
   expect(formatWib(new Date("2026-12-24T04:20:00Z"))).toBe("24 Des 2026, 11.20 WIB");
@@ -7,6 +7,20 @@ it("menampilkan waktu UTC sebagai WIB", () => {
 
 it("berpindah tanggal mengikuti WIB, bukan UTC", () => {
   expect(formatWib(new Date("2026-12-31T17:05:00Z"))).toBe("1 Jan 2027, 00.05 WIB");
+});
+
+it("menulis jam saja untuk gelembung chat", () => {
+  expect(formatClock(new Date("2026-12-24T17:05:00Z"))).toBe("00.05");
+});
+
+it.each([
+  [0, "kurang dari 0,1 detik"],
+  [99, "kurang dari 0,1 detik"],
+  [100, "0,1 detik"],
+  [1_250, "1,3 detik"],
+  [75_000, "75,0 detik"],
+])("menulis lama %i ms sebagai %s", (ms, text) => {
+  expect(formatDuration(ms)).toBe(text);
 });
 
 it("menghitung umur dalam jam penuh", () => {
