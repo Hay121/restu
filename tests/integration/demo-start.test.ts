@@ -39,7 +39,6 @@ async function start({ ip = randomUUID(), cookie, headers }: Visitor = {}) {
   return { response, tenantId, location: response.headers.get("location") };
 }
 
-const randomIp = () => `203.0.113.${Math.floor(Math.random() * 255)}`;
 const cookieOf = (response: NextResponse) => response.cookies.get(SESSION_COOKIE)?.value;
 const tenantIn = async (response: NextResponse) => (await readSessionToken(cookieOf(response)))?.tenantId;
 
@@ -100,7 +99,7 @@ describe("penyalahgunaan", () => {
   });
 
   it("membatasi toko baru per alamat IP tanpa mengganggu alamat lain", async () => {
-    const ip = randomIp();
+    const ip = randomUUID();
     const attempts = await Promise.all(Array.from({ length: 8 }, () => start({ ip })));
     expect(attempts.filter((attempt) => attempt.location === "/demo")).toHaveLength(5);
     expect(attempts.filter((attempt) => attempt.location === "/tertunda?alasan=batas")).toHaveLength(3);
@@ -111,7 +110,7 @@ describe("penyalahgunaan", () => {
   });
 
   it("tidak memotong jatah pengunjung bila tokonya gagal dibuat", async () => {
-    const ip = randomIp();
+    const ip = randomUUID();
     for (let attempt = 1; attempt <= 6; attempt++) {
       vi.mocked(recordAudit).mockRejectedValueOnce(new Error("gangguan buatan tes"));
       expect((await start({ ip })).location).toBe("/tertunda?alasan=gangguan");

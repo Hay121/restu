@@ -40,8 +40,9 @@ export default defineConfig({
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
           globalSetup: "tests/integration/setup.ts",
-          // Satu tes bisa bolak-balik puluhan kali ke Supabase. Lewat internet ponsel itu lebih dari 5 detik.
-          testTimeout: 30_000,
+          testTimeout: 300_000, // Satu tes bisa bolak-balik seribu kali lebih ke basis data uji yang jauh.
+          maxWorkers: 6, // Tiap pekerja memakai sampai dua koneksi pemilik tabel, dan Session pooler Supabase gratis memberi 15.
+          sequence: { groupOrder: 1 }, // Dijalankan sesudah tes unit. Vitest memintanya karena jumlah pekerjanya berbeda.
           env: { ...secrets, APP_URL: "http://localhost:3000", DATABASE_URL: process.env.TEST_DATABASE_URL ?? "" },
         },
       },
