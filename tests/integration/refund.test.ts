@@ -119,14 +119,18 @@ describe("B-06: refund pesanan yang belum dikirim", () => {
     expect(await readMoney("KTH-1015")).toMatchObject({ refundedIdr: 148_000 });
   });
 
-  it("ditolak: tidak ada yang berubah, dan kartu berikutnya menyebut penolakan itu", async () => {
+  it("ditolak: tidak ada yang berubah, dan kartu berikutnya untuk pesanan yang sama menyebut penolakan itu", async () => {
     const { resume } = await askForRefund("Mbak Intan", { order_code: "KTH-1015" });
     await decide({ kind: "reject" });
     await resume();
     expect(await readMoney("KTH-1015")).toMatchObject({ status: "paid", refundedIdr: 0, refunds: [] });
 
-    await askForRefund("Mbak Intan", { order_code: "KTH-1015" });
+    const again = await askForRefund("Mbak Intan", { order_code: "KTH-1015" });
     expect((await readApprovals())[0]?.card.evidence).toContain("Refund pesanan ini sudah pernah kamu tolak 1 kali");
+    await decide({ kind: "reject" });
+    await again.resume();
+    await askForRefund("Mbak Intan", { order_code: "KTH-1013" });
+    expect((await readApprovals())[0]?.card).toMatchObject({ title: expect.stringContaining("KTH-1013"), evidence: expect.not.arrayContaining([expect.stringContaining("tolak")]) });
   });
 
   it("tidak dikerjakan bila pesanannya terlanjur dikirim selama pemilik berpikir", async () => {
@@ -251,6 +255,16 @@ describe("yang tidak pernah boleh dikembalikan (INV-03)", () => {
     expect(await readApprovals()).toHaveLength(1);
   });
 
+  it("riwayat refund di kartu hanya milik pelanggan itu", async () => {
+    const first = await askForRefund("Dimas Aryo", { order_code: "KTH-1008", items: [{ sku: HALIMUN, qty: 1 }] });
+    await decide({ kind: "approve" });
+    await first.resume();
+    await askForRefund("Dimas Aryo", { order_code: "KTH-1010" });
+    expect((await readApprovals())[0]?.card.evidence).toContain("Pernah menerima refund 1 kali, total Rp76.500");
+    await askForRefund("Mbak Intan", { order_code: "KTH-1015" });
+    expect((await readApprovals())[0]?.card.evidence).toContain("Belum pernah menerima refund");
+  });
+
   it("dua refund yang datang bersamaan: hanya satu yang tercatat", async () => {
     const { paymentId } = await readMoney("KTH-1015");
     const refund = () =>
@@ -312,6 +326,7 @@ it("refund yang sudah terjadi terbaca model: di pesanan aktif, riwayat, dan cek 
     { order_code: "KTH-1015", payment: "paid", refunded_idr: 65_000 },
     expect.anything(),
   ]);
+  expect(JSON.stringify(results[0]).match(/refunded_idr/g), "pesanannya yang lain tidak ikut disebut dikembalikan").toHaveLength(1);
 });
 
 it("pembayaran yang belum lunas tidak bisa ditandai dikembalikan, juga di basis data", async () => {

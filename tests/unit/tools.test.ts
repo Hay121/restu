@@ -11,19 +11,20 @@ function fieldsOf(schema: unknown): string[] {
   return [...Object.keys(properties), ...Object.values(schema).flatMap(fieldsOf)];
 }
 
-it("daftar tool persis seperti yang disetujui: tidak ada yang mengubah kuasa atau memutuskan restu (INV-09)", () => {
-  expect(TOOLS.map(({ name }) => name).sort()).toEqual([
-    "apply_discount",
-    "check_payment_status",
-    "check_shipping_rates",
-    "create_payment_link",
-    "get_customer_context",
-    "issue_refund",
-    "search_products",
-    "send_customer_message",
-    "update_plan",
-    "upsert_draft_order",
-  ]);
+// Risikonya menentukan mana yang boleh otomatis di tingkat Pantau dan Dampingi, jadi mengubahnya harus disengaja.
+it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang mengubah kuasa atau memutuskan restu (INV-09)", () => {
+  expect(Object.fromEntries(TOOLS.map(({ name, risk }) => [name, risk]))).toEqual({
+    update_plan: "meta",
+    search_products: "read",
+    get_customer_context: "read",
+    check_shipping_rates: "read",
+    check_payment_status: "read",
+    upsert_draft_order: "write_internal",
+    apply_discount: "write_internal",
+    create_payment_link: "money_in",
+    issue_refund: "money_out",
+    send_customer_message: "external_comm",
+  });
 });
 
 it.each(specs.map((spec) => [spec.name, spec] as const))("%s tidak menerima uang atau identitas dari model (INV-01, INV-06)", (_name, spec) => {
