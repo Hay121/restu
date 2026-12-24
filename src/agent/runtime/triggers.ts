@@ -17,6 +17,7 @@ import { checkBreaker } from "../policy/breaker.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import { CHAT_LIMIT, eventPrompt, openingPrompt } from "../prompts/context.ts";
 import { advance } from "./advance.ts";
+import { closeOldBills } from "./bills.ts";
 import { closeRun } from "./finish.ts";
 import { appendStep, type RunRef } from "./history.ts";
 
@@ -47,6 +48,7 @@ export async function workOn({ tenantId, conversationId }: ConversationRef) {
       // Run yang sama muncul lagi berarti ia menunggu restu, dipegang pekerja lain, atau waktunya habis.
       if (!run || run.runId === previous?.runId) return;
       await advance(run, { llm: agentLlm(), deadline });
+      await closeOldBills(tenantId); // Tagihan yang baru saja diganti agen.
       previous = run;
     }
   } catch (error) {

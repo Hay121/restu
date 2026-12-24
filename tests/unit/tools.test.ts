@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { z } from "zod";
-import { findTool, TOOLS, toolSpecs } from "@/agent/tools/registry";
+import { describeCall, findTool, TOOLS, toolSpecs } from "@/agent/tools/registry";
 
 const specs = toolSpecs("customer");
 
@@ -10,6 +10,13 @@ function fieldsOf(schema: unknown): string[] {
   const { properties = {} } = schema as { properties?: object };
   return [...Object.keys(properties), ...Object.values(schema).flatMap(fieldsOf)];
 }
+
+it("rencana menghitung langkah yang dilewati atau gagal sebagai langkah yang sudah dilalui", () => {
+  const plan = (...statuses: string[]) => describeCall("update_plan", { reason: "uji", steps: statuses.map((status, index) => ({ title: `Langkah ${index}`, status })) }, null);
+  expect(plan("pending", "pending")).toBe("Menyusun rencana 2 langkah");
+  expect(plan("in_progress", "pending")).toBe("Menyusun rencana 2 langkah");
+  expect(plan("done", "skipped", "failed", "in_progress")).toBe("Rencana: 3 dari 4 langkah selesai");
+});
 
 // Risikonya menentukan mana yang boleh otomatis di tingkat Pantau dan Dampingi, jadi mengubahnya harus disengaja.
 it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang mengubah kuasa atau memutuskan restu (INV-09)", () => {

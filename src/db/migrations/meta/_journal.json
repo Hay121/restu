@@ -64,6 +64,13 @@
       "when": 1798145586247,
       "tag": "0008_peristiwa",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798147055019,
+      "tag": "0009_tutup_tautan",
+      "breakpoints": true
     }
   ]
 }

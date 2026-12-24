@@ -395,6 +395,8 @@ export const payments = pgTable(
     refundedIdr: integer("refunded_idr").notNull().default(0),
     status: text("status", { enum: PAYMENT_STATUSES }).notNull().default("pending"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    // Kapan tautannya ditutup di penyedia. Kosong pada tagihan yang batal berarti tautan lamanya masih bisa dibayar.
+    linkClosedAt: timestamp("link_closed_at", { withTimezone: true }),
     raw: jsonb("raw").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
   },

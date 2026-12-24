@@ -2,8 +2,9 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pauseAgent } from "@/agent/runtime/control";
 import { tick } from "@/agent/runtime/tick";
-import { agentRuns, messages, orders, products, tenants } from "@/db/schema";
+import { agentRuns, messages, orders, payments, products, tenants, webhookEvents } from "@/db/schema";
 import { purgeExpiredSandboxes } from "@/domain/demo/sandbox";
+import { mockPayments } from "@/integrations/payments/mock";
 import { listUnfinishedStores } from "@/domain/store/unfinished";
 import * as logger from "@/lib/logger";
 import { deleteOldCounters, takeSlot } from "@/lib/ratelimit";
@@ -22,7 +23,7 @@ vi.mock("@/lib/ratelimit", async (original) => {
   return { ...real, deleteOldCounters: vi.fn(real.deleteOldCounters) };
 });
 
-const { inStore, storeId, say, startRun, readRun, readChat, readApprovals, setMandate } = freshStore();
+const { inStore, storeId, say, startRun, readRun, readChat, readApprovals, setMandate, pay } = freshStore();
 const noon = new Date("2020-01-10T05:00:00Z"); // Jauh dari hitungan yang dipakai tes lain.
 const sweep = (...storeIds: string[]) => {
   vi.mocked(listUnfinishedStores).mockResolvedValueOnce(storeIds.length > 0 ? storeIds : [storeId()]);
@@ -30,6 +31,8 @@ const sweep = (...storeIds: string[]) => {
 };
 const senders = async () => (await readChat()).map(({ sender }) => sender);
 const backdate = (conversationId: string) => owner`update messages set created_at = now() - interval '1 minute' where conversation_id = ${conversationId}`;
+const eventRuns = async () =>
+  (await inStore((tx) => tx.select().from(agentRuns).where(eq(agentRuns.scope, "event")))).map(({ triggerType, status }) => ({ trigger: triggerType, hasStarted: status !== "queued" }));
 const isListed = async () => (await listUnfinishedStores(10_000)).includes(storeId());
 
 beforeEach(() => {
@@ -77,6 +80,88 @@ describe("tanpa ada yang membuka aplikasinya", () => {
     await sweep();
     expect(await reserved()).toBe(before - 1);
     expect(await inStore((tx) => tx.select().from(orders).where(and(eq(orders.code, "KTH-1016"), eq(orders.status, "cancelled"))))).toHaveLength(1);
+  });
+});
+
+// KTH-1012 milik Bu Ratna belum dibayar. KTH-1011 milik Lia sudah, tetapi kabarnya belum sampai ke toko.
+describe("tagihan yang lewat waktu", () => {
+  const readBill = (code: string) =>
+    inStore(async (tx) => {
+      const [bill] = await tx.select({ order: orders, payment: payments }).from(orders).innerJoin(payments, eq(payments.orderId, orders.id)).where(eq(orders.code, code));
+      if (!bill) throw new Error(`${code} tidak punya tagihan.`);
+      return bill;
+    });
+  const expire = (code: string) => inStore((tx) => tx.update(orders).set({ expiresAt: new Date(Date.now() - 1_000) }).where(eq(orders.code, code)));
+
+  it("ditutup di penyedianya, lalu pesanannya dibatalkan", async () => {
+    const close = vi.spyOn(mockPayments, "close");
+    await expire("KTH-1012");
+    expect(await isListed()).toBe(true);
+    await sweep();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(await readBill("KTH-1012")).toMatchObject({ order: { status: "cancelled" }, payment: { status: "expired", linkClosedAt: expect.any(Date) } });
+    expect(await isListed()).toBe(false);
+    await sweep();
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it("yang ternyata sudah dibayar dilunasi dan langsung diurus agen", async () => {
+    await expire("KTH-1011");
+    await sweep();
+    expect(await readBill("KTH-1011")).toMatchObject({ order: { status: "paid" }, payment: { status: "paid", linkClosedAt: null } });
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: true }]);
+  });
+
+  it("menunggu menit berikutnya bila penyedianya sedang tidak bisa dihubungi", async () => {
+    const logError = vi.spyOn(logger, "logError").mockImplementation(() => {});
+    const close = vi.spyOn(mockPayments, "close").mockRejectedValueOnce(new Error("mati"));
+    await expire("KTH-1012");
+    await sweep();
+    expect(logError.mock.calls.map(([event]) => event)).toEqual(["tautan bayar gagal ditutup"]);
+    expect(await readBill("KTH-1012")).toMatchObject({ order: { status: "awaiting_payment" }, payment: { status: "pending" } });
+    await sweep();
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(await readBill("KTH-1012")).toMatchObject({ order: { status: "cancelled" } });
+  });
+
+  it("tautan pesanan yang sudah diganti juga ditutup, dan yang telanjur dibayar tetap diurus", async () => {
+    const old = await readBill("KTH-1012");
+    await inStore((tx) => tx.update(orders).set({ status: "cancelled" }).where(eq(orders.id, old.order.id)));
+    await inStore((tx) => tx.update(payments).set({ status: "expired" }).where(eq(payments.id, old.payment.id)));
+    expect(await isListed()).toBe(true);
+    await inStore((tx) => tx.update(payments).set({ raw: { mock_status: "paid" } }).where(eq(payments.id, old.payment.id)));
+    await sweep();
+    expect(await readBill("KTH-1012")).toMatchObject({ order: { status: "cancelled" }, payment: { status: "paid" } });
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: true }]);
+  });
+});
+
+describe("kabar penyedia yang tertinggal", () => {
+  it("diproses, dan agennya langsung bekerja", async () => {
+    const [bill] = await inStore((tx) => tx.select().from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).where(eq(orders.code, "KTH-1011")));
+    await inStore((tx) =>
+      tx.insert(webhookEvents).values({ tenantId: storeId(), provider: "mock", eventId: `sapu:${bill?.payments.providerRef}`, kind: "payment", providerRef: bill?.payments.providerRef ?? "" }),
+    );
+    expect(await isListed()).toBe(true);
+    await sweep();
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: true }]);
+  });
+
+  it("peristiwa yang antre menunggu pekerjanya sendiri dulu, dan menunggu pemilik selama dijeda", async () => {
+    const [bill] = await inStore((tx) => tx.select().from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).where(eq(orders.code, "KTH-1012")));
+    await pay(bill?.payments.providerRef ?? "");
+    expect(await isListed()).toBe(true);
+    await sweep();
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: false }]);
+
+    await owner`update agent_runs set created_at = now() - interval '1 minute' where tenant_id = ${storeId()}`;
+    await inStore((tx) => tx.update(tenants).set({ agentPaused: true }));
+    expect(await isListed()).toBe(false);
+    await sweep();
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: false }]);
+    await inStore((tx) => tx.update(tenants).set({ agentPaused: false }));
+    await sweep();
+    expect(await eventRuns()).toEqual([{ trigger: "payment_event", hasStarted: true }]);
   });
 });
 

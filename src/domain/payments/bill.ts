@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, inArray, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { customers, orderItems, orders, payments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { formatRupiah } from "../../lib/money.ts";
@@ -78,6 +78,16 @@ export async function markPaid(tx: Tx, { tenantId, orderId, now }: { tenantId: s
   });
   return order ? "paid" : "late";
 }
+
+// Tagihan yang tautannya sudah tidak boleh dibayar: pesanannya diganti, dibatalkan, atau lewat waktu.
+export const listOldBills = (tx: Tx, now: Date) =>
+  tx
+    .select(getTableColumns(payments))
+    .from(payments)
+    .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
+    .where(and(isNull(payments.linkClosedAt), or(eq(payments.status, "expired"), and(eq(payments.status, "pending"), lte(orders.expiresAt, now)))));
+
+export const markLinkClosed = (tx: Tx, paymentId: string) => tx.update(payments).set({ linkClosedAt: sql`now()` }).where(eq(payments.id, paymentId));
 
 // Sudah dibayar, tetapi barang atau uangnya belum sampai ke pelanggan: pesanan lunas yang belum punya kurir, atau pesanan
 // batal yang uangnya masih di toko.
