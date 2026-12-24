@@ -1,14 +1,20 @@
 // Uji asap: memastikan aplikasi yang sedang berjalan benar-benar bisa dipakai pengunjung.
 //   pnpm smoke                       http://localhost:3000
 //   pnpm smoke https://alamat-situs  situs yang sudah dipasang; versinya harus sama dengan commit lokal
-// Tiap kali jalan membuat dua toko demo, jadi ikut memakai jatah batas laju.
+// Tiap kali jalan membuat dua toko demo dan menjalankan skenario 1 satu kali. Di situs dengan LLM_MODE=live itu
+// memakai kira-kira 5 sampai 8 permintaan dari jatah AI harian.
 import { execFileSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
+import { SCRIPT_MODEL_ID } from "../src/agent/llm/demo-script.ts";
+import type { StageView } from "../src/agent/trace/stage.ts";
 import { CUSTOMERS, ORDERS, PRODUCTS, STORE } from "../src/db/seed/data.ts";
+import { FIRST_SCENARIO } from "../src/domain/demo/scenarios.ts";
+import { formatRupiah } from "../src/lib/money.ts";
 
 const site = new URL(process.argv[2] ?? "http://localhost:3000").origin;
 const isLocal = new URL(site).hostname === "localhost";
 const START_TIMEOUT_MS = 20_000;
+const SCENARIO_TIMEOUT_MS = 90_000;
 
 let failures = 0;
 function check(label: string, passed: boolean, detail = "") {
@@ -17,6 +23,8 @@ function check(label: string, passed: boolean, detail = "") {
 }
 
 const get = (path: string, cookie = "") => fetch(site + path, { headers: { cookie }, redirect: "manual" });
+const post = (path: string, cookie: string, body: BodyInit, type = "application/json") =>
+  fetch(site + path, { method: "POST", headers: { origin: site, cookie, "content-type": type }, body, redirect: "manual" });
 
 // Di CI server baru saja dinyalakan, jadi ditunggu sebentar.
 async function waitUntilReady() {
@@ -39,11 +47,44 @@ async function visit() {
   const [cookie = ""] = (response.headers.getSetCookie()[0] ?? "").split(";");
   const page = await (await get("/demo", cookie)).text();
   return {
+    cookie,
     location: response.headers.get("location"),
     seconds: (Date.now() - startedAt) / 1_000,
     page,
     slug: page.match(new RegExp(`${STORE.slugPrefix}-[0-9a-f]{8}`))?.[0],
   };
+}
+
+// Mengirim teks cepat pertama lalu menunggu agen selesai, lewat rute yang sama dengan yang dipakai layar.
+async function playFirstScenario({ cookie, page }: { cookie: string; page: string }) {
+  const customer = page.match(new RegExp(`<option value="([^"]+)"[^>]*>${FIRST_SCENARIO.customer}<`))?.[1];
+  const startedAt = Date.now();
+  const sent = await post("/api/sim/messages", cookie, JSON.stringify({ customerId: customer, text: FIRST_SCENARIO.text }));
+  if (!sent.ok) return check("pesan pelanggan diterima", false, `${sent.status} ${await sent.text()}`);
+
+  const sync = async (after: number): Promise<StageView> => (await get(`/api/sync?customer=${customer}&after=${after}`, cookie)).json();
+  let view: StageView = await sent.json();
+  while (view.isWorking && Date.now() - startedAt < SCENARIO_TIMEOUT_MS) view = await sync(view.cursor);
+
+  const [run] = view.runs;
+  const [order] = view.orders;
+  const reply = view.chat.at(-1);
+  const seconds = ((Date.now() - startedAt) / 1_000).toFixed(1);
+  check(`agen menyelesaikan skenario ${FIRST_SCENARIO.number} dalam ${seconds} detik`, run?.status === "completed", run?.error ?? run?.status ?? "run tidak dimulai");
+  const models = run?.models ?? [];
+  if (isLocal) console.log(`       model yang dipakai: ${models.join(", ")}`);
+  else check("agennya memakai AI, bukan naskah (docs/PEMASANGAN.md bagian 4)", models.length > 0 && !models.includes(SCRIPT_MODEL_ID), models.join(", "));
+  check(
+    "pelanggan menerima total dan tautan bayar",
+    order?.status === "awaiting_payment" && reply?.sender === "agent" && reply.text.includes(formatRupiah(order.totalIdr)) && reply.text.includes("Bayar di sini: http"),
+    order && `${order.code} ${formatRupiah(order.totalIdr)}`,
+  );
+  check("Jejak mencatat langkahnya tanpa membuka alamat", (run?.events.length ?? 0) > 5 && !JSON.stringify(run).includes("Jl. Contoh"), `${run?.events.length} kejadian`);
+
+  if (!order?.payUrl?.startsWith("/bayar/")) return; // Tagihan penyedia nyata dibayar di halaman mereka.
+  await post("/api/demo/simulate", cookie, new URLSearchParams({ ref: order.payUrl.replace("/bayar/", "") }), "application/x-www-form-urlencoded");
+  const paid = (await sync(-1)).orders.find(({ code }) => code === order.code);
+  check("tagihan simulasi bisa dilunasi", paid?.status === "paid", paid?.status);
 }
 
 const health = await waitUntilReady();
@@ -75,6 +116,7 @@ if (first.location !== "/demo") {
 
   const second = await visit();
   check("pengunjung kedua mendapat toko lain", second.slug !== undefined && second.slug !== first.slug, second.slug);
+  await playFirstScenario(first);
 }
 
 console.log(failures === 0 ? `Semua lulus di ${site}` : `${failures} pemeriksaan gagal di ${site}`);
