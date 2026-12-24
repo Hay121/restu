@@ -23,8 +23,16 @@ export const createPaymentLink = defineTool({
     const order = await findCustomerOrder(tx, { code, customerId });
     return { ...order, billExpiresAt: addHours(now, env().INVOICE_TTL_HOURS) };
   },
-  rule: (order, { mandate }) => orderRule({ totalIdr: order.totalIdr, problem: billingProblem(order) }, mandate),
-  async callOut(order) {
+  rule: ({ facts: order, ctx }) => orderRule({ totalIdr: order.totalIdr, problem: billingProblem(order) }, ctx.mandate),
+  card: ({ facts: order }) => ({
+    title: `Tagih ${formatRupiah(order.totalIdr)} untuk pesanan ${order.code}`,
+    risk: "sedang",
+    undo: "Bisa dibatalkan sebelum dibayar.",
+    impact: [{ label: "Tagihan", after: `${formatRupiah(order.totalIdr)}, termasuk ongkir ${formatRupiah(order.shippingCostIdr)}` }],
+    evidence: [],
+    form: null,
+  }),
+  async callOut({ facts: order }) {
     return paymentProvider(env().PAYMENT_PROVIDER).createLink({
       orderCode: order.code,
       amountIdr: order.totalIdr,

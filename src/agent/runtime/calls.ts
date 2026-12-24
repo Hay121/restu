@@ -43,13 +43,13 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall) {
     const input = parsed.data;
     const { load, rule, callOut } = tool;
     const facts = load ? await withTenant(lock.tenantId, (tx) => load(tx, input, ctx)) : null;
-    const decision = decide(tool, situationOf(state), () => rule?.(facts, ctx) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
+    const decision = decide(tool, situationOf(state), () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
     // Dicatat sebelum dikerjakan. Bila proses mati saat memanggil layanan luar, Jejak tetap menunjukkan niatnya.
     await write(lock, (tx) => appendStep(tx, lock, { type: "policy", ...ref, payload: decision }));
     if (decision.kind === "DENY") return fail("POLICY_DENIED", decision.reason);
     if (decision.kind === "REQUIRE_APPROVAL") return fail("NEEDS_OWNER", needsOwnerMessage(decision.reason));
 
-    const external = callOut ? await callOut(facts, ctx) : null;
+    const external = callOut ? await callOut({ input, facts, ctx }) : null;
     // Perubahan data dan hasilnya satu transaksi: keduanya tersimpan, atau tidak satu pun.
     await write(lock, async (tx) => {
       const data = await tool.run(tx, { input, facts, external, ctx });

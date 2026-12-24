@@ -24,7 +24,7 @@ export const checkShippingRates = defineTool({
     requireDeliverable(lines, postal_code);
     return { lines, destPostal: postal_code, ...measureParcel(lines) };
   },
-  async callOut({ destPostal, weightGram, valueIdr }, { originPostal }) {
+  async callOut({ facts: { destPostal, weightGram, valueIdr }, ctx: { originPostal } }) {
     return shippingProvider(env().SHIPPING_PROVIDER).getRates({ originPostal, destPostal, weightGram, valueIdr });
   },
   async run(tx, { facts, external: rates, ctx }) {

@@ -12,6 +12,8 @@ import { defineTool } from "./tool.ts";
 // note hanya ada bila pesannya tidak dikirim lagi karena kembar dengan pesan terakhir.
 export type MessageResult = { sent: true; payment_link_attached: boolean; note?: string };
 
+const textFor = ({ text }: { text: string }, payUrl: string | null) => (payUrl ? `${text}\n\nBayar di sini: ${payUrl}` : text);
+
 export const sendCustomerMessage = defineTool({
   name: "send_customer_message",
   label: "Kirim pesan",
@@ -33,11 +35,19 @@ export const sendCustomerMessage = defineTool({
     const payUrl = bill && new URL(bill.url, env().APP_URL).href; // Tagihan simulasi hanya menyimpan path-nya.
     return { ...(await readRecipient(tx, conversationId)), payUrl };
   },
-  rule: (recipient, { mandate, now }) => messageRule({ ...recipient, now }, mandate),
+  rule: ({ facts: recipient, ctx }) => messageRule({ ...recipient, now: ctx.now }, ctx.mandate),
+  card: ({ input, facts }) => ({
+    title: "Kirim pesan ke pelanggan",
+    risk: "sedang",
+    undo: "Pesan yang sudah terkirim tidak bisa ditarik.",
+    impact: [{ label: "Isi pesan", after: textFor(input, facts.payUrl) }],
+    evidence: [],
+    form: null,
+  }),
   async run(tx, { input, facts: { payUrl }, ctx: { tenantId, runId, conversationId, knownAmounts } }): Promise<MessageResult> {
     const problem = outboundProblem(input.text, knownAmounts);
     if (problem) throw new BusinessError("MESSAGE_REJECTED", problem);
-    const text = payUrl ? `${input.text}\n\nBayar di sini: ${payUrl}` : input.text;
+    const text = textFor(input, payUrl);
     const result = { sent: true, payment_link_attached: payUrl !== null } as const;
     const [latest] = await listLatestMessages(tx, conversationId, 1);
     if (latest?.sender === "agent" && latest.body === text) {

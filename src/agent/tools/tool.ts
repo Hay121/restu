@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { ApprovalCard } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import type { Decision } from "../policy/decision.ts";
 import type { RunScope, ToolRisk } from "../policy/engine.ts";
@@ -22,6 +23,11 @@ export type ToolResult =
   | { ok: true; data: unknown }
   | { ok: false; error: { code: string; message: string; retryable: boolean } };
 
+// Bagian Kartu Restu yang ditulis tool. Kutipan chat dan riwayat pelanggannya ditambahkan sistem.
+export type ToolCard = Omit<ApprovalCard, "quote">;
+
+type Call<Input, Facts> = { input: Input; facts: Facts; ctx: RunContext };
+
 // Satu tool dikerjakan dalam urutan load, rule, callOut, run. Yang tidak diperlukan tidak ditulis.
 export type ToolDefinition<Input, Facts, External, Output> = {
   name: string;
@@ -34,11 +40,14 @@ export type ToolDefinition<Input, Facts, External, Output> = {
   // Fakta dari basis data. Tidak mengubah apa pun.
   load?: (tx: Tx, input: Input, ctx: RunContext) => Promise<Facts>;
   // Invarian dan aturan mandat. Fungsi murni. Tanpa ini yang berlaku hanya cakupan, status, dan tingkat otonomi.
-  rule?: (facts: Facts, ctx: RunContext) => Decision;
+  rule?: (call: Call<Input, Facts>) => Decision;
+  // Yang dibaca pemilik sebelum memutuskan. Wajib untuk semua aksi, karena di tingkat Pantau semuanya perlu restu.
+  // Dihitung lagi sesudah disetujui: bila impact-nya sudah berbeda, aksinya tidak dikerjakan.
+  card?: (call: Call<Input, Facts>) => ToolCard;
   // Panggilan ke layanan luar, di luar transaksi.
-  callOut?: (facts: Facts, ctx: RunContext) => Promise<External>;
+  callOut?: (call: Call<Input, Facts>) => Promise<External>;
   // Perubahan data dan hasil untuk model. Satu transaksi dengan catatan langkahnya.
-  run: (tx: Tx, call: { input: Input; facts: Facts; external: External; ctx: RunContext }) => Promise<Output>;
+  run: (tx: Tx, call: Call<Input, Facts> & { external: External }) => Promise<Output>;
   // Kalimat untuk pemilik di Jejak. output kosong bila tool belum atau tidak berhasil dikerjakan.
   describe: (input: Input, output: Output | null) => string;
 };

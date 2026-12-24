@@ -26,23 +26,8 @@ export type DraftRequest = {
 export async function upsertDraftOrder(tx: Tx, request: DraftRequest) {
   const { tenantId, conversationId, customerId, now } = request;
   const open = await lockOpenOrder(tx, customerId);
-  const lines = await attachProducts(tx, request.items);
-  const { shipping, shippingCostIdr, missing } = await resolveShipping(tx, lines, request);
-  const items = lines.map(({ product, qty, note }) => ({
-    productId: product.id,
-    sku: product.sku,
-    name: product.name,
-    qty,
-    unitPriceIdr: product.priceIdr,
-    note: note ?? null,
-  }));
-  const values = {
-    ...calculateTotals({ items, discountPct: 0, shippingCostIdr }),
-    discountPct: 0,
-    shippingCostIdr,
-    shipping,
-    expiresAt: addHours(now, env().DRAFT_TTL_HOURS),
-  };
+  const { items, missing, ...price } = await priceDraft(tx, request);
+  const values = { ...price, expiresAt: addHours(now, env().DRAFT_TTL_HOURS) };
 
   // Semua barang yang terlibat dikunci sekaligus, karena penggantian tagihan menyentuh isi lama dan isi baru.
   await lockProducts(tx, [...(open?.items ?? []), ...items].map((item) => item.productId));
@@ -70,6 +55,22 @@ export async function upsertDraftOrder(tx: Tx, request: DraftRequest) {
     summary: `Draf ${order.code} disimpan, total ${formatRupiah(order.totalIdr)}`,
   });
   return { ...order, items, missing, replacedCode: replaced?.code ?? null };
+}
+
+// Isi dan harga draf bila permintaan ini disimpan. Tidak mengubah apa pun, jadi dipakai juga untuk Kartu Restu.
+export async function priceDraft(tx: Tx, request: DraftRequest) {
+  const lines = await attachProducts(tx, request.items);
+  const { missing, ...delivery } = await resolveShipping(tx, lines, request);
+  const items = lines.map(({ product, qty, note }) => ({
+    productId: product.id,
+    sku: product.sku,
+    name: product.name,
+    qty,
+    unitPriceIdr: product.priceIdr,
+    note: note ?? null,
+  }));
+  const discountPct = 0;
+  return { items, missing, ...delivery, discountPct, ...calculateTotals({ items, discountPct, shippingCostIdr: delivery.shippingCostIdr }) };
 }
 
 async function resolveShipping(tx: Tx, lines: Line[], { destination, shippingQuoteId, now }: DraftRequest) {

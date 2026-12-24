@@ -28,7 +28,7 @@ export const checkPaymentStatus = defineTool({
     const order = await findCustomerOrder(tx, { code, customerId });
     return { order, payment: await findLatestPayment(tx, order.id) };
   },
-  async callOut({ order, payment }): Promise<PaymentStatus["payment"]> {
+  async callOut({ facts: { order, payment } }): Promise<PaymentStatus["payment"]> {
     if (!payment) return order.status === "cancelled" ? "cancelled" : "unbilled";
     if (payment.status === "paid") return "paid";
     const state = await paymentProvider(payment.provider).getStatus(payment);

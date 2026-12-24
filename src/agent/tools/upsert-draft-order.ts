@@ -1,12 +1,29 @@
 import { z } from "zod";
 import { BusinessError } from "../../domain/errors.ts";
-import { upsertDraftOrder as upsert } from "../../domain/orders/draft.ts";
+import { priceDraft, upsertDraftOrder as upsert, type DraftRequest } from "../../domain/orders/draft.ts";
 import { listActiveOrders } from "../../domain/orders/find.ts";
 import { findBillBelievedUnpaid } from "../../domain/payments/bill.ts";
 import { paymentProvider } from "../../integrations/payments/index.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { item, postalCode, reason } from "./inputs.ts";
-import { defineTool } from "./tool.ts";
+import { defineTool, type RunContext } from "./tool.ts";
+
+const input = z.object({
+  reason,
+  items: z
+    .array(item.extend({ note: z.string().max(80).optional().describe("Permintaan khusus, misalnya: giling halus.") }))
+    .min(1)
+    .max(20),
+  destination: z
+    .object({
+      recipient: z.string().min(1).max(80),
+      street: z.string().min(5).max(200).describe("Nama jalan dan nomor, dari pelanggan atau alamat tersimpan."),
+      city: z.string().min(1).max(80),
+      postal_code: postalCode,
+    })
+    .optional(),
+  shipping_quote_id: z.string().max(60).optional().describe("quote_id dari check_shipping_rates."),
+});
 
 export const upsertDraftOrder = defineTool({
   name: "upsert_draft_order",
@@ -16,30 +33,30 @@ export const upsertDraftOrder = defineTool({
     "tujuan, dan quote_id, bukan hanya yang berubah. Harga dan total dihitung sistem. Bila `missing` tidak kosong, draf belum bisa ditagih. " +
     "Bila pesanan sebelumnya sudah ditagih tetapi belum dibayar, tagihannya dibatalkan dan diganti draf ini; beri tahu pelanggan. " +
     "Pesanan yang sudah dibayar tidak bisa diubah: draf ini menjadi pesanan baru di sampingnya, jadi isi hanya barang tambahannya.",
-  input: z.object({
-    reason,
-    items: z
-      .array(item.extend({ note: z.string().max(80).optional().describe("Permintaan khusus, misalnya: giling halus.") }))
-      .min(1)
-      .max(20),
-    destination: z
-      .object({
-        recipient: z.string().min(1).max(80),
-        street: z.string().min(5).max(200).describe("Nama jalan dan nomor, dari pelanggan atau alamat tersimpan."),
-        city: z.string().min(1).max(80),
-        postal_code: postalCode,
-      })
-      .optional(),
-    shipping_quote_id: z.string().max(60).optional().describe("quote_id dari check_shipping_rates."),
-  }),
+  input,
   risk: "write_internal",
   scopes: ["customer"],
   source: "basis data",
   // Tagihan lama diganti draf ini, kecuali sudah dibayar. Pelunasannya bisa baru tercatat selagi agen bekerja,
   // atau baru diketahui penyedianya. Sesudah agen mengeceknya, draf ini adalah pesanan tambahan.
-  load: (tx, _input, ctx) => findBillBelievedUnpaid(tx, ctx.customerId, ctx.unpaidOrders),
-  callOut: async (bill) => bill && (bill.status === "paid" ? "paid" : paymentProvider(bill.provider).getStatus(bill)),
-  async run(tx, { input, facts: bill, external: billState, ctx }) {
+  async load(tx, input, ctx) {
+    const request = draftRequest(input, ctx);
+    return { request, draft: await priceDraft(tx, request), bill: await findBillBelievedUnpaid(tx, ctx.customerId, ctx.unpaidOrders) };
+  },
+  card: ({ facts: { draft, bill } }) => ({
+    title: `Simpan draf pesanan ${formatRupiah(draft.totalIdr)}`,
+    risk: "sedang",
+    undo: "Draf bisa diubah lagi sebelum ditagih.",
+    impact: [
+      { label: "Barang", after: draft.items.map(({ qty, name }) => `${qty} ${name}`).join(", ") },
+      { label: "Total", after: `${formatRupiah(draft.totalIdr)}${draft.missing.length > 0 ? ", ongkir belum ada" : `, termasuk ongkir ${formatRupiah(draft.shippingCostIdr)}`}` },
+      ...(bill ? [{ label: "Tagihan lama", after: `${bill.orderCode} dibatalkan dan diganti draf ini` }] : []),
+    ],
+    evidence: [],
+    form: null,
+  }),
+  callOut: async ({ facts: { bill } }) => bill && (bill.status === "paid" ? "paid" : paymentProvider(bill.provider).getStatus(bill)),
+  async run(tx, { facts: { request, bill }, external: billState, ctx }) {
     if (bill && billState === "paid") {
       throw new BusinessError(
         "ALREADY_PAID",
@@ -47,21 +64,7 @@ export const upsertDraftOrder = defineTool({
           "lalu tanyakan apakah ia mau memesan tambahan.",
       );
     }
-    const { items, destination, shipping_quote_id: shippingQuoteId } = input;
-    const order = await upsert(tx, {
-      tenantId: ctx.tenantId,
-      conversationId: ctx.conversationId,
-      customerId: ctx.customerId,
-      now: ctx.now,
-      items,
-      destination: destination && {
-        recipient: destination.recipient,
-        street: destination.street,
-        city: destination.city,
-        postalCode: destination.postal_code,
-      },
-      shippingQuoteId,
-    });
+    const order = await upsert(tx, request);
     // Tagihannya berubah tepat di antara pemeriksaan tadi dan penyimpanan ini. Semuanya batal, dan model mencoba lagi.
     if (bill && order.replacedCode !== bill.orderCode) {
       throw new BusinessError("ORDER_CHANGED", `Tagihan ${bill.orderCode} baru saja berubah. Coba sekali lagi.`);
@@ -91,3 +94,21 @@ export const upsertDraftOrder = defineTool({
     return `Draf ${output.order_code}: ${goods}. Total ${formatRupiah(output.total_idr)}`;
   },
 });
+
+function draftRequest({ items, destination, shipping_quote_id: shippingQuoteId }: z.output<typeof input>, ctx: RunContext): DraftRequest {
+  const { tenantId, conversationId, customerId, now } = ctx;
+  return {
+    tenantId,
+    conversationId,
+    customerId,
+    now,
+    items,
+    destination: destination && {
+      recipient: destination.recipient,
+      street: destination.street,
+      city: destination.city,
+      postalCode: destination.postal_code,
+    },
+    shippingQuoteId,
+  };
+}

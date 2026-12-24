@@ -43,6 +43,10 @@ it.each(["-", "?", "tbt"])("draf menolak %j sebagai nama jalan, supaya agen bert
   expect(input.safeParse(draft).success).toBe(false);
 });
 
+it.each(TOOLS.filter(({ risk }) => risk !== "read" && risk !== "meta").map((tool) => [tool.name, tool] as const))("%s punya Kartu Restu, karena di tingkat Pantau semua aksi perlu restu", (_name, tool) => {
+  expect(tool.card).toBeTypeOf("function");
+});
+
 it("model hanya diberi tool untuk jenis run-nya", () => {
   const names = toolSpecs("mission").map(({ name }) => name);
   expect(names).toContain("search_products");
