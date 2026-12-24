@@ -2,6 +2,7 @@ import { and, asc, eq, lte } from "drizzle-orm";
 import { agentRuns, approvals } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
+import { listUnclaimedMessages } from "../../domain/conversations/messages.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { closeRun } from "../runtime/finish.ts";
 import { sendNotice } from "../runtime/notice.ts";
@@ -11,7 +12,8 @@ import type { Tool } from "../tools/tool.ts";
 import { isSealed, sealOf, type Approval } from "./seal.ts";
 
 // value: isian di kartunya, misalnya persen diskon. Kosong berarti disetujui apa adanya.
-export type OwnerDecision = { kind: "approve"; value?: unknown } | { kind: "reject"; note?: string };
+// messagesSeen: banyaknya pesan susulan pelanggan yang sudah tampil saat pemilik menekan tombolnya.
+export type OwnerDecision = { kind: "approve"; value?: unknown; messagesSeen: number } | { kind: "reject"; note?: string };
 type Outcome = Pick<Approval, "status" | "finalArgs"> & { note?: string };
 type Pending = Approval & { conversationId: string };
 
@@ -38,6 +40,10 @@ export function decideApproval(ref: { tenantId: string; approvalId: string }, de
     const tool = findTool(approval.toolName);
     if (!isSealed(approval) || !tool) {
       throw new BusinessError("BROKEN_SEAL", "Isi kartu ini berubah sejak dibuat, jadi tidak bisa disetujui. Tolak saja kartunya.");
+    }
+    // "Eh, tidak jadi" bisa masuk tepat sebelum tombolnya ditekan. Menolak selalu boleh, menyetujui harus sesudah membacanya.
+    if ((await listUnclaimedMessages(tx, approval.conversationId)).length > decision.messagesSeen) {
+      throw new BusinessError("NEW_MESSAGE", "Pelanggan baru saja menulis lagi. Baca dulu pesannya, lalu putuskan.");
     }
     const { value } = decision;
     if (value === undefined || value === formValue(approval)) return wake(tx, approval, { status: "approved", finalArgs: null });

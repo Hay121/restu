@@ -422,7 +422,7 @@ describe("sesudah pemilik memutuskan", () => {
     const { run } = await askToBill();
     const [approval] = await readApprovals();
     const other = { tenantId: "00000000-0000-4000-8000-000000000000", approvalId: approval?.id ?? "" };
-    await expect(decideApproval(other, { kind: "approve" })).rejects.toMatchObject({ code: "ALREADY_DECIDED" });
+    await expect(decideApproval(other, { kind: "approve", messagesSeen: 0 })).rejects.toMatchObject({ code: "ALREADY_DECIDED" });
     expect((await readRun(run)).status).toBe("waiting_approval");
   });
 });

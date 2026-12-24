@@ -7,7 +7,7 @@ import { TracePanel } from "@/ui/stage/trace-panel";
 
 const event: ToolEvent = {
   kind: "tool", id: "p1", name: "check_shipping_rates", label: "Cek ongkir", source: "kurir", isSimulated: false,
-  sentence: "Ongkir ke 60281", reason: "Perlu ongkir.", decision: null, state: "failed", problem: null, durationMs: 5, args: {}, output: null,
+  sentence: "Ongkir ke 60281", reason: "Perlu ongkir.", decision: null, approval: null, state: "failed", problem: null, durationMs: 5, args: {}, output: null,
 };
 const run: Trace = {
   id: "r1", goal: "Menjawab pesan Yoga", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,

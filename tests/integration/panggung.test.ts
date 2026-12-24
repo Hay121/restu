@@ -35,23 +35,23 @@ const customerNamed = (name: string) =>
 const runCount = () => inStore(async (tx) => (await tx.select({ id: agentRuns.id }).from(agentRuns)).length);
 
 it("panggung kosong bagi pelanggan yang belum pernah menulis", async () => {
-  const { view, abandonedConversationId } = await stageOf(sari);
-  expect(view).toMatchObject({ customerId: sari, isWorking: false, chat: [], runs: [] });
+  const { view, abandoned } = await stageOf(sari);
+  expect(view).toMatchObject({ customerId: sari, activity: "idle", askAgainMs: null, approvals: [], chat: [], runs: [] });
   expect(view.orders.map((order) => order.code)).toEqual(["KTH-1007"]);
-  expect(abandonedConversationId).toBeNull();
+  expect(abandoned).toEqual([]);
 });
 
 it("skenario 1 terlihat utuh: chat, pesanan dengan tautan bayar, dan Jejak tanpa alamat", async () => {
   const before = await stageOf(sari);
   const conversation = { tenantId, ...(await say(FIRST_SCENARIO.text)) };
   const waiting = await stageOf(sari);
-  expect(waiting.view.isWorking).toBe(true);
+  expect(waiting.view).toMatchObject({ activity: "working", askAgainMs: 0 });
   expect(waiting.view.cursor).toBeGreaterThan(before.view.cursor);
 
   await workOn(conversation);
-  const { view, abandonedConversationId } = await stageOf(sari);
-  expect(view.isWorking).toBe(false);
-  expect(abandonedConversationId).toBeNull();
+  const { view, abandoned } = await stageOf(sari);
+  expect(view).toMatchObject({ activity: "idle", askAgainMs: null });
+  expect(abandoned).toEqual([]);
   expect(view.cursor).toBeGreaterThan(waiting.view.cursor);
   expect(view.chat.map(({ sender }) => sender)).toEqual(["customer", "agent"]);
   expect(view.orders[0]).toMatchObject({
@@ -170,7 +170,7 @@ it("daftar di bawah panggung ikut berubah begitu agen mengamankan stok", async (
 it("hanya menampilkan percakapan pelanggan yang dipilih", async () => {
   await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
   const { view } = await stageOf(await customerNamed("Yoga Pratama"));
-  expect(view).toMatchObject({ chat: [], runs: [], orders: [], isWorking: false });
+  expect(view).toMatchObject({ chat: [], runs: [], orders: [], activity: "idle" });
 });
 
 it("pesan beruntun menunggu yang terakhir, lalu dijawab dalam satu run", async () => {
@@ -183,30 +183,21 @@ it("pesan beruntun menunggu yang terakhir, lalu dijawab dalam satu run", async (
   expect((await stageOf(sari)).view.chat.map(({ sender }) => sender)).toEqual(["customer", "customer", "agent"]);
 });
 
-it("menandai pesan yang terlewat dan run yang ditinggal, supaya bisa dikerjakan lagi", async () => {
+it("pekerjaan yang ditinggal ditandai di seluruh toko, juga saat yang dibuka pelanggan lain", async () => {
   const { conversationId } = await say("Halo");
-  expect((await stageOf(sari)).abandonedConversationId).toBeNull(); // Baru saja masuk: pekerjanya masih menunggu.
   await owner`update messages set created_at = now() - interval '1 minute' where conversation_id = ${conversationId}`;
-  expect((await stageOf(sari)).abandonedConversationId).toBe(conversationId);
-  await say("Masih di sini"); // Pelanggan masih mengetik, dan pesan terbarunya punya pekerjanya sendiri.
-  expect((await stageOf(sari)).abandonedConversationId).toBeNull();
-
-  const run = await startCustomerRun(tenantId, conversationId);
-  const lockFor = (seconds: number) =>
-    owner`update agent_runs set status = 'running', locked_until = now() + make_interval(secs => ${seconds}) where id = ${run?.runId ?? ""}`;
-  await lockFor(60);
-  expect(await stageOf(sari)).toMatchObject({ abandonedConversationId: null, view: { isWorking: true } });
-  await lockFor(-1);
-  expect((await stageOf(sari)).abandonedConversationId).toBe(conversationId);
+  const yoga = await customerNamed("Yoga Pratama");
+  expect(await stageOf(yoga)).toMatchObject({ abandoned: [conversationId], view: { activity: "idle", askAgainMs: 0 } });
+  expect(await stageOf(sari)).toMatchObject({ abandoned: [conversationId], view: { activity: "working", askAgainMs: 0 } });
 
   await workOn({ tenantId, conversationId });
-  expect(await stageOf(sari)).toMatchObject({ abandonedConversationId: null, view: { isWorking: false } });
+  expect(await stageOf(sari)).toMatchObject({ abandoned: [], view: { activity: "idle", askAgainMs: null } });
 });
 
 it("tidak menunggu agen yang sedang dijeda", async () => {
   await inStore((tx) => tx.update(tenants).set({ agentPaused: true }));
   await say("Halo");
-  expect((await stageOf(sari)).view.isWorking).toBe(false);
+  expect((await stageOf(sari)).view).toMatchObject({ activity: "idle", askAgainMs: null });
 });
 
 it("membayar dua kali hanya melunasi satu kali", async () => {

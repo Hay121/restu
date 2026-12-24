@@ -64,7 +64,7 @@ describe("mengirim pesan", () => {
   it("menyimpan pesan, menjawab dengan isi panggung, lalu menjadwalkan agen", async () => {
     const response = await message({ customerId: store.customerId, text: "Halo" });
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ customerId: store.customerId, isWorking: true, chat: [{ text: "Halo" }] });
+    expect(await response.json()).toMatchObject({ customerId: store.customerId, activity: "working", askAgainMs: 0, chat: [{ text: "Halo" }] });
     expect(scheduled).toHaveBeenCalledTimes(1);
     const scope = `pesan-ip:${anonymousVisitorId(new Request(site))}`; // Jatah alamat IP pengirimnya ikut terpakai.
     expect(await withoutTenant((tx) => tx.$count(usageCounters, eq(usageCounters.scope, scope)))).toBe(1);
@@ -166,7 +166,7 @@ it("sinkronisasi langsung melanjutkan pekerjaan yang ditinggal, dan kabarnya sam
     expect((await ask(cursor)).cursor).toBeGreaterThan(cursor);
     expect(scheduled).toHaveBeenCalledTimes(1);
     await scheduled.mock.calls[0]?.[0](); // Servernya menunggu pekerjaan ini selesai sebelum berhenti.
-    expect(await ask(-1)).toMatchObject({ isWorking: false, runs: [{ status: "completed" }] });
+    expect(await ask(-1)).toMatchObject({ activity: "idle", askAgainMs: null, runs: [{ status: "completed" }] });
   } finally {
     await owner`delete from tenants where id = ${tenantId}`;
   }

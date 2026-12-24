@@ -26,6 +26,16 @@ export const TOOLS: Tool[] = [
 
 export const findTool = (name: string): Tool | undefined => TOOLS.find((tool) => tool.name === name);
 
+// Alasan yang ditulis model saat memanggil tool. null bila argumennya salah bentuk.
+export const reasonOf = (args: unknown): string | null => z.object({ reason: z.string() }).safeParse(args).data?.reason ?? null;
+
+// Kalimat untuk pemilik tentang satu panggilan. output kosong bila belum, atau tidak berhasil, dikerjakan.
+export function describeCall(name: string, args: unknown, output: unknown): string {
+  const tool = findTool(name);
+  const input = tool?.input.safeParse(args);
+  return tool && input?.success ? tool.describe(input.data, output) : "Panggilannya tidak bisa dibaca";
+}
+
 // Yang diceritakan ke model tentang tiap tool. Model hanya diberi tool untuk jenis run-nya.
 export function toolSpecs(scope: RunScope): ToolSpec[] {
   return TOOLS.filter((tool) => tool.scopes.includes(scope)).map(({ name, description, input }) => {

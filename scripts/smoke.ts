@@ -64,7 +64,7 @@ async function playFirstScenario({ cookie, page }: { cookie: string; page: strin
 
   const sync = async (after: number): Promise<StageView> => (await get(`/api/sync?customer=${customer}&after=${after}`, cookie)).json();
   let view: StageView = await sent.json();
-  while (view.isWorking && Date.now() - startedAt < SCENARIO_TIMEOUT_MS) view = await sync(view.cursor);
+  while (view.activity === "working" && Date.now() - startedAt < SCENARIO_TIMEOUT_MS) view = await sync(view.cursor);
 
   const [run] = view.runs;
   const [order] = view.orders;

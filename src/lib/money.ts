@@ -21,6 +21,10 @@ export function applyDiscount(order: { subtotalIdr: number; discountPct: number;
   return { discountIdr, totalIdr: order.subtotalIdr - discountIdr + order.shippingCostIdr };
 }
 
+// Isian yang bisa diubah pemilik di Kartu Restu, ditulis seperti di tombolnya: "15%" atau "Rp65.000".
+export const formatField = (field: string, value: unknown) =>
+  field === "percent" ? `${value}%` : field === "amount_idr" ? formatRupiah(Number(value)) : String(value);
+
 const percent = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 });
 
 // Untung sebagai bagian dari harga barang sesudah diskon. Ongkir tidak dihitung, karena diteruskan ke kurir.

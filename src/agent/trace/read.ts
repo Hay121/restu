@@ -1,9 +1,12 @@
-import { z } from "zod";
-import type { agentRuns } from "../../db/schema.ts";
+import { eq } from "drizzle-orm";
+import { approvals, type agentRuns } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { formatClock } from "../../lib/time.ts";
+import { changeOf } from "../approvals/read.ts";
+import type { Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { listSteps, modelSteps, resultOf, type Step } from "../runtime/history.ts";
-import { findTool } from "../tools/registry.ts";
+import { describeCall, findTool, reasonOf } from "../tools/registry.ts";
 import { collectSecrets, maskPrivate } from "./mask.ts";
 
 export type Trace = Awaited<ReturnType<typeof readTrace>>;
@@ -14,6 +17,7 @@ export type ToolEvent = ReturnType<typeof toolEvent>;
 // knownSecrets: alamat dan nomor pelanggan ini, yang juga bisa sampai ke model lewat pesanan lamanya.
 export async function readTrace(tx: Tx, run: typeof agentRuns.$inferSelect, knownSecrets: string[]) {
   const steps = await listSteps(tx, run.id);
+  const cards = await tx.select().from(approvals).where(eq(approvals.runId, run.id));
   const turns = modelSteps(steps);
   const trace = {
     id: run.id,
@@ -27,12 +31,12 @@ export async function readTrace(tx: Tx, run: typeof agentRuns.$inferSelect, know
     finishedAt: run.finishedAt?.toISOString() ?? null,
     models: [...new Set(turns.map((turn) => turn.payload.model))],
     tokens: turns.reduce((sum, { payload: { usage } }) => sum + usage.inputTokens + usage.outputTokens, 0),
-    events: [...steps.flatMap((step) => eventsOf(step, steps)), ...endingOf(run)],
+    events: [...steps.flatMap((step) => eventsOf(step, steps, cards)), ...endingOf(run)],
   };
   return maskPrivate(trace, [...knownSecrets, ...collectSecrets(steps.map((step) => step.payload))]);
 }
 
-function eventsOf(step: Step, steps: Step[]): (NoteEvent | ToolEvent)[] {
+function eventsOf(step: Step, steps: Step[], cards: Approval[]): (NoteEvent | ToolEvent)[] {
   const note = (text: string): NoteEvent => ({ kind: "note", id: `${step.seq}`, text });
   switch (step.type) {
     case "user_message": // Isi pesannya sudah tampil di ponsel pelanggan. Di Jejak cukup kejadiannya.
@@ -40,7 +44,7 @@ function eventsOf(step: Step, steps: Step[]): (NoteEvent | ToolEvent)[] {
     case "system":
       return [note(step.payload.summary)];
     case "model":
-      return step.payload.toolCalls.map((call) => toolEvent(call, steps));
+      return step.payload.toolCalls.map((call) => toolEvent(call, steps, cards.find(({ callId }) => callId === call.id)));
     default:
       return [];
   }
@@ -49,13 +53,12 @@ function eventsOf(step: Step, steps: Step[]): (NoteEvent | ToolEvent)[] {
 const endingOf = ({ resultSummary }: { resultSummary: string | null }): NoteEvent[] =>
   resultSummary ? [{ kind: "note", id: "hasil", text: `Hasil: ${resultSummary}` }] : [];
 
-function toolEvent(call: ToolCall, steps: Step[]) {
+function toolEvent(call: ToolCall, steps: Step[], card: Approval | undefined) {
   const tool = findTool(call.name);
   const result = resultOf(steps, call);
   // Panggilan yang dilanjutkan sesudah prosesnya mati diputuskan ulang. Yang berlaku keputusan terakhir.
   const policy = steps.findLast((step) => step.type === "policy" && step.callId === call.id);
   const output = result?.payload.ok ? (result.payload.data as { simulated?: true }) : null;
-  const input = tool?.input.safeParse(call.args);
   return {
     kind: "tool" as const,
     id: call.id,
@@ -63,9 +66,11 @@ function toolEvent(call: ToolCall, steps: Step[]) {
     label: tool?.label ?? call.name,
     source: tool?.source ?? null,
     isSimulated: output?.simulated === true,
-    sentence: tool && input?.success ? tool.describe(input.data, output) : "Panggilannya tidak bisa dibaca",
-    reason: z.object({ reason: z.string() }).safeParse(call.args).data?.reason ?? null,
+    sentence: describeCall(call.name, call.args, output),
+    reason: reasonOf(call.args),
     decision: policy?.type === "policy" ? policy.payload : null,
+    // Kartu Restu untuk panggilan ini. Statusnya hanya dibaca dari sini, bukan dari langkahnya.
+    approval: card ? { status: card.status, time: card.decidedAt && formatClock(card.decidedAt), change: changeOf(card), note: card.decisionNote } : null,
     state: !result ? ("running" as const) : result.payload.ok ? ("done" as const) : ("failed" as const),
     problem: result && !result.payload.ok ? result.payload.error : null,
     durationMs: result?.durationMs ?? null,

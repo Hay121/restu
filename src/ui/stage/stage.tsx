@@ -32,7 +32,7 @@ export function Stage({ initial, storeName, scenarios, children }: Props) {
 
   const { customerId, chat, orders, runs, contents } = stage;
   const { customers } = contents;
-  const isWorking = stage.isWorking && !isLoading;
+  const isWorking = stage.activity === "working";
   const customerName = customers.find((customer) => customer.id === customerId)?.name ?? "";
 
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
