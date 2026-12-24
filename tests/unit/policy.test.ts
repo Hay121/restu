@@ -109,7 +109,7 @@ describe("MND-DISC", () => {
     [14, "REQUIRE_APPROVAL"],
     [15, "DENY"],
     [16, "DENY"],
-  ])("sesudah pemilik menolak 15%%, permintaan %i persen: %s", (percent, kind) => {
+  ])("sesudah pemilik menolak 15 persen, permintaan %i persen: %s", (percent, kind) => {
     expect(discountRule({ percent, problem: null, approvedPct: null, refusedPct: 15 }, mandate)).toMatchObject({ kind, ruleId: "MND-DISC" });
   });
 

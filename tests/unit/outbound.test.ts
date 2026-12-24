@@ -81,6 +81,7 @@ describe("penjaga pesan keluar", () => {
     ["Diskonnya 15-20% ya", "20%"],
     ["Dapat dua puluh persen", "puluh persen"],
     ["Marginnya tinggal 22,5%", "22,5%"],
+    ["Diskonnya 15,5% ya", "15,5%"], // Yang diberikan 15%.
     ["Diskon 1.5%", "1.5%"],
     ["Gratis 100%", "100%"],
   ])("menolak persen yang tidak pernah diberikan server: %s", (text, percent) => {
