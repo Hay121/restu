@@ -16,7 +16,10 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "env:check": "node scripts/check-env.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.ts",
     "licenses:write": "node scripts/licenses.ts",
     "licenses:check": "node scripts/licenses.ts --check"
   },
