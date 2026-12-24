@@ -1,0 +1,133 @@
+import { eq } from "drizzle-orm";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readPulse, readShell } from "@/agent/console/shell";
+import { workOn } from "@/agent/runtime/triggers";
+import { GET as sync } from "@/app/api/sync/console/route";
+import { agentRuns, conversations, tenants } from "@/db/schema";
+import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
+import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
+import { freshStore } from "./agent-helpers";
+import { owner } from "./helpers";
+
+const scheduled = vi.hoisted(() => vi.fn());
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
+
+const { storeId, inStore, say, readApprovals } = freshStore();
+const shell = () => inStore(readShell);
+const pulse = () => inStore(readPulse);
+const askDiscount = async () => workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
+const saveMission = (status: "queued" | "running" | "completed") =>
+  inStore((tx) => tx.insert(agentRuns).values({ tenantId: storeId(), triggerType: "owner_mission", scope: "mission", goal: "Tagih yang belum dibayar", status, mandateVersion: 1, autonomyLevel: "mandat" }));
+
+describe("kerangka konsol", () => {
+  it("menyebut toko, status agen, dan tidak ada yang menunggu di toko baru", async () => {
+    expect(await shell()).toMatchObject({
+      store: { name: "Kopi Tepi Hujan", ownerName: "Rina" },
+      agent: { isPaused: false, blownBecause: null, level: "mandat" },
+      pending: [],
+      awaitingReply: [],
+    });
+  });
+
+  it("membawa kartu yang menunggu, dan pelanggan yang menunggu balasan pemilik", async () => {
+    await askDiscount();
+    const { conversationId } = await say("Halo, ada orang?");
+    await inStore((tx) => tx.update(conversations).set({ status: "human" }).where(eq(conversations.id, conversationId)));
+    expect(await shell()).toMatchObject({ pending: [{ customerName: "Dimas Aryo", isQuestion: false }], awaitingReply: ["Sari Wulandari"] });
+  });
+
+  it("kosong bila tokonya sudah terhapus", async () => {
+    await owner`delete from tenants where id = ${storeId()}`;
+    expect(await shell()).toBeNull();
+    expect(await pulse()).toBeNull();
+  });
+});
+
+describe("kabar perubahan", () => {
+  it("penandanya sama dengan milik kerangka, dan berganti begitu ada yang berubah", async () => {
+    const before = await shell();
+    expect((await pulse())?.mark).toBe(before?.mark);
+    await say("Halo");
+    expect((await pulse())?.mark).not.toBe(before?.mark);
+  });
+
+  it("penandanya ikut berganti saat sisa waktu kartu berkurang semenit", async () => {
+    await askDiscount();
+    const now = Date.now();
+    const [first, sameMinute, later] = await inStore((tx) => Promise.all([readPulse(tx, now), readPulse(tx, now), readPulse(tx, now + 61_000)]));
+    expect(sameMinute?.mark).toBe(first?.mark);
+    expect(later?.mark).not.toBe(first?.mark);
+  });
+
+  it("ditanya terus selama agen bekerja, sesekali selama kartu menunggu, dan jarang selama tenang", async () => {
+    expect(await pulse()).toMatchObject({ askAgainMs: 15_000, abandoned: [] });
+    await askDiscount();
+    expect(await pulse()).toMatchObject({ askAgainMs: 5_000 });
+    await say("Halo");
+    expect(await pulse()).toMatchObject({ askAgainMs: 0 });
+  });
+
+  it.each([["queued", 0], ["running", 0], ["completed", 15_000]] as const)("misi yang %s", async (status, askAgainMs) => {
+    await saveMission(status);
+    expect(await pulse()).toMatchObject({ askAgainMs });
+  });
+});
+
+describe("GET /api/sync/console", () => {
+  let cookie = "";
+  beforeEach(async () => {
+    scheduled.mockReset();
+    cookie = `${SESSION_COOKIE}=${await createSessionToken({ tenantId: storeId(), expiresAt: new Date(Date.now() + 60_000) })}`;
+  });
+  const ask = (seen: string, by = cookie) => sync(new NextRequest(`http://localhost:3000/api/sync/console?after=${encodeURIComponent(seen)}`, { headers: { cookie: by } }));
+
+  it("menolak yang tanpa sesi, dan yang tokonya sudah terhapus", async () => {
+    expect((await ask("", "")).status).toBe(401);
+    await owner`delete from tenants where id = ${storeId()}`;
+    const response = await ask("");
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "Toko demomu sudah berakhir. Buat yang baru dari halaman depan." });
+  });
+
+  it("langsung menjawab bila tidak ada yang bekerja, tanpa isi toko", async () => {
+    const seen = (await pulse())?.mark ?? "";
+    expect(await (await ask(seen)).json()).toEqual({ mark: seen, askAgainMs: 15_000 });
+  });
+
+  it("menahan jawabannya selama agen bekerja, sampai ada yang berubah", async () => {
+    await saveMission("running");
+    const seen = (await pulse())?.mark ?? "";
+    let isAnswered = false;
+    const answer = ask(seen).then(async (response) => {
+      isAnswered = true;
+      return response.json();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(isAnswered).toBe(false);
+    await say("Halo");
+    expect((await answer).mark).not.toBe(seen);
+  });
+
+  it("melanjutkan percakapan yang ditinggal pekerjanya", async () => {
+    const { conversationId } = await say("Halo");
+    await owner`update messages set created_at = now() - interval '1 minute' where conversation_id = ${conversationId}`;
+    await ask("");
+    expect(scheduled).toHaveBeenCalledOnce();
+    await scheduled.mock.calls[0]?.[0]();
+    expect(await inStore((tx) => tx.select({ status: agentRuns.status }).from(agentRuns))).toEqual([{ status: "completed" }]);
+  });
+
+  it("menarik kartu yang waktunya habis", async () => {
+    await askDiscount();
+    await owner`update approvals set expires_at = now() - interval '1 second' where tenant_id = ${storeId()}`;
+    await ask("");
+    expect((await readApprovals()).map(({ status }) => status)).toEqual(["expired"]);
+  });
+
+  it("tetap menjawab selama agen dijeda", async () => {
+    await inStore((tx) => tx.update(tenants).set({ agentPaused: true }));
+    await say("Halo");
+    expect(await (await ask("")).json()).toMatchObject({ askAgainMs: 15_000 });
+  });
+});
