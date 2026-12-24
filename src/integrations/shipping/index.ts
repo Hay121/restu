@@ -1,12 +1,13 @@
 import { env } from "../../lib/env.ts";
 import { withFallback } from "../fallback.ts";
+import { biteshipShipping } from "./biteship.ts";
 import { mockShipping, SIMULATED_COURIER } from "./mock.ts";
 import type { BookingRequest, RateRequest, ShippingProvider } from "./provider.ts";
 
-export function shippingProvider(name: ShippingProvider["name"]): ShippingProvider {
-  if (name === "mock") return mockShipping;
-  throw new Error(`Penyedia kurir ${name} baru tersedia mulai M3. Pakai SHIPPING_PROVIDER=mock.`);
-}
+const PROVIDERS: Record<ShippingProvider["name"], ShippingProvider> = { biteship: biteshipShipping, mock: mockShipping };
+
+// Kiriman lama selalu ditanyakan ke penyedia yang memesankannya.
+export const shippingProvider = (name: ShippingProvider["name"]) => PROVIDERS[name];
 
 export const getRates = (request: RateRequest) =>
   withFallback({ chosen: shippingProvider(env().SHIPPING_PROVIDER), simulation: mockShipping }, async (provider) => ({ rates: await provider.getRates(request) }));
