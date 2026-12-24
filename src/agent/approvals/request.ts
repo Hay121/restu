@@ -3,6 +3,7 @@ import { agentRuns, approvals, tenants } from "../../db/schema.ts";
 import { withTenant } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { listLatestMessages, lockConversation, readRecipient } from "../../domain/conversations/messages.ts";
+import { reopenMessages } from "../../domain/conversations/queue.ts";
 import { findCustomer } from "../../domain/customers/find.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { addMinutes } from "../../lib/time.ts";
@@ -71,6 +72,7 @@ export function requestApproval(lock: RunLock, { conversation, mandate }: RunSta
       summary: `Minta restu: ${card.title}`,
     });
 
+    await reopenMessages(tx, runId);
     await sendNotice(tx, { tenantId, conversationId: conversation.id, runId, text: WAITING });
     await tx
       .update(agentRuns)

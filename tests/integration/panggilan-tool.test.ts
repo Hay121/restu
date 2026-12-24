@@ -142,15 +142,15 @@ it("draf dan balasan yang kembar tidak menggandakan apa pun, dan langkah sesudah
 });
 
 it.each([
-  ["menjeda agen", () => inStore((tx) => tx.update(tenants).set({ agentPaused: true }))],
-  ["mengambil alih percakapan", () => inStore((tx) => tx.update(conversations).set({ status: "human" }))],
-])("berhenti begitu pemilik %s, tanpa mengerjakan panggilan yang tersisa", async (_case, stop) => {
+  ["menjeda agen", "toko dijeda pemilik", () => inStore((tx) => tx.update(tenants).set({ agentPaused: true }))],
+  ["mengambil alih percakapan", "percakapan diambil alih pemilik", () => inStore((tx) => tx.update(conversations).set({ status: "human" }))],
+])("berhenti begitu pemilik %s, tanpa mengerjakan panggilan yang tersisa", async (_case, error, stop) => {
   const run = await startRun("Halo");
   await work(run, script(async () => {
     await stop();
     return { calls: [send("Halo Kak!")] };
   }));
-  expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "dihentikan pemilik" });
+  expect(await readRun(run)).toMatchObject({ status: "cancelled", error });
   expect(await readChat()).toHaveLength(1);
 });
 

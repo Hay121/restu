@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { expireApprovals } from "@/agent/approvals/decide";
+import { withdrawApprovals } from "@/agent/approvals/decide";
 import type { Mandate } from "@/agent/policy/mandate";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
@@ -81,7 +81,7 @@ describe.each(["pantau", "dampingi"] as const)("pada tingkat %s", (level) => {
 
   it.each(actions)("%s tidak pernah dikerjakan bila ditolak atau dibiarkan sampai kedaluwarsa", async (_name, tool) => {
     const expired = await runWith(tool, level);
-    await expireApprovals(expired.tenantId, new Date(Date.now() + 3_600_000));
+    await withdrawApprovals(expired.tenantId, new Date(Date.now() + 3_600_000));
     await expired.resume();
     expect(expired.timesDone()).toBe(0);
 

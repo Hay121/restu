@@ -119,7 +119,7 @@ it("sinkronisasi tidak ditahan selama hanya kartu yang menunggu", async () => {
 
 it("kartu yang lewat waktunya ditutup begitu ada yang melihat, dan pelanggannya dikabari", async () => {
   await owner`update approvals set expires_at = now() - interval '1 second' where id = ${approvalId}`;
-  expect(await sync()).toMatchObject({ activity: "idle", askAgainMs: null, approvals: [{ status: "expired" }], runs: [{ status: "cancelled" }] });
+  expect(await sync()).toMatchObject({ activity: "stuck", askAgainMs: null, approvals: [{ status: "expired" }], runs: [{ status: "cancelled" }] });
   expect((await readChat()).at(-1)).toMatchObject({ sender: "system", body: expect.stringContaining("belum sempat menjawab") });
   expect((await decide(approve)).status).toBe(409);
 });

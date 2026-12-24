@@ -266,10 +266,13 @@ export const messages = pgTable(
     kind: text("kind", { enum: MESSAGE_KINDS }).notNull().default("text"),
     body: text("body").notNull(),
     mediaPath: text("media_path"),
-    // Pesan pelanggan: run yang sudah mengambilnya, kosong bila belum. Pesan agen: run yang mengirimnya.
+    // Pesan pelanggan: run yang mengambilnya. Kosong bila belum diambil, atau dilepas lagi karena run-nya dihentikan.
+    // Pesan agen: run yang mengirimnya.
     runId: uuid("run_id"),
-    // Pesan pelanggan: kapan dibalas agen atau pemilik. Pesan templat dari sistem tidak dihitung.
+    // Pesan pelanggan: kapan terjawab, oleh agen atau pemilik. Pesan templat dari sistem tidak dihitung.
     answeredAt: timestamp("answered_at", { withTimezone: true }),
+    // Pesan pelanggan: berapa kali diambil run. Dibatasi, supaya Jeda dan Nyalakan berulang tidak menghabiskan jatah AI.
+    attempts: integer("attempts").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [

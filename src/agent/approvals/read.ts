@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, ne, type SQL } from "drizzle-orm";
 import { agentRuns, agentSteps, approvals, conversations, customers } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
-import { listUnclaimedMessages } from "../../domain/conversations/messages.ts";
+import { listUnclaimedMessages } from "../../domain/conversations/queue.ts";
 import { formatField } from "../../lib/money.ts";
 import { formatClock } from "../../lib/time.ts";
 import { describeCall, reasonOf } from "../tools/registry.ts";

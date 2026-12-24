@@ -1,5 +1,5 @@
-import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
-import { agentRuns, agentSteps, auditLog, conversations, payments } from "../../db/schema.ts";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { agentRuns, agentSteps, auditLog, mandates, payments, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { listLatestMessages } from "../../domain/conversations/messages.ts";
 import { findCustomer } from "../../domain/customers/find.ts";
@@ -7,7 +7,8 @@ import { readStoreContents } from "../../domain/demo/store.ts";
 import { listRecentOrders } from "../../domain/orders/find.ts";
 import { formatClock } from "../../lib/time.ts";
 import { listApprovals } from "../approvals/read.ts";
-import { readBacklog } from "../runtime/backlog.ts";
+import { parseMandate } from "../policy/mandate.ts";
+import { listConversations } from "../runtime/conversations.ts";
 import { collectSecrets } from "./mask.ts";
 import { readTrace } from "./read.ts";
 
@@ -29,33 +30,33 @@ export async function readCursor(tx: Tx): Promise<number> {
 export async function readStage(tx: Tx, customerId: string) {
   const cursor = await readCursor(tx); // Dibaca paling awal: perubahan yang menyusul terlihat di pembacaan berikutnya.
   const customer = await findCustomer(tx, customerId);
-  const [conversation] = await tx
-    .select()
-    .from(conversations)
-    .where(and(eq(conversations.customerId, customerId), ne(conversations.status, "closed")));
+  const conversations = await listConversations(tx);
+  const opened = conversations.find((conversation) => conversation.customerId === customerId);
+  const isAgentBusy = conversations.some(({ activity }) => activity === "working" || activity === "stopping");
 
-  const conversationId = conversation?.id;
-  const runs = conversationId ? await listLatestRuns(tx, conversationId) : [];
-  const chat = conversationId ? await listLatestMessages(tx, conversationId, MESSAGES_SHOWN) : [];
+  const runs = opened ? await listLatestRuns(tx, opened.id) : [];
+  const chat = opened ? await listLatestMessages(tx, opened.id, MESSAGES_SHOWN) : [];
   const orders = await listRecentOrders(tx, customerId);
   const secrets = collectSecrets([customer, orders]);
-
-  const backlog = await readBacklog(tx);
   const cards = await listApprovals(tx);
 
   return {
     // Di seluruh toko, bukan hanya pada pelanggan yang sedang dibuka.
-    abandoned: backlog.filter(({ isAbandoned }) => isAbandoned).map(({ conversationId: id }) => id),
+    abandoned: conversations.filter(({ isAbandoned }) => isAbandoned).map(({ id }) => id),
     view: {
       cursor,
       customerId,
-      // Yang sedang terjadi di percakapan yang dibuka.
-      activity: backlog.some(({ conversationId: id }) => id === conversationId)
-        ? ("working" as const)
-        : runs.some(({ status }) => status === "waiting_approval") ? ("waiting" as const) : ("idle" as const),
+      agent: await readAgent(tx),
+      // Percakapan yang dibuka. null bila pelanggannya belum pernah menulis.
+      conversation: opened ? { id: opened.id, isTakenOver: opened.isTakenOver, unanswered: opened.unanswered } : null,
+      activity: opened?.activity ?? "idle",
+      // Pelanggan yang percakapannya sudah di tangan pemilik dan masih menunggu balasannya, di seluruh toko.
+      awaitingReply: conversations
+        .filter(({ isTakenOver, unanswered }) => isTakenOver && unanswered.length > 0)
+        .map(({ customerId: id, customerName }) => ({ customerId: id, customerName })),
       // Kapan layar bertanya lagi. 0: langsung, dan jawabannya ditahan sampai ada kabar dari agen. Selama hanya kartu yang
       // menunggu, cukup sesekali: yang ditunggu keputusan pemilik atau habisnya waktu. null: tidak ada yang ditunggu.
-      askAgainMs: backlog.length > 0 ? 0 : cards.some(({ status }) => status === "pending") ? CARD_CHECK_MS : null,
+      askAgainMs: isAgentBusy ? 0 : cards.some(({ status }) => status === "pending") ? CARD_CHECK_MS : null,
       approvals: cards,
       chat: chat.map(({ id, sender, body, createdAt }) => ({ id, sender, text: body, time: formatClock(createdAt) })),
       orders: await withBills(tx, orders),
@@ -63,6 +64,13 @@ export async function readStage(tx: Tx, customerId: string) {
       contents: await readStoreContents(tx),
     },
   };
+}
+
+async function readAgent(tx: Tx) {
+  const [store] = await tx.select({ isPaused: tenants.agentPaused }).from(tenants);
+  const [mandate] = await tx.select().from(mandates);
+  if (!store || !mandate) throw new Error("Data toko tidak lengkap.");
+  return { isPaused: store.isPaused, level: parseMandate(mandate.settings).autonomy_level };
 }
 
 const listLatestRuns = (tx: Tx, conversationId: string) =>

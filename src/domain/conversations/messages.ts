@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { conversations, customers, messages, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../audit/record.ts";
+import { answerMessages } from "./queue.ts";
 
 // Jam basis data, bukan jam server aplikasi. Urutan chat tidak boleh bergantung pada jam yang berbeda-beda.
 const dbClock = sql`clock_timestamp()`;
@@ -41,6 +42,7 @@ export async function receiveCustomerMessage(tx: Tx, message: { tenantId: string
 
 export async function sendAgentMessage(tx: Tx, { tenantId, conversationId, runId, text, actor = "agent" }: AgentMessage) {
   await tx.insert(messages).values({ tenantId, conversationId, runId, sender: actor, body: text, createdAt: dbClock });
+  if (actor === "agent") await answerMessages(tx, runId);
   await recordAudit(tx, {
     tenantId,
     actorType: actor,
@@ -50,6 +52,28 @@ export async function sendAgentMessage(tx: Tx, { tenantId, conversationId, runId
     entityId: conversationId,
     summary: actor === "agent" ? "Agen membalas pelanggan" : "Pesan templat dikirim ke pelanggan",
   });
+}
+
+// Balasan pemilik menjawab semua yang masih ditunggu pelanggan di percakapan itu.
+export async function sendOwnerMessage(tx: Tx, { tenantId, conversationId, text }: Omit<AgentMessage, "runId" | "actor">) {
+  await tx.insert(messages).values({ tenantId, conversationId, sender: "owner", body: text, createdAt: dbClock });
+  await tx
+    .update(messages)
+    .set({ answeredAt: dbClock })
+    .where(and(eq(messages.conversationId, conversationId), eq(messages.sender, "customer"), isNull(messages.answeredAt)));
+  await recordAudit(tx, {
+    tenantId,
+    actorType: "owner",
+    action: "message.sent",
+    entityType: "conversation",
+    entityId: conversationId,
+    summary: "Pemilik membalas pelanggan",
+  });
+}
+
+export async function hasOwnerWritten(tx: Tx, conversationId: string, since: Date) {
+  const newer = and(eq(messages.conversationId, conversationId), eq(messages.sender, "owner"), gt(messages.createdAt, since));
+  return (await tx.select({ id: messages.id }).from(messages).where(newer).limit(1)).length > 0;
 }
 
 export async function readRecipient(tx: Tx, conversationId: string) {
@@ -65,30 +89,15 @@ export async function readRecipient(tx: Tx, conversationId: string) {
     .innerJoin(tenants, eq(tenants.id, conversations.tenantId))
     .where(eq(conversations.id, conversationId));
   if (!recipient) throw new Error("Percakapan tidak ditemukan.");
-  const { status, agentPaused, ...rest } = recipient;
-  return { ...rest, isServedByAgent: status === "agent" && !agentPaused };
+  const { status, agentPaused: isPaused, ...rest } = recipient;
+  return { ...rest, isPaused, isTakenOver: status !== "agent", isServedByAgent: status === "agent" && !isPaused };
 }
 
 // Mengunci dan membaca pesan harus dua perintah terpisah. Bila digabung, pesan yang disimpan
 // selagi kunci ditunggu tidak ikut terbaca.
-export async function lockConversation(tx: Tx, conversationId: string) {
-  await tx.select({ id: conversations.id }).from(conversations).where(eq(conversations.id, conversationId)).for("no key update");
-}
-
-// Pesan pelanggan yang belum diambil run mana pun, dari yang paling lama.
-export function listUnclaimedMessages(tx: Tx, conversationId: string) {
-  return tx
-    .select({ id: messages.id, body: messages.body, createdAt: messages.createdAt })
-    .from(messages)
-    .where(and(eq(messages.conversationId, conversationId), eq(messages.sender, "customer"), isNull(messages.runId)))
-    .orderBy(asc(messages.createdAt), asc(messages.id));
-}
-
-export async function claimMessages(tx: Tx, runId: string, claimed: { id: string }[]) {
-  await tx
-    .update(messages)
-    .set({ runId })
-    .where(and(inArray(messages.id, claimed.map((message) => message.id)), isNull(messages.runId)));
+export async function lockConversation(tx: Tx, conversationId: string): Promise<boolean> {
+  const locked = await tx.select({ id: conversations.id }).from(conversations).where(eq(conversations.id, conversationId)).for("no key update");
+  return locked.length > 0;
 }
 
 export async function listLatestMessages(tx: Tx, conversationId: string, limit: number) {

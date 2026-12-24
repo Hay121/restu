@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { decideApproval, expireApprovals } from "@/agent/approvals/decide";
+import { decideApproval, withdrawApprovals } from "@/agent/approvals/decide";
 import { handleOpenCalls } from "@/agent/runtime/calls";
 import { appendStep, type RunRef } from "@/agent/runtime/history";
 import { acquireLock } from "@/agent/runtime/locks";
@@ -117,7 +117,7 @@ describe("saat agen meminta restu", () => {
       return facts;
     });
     const { run } = await askToBill();
-    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "dihentikan pemilik" });
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "toko dijeda pemilik" });
     expect(await readApprovals()).toEqual([]);
   });
 
@@ -145,10 +145,10 @@ describe("kartu yang lewat waktunya", () => {
 
   it.each([
     ["ditekan sesudah waktunya habis", () => decide({ kind: "approve" }, later())],
-    ["ditandai penyapu", (run: RunRef) => expireApprovals(run.tenantId, later())],
+    ["ditandai penyapu", (run: RunRef) => withdrawApprovals(run.tenantId, later())],
   ])("batal dengan aman (%s): pelanggan dikabari, run-nya ditutup, dan model tidak ditanya lagi", async (_case, expire) => {
     const { run, llm, createLink } = await askToBill();
-    await expireApprovals(run.tenantId); // Belum waktunya, jadi tidak ada yang berubah.
+    await withdrawApprovals(run.tenantId); // Belum waktunya, jadi tidak ada yang berubah.
     expect((await readApprovals())[0]?.status).toBe("pending");
 
     await expire(run);
@@ -167,7 +167,7 @@ describe("kartu yang lewat waktunya", () => {
     const { run } = await askToBill();
     const { conversationId } = await say("Sekalian tambah keripik ya");
     expect((await tryToStart(conversationId))?.runId).toBe(run.runId); // Masih menunggu, jadi tidak ada run kedua.
-    await expireApprovals(run.tenantId, later());
+    await withdrawApprovals(run.tenantId, later());
     const next = await tryToStart(conversationId);
     expect(next?.runId).not.toBe(run.runId);
     expect(JSON.stringify((await readRun(next as RunRef)).steps[0])).toContain("Sekalian tambah keripik ya");
@@ -179,7 +179,7 @@ describe("kartu yang lewat waktunya", () => {
     const run = await startRun("Halimun ada?");
     const llm = script({ calls: [send("Ada, Kak.")] });
     await work(run, llm);
-    await expireApprovals(run.tenantId, later());
+    await withdrawApprovals(run.tenantId, later());
     await work(run, llm);
     expect((await readApprovals()).map(({ status }) => status)).toEqual(["expired"]);
     expect(await readChat()).toHaveLength(1);

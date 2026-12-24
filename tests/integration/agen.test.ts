@@ -295,9 +295,9 @@ describe("run yang gagal", () => {
 
   // Yang berlaku keputusan pemilik: pelanggan sekarang dilayani olehnya, jadi tidak perlu pesan maaf dari sistem.
   it.each([
-    ["menjeda agen", () => inStore((tx) => tx.update(tenants).set({ agentPaused: true }))],
-    ["mengambil alih percakapan", () => inStore((tx) => tx.update(conversations).set({ status: "human" }))],
-  ])("tidak meminta maaf bila pemilik %s selagi model dipanggil", async (_case, stop) => {
+    ["menjeda agen", "toko dijeda pemilik", () => inStore((tx) => tx.update(tenants).set({ agentPaused: true }))],
+    ["mengambil alih percakapan", "percakapan diambil alih pemilik", () => inStore((tx) => tx.update(conversations).set({ status: "human" }))],
+  ])("tidak meminta maaf bila pemilik %s selagi model dipanggil", async (_case, error, stop) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const run = await startRun("Halo");
     await work(run, {
@@ -306,7 +306,7 @@ describe("run yang gagal", () => {
         throw new LlmUnavailableError("utama: habis", "out_of_quota");
       },
     });
-    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "dihentikan pemilik" });
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error });
     expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer"]);
   });
 

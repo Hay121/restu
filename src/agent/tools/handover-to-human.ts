@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { listLatestMessages, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
+import { reopenMessages } from "../../domain/conversations/queue.ts";
 import { transferConversation } from "../../domain/conversations/transfer.ts";
 import { reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
@@ -38,6 +39,7 @@ export const handoverToHuman = defineTool({
       await sendAgentMessage(tx, { tenantId, conversationId, runId, text: HANDED_OVER, actor: "system" });
     }
     await transferConversation(tx, { tenantId, conversationId }, "handed_over", runId);
+    await reopenMessages(tx, runId);
     return { reason: input.reason };
   },
   describe: () => "Menyerahkan percakapan ini ke pemilik",

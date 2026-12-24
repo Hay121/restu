@@ -41,6 +41,7 @@ export function freshStore() {
   const readApprovals = () => inStore((tx) => tx.select().from(approvals).orderBy(desc(approvals.createdAt)));
 
   return {
+    storeId: () => tenantId,
     inStore,
     say,
     readApprovals,
@@ -74,6 +75,12 @@ export const call = (name: string, args: object = {}) => ({ name, args: { reason
 export const send = (text: string, args: object = {}) => call("send_customer_message", { text, ...args });
 
 export const turnsIn = ({ messages: history }: LlmRequest) => history.filter((message) => message.role === "model").length;
+
+// Giliran pertama yang dibaca model: siapa pelanggannya, riwayat chatnya, dan pertanyaannya.
+export function openingOf({ seen }: { seen: LlmRequest[] }) {
+  const [first] = seen[0]?.messages ?? [];
+  return first?.role === "user" ? first.text : "";
+}
 
 type Turn = ScriptedTurn | ((request: LlmRequest) => ScriptedTurn | Promise<ScriptedTurn>);
 

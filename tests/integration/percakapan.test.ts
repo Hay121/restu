@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it } from "vitest";
 import { agentRuns, conversations, messages } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
-import { claimMessages, listLatestMessages, listUnclaimedMessages, receiveCustomerMessage } from "@/domain/conversations/messages";
+import { listLatestMessages, receiveCustomerMessage } from "@/domain/conversations/messages";
+import { claimMessages, listUnclaimedMessages } from "@/domain/conversations/queue";
 import { cleanUp, createStore, type Store } from "./helpers";
 
 const stores: Store[] = [];

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { closePool } from "@/db/client";
 import { connect } from "@/db/connect";
-import { customers, products, tenants } from "@/db/schema";
+import { customers, mandates, products, tenants } from "@/db/schema";
+import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { withTenant } from "@/db/tenant";
 
 // Pemilik tabel, hanya untuk memeriksa susunan basis data dan membersihkan data uji.
@@ -22,6 +23,7 @@ export async function createStore(name: string, expiresAt = new Date(Date.now() 
       originAddress: "Jl. Contoh No. 1",
       expiresAt,
     });
+    await tx.insert(mandates).values({ tenantId: store.id, version: 1, settings: DEFAULT_MANDATE, updatedBy: "uji" });
     await tx.insert(products).values({
       tenantId: store.id,
       id: store.productId,

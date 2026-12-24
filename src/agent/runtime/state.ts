@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { agentRuns, approvals, conversations, mandates, tenants } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
-import { listUnclaimedMessages } from "../../domain/conversations/messages.ts";
+import { hasOwnerWritten, readRecipient } from "../../domain/conversations/messages.ts";
+import { listUnclaimedMessages } from "../../domain/conversations/queue.ts";
 import type { Situation } from "../policy/engine.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import type { RunContext } from "../tools/tool.ts";
@@ -15,7 +16,8 @@ export const loadState = ({ tenantId, runId }: RunRef) => withTenant(tenantId, (
 export async function readState(tx: Tx, runId: string) {
   const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, runId));
   if (!run?.conversationId) throw new Error("Run atau percakapannya tidak ditemukan.");
-  const [conversation] = await tx.select().from(conversations).where(eq(conversations.id, run.conversationId));
+  const { conversationId, createdAt } = run;
+  const [conversation] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
   const [store] = await tx.select().from(tenants);
   const [mandate] = await tx.select().from(mandates);
   if (!conversation || !store || !mandate) throw new Error("Data run tidak lengkap.");
@@ -26,11 +28,21 @@ export async function readState(tx: Tx, runId: string) {
     conversation,
     steps: await listSteps(tx, runId),
     approvals: await tx.select().from(approvals).where(eq(approvals.runId, runId)),
-    unread: await listUnclaimedMessages(tx, conversation.id),
+    unread: await listUnclaimedMessages(tx, conversationId),
+    stopReason: await readStopReason(tx, { conversationId, createdAt }),
   };
 }
 
-export const isStopped = ({ store, conversation }: RunState) => store.agentPaused || conversation.status !== "agent";
+export const PAUSED = "toko dijeda pemilik";
+export const TAKEN_OVER = "percakapan diambil alih pemilik";
+
+// Kenapa run ini tidak boleh dilanjutkan, atau null bila boleh. Balasan pemilik di tengah run juga menghentikannya, walau
+// percakapannya sudah dikembalikan: model sedang menyusun jawaban tanpa membaca balasan itu.
+export async function readStopReason(tx: Tx, run: { conversationId: string; createdAt: Date }) {
+  const { isPaused, isTakenOver } = await readRecipient(tx, run.conversationId);
+  if (isPaused) return PAUSED;
+  return isTakenOver || (await hasOwnerWritten(tx, run.conversationId, run.createdAt)) ? TAKEN_OVER : null;
+}
 
 export const situationOf = ({ run, store, conversation, mandate }: RunState): Situation => ({
   scope: run.scope,

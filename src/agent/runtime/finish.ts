@@ -2,43 +2,53 @@ import { eq } from "drizzle-orm";
 import { agentRuns } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
+import { lockConversation } from "../../domain/conversations/messages.ts";
 import {
+  answerMessages,
   claimMessages,
   listUnclaimedMessages,
-  lockConversation,
-  readRecipient,
-} from "../../domain/conversations/messages.ts";
+  reopenMessages,
+  requeueMessages,
+} from "../../domain/conversations/queue.ts";
 import type { RunRef } from "./history.ts";
 import { renewLock, type RunLock } from "./locks.ts";
 import { sendNotice } from "./notice.ts";
+import { readStopReason, TAKEN_OVER } from "./state.ts";
 
 const APOLOGY = "Maaf Kak, sistem kami sedang terganggu. Kalau ada yang belum terjawab, tulis lagi sebentar lagi, ya.";
 
 export type Ending = { status: "completed" | "failed" | "cancelled"; note: string };
-export const STOPPED: Ending = { status: "cancelled", note: "dihentikan pemilik" };
 
 // Menutup run. Mengembalikan false bila masih ada pesan pelanggan yang harus dijawab agen lebih dulu.
 // Baris percakapan dikunci, jadi tidak ada pesan yang bisa masuk di antara pemeriksaan dan penutupan.
 export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
   const { tenantId, runId } = lock;
   return withTenant(tenantId, async (tx) => {
-    const [run] = await tx.select({ conversationId: agentRuns.conversationId }).from(agentRuns).where(eq(agentRuns.id, runId));
+    const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, runId));
     if (!run?.conversationId) throw new Error("Run atau percakapannya tidak ditemukan.");
-    const { conversationId } = run;
+    const { conversationId, createdAt } = run;
     await lockConversation(tx, conversationId);
     await renewLock(tx, lock);
 
     const unread = await listUnclaimedMessages(tx, conversationId);
-    const { isServedByAgent } = await readRecipient(tx, conversationId);
+    const stopReason = await readStopReason(tx, { conversationId, createdAt });
     // Pemilik bisa menjeda atau mengambil alih tepat saat run-nya gagal. Pelanggan lalu dilayani pemilik, bukan sistem.
-    const { status, note } = ending.status === "failed" && !isServedByAgent ? STOPPED : ending;
-    if (status === "completed" && isServedByAgent && unread.length > 0) return false;
+    const { status, note }: Ending = ending.status === "failed" && stopReason ? { status: "cancelled", note: stopReason } : ending;
+
+    if (status === "completed") {
+      if (!stopReason && unread.length > 0) return false;
+      // Yang tidak dibalas agen memang tidak perlu dibalas, misalnya "makasih ya". Kecuali percakapannya sudah di tangan
+      // pemilik: di sana yang belum terjawab menunggu balasannya.
+      if (stopReason !== TAKEN_OVER) await answerMessages(tx, runId);
+    }
     if (status === "failed") {
-      // Run yang gagal tidak boleh meninggalkan pelanggan tanpa kabar.
+      // Run yang gagal tidak boleh meninggalkan pelanggan tanpa kabar, dan tidak ada pertanyaannya yang dianggap beres.
       await claimMessages(tx, runId, unread);
+      await reopenMessages(tx, runId);
       await sendNotice(tx, { tenantId, conversationId, runId, text: APOLOGY });
     }
     await closeRun(tx, lock, { status, note });
+    if (status === "cancelled") await requeueMessages(tx, conversationId);
     return true;
   });
 }

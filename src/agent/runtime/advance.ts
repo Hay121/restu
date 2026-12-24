@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { claimMessages } from "../../domain/conversations/messages.ts";
+import { claimMessages } from "../../domain/conversations/queue.ts";
 import { logError } from "../../lib/logger.ts";
 import { LlmUnavailableError } from "../llm/chain.ts";
 import type { LlmClient, LlmRequest, LlmTurn, ToolCall } from "../llm/client.ts";
@@ -10,10 +10,10 @@ import { findTool, toolSpecs } from "../tools/registry.ts";
 import type { MessageResult } from "../tools/send-customer-message.ts";
 import { overBudget } from "./budget.ts";
 import { handleOpenCalls, isWrite } from "./calls.ts";
-import { finish, STOPPED, type Ending } from "./finish.ts";
+import { finish, type Ending } from "./finish.ts";
 import { appendStep, historyOf, modelSteps, openCalls, resultOf, sinceQuestion, type RunRef, type Step } from "./history.ts";
 import { acquireLock, extendLock, LockLostError, releaseLock, write, type RunLock } from "./locks.ts";
-import { isStopped, loadState, type RunState } from "./state.ts";
+import { loadState, type RunState } from "./state.ts";
 
 export const BUSY_WAIT_SECONDS = 30;
 const MAX_RETRIES = 2;
@@ -47,8 +47,8 @@ function reasonFor(error: unknown): string {
 // di titik mana pun bisa dilanjutkan dari sini juga. true berarti run sudah ditutup atau menunggu restu.
 async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
   const state = await loadState(lock);
-  const { steps, unread } = state;
-  if (isStopped(state)) return finish(lock, handedOver(steps) ?? STOPPED);
+  const { steps, unread, stopReason } = state;
+  if (stopReason) return finish(lock, handedOver(steps) ?? { status: "cancelled", note: stopReason });
 
   // 1. Selesaikan dulu semua panggilan tool, termasuk yang tertinggal saat proses sebelumnya mati.
   if (openCalls(steps).length > 0) return handleOpenCalls(lock, state);

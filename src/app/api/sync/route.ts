@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { after, type NextRequest } from "next/server";
 import { z } from "zod";
-import { expireApprovals } from "@/agent/approvals/decide";
-import { workOn } from "@/agent/runtime/triggers";
+import { withdrawApprovals } from "@/agent/approvals/decide";
+import { workOnAll } from "@/agent/runtime/triggers";
 import { readCursor, readStage } from "@/agent/trace/stage";
 import { withTenant } from "@/db/tenant";
 import { customerExists } from "@/domain/customers/find";
@@ -14,7 +14,6 @@ export const maxDuration = 300;
 
 const HOLD_MS = 20_000;
 const CHECK_MS = 400;
-const SWEPT_AT_ONCE = 3;
 const querySchema = z.object({ customer: z.uuid(), after: z.coerce.number().int().default(-1) });
 
 // Long-polling (PRD §6.8). Permintaan ditahan sampai ada yang baru, tetapi hanya selama agen sedang bekerja:
@@ -33,13 +32,13 @@ export async function GET(request: NextRequest) {
       return refuse(404, "Pelanggan ini tidak ada di toko demomu. Muat ulang halamannya.");
     }
     const deadline = Date.now() + HOLD_MS;
-    await expireApprovals(tenantId);
+    await withdrawApprovals(tenantId);
     let stage = await read();
 
     // Penyapu: pekerjaan yang ditinggal prosesnya dilanjutkan selama masih ada yang melihat. Dimulai sekarang supaya
     // kabarnya sampai di jawaban ini juga; after() hanya menjaga servernya tetap hidup sampai pekerjaannya selesai.
     if (stage.abandoned.length > 0) {
-      const work = Promise.all(stage.abandoned.slice(0, SWEPT_AT_ONCE).map((conversationId) => workOn({ tenantId, conversationId })));
+      const work = workOnAll(tenantId, stage.abandoned);
       after(() => work);
     }
 
