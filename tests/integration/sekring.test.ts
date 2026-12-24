@@ -1,7 +1,9 @@
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { readMandate } from "@/agent/mandate/view";
 import { pauseAgent, resumeAgent } from "@/agent/runtime/control";
 import type { Mandate } from "@/agent/policy/mandate";
+import { readStage } from "@/agent/trace/stage";
 import { agentRuns, auditLog, conversations, messages, orders, tenants } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { addHours, addMinutes, startOfDay } from "@/lib/time";
@@ -37,6 +39,8 @@ describe("saat sekringnya putus", () => {
     const reason = "Restu sudah mengirim 2 pesan ke satu pelanggan dalam satu jam.";
     expect(await lastRule(run)).toMatchObject({ kind: "DENY", ruleId: "BRK-MSG", reason });
     expect(await readStore()).toMatchObject({ agentPaused: true, pausedReason: reason });
+    const { customerId } = (await inStore((tx) => tx.select().from(conversations)))[0] ?? { customerId: "" };
+    expect((await inStore((tx) => readStage(tx, customerId))).view.agent).toEqual({ isPaused: true, blownBecause: reason, level: "mandat" });
     expect(await auditOf("agent.paused")).toMatchObject([{ actorType: "system", summary: `Sekring putus: ${reason}` }]);
   });
 
@@ -223,4 +227,17 @@ describe("pekerjaan sehari", () => {
     );
     expect(await tryToStart(conversationId)).not.toBeNull();
   });
+});
+
+it("halaman Batas Kuasa menampilkan yang sudah terpakai", async () => {
+  const usage = async () => (await inStore((tx) => readMandate(tx))).usage;
+  expect(await usage()).toEqual({ agent_messages_per_conversation_per_hour: 0, discount_total_per_day_idr: 0, refunds_per_day: 0, runs_per_day: 0 });
+
+  const run = await startRun("Halimun 1, minta diskon dong", "Dimas Aryo");
+  const { conversationId } = await readRun(run);
+  const { code } = await inStore((tx) => saveDraft(tx, { tenantId: storeId(), conversationId: conversationId ?? "", name: "Dimas Aryo" }));
+  await work(run, script({ calls: [call("apply_discount", { order_code: code, percent: 10 })] }, { calls: [send("Sudah, Kak.")] }, { calls: [send("Ada lagi?")] }));
+  await work(await startRun("Halo"), script({ calls: [send("Halo, Kak.")] }));
+  // Untuk pesan yang ditampilkan percakapan yang terbanyak, bukan jumlah seluruh toko.
+  expect(await usage()).toEqual({ agent_messages_per_conversation_per_hour: 2, discount_total_per_day_idr: 8_500, refunds_per_day: 0, runs_per_day: 2 });
 });

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { SCENARIOS } from "@/domain/demo/scenarios";
-import { AgentSwitch, PAUSED_NOTE } from "./agent-switch";
+import { AgentSwitch, pausedNote } from "./agent-switch";
 import { askingSentence } from "./approval-card";
 import { CallBar } from "./call-bar";
 import { Desk } from "./desk";
@@ -154,8 +154,8 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
               </p>
             )}
             {agent.isPaused && (
-              <p aria-hidden className="rounded-m bg-manual-lembut px-4 py-2 text-sm font-semibold text-manual">
-                {PAUSED_NOTE}
+              <p aria-hidden className={`rounded-m px-4 py-2 text-sm font-semibold ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
+                {pausedNote(agent)}
               </p>
             )}
             <TabBar
@@ -175,7 +175,7 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
             />
             {/* Di layar lebar semuanya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
             <p role="status" className="sr-only">
-              {[agent.isPaused ? PAUSED_NOTE : "", ...pending.map(askingSentence), ...awaitingReply.map(({ customerName: name }) => `${name} menunggu balasanmu.`)].join(" ")}
+              {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...awaitingReply.map(({ customerName: name }) => `${name} menunggu balasanmu.`)].join(" ")}
             </p>
             {tab !== "desk" && (
               <CallBar

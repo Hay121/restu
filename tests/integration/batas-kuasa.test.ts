@@ -18,12 +18,13 @@ const versions = () => inStore((tx) => tx.select().from(mandateVersions).orderBy
 
 describe("menyimpan", () => {
   it("membuat versi baru, menyimpan yang lama, dan mencatat apa yang berubah", async () => {
-    await store({ ...lowDiscount, autonomy_level: "dampingi", actions: { ...bundled.actions, issue_refund: "deny" } });
+    const breaker = { ...bundled.breaker, runs_per_day: 100 };
+    await store({ ...lowDiscount, autonomy_level: "dampingi", actions: { ...bundled.actions, issue_refund: "deny" }, breaker });
 
     const { version, settings, history } = await view();
     expect(version).toBe(2);
     expect(settings).toMatchObject({ autonomy_level: "dampingi", discount: { auto_max_pct: 5 }, actions: { issue_refund: "deny", apply_discount: "auto" } });
-    const changes = ["Tingkat: Mandat jadi Dampingi", "Refund: Otomatis jadi Dilarang", "Diskon otomatis: 10% jadi 5%"];
+    const changes = ["Tingkat: Mandat jadi Dampingi", "Refund: Otomatis jadi Dilarang", "Diskon otomatis: 10% jadi 5%", "Sekring kerja per hari: 500 kali jadi 100 kali"];
     expect(history).toMatchObject([
       { version: 2, isByOwner: true, changes },
       { version: 1, isByOwner: false, changes: [] },
@@ -80,6 +81,7 @@ describe("menyimpan", () => {
       order: { auto_max_idr: 1_500_000 },
       refund: { auto_max_idr: 50_000 },
       approval: { ttl_minutes: 10 },
+      breaker: { ...bundled.breaker, agent_messages_per_conversation_per_hour: 20, discount_total_per_day_idr: 300_000, refunds_per_day: 2, runs_per_day: 200 },
     });
     expect((await view()).history[0]?.changes).toEqual([
       "Kirim pesan: Otomatis jadi Perlu restu",
@@ -87,6 +89,10 @@ describe("menyimpan", () => {
       "Tagihan otomatis: Rp2.000.000 jadi Rp1.500.000",
       "Refund otomatis: Rp0 jadi Rp50.000",
       "Masa berlaku kartu: 30 menit jadi 10 menit",
+      "Sekring pesan per jam: 30 pesan jadi 20 pesan",
+      "Sekring diskon per hari: Rp500.000 jadi Rp300.000",
+      "Sekring refund per hari: 5 kali jadi 2 kali",
+      "Sekring kerja per hari: 500 kali jadi 200 kali",
     ]);
   });
 

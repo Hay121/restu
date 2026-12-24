@@ -1,6 +1,7 @@
 import { desc } from "drizzle-orm";
 import { mandates, mandateVersions } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { countMessages, countRefunds, countRuns, sumDiscounts } from "../../domain/store/usage.ts";
 import { formatWib } from "../../lib/time.ts";
 import { standingRule } from "../policy/engine.ts";
 import { ACTIONS, ALL_AUTO, LEVELS, ownerSettingsOf, parseMandate, type Action, type OwnerSettings } from "../policy/mandate.ts";
@@ -13,7 +14,7 @@ export type { Action, OwnerSettings };
 const HISTORY_LENGTH = 10;
 
 // Isi halaman Batas Kuasa.
-export async function readMandate(tx: Tx) {
+export async function readMandate(tx: Tx, now = new Date()) {
   const [current] = await tx.select().from(mandates);
   if (!current) throw new Error("Toko ini belum punya Batas Kuasa.");
   // Satu lebih banyak dari yang tampil, supaya yang paling lama pun punya pembanding.
@@ -22,6 +23,13 @@ export async function readMandate(tx: Tx) {
   return {
     version: current.version,
     settings: settingsOf(current),
+    // Yang sudah terpakai dari tiap sekring.
+    usage: {
+      agent_messages_per_conversation_per_hour: await countMessages(tx, now),
+      discount_total_per_day_idr: await sumDiscounts(tx, now),
+      refunds_per_day: await countRefunds(tx, now),
+      runs_per_day: await countRuns(tx, now),
+    },
     actions: ACTIONS.map(readAction),
     history: versions.slice(0, HISTORY_LENGTH).map((saved, index) => {
       const previous = versions[index + 1];

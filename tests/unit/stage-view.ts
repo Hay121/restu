@@ -7,7 +7,7 @@ import { Desk } from "@/ui/stage/desk";
 export const calmStage: StageView = {
   cursor: 0,
   customerId: "dimas",
-  agent: { isPaused: false, level: "mandat" },
+  agent: { isPaused: false, blownBecause: null, level: "mandat" },
   conversation: { id: "c1", isTakenOver: false, unanswered: [] },
   activity: "idle",
   awaitingReply: [],

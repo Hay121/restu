@@ -67,10 +67,10 @@ export async function readStage(tx: Tx, customerId: string) {
 }
 
 async function readAgent(tx: Tx) {
-  const [store] = await tx.select({ isPaused: tenants.agentPaused }).from(tenants);
+  const [store] = await tx.select({ isPaused: tenants.agentPaused, blownBecause: tenants.pausedReason }).from(tenants);
   const [mandate] = await tx.select().from(mandates);
   if (!store || !mandate) throw new Error("Data toko tidak lengkap.");
-  return { isPaused: store.isPaused, level: parseMandate(mandate.settings).autonomy_level };
+  return { ...store, level: parseMandate(mandate.settings).autonomy_level };
 }
 
 const listLatestRuns = (tx: Tx, conversationId: string) =>

@@ -96,6 +96,7 @@ describe("halamannya", () => {
   const view: MandateView = {
     version: 2,
     settings: bundled,
+    usage: { agent_messages_per_conversation_per_hour: 3, discount_total_per_day_idr: 23_700, refunds_per_day: 0, runs_per_day: 12 },
     actions,
     history: [
       { version: 2, time: "25 Des 2026, 01.20 WIB", isByOwner: true, changes: ["Diskon otomatis: 5% jadi 10%"] },
@@ -131,10 +132,18 @@ describe("halamannya", () => {
     expect(choicesOf(htmlOf(), "issue_refund")).toHaveLength(3);
   });
 
+  const slidersIn = (html: string) => [...html.matchAll(/aria-valuetext="([^"]+)"/g)].map(([, value]) => value);
+
+  it("tiap sekring punya batas yang bisa digeser dan pemakaiannya", () => {
+    expect(slidersIn(htmlOf()).slice(-4)).toEqual(["30 pesan", "Rp500.000", "5 kali", "500 kali"]);
+    const shown = textOf(htmlOf());
+    for (const text of ["Terbanyak satu jam ini: 3 pesan", "Hari ini: Rp23.700", "Hari ini: 0 kali", "Hari ini: 12 kali"]) expect(shown).toContain(text);
+  });
+
   it("penggeser batas otomatis hanya ada selama batas itu berpengaruh", () => {
-    const slidersIn = (html: string) => [...html.matchAll(/aria-valuetext="([^"]+)"/g)].map(([, value]) => value);
-    expect(slidersIn(htmlOf())).toEqual(["10%", "30%", "Rp2.000.000", "Rp0", "30 menit"]);
-    expect(slidersIn(htmlOf({ autonomy_level: "pantau" }))).toEqual(["30%", "30 menit"]);
-    expect(slidersIn(htmlOf({ actions: { ...bundled.actions, apply_discount: "deny" } }))).toEqual(["Rp2.000.000", "Rp0", "30 menit"]);
+    const limitsIn = (html: string) => slidersIn(html).slice(0, -4);
+    expect(limitsIn(htmlOf())).toEqual(["10%", "30%", "Rp2.000.000", "Rp0", "30 menit"]);
+    expect(limitsIn(htmlOf({ autonomy_level: "pantau" }))).toEqual(["30%", "30 menit"]);
+    expect(limitsIn(htmlOf({ actions: { ...bundled.actions, apply_discount: "deny" } }))).toEqual(["Rp2.000.000", "Rp0", "30 menit"]);
   });
 });

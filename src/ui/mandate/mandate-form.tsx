@@ -6,6 +6,7 @@ import type { MandateView, OwnerSettings } from "@/agent/mandate/view";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 import { ActionRow } from "./action-row";
+import { Fuses } from "./fuses";
 import { History } from "./history";
 import { LevelPicker } from "./level-picker";
 import { LockedRules } from "./locked-rules";
@@ -88,6 +89,8 @@ export function MandateForm({ initial }: { initial: MandateView }) {
             />
             <p>Lewat dari itu, aksinya batal dengan aman dan pelanggan dikabari.</p>
           </section>
+
+          <Fuses settings={settings} saved={saved} onChange={change} />
         </div>
         <div className="grid min-w-0 grid-cols-1 content-start gap-12">
           <LockedRules />

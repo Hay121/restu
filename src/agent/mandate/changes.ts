@@ -6,7 +6,7 @@ const LEVEL = { pantau: "Pantau", dampingi: "Dampingi", mandat: "Mandat" };
 const CHOICE = { auto: "Otomatis", ask: "Perlu restu", deny: "Dilarang" };
 
 // Tiap bagian yang bisa diubah pemilik, ditulis seperti yang ia baca di halamannya.
-const describe = ({ autonomy_level, actions, discount, order, refund, approval }: OwnerSettings): Record<string, string> => ({
+const describe = ({ autonomy_level, actions, discount, order, refund, approval, breaker }: OwnerSettings): Record<string, string> => ({
   Tingkat: LEVEL[autonomy_level],
   ...Object.fromEntries(ACTIONS.map((action) => [findTool(action)?.label ?? action, CHOICE[actions[action]]])),
   "Diskon otomatis": `${discount.auto_max_pct}%`,
@@ -14,6 +14,10 @@ const describe = ({ autonomy_level, actions, discount, order, refund, approval }
   "Tagihan otomatis": formatRupiah(order.auto_max_idr),
   "Refund otomatis": formatRupiah(refund.auto_max_idr),
   "Masa berlaku kartu": `${approval.ttl_minutes} menit`,
+  "Sekring pesan per jam": `${breaker.agent_messages_per_conversation_per_hour} pesan`,
+  "Sekring diskon per hari": formatRupiah(breaker.discount_total_per_day_idr),
+  "Sekring refund per hari": `${breaker.refunds_per_day} kali`,
+  "Sekring kerja per hari": `${breaker.runs_per_day} kali`,
 });
 
 // Untuk riwayat dan audit, misalnya "Diskon otomatis: 10% jadi 5%". Kosong bila tidak ada yang berubah.

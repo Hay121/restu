@@ -11,12 +11,16 @@ const LEVEL = { pantau: "Mode Pantau", dampingi: "Mode Dampingi", mandat: "Mode 
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-m px-4 text-sm font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
 const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
 
-export const PAUSED_NOTE = "Restu dijeda. Tidak ada aksi yang berjalan sampai kamu menyalakannya lagi.";
+// Kabar selama agen dijeda. blownBecause hanya terisi bila yang menjeda sekring, bukan pemilik.
+export function pausedNote({ blownBecause }: StageView["agent"]): string {
+  if (blownBecause) return `Sekring putus, jadi Restu berhenti di seluruh toko. ${blownBecause}`;
+  return "Restu dijeda. Tidak ada aksi yang berjalan sampai kamu menyalakannya lagi.";
+}
 
 type Props = { agent: StageView["agent"]; act: Act; className: string };
 
 // Lencana status agen dan tombol Jeda (PRD §7.4). Menjeda langsung berlaku. Yang ditanya ulang hanya menyalakannya lagi.
-export function AgentSwitch({ agent: { isPaused, level }, act, className }: Props) {
+export function AgentSwitch({ agent: { isPaused, blownBecause, level }, act, className }: Props) {
   const { isSending, problem, setProblem, run } = useAction();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -59,6 +63,7 @@ export function AgentSwitch({ agent: { isPaused, level }, act, className }: Prop
         <h2 id={titleId} className="text-lg font-bold">
           Nyalakan Restu lagi?
         </h2>
+        {blownBecause && <p className="mt-1">{blownBecause} Kalau kamu nyalakan, hitungannya mulai lagi dari nol.</p>}
         <p className="mt-1">Pesan yang belum terjawab langsung dikerjakan, sesuai Batas Kuasa.</p>
         <Problem text={problem} />
         <div className="mt-4 flex flex-wrap gap-2">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
-import { AgentSwitch } from "@/ui/stage/agent-switch";
+import { AgentSwitch, pausedNote } from "@/ui/stage/agent-switch";
 import { CallBar } from "@/ui/stage/call-bar";
 import { Phone } from "@/ui/stage/phone";
 import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
@@ -10,6 +10,7 @@ const run = (change: Partial<Trace>): Trace => ({
   id: "r1", goal: "Menjawab pesan Dimas", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
   startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, events: [], ...change,
 });
+const paused = { isPaused: true, blownBecause: null, level: "mandat" } as const;
 const conversation = (change: Partial<NonNullable<StageView["conversation"]>>) => ({ id: "c1", isTakenOver: false, unanswered: [], ...change });
 
 describe("status agen", () => {
@@ -20,15 +21,23 @@ describe("status agen", () => {
     ["dampingi", "Mode Dampingi"],
     ["mandat", "Mode Mandat"],
   ] as const)("menyebut tingkat %s dan menawarkan Jeda", (level, label) => {
-    const shown = show({ isPaused: false, level });
+    const shown = show({ isPaused: false, blownBecause: null, level });
     expect(shown).toContain(`Status Restu: ${label} Atur Batas Kuasa Jeda`);
     expect(shown).not.toContain("Nyalakan lagi");
   });
 
   it("selama dijeda, yang ditawarkan menyalakannya lagi", () => {
-    const shown = show({ isPaused: true, level: "mandat" });
+    const shown = show(paused);
     expect(shown).toContain("Status Restu: Dijeda Atur Batas Kuasa Nyalakan lagi");
     expect(shown).not.toContain("Mode Mandat");
+    expect(shown).not.toContain("mulai lagi dari nol");
+  });
+
+  it("bila yang menjeda sekring, sebabnya disebut di kabarnya dan sebelum dinyalakan lagi", () => {
+    const blownBecause = "Refund otomatis hari ini sudah 5 kali.";
+    expect(pausedNote({ ...paused, blownBecause })).toBe(`Sekring putus, jadi Restu berhenti di seluruh toko. ${blownBecause}`);
+    expect(pausedNote(paused)).toBe("Restu dijeda. Tidak ada aksi yang berjalan sampai kamu menyalakannya lagi.");
+    expect(show({ ...paused, blownBecause })).toContain(`${blownBecause} Kalau kamu nyalakan, hitungannya mulai lagi dari nol.`);
   });
 });
 
@@ -38,10 +47,10 @@ describe("siapa yang memegang percakapan", () => {
     ["agen bekerja", { activity: "working" }, "Restu sedang bekerja"],
     ["kartu menunggu", { activity: "waiting" }, "menunggu keputusanmu"],
     ["gagal", { activity: "stuck" }, "belum terjawab"],
-    ["dijeda", { agent: { isPaused: true, level: "mandat" } }, "Restu dijeda"],
-    ["dijeda selagi bekerja", { activity: "stopping", agent: { isPaused: true, level: "mandat" } }, "Restu sedang berhenti"],
+    ["dijeda", { agent: paused }, "Restu dijeda"],
+    ["dijeda selagi bekerja", { activity: "stopping", agent: paused }, "Restu sedang berhenti"],
     ["diambil alih", { conversation: conversation({ isTakenOver: true }) }, "kamu yang melayani"],
-    ["diambil alih selagi dijeda", { conversation: conversation({ isTakenOver: true }), agent: { isPaused: true, level: "mandat" } }, "kamu yang melayani"],
+    ["diambil alih selagi dijeda", { conversation: conversation({ isTakenOver: true }), agent: paused }, "kamu yang melayani"],
     ["belum pernah menulis", { conversation: null }, "belum pernah menulis"],
   ])("%s", (_case, change, text) => {
     expect(showDesk(change)).toContain(`Dimas Aryo: ${text}`);

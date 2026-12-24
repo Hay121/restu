@@ -52,9 +52,17 @@ export const ownerSettingsSchema = z
     ...mandateSchema.pick({ autonomy_level: true, discount: true, order: true, refund: true }).shape,
     actions: actionsSchema,
     approval: z.object({ ttl_minutes: count.min(1) }),
+    // Sekring berbatas nol akan menjeda toko di aksi pertamanya.
+    breaker: z.object({
+      agent_messages_per_conversation_per_hour: count.min(1),
+      discount_total_per_day_idr: rupiah.min(1),
+      refunds_per_day: count.min(1),
+      bulk_recipients_per_day: count.min(1),
+      runs_per_day: count.min(1),
+    }),
   })
   .refine(({ discount }) => discount.auto_max_pct <= discount.hard_max_pct);
 export type OwnerSettings = z.output<typeof ownerSettingsSchema>;
 
-export const ownerSettingsOf = ({ autonomy_level, actions, discount, order, refund, approval }: Mandate): OwnerSettings =>
-  ({ autonomy_level, actions, discount, order, refund, approval });
+export const ownerSettingsOf = ({ autonomy_level, actions, discount, order, refund, approval, breaker }: Mandate): OwnerSettings =>
+  ({ autonomy_level, actions, discount, order, refund, approval, breaker });

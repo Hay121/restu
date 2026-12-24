@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { readMandate } from "@/agent/mandate/view";
 import { ownerSettingsOf, parseMandate } from "@/agent/policy/mandate";
 import { PUT } from "@/app/api/mandate/route";
+import { mandates } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore } from "./agent-helpers";
@@ -40,6 +41,8 @@ describe("yang ditolak", () => {
     ["melarang mengirim pesan", 400, { version: 1, settings: { ...settings, actions: { ...settings.actions, send_customer_message: "deny" } } }, {}],
     // Kalau dianggap "otomatis", isian yang tertinggal diam-diam melonggarkan pilihan yang lama.
     ["satu aksinya tidak disebut", 400, { version: 1, settings: { ...settings, actions: { ...settings.actions, issue_refund: undefined } } }, {}],
+    ["sekring yang putus di aksi pertama", 400, { version: 1, settings: { ...settings, breaker: { ...settings.breaker, runs_per_day: 0 } } }, {}],
+    ["satu sekringnya tidak disebut", 400, { version: 1, settings: { ...settings, breaker: { ...settings.breaker, refunds_per_day: undefined } } }, {}],
     ["isinya bukan Batas Kuasa", 400, { version: 1 }, {}],
   ])("%s", async (_case, status, body, options) => {
     const response = await put(body, options);
@@ -50,7 +53,9 @@ describe("yang ditolak", () => {
 });
 
 it("bagian yang bukan urusan halaman ini diabaikan, tidak ikut tersimpan", async () => {
-  await put({ version: 1, settings: { ...settings, breaker: { runs_per_day: 1_000_000 }, messaging: { active_window_hours: 999 } } });
+  await put({ version: 1, settings: { ...settings, stock: { auto_adjust_max_units: 999 }, messaging: { active_window_hours: 999 } } });
   const { settings: stored } = await saved();
   expect(stored).toEqual(settings);
+  const [mandate] = await inStore((tx) => tx.select().from(mandates));
+  expect(mandate?.settings).toMatchObject({ stock: DEFAULT_MANDATE.stock, messaging: DEFAULT_MANDATE.messaging });
 });
