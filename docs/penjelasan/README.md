@@ -2,6 +2,11 @@
 
 Halaman ini mengikuti satu pesan pelanggan, dari layar sampai Jejak. Buka berkasnya sesuai urutan; tiap berkas pendek dan bisa dibaca dari atas ke bawah.
 
+Dua istilah dipakai di semua halaman:
+
+- **M0 sampai M6** adalah tahap pengerjaan (PRD §10.3). Halaman-halaman ini menggambarkan keadaan M1. Yang ditulis menyusul di M2, M3, atau M5 belum ada.
+- **Satu *run*** adalah satu kali agen bekerja, dari pesan pelanggan masuk sampai pekerjaannya selesai.
+
 | Langkah | Berkas | Yang terjadi |
 |---|---|---|
 | 1 | `src/ui/stage/use-stage.ts` | Peramban mengirim pesan, lalu terus bertanya kabar terbaru selama agen bekerja |
@@ -13,7 +18,7 @@ Halaman ini mengikuti satu pesan pelanggan, dari layar sampai Jejak. Buka berkas
 | 7 | `src/agent/policy/engine.ts` | Memutuskan: boleh, perlu restu, atau dilarang |
 | 8 | `src/domain/orders/draft.ts` | Menghitung total dari katalog dan mengunci stok |
 | 9 | `src/agent/runtime/finish.ts` | Menutup run, kecuali ada pesan pelanggan yang baru masuk |
-| 10 | `src/agent/trace/stage.ts` | Merakit isi layar termasuk Jejak, dengan data pribadi disamarkan |
+| 10 | `src/agent/trace/stage.ts` | Merakit isi layar, termasuk Jejak. Di Jejak, nama jalan dan nomor telepon disamarkan |
 
 ## Tiga gagasan yang harus bisa dijelaskan semua anggota
 

@@ -4,20 +4,20 @@ Berkas: `src/lib/env.ts`, `src/instrumentation.ts`, `scripts/check-env.ts`, `.en
 
 ## Apa
 
-Satu tempat yang membaca dan memeriksa semua *environment variable*. Kode lain memanggil `env()` dan menerima nilai yang sudah pasti benar bentuknya.
+Satu tempat yang membaca dan memeriksa semua pengaturan yang dipakai aplikasi saat berjalan (*environment variable*). Nomor versi di *footer* dan skrip migrasi membaca variabelnya sendiri. Kode lain memanggil `env()` dan menerima nilai yang sudah pasti benar bentuknya.
 
 ## Kenapa
 
-- Kode dibekukan 4 Januari, tetapi model, kunci, dan ambang batas masih bisa berubah. Karena itu semuanya konfigurasi.
+- Kode dibekukan 4 Januari, tetapi model, kunci, dan batas pemakaian masih bisa berubah. Karena itu semuanya konfigurasi.
 - Kesalahan konfigurasi lebih baik ketahuan saat server menyala daripada saat juri menekan tombol.
-- Penyedia luar bisa diganti simulasi tanpa mengubah kode.
+- Penyedia luar dipilih lewat konfigurasi, tanpa mengubah kode. Sekarang yang jalan baru simulasinya. Penyambung Xendit dan Biteship dibuat di M3. Kalau dipilih sekarang, aplikasi tetap menyala, tetapi membuat tagihan atau cek ongkir gagal walau kuncinya terisi.
 
 ## Alur
 
 1. Saat server menyala, Next.js memanggil `register()` di `src/instrumentation.ts`, yang memanggil `env()`.
 2. Variabel kosong dibuang, supaya `KUNCI=` dianggap belum diisi.
-3. Kunci penyedia diperiksa. Kunci hanya wajib bila penyedia nyatanya dipilih. Bila `ALLOW_SIM_FALLBACK=true`, Xendit atau Biteship yang belum punya kunci diganti simulasi dan muncul peringatan di log. LLM tidak pernah diganti diam-diam, dan setiap modelnya wajib punya jatah permintaan harian.
-4. Zod memeriksa bentuk tiap nilai. Bila ada yang salah, semua masalah disebut sekaligus dengan nama variabelnya, tanpa nilainya. Yang menyusul hanya satu: model tanpa jatah baru disebut sesudah yang lain benar.
+3. Kunci penyedia diperiksa. Kunci hanya wajib bila yang dipilih penyedia asli, bukan simulasi. Bila `ALLOW_SIM_FALLBACK=true`, Xendit atau Biteship yang belum punya kunci diganti simulasi dan muncul peringatan di log. LLM tidak pernah diganti diam-diam. Dengan `LLM_MODE=live`, kunci, nama model, dan jatah harian tiap modelnya wajib diisi. Kalau `LLM_MODE` dikosongkan, nilainya `fake`: agen memakai naskah, dan layarnya menulis "Sedang tanpa AI".
+4. Zod memeriksa bentuk tiap nilai. Bila ada yang salah, semua masalah disebut sekaligus dengan nama variabelnya, tanpa nilainya. Satu masalah disebut belakangan, sesudah yang lain benar: model yang belum diberi jatah harian.
 5. Sebelum *build* di Vercel, `scripts/check-env.ts` menjalankan pemeriksaan yang sama. Bila gagal, versi lama tetap hidup.
 
 ## Cara uji
@@ -27,6 +27,6 @@ Satu tempat yang membaca dan memeriksa semua *environment variable*. Kode lain m
 
 ## Pertanyaan yang mungkin diajukan juri
 
-- **Kenapa `DATABASE_URL` harus memakai peran `restu_app`?** Pemilik tabel di Supabase menembus RLS. Bila aplikasi tersambung sebagai pemilik, isolasi antartoko tidak berlaku.
-- **Kenapa rahasia minimal 32 byte?** Rahasia dipakai untuk tanda tangan HMAC-SHA256, yang keluarannya 32 byte. Rahasia yang lebih pendek lebih mudah ditebak.
+- **Kenapa `DATABASE_URL` harus memakai peran `restu_app`?** Peran bawaan Supabase, `postgres`, punya hak melewati RLS, yaitu pemisah antartoko di basis data ([isolasi-tenant.md](isolasi-tenant.md)). Bila aplikasi memakainya, satu toko bisa membaca toko lain tanpa ada galat. Di sini yang diperiksa hanya nama perannya. Haknya diperiksa `/api/health`.
+- **Kenapa rahasia minimal 32 byte?** Rahasia yang lebih pendek lebih mudah ditebak. Yang sudah dipakai baru `SESSION_SECRET`, untuk tanda tangan HMAC-SHA256 yang keluarannya 32 byte. Dua rahasia lain disiapkan untuk M2.
 - **Bagaimana kalau kunci Xendit belum diisi atau dihapus dari konfigurasi?** Bila `ALLOW_SIM_FALLBACK=true`, aplikasi tetap menyala dengan pembayaran simulasi.

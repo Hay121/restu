@@ -8,19 +8,20 @@ Aturan toko yang mengubah "2 Halimun dan 1 keripik ke Tebet" menjadi draf pesana
 
 ## Kenapa
 
-Angka uang dan stok tidak boleh bergantung pada model AI. Model hanya menyebut SKU, jumlah, dan nomor kutipan ongkir. Sisanya dihitung di sini.
+Angka uang dan stok tidak boleh bergantung pada model AI. Model mengisi SKU (kode barang), jumlah, catatan, alamat tujuan, dan nomor kutipan ongkir, tetapi tidak punya isian untuk harga atau total. Semua angka uang dihitung di sini.
 
 ## Alur
 
-1. **Cari produk.** Hasilnya harga dan stok yang tersedia, yaitu stok dikurangi yang sudah direservasi. Harga modal tidak pernah dibaca.
+1. **Cari produk.** Hasilnya harga dan stok yang tersedia, yaitu stok dikurangi yang sudah direservasi. Harga modal tidak pernah dikirim ke agen.
 2. **Cek ongkir.** Berat paket dihitung dari katalog, lalu ditanyakan ke penyedia kurir. Setiap pilihan disimpan sebagai kutipan yang berlaku 24 jam.
-3. **Simpan draf** (`upsertDraftOrder`), semuanya dalam satu transaksi:
-   - harga diambil dari katalog dan ongkir dari kutipan yang tujuan serta beratnya sama persis;
-   - baris produk dikunci, lalu stoknya direservasi. Kalau kurang, seluruh draf batal;
+3. **Simpan draf** (`upsertDraftOrder` di `draft.ts`), semuanya dalam satu transaksi:
+   - harga diambil dari katalog dan ongkir dari kutipan yang kode pos serta beratnya sama persis;
+   - totalnya harga barang dikurangi diskon, lalu ditambah ongkir (`calculateTotals` di `src/lib/money.ts`). Di M1 diskonnya selalu 0;
+   - baris produk dikunci, lalu stoknya direservasi. Kalau kurang, tidak ada yang tersimpan dan draf sebelumnya tetap seperti semula;
    - setiap perubahan stok dicatat di `stock_movements`, dan drafnya dicatat di audit.
-4. **Ditinggal.** Draf yang tidak ditagih dalam 2 jam dibatalkan dan stoknya dilepas. Di M1 itu terjadi saat run berikutnya di toko yang sama dimulai; penyapu berkala menyusul di M2.
+4. **Ditinggal.** Draf yang tidak ditagih dalam 2 jam sejak terakhir disimpan dibatalkan dan stoknya dilepas. Di M1 itu terjadi saat run berikutnya di toko yang sama dimulai; penyapu berkala menyusul di M2. Pesanan yang sudah ditagih belum dibatalkan otomatis: stoknya tertahan sampai dibayar atau diganti pesanan baru.
 
-Satu pelanggan punya paling banyak satu pesanan yang belum dibayar. Kalau ia berubah pikiran sesudah ditagih, tagihan lama dibatalkan dan diganti draf baru dalam transaksi yang sama. Sebelum itu penyedia pembayaran ditanya dulu. Bila pesanan yang terakhir dibaca agen sebagai belum dibayar ternyata sudah lunas, draf barunya ditolak sampai agen mengecek pembayaran itu. Sesudahnya draf itu menjadi pesanan tambahan, dan hasil *tool*-nya mengingatkan agen supaya barang yang sudah dibayar tidak ditagih lagi.
+Satu pelanggan punya paling banyak satu pesanan yang belum dibayar. Kalau ia berubah pikiran sesudah ditagih, tagihan lama dibatalkan dan diganti draf baru dalam transaksi yang sama. Sebelum itu penyedia pembayaran ditanya dulu. Dari langkah yang tersimpan di run itu, kode tahu pesanan mana yang dikira agen belum dibayar. Kalau ternyata sudah lunas, draf barunya ditolak sampai agen mengecek pembayarannya. Sesudah itu drafnya menjadi pesanan tambahan, dan hasil *tool*-nya mengingatkan agen supaya barang yang sudah dibayar tidak ditagih lagi. Itu hanya pengingat, bukan larangan di kode.
 
 Perpindahan status hanya lewat `moveOrder` (`status.ts`). Fungsi itu memeriksa status lama dan menulis yang baru dalam satu perintah basis data, jadi dua proses yang bersamaan tidak bisa sama-sama berhasil.
 
@@ -30,7 +31,7 @@ Perpindahan status hanya lewat `moveOrder` (`status.ts`). Fungsi itu memeriksa s
 
 ## Pertanyaan yang mungkin diajukan juri
 
-- **Bagaimana kalau dua pembeli berebut barang terakhir?** Baris produknya dikunci, jadi yang kedua menunggu lalu melihat stok yang sudah berkurang. Basis data juga menolak reservasi yang melebihi stok.
+- **Bagaimana kalau dua pembeli berebut barang terakhir?** Baris produknya dikunci, jadi yang kedua menunggu lalu melihat stok yang sudah berkurang. Basis data juga menolak reservasi yang melebihi stok (`products_stock_available` di `schema.ts`). Tes "dua percakapan yang berebut barang terakhir tidak bisa sama-sama menang" menjalankan dua draf serentak.
 - **Kenapa stok direservasi sejak draf, bukan sejak dibayar?** Supaya tagihan yang sudah dikirim pasti bisa dipenuhi.
-- **Apa yang terjadi bila isi pesanan berubah sesudah ongkir dicek?** Beratnya tidak cocok lagi dengan kutipan, jadi draf ditolak dan agen disuruh mengecek ongkir ulang.
-- **Kenapa baris produk dikunci berurutan menurut id?** Dua transaksi yang mengunci barang sama dengan urutan berbeda bisa saling menunggu selamanya.
+- **Apa yang terjadi bila isi pesanan berubah sesudah ongkir dicek?** Kalau berat total atau kode posnya berubah, kutipannya ditolak dan agen disuruh mengecek ongkir ulang. Kalau beratnya sama, misalnya Halimun diganti Gayo, kutipannya tetap berlaku karena ongkirnya juga sama.
+- **Kenapa baris produk dikunci berurutan menurut id?** Dua transaksi yang mengunci barang sama dengan urutan berbeda bisa saling menunggu, lalu PostgreSQL menggagalkan salah satunya. Dengan urutan yang sama, itu tidak terjadi.
