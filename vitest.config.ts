@@ -1,8 +1,20 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 import { defineConfig } from "vitest/config";
 
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+// Dari .env.local hanya alamat basis data uji yang diambil, supaya hasil tes tidak bergantung pada isi lainnya.
+if (existsSync(".env.local")) {
+  const local = parseEnv(readFileSync(".env.local", "utf8"));
+  process.env.TEST_DATABASE_URL ??= local.TEST_DATABASE_URL ?? "";
+  process.env.TEST_DIRECT_DATABASE_URL ??= local.TEST_DIRECT_DATABASE_URL ?? "";
+}
+
+const secrets = {
+  SESSION_SECRET: "rahasia-sesi-khusus-tes-otomatis",
+  INTERNAL_CRON_SECRET: "rahasia-cron-khusus-tes-otomatis",
+  APPROVAL_HMAC_SECRET: "rahasia-restu-khusus-tes-otomatis",
+};
 
 export default defineConfig({
   resolve: {
@@ -12,7 +24,15 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: "unit", include: ["tests/unit/**/*.test.ts"] },
+        test: {
+          name: "unit",
+          include: ["tests/unit/**/*.test.ts"],
+          env: {
+            ...secrets,
+            APP_URL: "https://restu.example.com",
+            DATABASE_URL: "postgres://restu_app:tidak-dipakai@localhost/tidak-dipakai",
+          },
+        },
       },
       {
         extends: true,
@@ -20,14 +40,7 @@ export default defineConfig({
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
           globalSetup: "tests/integration/setup.ts",
-          // Kode yang diuji memakai basis data uji, bukan DATABASE_URL di .env.local.
-          env: {
-            APP_URL: "http://localhost:3000",
-            DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
-            SESSION_SECRET: "rahasia-sesi-khusus-tes-otomatis",
-            INTERNAL_CRON_SECRET: "rahasia-cron-khusus-tes-otomatis",
-            APPROVAL_HMAC_SECRET: "rahasia-restu-khusus-tes-otomatis",
-          },
+          env: { ...secrets, APP_URL: "http://localhost:3000", DATABASE_URL: process.env.TEST_DATABASE_URL ?? "" },
         },
       },
     ],
