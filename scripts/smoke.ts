@@ -24,6 +24,9 @@ function check(label: string, passed: boolean, detail = "") {
   console.log(`${passed ? "lulus" : "GAGAL"}  ${label}${detail && `: ${detail}`}`);
 }
 
+// CSP melarang skrip sisipan. Kalau Next menyisipkannya lagi, halaman tetap tampil tetapi tidak satu tombol pun hidup.
+const hasInlineScript = (page: string) => /<script(?![^>]*\ssrc=)/.test(page);
+
 const get = (path: string, cookie = "") => fetch(site + path, { headers: { cookie }, redirect: "manual" });
 const post = (path: string, cookie: string, body: BodyInit, { type = "application/json", method = "POST" } = {}) =>
   fetch(site + path, { method, headers: { origin: site, cookie, "content-type": type }, body, redirect: "manual" });
@@ -180,6 +183,8 @@ check("pemeriksaan kesehatan", health.status === 200, await health.text());
 const home = await get("/");
 const homePage = await home.text();
 check("halaman depan punya tombol Coba demo", home.status === 200 && homePage.includes('action="/api/demo/start"'));
+const isStrict = [home, health].every(({ headers }) => headers.get("content-security-policy")?.includes("script-src 'self';"));
+check("header keamanan melarang skrip sisipan, dan halaman depan tidak memakainya", isStrict && !hasInlineScript(homePage), isStrict ? "" : "jalankan hasil pnpm build, bukan pnpm dev");
 
 if (!isLocal) {
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).slice(0, 7);
@@ -203,6 +208,7 @@ if (first.location !== "/demo") {
   ].filter((text) => !first.page.includes(text));
   check(`toko demo tampil dari basis data dalam ${first.seconds.toFixed(1)} detik`, first.slug !== undefined, first.slug);
   check("semua produk, pelanggan, dan pesanan tampil", missing.length === 0, missing.join(", "));
+  check("halaman demo tidak memakai skrip sisipan", !hasInlineScript(first.page));
 
   const second = await visit();
   check("pengunjung kedua mendapat toko lain", second.slug !== undefined && second.slug !== first.slug, second.slug);

@@ -69,7 +69,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Sebelum cadangan itu ada, alamat produksi tidak dibagikan ke luar tim
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali. Tes: `rute-webhook`, `peristiwa`, `evaluasi` (E-04)
 - [ ] Penyedia nyata yang gagal diganti simulasi berlabel (`ALLOW_SIM_FALLBACK=true` di Vercel). Tes: `cadangan-simulasi`, `pilih-penyedia`. Xendit dan Biteship yang asli belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 6)
-- [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
+- [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`). Tes: `header-keamanan`, dan `pnpm smoke` memeriksanya di server yang berjalan
 - [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`). Tes: `penyapu`, `rute-penyapu`. Pemanggilnya di Supabase belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 5)
 - [ ] Pemindaian rahasia aktif di GitHub
 - [ ] Monitor memanggil `/api/health` tiap 5 menit
