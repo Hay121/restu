@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decide, type Situation } from "@/agent/policy/engine";
 import { parseMandate, type Mandate } from "@/agent/policy/mandate";
-import { messageRule, orderRule } from "@/agent/policy/rules";
+import { discountRule, messageRule, orderRule } from "@/agent/policy/rules";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 
 const mandate = parseMandate(DEFAULT_MANDATE);
@@ -78,6 +78,29 @@ describe("MND-ORDER", () => {
       ruleId: "MND-ORDER",
       reason: "Ongkir belum ada.",
     });
+  });
+});
+
+describe("MND-DISC", () => {
+  it.each([
+    [1, "ALLOW", "MND-DISC"],
+    [10, "ALLOW", "MND-DISC"],
+    [11, "REQUIRE_APPROVAL", "MND-DISC"],
+    [30, "REQUIRE_APPROVAL", "MND-DISC"],
+    [31, "DENY", "INV-02"],
+    [100, "DENY", "INV-02"],
+  ])("diskon %i%%: %s", (percent, kind, ruleId) => {
+    expect(discountRule({ percent, problem: null }, mandate)).toMatchObject({ kind, ruleId });
+  });
+
+  it("pesanan yang bukan draf tidak bisa diberi diskon, berapa pun kecilnya", () => {
+    expect(discountRule({ percent: 1, problem: "Sudah ditagih." }, mandate)).toEqual({ kind: "DENY", ruleId: "MND-DISC", reason: "Sudah ditagih." });
+  });
+
+  // Pemilik bisa menulis batas otomatis yang lebih tinggi dari batas atasnya. Yang menang tetap batas atas.
+  it("batas atas menang atas batas otomatis", () => {
+    const odd: Mandate = { ...mandate, discount: { auto_max_pct: 50, hard_max_pct: 30 } };
+    expect(discountRule({ percent: 40, problem: null }, odd).kind).toBe("DENY");
   });
 });
 

@@ -44,13 +44,14 @@ export const upsertDraftOrder = defineTool({
     return { request, draft: await priceDraft(tx, request), bill: await findBillBelievedUnpaid(tx, ctx.customerId, ctx.unpaidOrders) };
   },
   card: ({ facts: { draft, bill } }) => ({
-    title: `Simpan draf pesanan ${formatRupiah(draft.totalIdr)}`,
+    title: `Simpan draf pesanan ${formatRupiah(draft.price.totalIdr)}`,
     button: "Simpan draf",
     risk: "sedang",
     undo: "Draf bisa diubah lagi sebelum ditagih.",
     impact: [
       { label: "Barang", after: draft.items.map(({ qty, name }) => `${qty} ${name}`).join(", ") },
-      { label: "Total", after: `${formatRupiah(draft.totalIdr)}${draft.missing.length > 0 ? ", ongkir belum ada" : `, termasuk ongkir ${formatRupiah(draft.shippingCostIdr)}`}` },
+      { label: "Total", after: `${formatRupiah(draft.price.totalIdr)}, ${draft.missing.length > 0 ? "ongkir belum ada" : `termasuk ongkir ${formatRupiah(draft.price.shippingCostIdr)}`}` },
+      ...(draft.droppedDiscountPct > 0 ? [{ label: "Diskon", before: `${draft.droppedDiscountPct}%`, after: "dilepas, karena barangnya berubah" }] : []),
       ...(bill ? [{ label: "Tagihan lama", after: `${bill.orderCode} dibatalkan dan diganti draf ini` }] : []),
     ],
     evidence: [],
@@ -72,6 +73,10 @@ export const upsertDraftOrder = defineTool({
     }
     // Paling banyak satu pesanan yang belum dibayar, yaitu draf ini. Jadi pesanan aktif yang lain pasti sudah lunas.
     const paid = (await listActiveOrders(tx, ctx.customerId)).map(({ code }) => code).filter((code) => code !== order.code);
+    const notes = [
+      ...(paid.length > 0 ? [`${paid.join(" dan ")} sudah dibayar dan tidak ikut berubah. Draf ini terpisah, jadi jangan masukkan lagi barang yang sudah dibayar di sana, kecuali pelanggan memintanya lagi.`] : []),
+      ...(order.droppedDiscountPct > 0 ? [`Diskon ${order.droppedDiscountPct}% dilepas karena barangnya berubah. Kalau pelanggan masih memintanya, panggil apply_discount lagi.`] : []),
+    ];
     return {
       order_code: order.code,
       items: order.items.map(({ name, qty, unitPriceIdr, note }) => ({
@@ -82,11 +87,12 @@ export const upsertDraftOrder = defineTool({
         note,
       })),
       subtotal_idr: order.subtotalIdr,
+      ...(order.discountPct > 0 && { discount_pct: order.discountPct, discount_idr: order.discountIdr }),
       shipping_cost_idr: order.shippingCostIdr,
       total_idr: order.totalIdr,
       missing: order.missing,
       ...(order.replacedCode && { replaced_order: order.replacedCode }),
-      ...(paid.length > 0 && { note: `${paid.join(" dan ")} sudah dibayar dan tidak ikut berubah. Draf ini terpisah, jadi jangan masukkan lagi barang yang sudah dibayar di sana, kecuali pelanggan memintanya lagi.` }),
+      ...(notes.length > 0 && { note: notes.join(" ") }),
     };
   },
   describe({ items }, output) {

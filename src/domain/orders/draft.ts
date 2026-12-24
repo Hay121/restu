@@ -25,8 +25,8 @@ export type DraftRequest = {
 // Harga dari katalog dan ongkir dari kutipan; permintaan tidak pernah membawa angka uang (INV-01).
 export async function upsertDraftOrder(tx: Tx, request: DraftRequest) {
   const { tenantId, conversationId, customerId, now } = request;
-  const open = await lockOpenOrder(tx, customerId);
-  const { items, missing, ...price } = await priceDraft(tx, request);
+  await tx.select({ id: orders.id }).from(orders).where(isOpenFor(customerId)).for("no key update");
+  const { open, items, missing, droppedDiscountPct, price } = await priceDraft(tx, request);
   const values = { ...price, expiresAt: addHours(now, env().DRAFT_TTL_HOURS) };
 
   // Semua barang yang terlibat dikunci sekaligus, karena penggantian tagihan menyentuh isi lama dan isi baru.
@@ -54,11 +54,13 @@ export async function upsertDraftOrder(tx: Tx, request: DraftRequest) {
     entityId: order.id,
     summary: `Draf ${order.code} disimpan, total ${formatRupiah(order.totalIdr)}`,
   });
-  return { ...order, items, missing, replacedCode: replaced?.code ?? null };
+  return { ...order, items, missing, droppedDiscountPct, replacedCode: replaced?.code ?? null };
 }
 
 // Isi dan harga draf bila permintaan ini disimpan. Tidak mengubah apa pun, jadi dipakai juga untuk Kartu Restu.
+// Diskon diberikan untuk barang tertentu, jadi ikut selama barangnya sama. Alamatnya boleh berubah.
 export async function priceDraft(tx: Tx, request: DraftRequest) {
+  const open = await findOpenOrder(tx, request.customerId);
   const lines = await attachProducts(tx, request.items);
   const { missing, ...delivery } = await resolveShipping(tx, lines, request);
   const items = lines.map(({ product, qty, note }) => ({
@@ -69,9 +71,12 @@ export async function priceDraft(tx: Tx, request: DraftRequest) {
     unitPriceIdr: product.priceIdr,
     note: note ?? null,
   }));
-  const discountPct = 0;
-  return { items, missing, ...delivery, discountPct, ...calculateTotals({ items, discountPct, shippingCostIdr: delivery.shippingCostIdr }) };
+  const discountPct = open && goodsOf(open.items) === goodsOf(items) ? open.discountPct : 0;
+  const price = { ...delivery, discountPct, ...calculateTotals({ items, discountPct, shippingCostIdr: delivery.shippingCostIdr }) };
+  return { open, items, missing, droppedDiscountPct: (open?.discountPct ?? 0) - discountPct, price };
 }
+
+const goodsOf = (items: { productId: string; qty: number }[]) => items.map(({ productId, qty }) => `${productId} ${qty}`).sort().join();
 
 async function resolveShipping(tx: Tx, lines: Line[], { destination, shippingQuoteId, now }: DraftRequest) {
   const incomplete = { shipping: null, shippingCostIdr: 0 };
@@ -88,12 +93,13 @@ async function resolveShipping(tx: Tx, lines: Line[], { destination, shippingQuo
   return { shipping, shippingCostIdr: quote.costIdr, missing: [] };
 }
 
-async function lockOpenOrder(tx: Tx, customerId: string) {
+const isOpenFor = (customerId: string) => and(eq(orders.customerId, customerId), inArray(orders.status, ["draft", "awaiting_payment"]));
+
+async function findOpenOrder(tx: Tx, customerId: string) {
   const [order] = await tx
-    .select({ id: orders.id, code: orders.code, status: orders.status })
+    .select({ id: orders.id, code: orders.code, status: orders.status, discountPct: orders.discountPct })
     .from(orders)
-    .where(and(eq(orders.customerId, customerId), inArray(orders.status, ["draft", "awaiting_payment"])))
-    .for("no key update");
+    .where(isOpenFor(customerId));
   if (!order) return null;
 
   const items = await tx

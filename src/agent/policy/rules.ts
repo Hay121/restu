@@ -17,6 +17,15 @@ export function orderRule(order: { totalIdr: number; problem: string | null }, m
   };
 }
 
+// Batas atas adalah invarian: pemilik pun tidak bisa menyetujui lebih dari itu lewat agen.
+export function discountRule({ percent, problem }: { percent: number; problem: string | null }, mandate: Mandate): Decision {
+  if (problem) return { kind: "DENY", ruleId: "MND-DISC", reason: problem };
+  const { auto_max_pct: automatic, hard_max_pct: highest } = mandate.discount;
+  if (percent > highest) return { kind: "DENY", ruleId: "INV-02", reason: `Diskon ${percent}% dilarang: paling tinggi ${highest}%.` };
+  if (percent <= automatic) return { kind: "ALLOW", ruleId: "MND-DISC" };
+  return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Di atas batas diskon otomatis ${automatic}%.` };
+}
+
 export function messageRule(
   customer: { isBlocked: boolean; lastMessageAt: Date | null; now: Date },
   mandate: Mandate,

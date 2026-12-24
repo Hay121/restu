@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateTotals, formatRupiah } from "@/lib/money";
+import { calculateTotals, formatMargin, formatRupiah } from "@/lib/money";
 
 it.each([
   [0, "Rp0"],
@@ -26,6 +26,14 @@ describe("hitungan total pesanan", () => {
   it("cocok dengan contoh PRD: Halimun 5 bungkus, diskon 15%", () => {
     const totals = calculateTotals({ items: [{ unitPriceIdr: 85_000, qty: 5 }], discountPct: 15, shippingCostIdr: 0 });
     expect(totals).toEqual({ subtotalIdr: 425_000, discountIdr: 63_750, totalIdr: 361_250 });
+  });
+
+  it("margin perkiraan cocok dengan contoh PRD: diskon 20% menurunkannya dari 38% menjadi 22,5%", () => {
+    const costIdr = 5 * 52_700;
+    expect(formatMargin({ subtotalIdr: 425_000, discountIdr: 0, costIdr })).toBe("38%");
+    expect(formatMargin({ subtotalIdr: 425_000, discountIdr: 85_000, costIdr })).toBe("22,5%");
+    expect(formatMargin({ subtotalIdr: 425_000, discountIdr: 212_500, costIdr })).toBe("-24%"); // Rugi.
+    expect(formatMargin({ subtotalIdr: 425_000, discountIdr: 425_000, costIdr })).toBe("tidak ada"); // Diberikan gratis.
   });
 
   it("memotong harga barang saja, bukan ongkir", () => {
