@@ -41,7 +41,7 @@ export const plan = (titles: string[], done: number) =>
   });
 
 // Isi hasil tool yang dibaca naskah.
-export type Found = { products: { sku: string }[] };
+export type Found = { products: { sku: string; name: string; price_idr: number }[] };
 export type Customer = { name: string; order_count: number; saved_address: { street: string; city: string; postal_code: string } };
 export type Rates = { options: { quote_id: string }[] };
 export type Draft = {

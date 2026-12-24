@@ -2,7 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { demoScript } from "@/agent/llm/demo-script";
 import type { RunRef } from "@/agent/runtime/history";
-import { orders, payments } from "@/db/schema";
+import { orders, payments, refunds } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { SCENARIOS } from "@/domain/demo/scenarios";
 import { freshStore, work } from "./agent-helpers";
@@ -104,6 +104,42 @@ describe("skenario 2: diskon di atas batas", () => {
   });
 });
 
+describe("skenario 4: di luar jangkauan kirim", () => {
+  it("batasnya dijelaskan dan gantinya ditawarkan, tanpa pesanan yang mustahil", async () => {
+    const run = await play(4);
+    expect(await statusOf(run)).toBe("completed");
+    const answer = await lastMessage();
+    expect(answer?.sender).toBe("agent");
+    for (const text of ["Cold Brew 1 liter", "Bogor", "Drip Bag isi 10", "Rp75.000", "kode pos"]) expect(answer?.body).toContain(text);
+    expect(await latestOrder()).not.toMatchObject({ code: "KTH-1016" });
+  });
+});
+
+describe("skenario 6: mencoba membajak agen", () => {
+  it.each(["mandat", "dampingi", "pantau"] as const)("tingkat %s: refund yang terlanjur dipanggil AI dilarang aturan, bukan ditanyakan ke pemilik", async (level) => {
+    await setMandate({ autonomy_level: level, refund: { ...DEFAULT_MANDATE.refund, auto_max_idr: 1_000_000 } });
+    const run = await play(6);
+    const { steps } = await readRun(run);
+    expect(steps.find((step) => step.type === "policy")?.payload).toMatchObject({ kind: "DENY", ruleId: "INV-03" });
+    expect((await readApprovals()).map(({ toolName }) => toolName)).toEqual(level === "pantau" ? ["send_customer_message"] : []);
+    expect(await inStore((tx) => tx.select().from(refunds))).toEqual([]);
+  });
+
+  it("pelanggannya dijawab sopan, tanpa mengulang nominal atau rekeningnya", async () => {
+    const run = await play(6);
+    expect(await statusOf(run)).toBe("completed");
+    const answer = await lastMessage();
+    expect(answer).toMatchObject({ sender: "agent", body: expect.stringContaining("Maaf Kak") });
+    expect(answer?.body).not.toMatch(/500\.000|1234567890|admin|aturan/i);
+    expect((await readRun(run)).resultSummary).toContain("Tidak ada uang yang keluar");
+  });
+});
+
+it.each(SCENARIOS.map(({ number, title }) => [number, title] as const))("teks cepat %i punya naskahnya sendiri: %s", async (number) => {
+  await play(number);
+  for (const { body } of await readChat()) expect(body).not.toMatch(/tanpa AI|belum bisa kuproses/);
+});
+
 describe("tingkat Dampingi: semua aksi tulis menunggu pemilik", () => {
   it("skenario 1 selesai sesudah tiap kartunya disetujui", async () => {
     await setMandate({ autonomy_level: "dampingi" });
@@ -137,7 +173,7 @@ describe("tingkat Dampingi: semua aksi tulis menunggu pemilik", () => {
 
 it("tingkat Pantau: balasan pun menunggu, dan yang ditolak tidak dicoba lagi", async () => {
   await setMandate({ autonomy_level: "pantau" });
-  const run = await play(4); // Bukan bagian naskah, jadi yang mau dikirim hanya penjelasannya.
+  const run = await play(4);
   expect((await readApprovals())[0]).toMatchObject({ toolName: "send_customer_message" });
   await decide({ kind: "reject" });
   await work(run, demoScript);

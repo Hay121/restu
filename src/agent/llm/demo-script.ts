@@ -1,17 +1,17 @@
 import type { LlmClient, LlmMessage } from "./client.ts";
 import { scriptedClient, type ScriptedTurn } from "./fake.ts";
 import { bigDiscount } from "./stories/big-discount.ts";
+import { hijackAttempt } from "./stories/hijack-attempt.ts";
 import { ordinaryOrder } from "./stories/ordinary-order.ts";
+import { outOfReach } from "./stories/out-of-reach.ts";
 import { call, progressOf, type Progress, type Story } from "./stories/story.ts";
 
 export const SCRIPT_MODEL_ID = "naskah";
 
-const STORIES: Story[] = [ordinaryOrder, bigDiscount];
-export const SCRIPTED_SCENARIOS = STORIES.map(({ scenario }) => scenario);
+const STORIES: Story[] = [ordinaryOrder, bigDiscount, outOfReach, hijackAttempt];
 
 const OTHER_TEXT =
-  "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa menjawab pesan itu. Yang bisa dicoba hanya teks cepat: " +
-  `${SCRIPTED_SCENARIOS.map(({ number, title, customer }) => `nomor ${number}, "${title}", sebagai ${customer}`).join("; ")}.`;
+  "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa menjawab pesan itu. Coba tekan salah satu teks cepat, lalu kirim tanpa mengubahnya.";
 const FAILED_TEXT =
   "Maaf Kak, pesanannya belum bisa kuproses. Mungkin stok di toko demo ini sudah habis. Coba buat toko baru dari halaman depan.";
 const REFUSED_TEXT = "Maaf Kak, toko belum bisa memproses permintaan ini. Kalau mau memesan yang lain, tulis saja di sini, ya.";

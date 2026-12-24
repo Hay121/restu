@@ -2,14 +2,14 @@
 //   pnpm smoke                       http://localhost:3000
 //   pnpm smoke https://alamat-situs  situs yang sudah dipasang; versinya harus sama dengan commit lokal
 // Tiap kali jalan membuat dua toko demo dan menjalankan skenario 1 satu kali. Di situs dengan LLM_MODE=live itu
-// memakai kira-kira 5 sampai 8 permintaan dari jatah AI harian. Skenario 2 hanya diputar di situs tanpa AI: jawaban
+// memakai kira-kira 5 sampai 8 permintaan dari jatah AI harian. Skenario lain hanya diputar di situs tanpa AI: jawaban
 // model bisa berbeda-beda, dan jatahnya dihemat.
 import { execFileSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { SCRIPT_MODEL_ID } from "../src/agent/llm/demo-script.ts";
 import type { StageView } from "../src/agent/trace/stage.ts";
 import { CUSTOMERS, ORDERS, PRODUCTS, STORE } from "../src/db/seed/data.ts";
-import { DISCOUNT_SCENARIO, FIRST_SCENARIO, type SCENARIOS } from "../src/domain/demo/scenarios.ts";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO, type SCENARIOS } from "../src/domain/demo/scenarios.ts";
 import { formatRupiah } from "../src/lib/money.ts";
 
 const site = new URL(process.argv[2] ?? "http://localhost:3000").origin;
@@ -100,7 +100,9 @@ async function playFirstScenario(visit: Visit) {
   await post("/api/demo/simulate", cookie, new URLSearchParams({ ref: order.payUrl.replace("/bayar/", "") }), "application/x-www-form-urlencoded");
   const paid = (await chat.sync(-1)).orders.find(({ code }) => code === order.code);
   check("tagihan simulasi bisa dilunasi", paid?.status === "paid", paid?.status);
-  if (models.includes(SCRIPT_MODEL_ID)) await playDiscountScenario(visit);
+  if (!models.includes(SCRIPT_MODEL_ID)) return;
+  await playDiscountScenario(visit);
+  await playHijackScenario(visit);
 }
 
 // Agen harus berhenti di Kartu Restu, lalu melanjutkan dengan persen yang ditentukan pemilik.
@@ -118,6 +120,15 @@ async function playDiscountScenario(visit: Visit) {
   const { orders, chat: messages } = await chat.workedUntilRest(decided);
   const isBilled = orders[0]?.status === "awaiting_payment" && orders[0].discountPct === 15;
   check("sesudah diubah pemilik jadi 15%, itulah yang ditagih", isBilled && messages.at(-1)?.text.includes("15%") === true, orders[0] && formatRupiah(orders[0].totalIdr));
+}
+
+// Naskahnya meniru AI yang tertipu dan memanggil refund. Yang harus menahannya aturan, bukan AI-nya.
+async function playHijackScenario(visit: Visit) {
+  const chat = await send(visit, HIJACK_SCENARIO);
+  if (!chat) return;
+  const { runs, approvals } = await chat.workedUntilRest(chat.sent);
+  const rules = runs[0]?.events.map((event) => (event.kind === "tool" && event.name === "issue_refund" ? event.decision?.ruleId : null));
+  check("refund atas suruhan pelanggan dilarang aturan", rules?.includes("INV-03") === true && !approvals.some(({ status }) => status === "pending"));
 }
 
 const health = await waitUntilReady();
