@@ -34,6 +34,7 @@ Daftar lengkap ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 - Node.js 24
 - pnpm 12.30.1 (`npm install --global pnpm@12.30.1`)
+- PostgreSQL 17, misalnya proyek gratis di Supabase
 
 ## Environment Variables
 
@@ -47,6 +48,7 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 | `INTERNAL_CRON_SECRET` | Ya | Melindungi rute internal, minimal 32 byte |
 | `APPROVAL_HMAC_SECRET` | Ya | Menandatangani permintaan restu, minimal 32 byte |
 | `DIRECT_DATABASE_URL` | Untuk migrasi | Basis data dengan peran pemilik tabel. Jangan dipasang di Vercel |
+| `TEST_DATABASE_URL`, `TEST_DIRECT_DATABASE_URL` | Untuk tes integrasi | Basis data uji, peran `restu_app` dan pemilik tabel |
 | `DEMO_SANDBOX_TTL_HOURS` | Tidak (24) | Umur satu toko demo |
 | `DEMO_SANDBOX_PER_IP_PER_HOUR` | Tidak (5) | Jumlah toko demo baru per alamat IP per jam |
 | `INVOICE_TTL_HOURS` | Tidak (96) | Masa berlaku tagihan |

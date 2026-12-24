@@ -19,6 +19,10 @@ Beberapa bagian PRD saling bertentangan, belum diputuskan, atau berbeda dari dok
 | Masa berlaku tagihan demo | Tidak disebut | 96 jam | Tagihan berumur 49 jam tidak boleh kedaluwarsa selama *sandbox* hidup |
 | Tabel agen | Satu skema penuh | `agent_runs`, `approvals`, dan lainnya menyusul di M1 dan M2 | Bentuknya mengikuti kode yang memakainya |
 
+## Temuan saat mengerjakan
+
+- **Aturan RLS.** Bentuk di PRD baris 1113, `current_setting('app.tenant_id', true)::uuid`, menghasilkan galat pada koneksi bekas pakai karena nilainya teks kosong. Yang dipakai `nullif(current_setting('app.tenant_id', true), '')::uuid`, yang memberi nol baris seperti maksud PRD.
+
 ## Akibat
 
 - Dua proyek gratis adalah batas atas Supabase untuk satu akun.

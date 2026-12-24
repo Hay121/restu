@@ -27,8 +27,11 @@ Produk: **Restu**, agen operasional toko chat yang selalu minta restu untuk kepu
 | `pnpm lint` | Memeriksa gaya dan aturan impor |
 | `pnpm typecheck` | Memeriksa tipe TypeScript |
 | `pnpm test:unit` | Tes unit |
+| `pnpm test:integration` | Tes dengan basis data uji (`TEST_DATABASE_URL`) |
 | `pnpm build` | Membuat versi produksi |
 | `pnpm env:check` | Memeriksa isi `.env.local` |
+| `pnpm db:generate --name=<nama>` | Membuat berkas migrasi dari perubahan `src/db/schema.ts` |
+| `pnpm db:migrate` | Menjalankan migrasi ke basis data di `.env.local` |
 | `pnpm licenses:write` | Memperbarui `THIRD_PARTY_LICENSES.md` setelah pustaka berubah |
 
 Skrip harus berjalan di Windows. Pakai skrip Node, bukan perintah khusus Unix.
@@ -68,7 +71,8 @@ Aturan ini tidak bisa ditawar siapa pun, termasuk pemilik toko. Kalau sebuah tug
 - Menulis rahasia di repositori. Hanya `.env.example` yang boleh masuk, tanpa isi rahasia.
 - Mengubah migrasi yang sudah digabung. Buat migrasi baru.
 - Menambah pustaka tanpa persetujuan tim dan tanpa mencatat lisensinya.
-- Mengakses data toko tanpa `withTenant`.
+- Mengakses data toko tanpa `withTenant`. ESLint menolak impor `src/db/client.ts` dari luar `src/db`.
+- Membuat tabel tanpa RLS, `FORCE`, dan hak untuk `restu_app`. Contohnya di `src/db/migrations/0002_pengaman.sql`.
 - Memanggil layanan luar dari tempat selain `src/integrations`.
 - Melewati mesin kebijakan atau gerbang restu, walau sementara.
 

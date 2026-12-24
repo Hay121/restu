@@ -5,6 +5,7 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | No. | Keputusan | Status |
 |---|---|---|
 | [0001](0001-bawaan-m0.md) | Pilihan bawaan M0 yang berbeda dari PRD | Disetujui tim, 24 Des 2026 |
+| [0002](0002-pekerjaan-lintas-toko.md) | Pekerjaan lintas toko lewat fungsi yang hanya mengembalikan id | Disetujui tim, 24 Des 2026 |
 
 Usulan yang menunggu keputusan tim sebelum M1:
 
