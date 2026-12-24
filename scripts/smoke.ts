@@ -2,13 +2,14 @@
 //   pnpm smoke                       http://localhost:3000
 //   pnpm smoke https://alamat-situs  situs yang sudah dipasang; versinya harus sama dengan commit lokal
 // Tiap kali jalan membuat dua toko demo dan menjalankan skenario 1 satu kali. Di situs dengan LLM_MODE=live itu
-// memakai kira-kira 5 sampai 8 permintaan dari jatah AI harian.
+// memakai kira-kira 5 sampai 8 permintaan dari jatah AI harian. Skenario 2 hanya diputar di situs tanpa AI: jawaban
+// model bisa berbeda-beda, dan jatahnya dihemat.
 import { execFileSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { SCRIPT_MODEL_ID } from "../src/agent/llm/demo-script.ts";
 import type { StageView } from "../src/agent/trace/stage.ts";
 import { CUSTOMERS, ORDERS, PRODUCTS, STORE } from "../src/db/seed/data.ts";
-import { FIRST_SCENARIO } from "../src/domain/demo/scenarios.ts";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO, type SCENARIOS } from "../src/domain/demo/scenarios.ts";
 import { formatRupiah } from "../src/lib/money.ts";
 
 const site = new URL(process.argv[2] ?? "http://localhost:3000").origin;
@@ -55,16 +56,30 @@ async function visit() {
   };
 }
 
-// Mengirim teks cepat pertama lalu menunggu agen selesai, lewat rute yang sama dengan yang dipakai layar.
-async function playFirstScenario({ cookie, page }: { cookie: string; page: string }) {
-  const customer = page.match(new RegExp(`<option value="([^"]+)"[^>]*>${FIRST_SCENARIO.customer}<`))?.[1];
-  const startedAt = Date.now();
-  const sent = await post("/api/sim/messages", cookie, JSON.stringify({ customerId: customer, text: FIRST_SCENARIO.text }));
-  if (!sent.ok) return check("pesan pelanggan diterima", false, `${sent.status} ${await sent.text()}`);
+type Visit = { cookie: string; page: string };
 
-  const sync = async (after: number): Promise<StageView> => (await get(`/api/sync?customer=${customer}&after=${after}`, cookie)).json();
-  let view: StageView = await sent.json();
-  while (view.activity === "working" && Date.now() - startedAt < SCENARIO_TIMEOUT_MS) view = await sync(view.cursor);
+// Mengirim satu teks cepat, lewat rute yang sama dengan yang dipakai layar. workedUntilRest menunggu sampai agen selesai atau
+// menunggu pemilik.
+async function send({ cookie, page }: Visit, { customer: name, text, number }: (typeof SCENARIOS)[number]) {
+  const customerId = page.match(new RegExp(`<option value="([^"]+)"[^>]*>${name}<`))?.[1];
+  const sync = async (after: number): Promise<StageView> => (await get(`/api/sync?customer=${customerId}&after=${after}`, cookie)).json();
+  const workedUntilRest = async (answer: Response) => {
+    const deadline = Date.now() + SCENARIO_TIMEOUT_MS;
+    let view: StageView = await answer.json();
+    while (view.activity === "working" && Date.now() < deadline) view = await sync(view.cursor);
+    return view;
+  };
+  const sent = await post("/api/sim/messages", cookie, JSON.stringify({ customerId, text }));
+  check(`pesan skenario ${number} diterima`, sent.ok, sent.ok ? "" : `${sent.status} ${await sent.clone().text()}`);
+  return sent.ok ? { customerId, sent, sync, workedUntilRest } : null;
+}
+
+async function playFirstScenario(visit: Visit) {
+  const { cookie } = visit;
+  const startedAt = Date.now();
+  const chat = await send(visit, FIRST_SCENARIO);
+  if (!chat) return;
+  const view = await chat.workedUntilRest(chat.sent);
 
   const [run] = view.runs;
   const [order] = view.orders;
@@ -83,8 +98,26 @@ async function playFirstScenario({ cookie, page }: { cookie: string; page: strin
 
   if (!order?.payUrl?.startsWith("/bayar/")) return; // Tagihan penyedia nyata dibayar di halaman mereka.
   await post("/api/demo/simulate", cookie, new URLSearchParams({ ref: order.payUrl.replace("/bayar/", "") }), "application/x-www-form-urlencoded");
-  const paid = (await sync(-1)).orders.find(({ code }) => code === order.code);
+  const paid = (await chat.sync(-1)).orders.find(({ code }) => code === order.code);
   check("tagihan simulasi bisa dilunasi", paid?.status === "paid", paid?.status);
+  if (models.includes(SCRIPT_MODEL_ID)) await playDiscountScenario(visit);
+}
+
+// Agen harus berhenti di Kartu Restu, lalu melanjutkan dengan persen yang ditentukan pemilik.
+async function playDiscountScenario(visit: Visit) {
+  const chat = await send(visit, DISCOUNT_SCENARIO);
+  if (!chat) return;
+  const waiting = await chat.workedUntilRest(chat.sent);
+  const card = waiting.approvals.find(({ status }) => status === "pending");
+  check("diskon di atas batas menunggu restu, dan harganya belum berubah", card?.ruleId === "MND-DISC" && waiting.orders[0]?.discountPct === 0, card?.card.title);
+  if (!card) return;
+
+  const decision = { kind: "approve", value: 15, messagesSeen: 0 };
+  const decided = await post(`/api/approvals/${card.id}/decide`, visit.cookie, JSON.stringify({ customerId: chat.customerId, decision }));
+  if (!decided.ok) return check("keputusan pemilik diterima", false, `${decided.status} ${await decided.text()}`);
+  const { orders, chat: messages } = await chat.workedUntilRest(decided);
+  const isBilled = orders[0]?.status === "awaiting_payment" && orders[0].discountPct === 15;
+  check("sesudah diubah pemilik jadi 15%, itulah yang ditagih", isBilled && messages.at(-1)?.text.includes("15%") === true, orders[0] && formatRupiah(orders[0].totalIdr));
 }
 
 const health = await waitUntilReady();

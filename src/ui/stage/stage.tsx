@@ -37,7 +37,7 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
   const { customers } = contents;
   const isWorking = stage.activity === "working";
   const customerName = customers.find((customer) => customer.id === customerId)?.name ?? "";
-  const asking = approvals.filter(({ status }) => status === "pending").map(askingLine);
+  const pending = approvals.filter(({ status }) => status === "pending");
 
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
   function prepare({ customer, text }: Scenario) {
@@ -166,16 +166,16 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
             />
             {/* Di layar lebar kartunya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
             <p role="status" className="sr-only">
-              {asking.join(" ")}
+              {pending.map(askingLine).join(" ")}
             </p>
-            {asking[0] && tab !== "desk" && (
+            {pending[0] && tab !== "desk" && (
               <button
                 type="button"
                 onClick={() => openTab("desk")}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-m bg-tunggu-lembut px-4 py-2 text-left text-sm font-semibold text-tunggu lg:hidden"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-m bg-tunggu-lembut px-3 py-2 text-left text-sm font-semibold text-tunggu lg:hidden"
               >
                 <Hourglass size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
-                <span className="grow">{asking[0]}</span>
+                <span className="grow">Restu minta izin untuk {pending.length > 1 ? `${pending.length} hal` : pending[0].customerName}</span>
                 <span className="underline underline-offset-4">Lihat</span>
               </button>
             )}

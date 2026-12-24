@@ -63,7 +63,7 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
         )}
         <Impact lines={discount ? discountImpact(discount, percent) : card.impact} />
         {isEditing && discount && (
-          <label className="mt-3 block scroll-mb-40 text-sm font-semibold">
+          <label className="mt-3 block text-sm font-semibold">
             Diskon {percent}%
             <input
               type="range"
@@ -73,7 +73,7 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
               value={percent}
               aria-valuetext={`${percent} persen`}
               onChange={(event) => setPercent(event.target.valueAsNumber)}
-              className="block min-h-11 w-full cursor-pointer accent-tinta"
+              className="mt-1 block min-h-11 w-full scroll-mb-44 cursor-pointer accent-tinta"
             />
           </label>
         )}
@@ -103,8 +103,9 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
         )}
       </div>
 
-      {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. */}
-      <div className="sticky bottom-0 rounded-b-m border-t border-garis bg-permukaan px-4 py-3">
+      {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. Minus empat
+          menutup jarak bawah panelnya. */}
+      <div className="sticky -bottom-4 rounded-b-m border-t border-garis bg-permukaan px-4 py-3">
         <div role="status">
           {newMessages.length > 0 && (
             <div className="mb-3 rounded-s bg-tunggu-lembut px-3 py-2 text-sm">
@@ -147,7 +148,7 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
                 }}
                 className={`${PLAIN_BUTTON} grow`}
               >
-                {isEditing ? "Kembali ke permintaannya" : "Ubah persennya"}
+                {isEditing ? `Kembali ke ${discount.value}%` : "Ubah persennya"}
               </button>
             )}
             {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}
