@@ -11,7 +11,8 @@
   --color-tinta: #1b2433;
   --color-tinta-2: #55606f;
 
-  /* Siapa yang memegang kendali (PRD §7.3). Jangan dipakai untuk arti lain. */
+  /* Di lencana, rel, dan kartu, warna ini hanya berarti siapa yang memegang kendali (PRD §7.3).
+     Di pesan galat, merah berarti gangguan. */
   --color-agen: #2457d6;
   --color-agen-lembut: #e8effd;
   --color-tunggu: #9a5b00;
@@ -63,6 +64,16 @@
 
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+/* Panel yang menggulung sendiri. Bilahnya tipis dan mengikuti warna teks panelnya, terang maupun gelap.
+   Garis fokusnya di dalam, karena bingkai panel memotong yang di luar. */
+@utility panel-gulung {
+  overflow-y: auto;
+  outline-offset: -3px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 40%, transparent) transparent;
 }
 
 @layer base {

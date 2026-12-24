@@ -1,0 +1,136 @@
+"use client";
+
+import { LoaderCircle, SendHorizontal, Store } from "lucide-react";
+import type { RefObject, SubmitEvent } from "react";
+import type { StageView } from "@/agent/trace/stage";
+
+type Message = StageView["chat"][number];
+type Props = {
+  storeName: string;
+  customerName: string;
+  chat: Message[];
+  isLoading: boolean;
+  isWorking: boolean;
+  isSlow: boolean;
+  problem: string | null;
+  sendRef: RefObject<HTMLButtonElement | null>;
+  draft: string;
+  onDraft: (text: string) => void;
+  onSend: () => void;
+  isSending: boolean;
+};
+
+const LOOK: Record<Message["sender"], { name: string; bubble: string }> = {
+  customer: { name: "Pelanggan", bubble: "ml-auto bg-tinta text-kertas" },
+  agent: { name: "Restu, asisten AI", bubble: "bg-agen-lembut" },
+  owner: { name: "Pemilik toko", bubble: "bg-manual-lembut" },
+  system: { name: "Pesan otomatis", bubble: "border border-garis" },
+};
+
+export function Phone({ storeName, customerName, chat, isLoading, isWorking, isSlow, problem, sendRef, draft, onDraft, onSend, isSending }: Props) {
+  function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (draft.trim() && !isSending) onSend();
+  }
+
+  return (
+    <section aria-label={`Ponsel ${customerName}`} className="flex h-full flex-col overflow-hidden rounded-l border-[6px] border-tinta bg-permukaan">
+      <header className="flex items-center gap-3 border-b border-garis px-4 py-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-manual-lembut">
+          <Store size={20} strokeWidth={1.75} aria-hidden />
+        </span>
+        <h2 className="font-semibold">{storeName}</h2>
+      </header>
+
+      {/* Dibalik supaya selalu menempel ke pesan terbaru tanpa JavaScript. */}
+      <div className="panel-gulung flex min-h-0 flex-1 flex-col-reverse" tabIndex={0} role="log" aria-label="Percakapan">
+        {chat.length === 0 ? (
+          <p className="m-auto max-w-64 px-3 py-8 text-center text-tinta-2">
+            {isLoading ? "Membuka percakapan…" : "Belum ada percakapan. Pilih teks cepat, atau tulis pesanmu sendiri."}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 px-3 py-4">
+            {chat.map((message) => (
+              <Bubble key={message.id} {...message} />
+            ))}
+            {isWorking && (
+              <p className="flex items-center gap-2 text-sm text-tinta-2">
+                <LoaderCircle size={16} strokeWidth={1.75} className="motion-safe:animate-spin" aria-hidden />
+                {isSlow ? "Masih dikerjakan. Model AI sedang lambat." : "Restu sedang bekerja"}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <form onSubmit={handleSubmit} className="scroll-mb-3 border-t border-garis p-3">
+        {problem && (
+          <p role="alert" className="mb-2 text-sm font-semibold text-tolak">
+            {problem}
+          </p>
+        )}
+        <div className="flex items-end gap-2">
+          <textarea
+            aria-label={`Pesan dari ${customerName}`}
+            aria-describedby="catatan-demo"
+            placeholder="Tulis pesan"
+            rows={3}
+            value={draft}
+            onChange={(event) => onDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }}
+            className="min-w-0 flex-1 resize-none rounded-m border border-garis-kuat bg-permukaan px-3 py-2 placeholder:text-tinta-2"
+          />
+          <button
+            ref={sendRef}
+            aria-disabled={isSending || !draft.trim()}
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-m bg-tinta text-kertas aria-disabled:cursor-default aria-disabled:bg-manual"
+          >
+            {isSending ? (
+              <LoaderCircle size={20} strokeWidth={1.75} className="motion-safe:animate-spin" aria-hidden />
+            ) : (
+              <SendHorizontal size={20} strokeWidth={1.75} aria-hidden />
+            )}
+            <span className="sr-only">{isSending ? "Mengirim" : "Kirim"}</span>
+          </button>
+        </div>
+        <p id="catatan-demo" className="mt-2 text-xs text-tinta-2">
+          Ini demo. Jangan tulis alamat atau nomor aslimu.
+        </p>
+      </form>
+    </section>
+  );
+}
+
+function Bubble({ sender, text, time }: Message) {
+  const { name, bubble } = LOOK[sender];
+  return (
+    <div className={`w-fit max-w-[88%] rounded-m px-3 py-2 ${bubble}`}>
+      <p className={sender === "customer" ? "sr-only" : "text-xs font-semibold"}>{name}</p>
+      <p className="wrap-anywhere whitespace-pre-line text-wrap">{sender === "customer" ? text : withLinks(text)}</p>
+      <p className="mt-1 text-right text-xs opacity-80">{time}</p>
+    </div>
+  );
+}
+
+// Tautan hanya ditempelkan server, jadi hanya pesan dari toko yang tautannya bisa ditekan.
+function withLinks(text: string) {
+  return text.split(/(https?:\/\/\S+)/).map((part, index) =>
+    index % 2 === 0 ? (
+      part
+    ) : (
+      <a
+        key={index}
+        href={part}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex min-h-11 max-w-full items-center font-semibold text-agen underline underline-offset-4"
+      >
+        <span className="truncate">{part}</span>
+      </a>
+    ),
+  );
+}
