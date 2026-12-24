@@ -10,7 +10,7 @@ Satu tempat yang membaca dan memeriksa semua pengaturan yang dipakai aplikasi sa
 
 - Kode dibekukan 4 Januari, tetapi model, kunci, dan batas pemakaian masih bisa berubah. Karena itu semuanya konfigurasi.
 - Kesalahan konfigurasi lebih baik ketahuan saat server menyala daripada saat juri menekan tombol.
-- Penyedia luar dipilih lewat konfigurasi, tanpa mengubah kode. Sekarang yang jalan baru simulasinya. Penyambung Xendit dan Biteship dibuat di M3. Kalau dipilih sekarang, aplikasi tetap menyala, tetapi membuat tagihan atau cek ongkir gagal walau kuncinya terisi.
+- Penyedia luar dipilih lewat konfigurasi, tanpa mengubah kode. Bawaannya simulasi. Xendit dan Biteship dipakai begitu dipilih dan kuncinya terisi ([integrasi.md](integrasi.md)).
 
 ## Alur
 

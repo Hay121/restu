@@ -68,7 +68,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5)
 - [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Sebelum cadangan itu ada, alamat produksi tidak dibagikan ke luar tim
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali
-- [ ] Penyedia nyata yang gagal diganti simulasi berlabel. Sekarang penggantian itu baru terjadi bila kuncinya kosong (M3, `ALLOW_SIM_FALLBACK=true` di Vercel)
+- [ ] Penyedia nyata yang gagal diganti simulasi berlabel (`ALLOW_SIM_FALLBACK=true` di Vercel). Tes: `cadangan-simulasi`, `pilih-penyedia`. Xendit dan Biteship yang asli belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 6)
 - [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
 - [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`). Tes: `penyapu`, `rute-penyapu`. Pemanggilnya di Supabase belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 5)
 - [ ] Pemindaian rahasia aktif di GitHub

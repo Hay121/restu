@@ -4,7 +4,7 @@ Berkas: `src/domain/payments/`, `src/integrations/payments/`, `src/app/bayar/`, 
 
 ## Apa
 
-Mengubah draf menjadi tagihan bertautan, tagihan yang dibayar menjadi pesanan lunas, dan pembayaran menjadi *refund* bila pemilik merestuinya. Penyedianya masih simulasi. Xendit mode uji menyusul di M3.
+Mengubah draf menjadi tagihan bertautan, tagihan yang dibayar menjadi pesanan lunas, dan pembayaran menjadi *refund* bila pemilik merestuinya. Penyedianya simulasi atau Xendit mode uji, menurut konfigurasi ([integrasi.md](integrasi.md)).
 
 ## Kenapa
 
@@ -28,9 +28,9 @@ Pesanan hanya boleh dianggap lunas berdasarkan jawaban penyedia pembayaran. Ucap
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Bagaimana kalau tombol bayar ditekan dua kali, atau *webhook* datang dua kali?** Hanya satu panggilan yang berhasil memindahkan status dari "menunggu bayar" ke "lunas". Yang lain tidak mengubah apa pun, jadi stok tidak terpotong dua kali.
-- **Bisakah pelanggan membayar tagihan yang sudah diganti?** Di simulasi tidak. Tagihan lama ditutup saat pesanan barunya dibuat, dan halamannya memberi tahu. Untuk Xendit itu belum cukup, karena kode kami belum bisa mematikan tautan di sisi penyedia.
+- **Bisakah pelanggan membayar tagihan yang sudah diganti?** Di simulasi tidak. Tagihan lama ditutup saat pesanan barunya dibuat, dan halamannya memberi tahu. Untuk Xendit itu belum cukup, karena tautannya belum ikut ditutup di sisi penyedia.
 - **Bagaimana kalau ia membayar tepat saat agen mengganti pesanannya?** Status tagihan lama ditanyakan ke penyedia sebelum draf disimpan, lalu diperiksa lagi di dalam transaksi. Kalau sudah lunas, draf barunya ditolak sampai agen mengecek pembayaran itu dan tahu bahwa pesanan lamanya tidak bisa diubah lagi.
 - **Bagaimana kalau pelanggan yang belum membayar meminta *refund*?** Ditolak dengan aturan INV-03, karena tidak ada pembayaran yang bisa dikembalikan. Pesanan orang lain dijawab dengan kalimat yang sama.
-- **Bagaimana kalau prosesnya mati sesudah uangnya dikembalikan?** Kunci permintaannya id pembayaran, jadi percobaan ulang mendapat *refund* yang sama, bukan yang kedua.
+- **Bagaimana kalau prosesnya mati sesudah uangnya dikembalikan?** Kunci permintaannya id pembayaran, jadi penyedia simulasi mengembalikan *refund* yang sama, bukan yang kedua. Xendit tidak menjanjikan itu, jadi percobaan ulangnya harus dicegah dulu sebelum Xendit dipakai ([ADR 0007](../adr/0007-penyedia-luar.md)).
 - **Kenapa alamat tautannya tidak bisa ditebak?** Kodenya HMAC dari id pesanan dan totalnya dengan rahasia server, dipotong menjadi 128 bit.
 - **Ke mana catatan pembayaran simulasi disimpan?** Di kolom `payments.raw` di basis data kami sendiri, karena penyedia simulasi tidak punya server. `check_payment_status` membaca kolom itu, seperti nanti bertanya ke Xendit.
