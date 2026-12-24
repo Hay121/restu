@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { anonymousVisitorId, isSameOrigin } from "@/lib/http";
+import { anonymousVisitorId, isFromScheduler, isSameOrigin, isSameSecret } from "@/lib/http";
 
 const requestFrom = (origin?: string) =>
   new Request("http://localhost:3000/", { headers: { host: "localhost:3000", ...(origin && { origin }) } });
@@ -11,6 +11,25 @@ it.each([
   ["permintaan tanpa header Origin", undefined, false],
 ])("asal permintaan: %s", (_, origin, expected) => {
   expect(isSameOrigin(requestFrom(origin))).toBe(expected);
+});
+
+it.each([
+  ["sama", "rahasia-toko", "rahasia-toko", true],
+  ["beda di huruf terakhir", "rahasia-tokO", "rahasia-toko", false],
+  ["beda panjang", "rahasia", "rahasia-toko", false],
+  ["tidak dibawa", null, "rahasia-toko", false],
+  ["belum diisi di pihak kita", "undefined", undefined, false],
+  ["kosong di kedua pihak", "", "", false],
+])("rahasia yang %s", (_, given, expected, isSame) => {
+  expect(isSameSecret(given, expected)).toBe(isSame);
+});
+
+it("rute penjadwal hanya terbuka untuk pembawa rahasianya", () => {
+  const isAllowed = (authorization?: string) => isFromScheduler(new Request("http://localhost:3000/", { headers: { ...(authorization && { authorization }) } }));
+  expect(isAllowed(`Bearer ${process.env.INTERNAL_CRON_SECRET}`)).toBe(true);
+  expect(isAllowed("Bearer salah")).toBe(false);
+  expect(isAllowed(process.env.INTERNAL_CRON_SECRET)).toBe(false);
+  expect(isAllowed()).toBe(false);
 });
 
 // Vercel menaruh alamat pengunjung paling depan. Sisanya alamat perantara, yang sama untuk banyak orang.

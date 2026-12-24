@@ -7,12 +7,16 @@ export function isSameOrigin(request: Request): boolean {
   return origin !== null && URL.canParse(origin) && new URL(origin).host === request.headers.get("host");
 }
 
-// Rute yang hanya boleh dipanggil penjadwal membawa rahasia bersama. Yang dibandingkan sidiknya, supaya lama
-// pemeriksaannya tidak membocorkan berapa huruf yang sudah cocok.
-export function isFromScheduler(request: Request): boolean {
+// Mencocokkan rahasia yang dibawa pengirim dengan milik kita. Yang dibandingkan sidiknya, supaya lama pemeriksaannya
+// tidak membocorkan berapa huruf yang sudah cocok. Rahasia yang belum diisi tidak cocok dengan apa pun.
+export function isSameSecret(given: string | null, expected: string | undefined): boolean {
+  if (!given || !expected) return false;
   const digest = (text: string) => createHash("sha256").update(text).digest();
-  return timingSafeEqual(digest(request.headers.get("authorization") ?? ""), digest(`Bearer ${env().INTERNAL_CRON_SECRET}`));
+  return timingSafeEqual(digest(given), digest(expected));
 }
+
+// Rute yang hanya boleh dipanggil penjadwal membawa rahasia bersama.
+export const isFromScheduler = (request: Request) => isSameSecret(request.headers.get("authorization"), `Bearer ${env().INTERNAL_CRON_SECRET}`);
 
 // Jawaban galat untuk rute yang dipanggil JavaScript. Isinya kalimat yang langsung ditampilkan ke pengunjung.
 export const refuse = (status: number, error: string) => Response.json({ error }, { status });
