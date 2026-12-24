@@ -23,6 +23,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
   send_customer_message: { text: "Halo Kak!" },
   ask_owner: { question: "Boleh dikirim sebagai kado?", options: ["Boleh", "Belum bisa"] },
+  handover_to_human: {},
 };
 const ANSWERS: Record<string, string> = { ask_owner: "Boleh" }; // Yang wajib diisi pemilik sebelum menyetujui.
 const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK" }; // Yang perlu restu di tingkat mana pun.

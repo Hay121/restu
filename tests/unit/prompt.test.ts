@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import { outboundProblem } from "@/agent/guards/outbound";
 import { followUpPrompt, openingPrompt } from "@/agent/prompts/context";
+import { systemPrompt } from "@/agent/prompts/system";
+import { parseMandate } from "@/agent/policy/mandate";
+import { TOOLS } from "@/agent/tools/registry";
+import { DEFAULT_MANDATE } from "@/db/seed/data";
 
 type Situation = Parameters<typeof openingPrompt>[0];
 
@@ -25,6 +29,16 @@ const situation: Situation = {
   chat: [],
   newMessages: [{ body: "rinciannya apa saja, Kak?" }],
 };
+
+// Model yang disuruh memanggil tool yang tidak ada akan berputar-putar, dan tidak ada tes lain yang memperhatikannya.
+it("instruksi dan deskripsi hanya menyebut tool yang benar-benar ada", () => {
+  const store = { name: "Kopi Tepi Hujan", ownerName: "Rina", originAddress: "Bogor" };
+  const instructions = systemPrompt({ store, mandate: parseMandate(DEFAULT_MANDATE), run: { createdAt: new Date() } });
+  const known = [...TOOLS.map(({ name }) => name), "payment_link_for", "awaiting_payment", "discount_pct", "quote_id", "pesanan_aktif", "riwayat_chat", "pesan_pelanggan"];
+  const mentioned = [instructions, ...TOOLS.map(({ description }) => description)].flatMap((text) => text.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? []);
+  expect(mentioned.filter((word) => !known.includes(word))).toEqual([]);
+  expect(mentioned).toEqual(expect.arrayContaining(["ask_owner", "handover_to_human", "issue_refund"]));
+});
 
 it("rincian pesanan yang sudah ada boleh disebut ulang tanpa mencari harganya lagi", () => {
   const { figures } = openingPrompt(situation);

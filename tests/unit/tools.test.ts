@@ -25,6 +25,7 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
     issue_refund: "money_out",
     send_customer_message: "external_comm",
     ask_owner: "write_internal",
+    handover_to_human: "external_comm",
   });
 });
 

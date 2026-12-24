@@ -7,6 +7,7 @@ import { checkPaymentStatus } from "./check-payment-status.ts";
 import { checkShippingRates } from "./check-shipping-rates.ts";
 import { createPaymentLink } from "./create-payment-link.ts";
 import { getCustomerContext } from "./get-customer-context.ts";
+import { handoverToHuman } from "./handover-to-human.ts";
 import { issueRefund } from "./issue-refund.ts";
 import { searchProducts } from "./search-products.ts";
 import { sendCustomerMessage } from "./send-customer-message.ts";
@@ -26,6 +27,7 @@ export const TOOLS: Tool[] = [
   issueRefund,
   sendCustomerMessage,
   askOwner,
+  handoverToHuman,
 ];
 
 export const findTool = (name: string): Tool | undefined => TOOLS.find((tool) => tool.name === name);

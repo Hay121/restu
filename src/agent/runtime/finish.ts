@@ -14,10 +14,10 @@ import { sendNotice } from "./notice.ts";
 
 const APOLOGY = "Maaf Kak, sistem kami sedang terganggu. Kalau ada yang belum terjawab, tulis lagi sebentar lagi, ya.";
 
-type Ending = { status: "completed" | "failed" | "cancelled"; note: string };
+export type Ending = { status: "completed" | "failed" | "cancelled"; note: string };
 export const STOPPED: Ending = { status: "cancelled", note: "dihentikan pemilik" };
 
-// Menutup run. Mengembalikan false bila masih ada pesan pelanggan yang harus dijawab lebih dulu.
+// Menutup run. Mengembalikan false bila masih ada pesan pelanggan yang harus dijawab agen lebih dulu.
 // Baris percakapan dikunci, jadi tidak ada pesan yang bisa masuk di antara pemeriksaan dan penutupan.
 export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
   const { tenantId, runId } = lock;
@@ -32,7 +32,7 @@ export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
     const { isServedByAgent } = await readRecipient(tx, conversationId);
     // Pemilik bisa menjeda atau mengambil alih tepat saat run-nya gagal. Pelanggan lalu dilayani pemilik, bukan sistem.
     const { status, note } = ending.status === "failed" && !isServedByAgent ? STOPPED : ending;
-    if (status === "completed" && unread.length > 0) return false;
+    if (status === "completed" && isServedByAgent && unread.length > 0) return false;
     if (status === "failed") {
       // Run yang gagal tidak boleh meninggalkan pelanggan tanpa kabar.
       await claimMessages(tx, runId, unread);

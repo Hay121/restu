@@ -5,11 +5,12 @@ import { LlmUnavailableError } from "../llm/chain.ts";
 import type { LlmClient, LlmRequest, LlmTurn, ToolCall } from "../llm/client.ts";
 import { followUpPrompt, NO_REPLY_PROMPT } from "../prompts/context.ts";
 import { systemPrompt } from "../prompts/system.ts";
+import type { HandoverResult } from "../tools/handover-to-human.ts";
 import { findTool, toolSpecs } from "../tools/registry.ts";
 import type { MessageResult } from "../tools/send-customer-message.ts";
 import { overBudget } from "./budget.ts";
 import { handleOpenCalls, isWrite } from "./calls.ts";
-import { finish, STOPPED } from "./finish.ts";
+import { finish, STOPPED, type Ending } from "./finish.ts";
 import { appendStep, historyOf, modelSteps, openCalls, resultOf, sinceQuestion, type RunRef, type Step } from "./history.ts";
 import { acquireLock, extendLock, LockLostError, releaseLock, write, type RunLock } from "./locks.ts";
 import { isStopped, loadState, type RunState } from "./state.ts";
@@ -47,7 +48,7 @@ function reasonFor(error: unknown): string {
 async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
   const state = await loadState(lock);
   const { steps, unread } = state;
-  if (isStopped(state)) return finish(lock, STOPPED);
+  if (isStopped(state)) return finish(lock, handedOver(steps) ?? STOPPED);
 
   // 1. Selesaikan dulu semua panggilan tool, termasuk yang tertinggal saat proses sebelumnya mati.
   if (openCalls(steps).length > 0) return handleOpenCalls(lock, state);
@@ -111,6 +112,13 @@ async function askModel(lock: RunLock, worker: Worker, request: LlmRequest, maxR
       await extendLock(lock);
     }
   }
+}
+
+// Agen yang menyerahkan percakapannya sudah selesai, bukan dihentikan. Kalimatnya untuk pemilik yang meneruskan.
+function handedOver(steps: Step[]): Ending | null {
+  const step = steps.findLast((one) => one.type === "tool_result" && one.toolName === "handover_to_human" && one.payload.ok);
+  if (step?.type !== "tool_result" || !step.payload.ok) return null;
+  return { status: "completed", note: `Percakapan ini diserahkan ke kamu. ${(step.payload.data as HandoverResult).reason}` };
 }
 
 // Langkah sejak kabar terakhir yang perlu disampaikan: pertanyaan pelanggan, atau aksi yang diputuskan pemilik.
