@@ -32,6 +32,7 @@ Produk: **Restu**, agen operasional toko chat yang selalu minta restu untuk kepu
 | `pnpm env:check` | Memeriksa isi `.env.local` |
 | `pnpm db:generate --name=<nama>` | Membuat berkas migrasi dari perubahan `src/db/schema.ts` |
 | `pnpm db:migrate` | Menjalankan migrasi ke basis data di `.env.local` |
+| `pnpm db:seed` | Membuat satu toko demo baru |
 | `pnpm licenses:write` | Memperbarui `THIRD_PARTY_LICENSES.md` setelah pustaka berubah |
 
 Skrip harus berjalan di Windows. Pakai skrip Node, bukan perintah khusus Unix.
