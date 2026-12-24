@@ -18,6 +18,7 @@ it("daftar tool persis seperti yang disetujui: tidak ada yang mengubah kuasa ata
     "check_shipping_rates",
     "create_payment_link",
     "get_customer_context",
+    "issue_refund",
     "search_products",
     "send_customer_message",
     "update_plan",

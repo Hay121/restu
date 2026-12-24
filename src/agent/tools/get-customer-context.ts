@@ -30,7 +30,8 @@ export const getCustomerContext = defineTool({
         order_code: order.code,
         status: order.status,
         total_idr: order.totalIdr,
-        items: order.items.map((item) => `${item.qty}x ${item.name}`),
+        ...(order.refund && { refunded_idr: order.refund.amountIdr, refunded_items: order.refund.items }),
+        items: order.items.map((item) => `${item.qty}x ${item.name} (${item.sku})`),
         ordered_at: order.createdAt.toISOString(),
       })),
     };

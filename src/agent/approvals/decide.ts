@@ -59,14 +59,14 @@ async function checkEdit(tx: Tx, approval: Approval, tool: Tool, value: unknown)
   const { form } = approval.card;
   if (!form) throw new BusinessError("INVALID_EDIT", "Kartu ini hanya bisa disetujui atau ditolak.");
   const finalArgs = { ...approval.args, [form.field]: value };
-  const parsed = tool.input.safeParse(finalArgs);
+  const parsed = (tool.ownerInput ?? tool.input).safeParse(finalArgs);
   if (!parsed.success) throw new BusinessError("INVALID_EDIT", "Isiannya belum benar. Periksa lagi, lalu coba sekali lagi.");
 
   const ctx = contextOf(await readState(tx, approval.runId), approval.id);
   const facts = await tool.load?.(tx, parsed.data, ctx);
   const decision = tool.rule?.({ input: parsed.data, facts, ctx });
   if (decision?.kind === "DENY") throw new BusinessError("POLICY_DENIED", decision.reason);
-  return finalArgs;
+  return parsed.data;
 }
 
 // Satu transaksi untuk tiap kartu, jadi satu kartu yang sedang diputuskan tidak menahan yang lain.

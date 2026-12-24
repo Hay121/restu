@@ -3,13 +3,14 @@ import { expireApprovals } from "@/agent/approvals/decide";
 import type { Mandate } from "@/agent/policy/mandate";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
+import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { call, freshStore, saveDraft, script, work } from "./agent-helpers";
 
 // Tes terpenting menurut PRD §9.1: tool yang keputusannya "perlu restu" tidak pernah dikerjakan sebelum disetujui.
 // Daftarnya dibaca dari registry, jadi tool baru langsung ikut terjaga. Yang ditambahkan di sini hanya contoh argumennya.
 
 const items = [{ sku: "KTH-HLM-200", qty: 1 }];
-const destination = { recipient: "Yoga Pratama", street: "Jl. Contoh No. 9", city: "Beji, Depok", postal_code: "16424" };
+const destination = { recipient: "Mbak Intan", street: "Jl. Contoh No. 9", city: "Beji, Depok", postal_code: "16424" };
 const SAMPLE_ARGS: Record<string, object> = {
   update_plan: { steps: [{ title: "Satu", status: "done" }, { title: "Dua", status: "pending" }] },
   search_products: { query: "halimun" },
@@ -19,6 +20,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   apply_discount: { order_code: "KTH-1016", percent: 5 },
   create_payment_link: { order_code: "KTH-1016" },
   check_payment_status: { order_code: "KTH-1016" },
+  issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
   send_customer_message: { text: "Halo Kak!" },
 };
 
@@ -31,15 +33,16 @@ function hiddenFrom(card: object | undefined, value: unknown, field = ""): strin
   return field === "sku" || JSON.stringify(card).includes(String(value)) ? [] : [`${field}: ${value}`];
 }
 
-// Satu run yang modelnya hanya memanggil satu tool, untuk pelanggan yang punya draf siap ditagih.
+// Satu run yang modelnya hanya memanggil satu tool, untuk pelanggan yang punya draf siap ditagih dan pesanan yang lunas.
 async function runWith(tool: Tool, level: Mandate["autonomy_level"], limits: Partial<Mandate> = {}) {
   expect(SAMPLE_ARGS, "tool baru perlu contoh argumen di tes ini").toHaveProperty(tool.name);
   const execute = vi.spyOn(tool, "run");
   const callOut = tool.callOut && vi.spyOn(tool as Required<Tool>, "callOut");
-  await setMandate({ autonomy_level: level, ...limits });
-  const run = await startRun("Halo", "Yoga Pratama");
+  // Refund dilonggarkan dulu, supaya yang menahannya benar-benar tingkat otonominya.
+  await setMandate({ autonomy_level: level, refund: { ...DEFAULT_MANDATE.refund, auto_max_idr: 1_000_000 }, ...limits });
+  const run = await startRun("Halo", "Mbak Intan");
   const { conversationId = "" } = await readRun(run);
-  await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId: conversationId ?? "", name: "Yoga Pratama" }));
+  await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId: conversationId ?? "", name: "Mbak Intan" }));
 
   const llm = script({ calls: [call(tool.name, SAMPLE_ARGS[tool.name])] });
   await work(run, llm);

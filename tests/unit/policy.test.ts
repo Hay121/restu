@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decide, type Situation } from "@/agent/policy/engine";
 import { parseMandate, type Mandate } from "@/agent/policy/mandate";
-import { discountRule, messageRule, orderRule } from "@/agent/policy/rules";
+import { discountRule, messageRule, orderRule, refundRule } from "@/agent/policy/rules";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 
 const mandate = parseMandate(DEFAULT_MANDATE);
@@ -120,6 +120,21 @@ describe("MND-DISC", () => {
     [20, "DENY"],
   ])("sesudah pemilik menurunkan 20 persen menjadi 5, permintaan %i persen: %s", (percent, kind) => {
     expect(discountRule({ percent, problem: null, approvedPct: 5, refusedPct: 20 }, mandate)).toMatchObject({ kind, ruleId: "MND-DISC" });
+  });
+});
+
+describe("MND-RFND", () => {
+  const upTo = (limitIdr: number): Mandate => ({ ...mandate, refund: { auto_max_idr: limitIdr } });
+
+  it.each([
+    [0, 1, "REQUIRE_APPROVAL", "MND-RFND"],
+    [50_000, 50_000, "ALLOW", "MND-RFND"],
+    [50_000, 50_001, "REQUIRE_APPROVAL", "MND-RFND"],
+    [50_000, 148_000, "REQUIRE_APPROVAL", "MND-RFND"],
+    [50_000, 148_001, "DENY", "INV-03"],
+    [9_000_000, 148_001, "DENY", "INV-03"], // Batas otomatis yang longgar tidak menembus invarian.
+  ])("batas otomatis %d, refund %d dari Rp148.000 yang dibayar: %s", (limitIdr, amountIdr, kind, ruleId) => {
+    expect(refundRule({ amountIdr, paidIdr: 148_000 }, upTo(limitIdr))).toMatchObject({ kind, ruleId });
   });
 });
 

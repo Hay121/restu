@@ -12,7 +12,14 @@ const STATE = {
   expired: "tagihan kedaluwarsa",
   cancelled: "pesanannya sudah dibatalkan",
 };
-export type PaymentStatus = { simulated?: true; order_code: string; payment: keyof typeof STATE; total_idr: number; note?: string };
+export type PaymentStatus = {
+  simulated?: true;
+  order_code: string;
+  payment: keyof typeof STATE;
+  total_idr: number;
+  refunded_idr?: number;
+  note?: string;
+};
 
 export const checkPaymentStatus = defineTool({
   name: "check_payment_status",
@@ -42,6 +49,7 @@ export const checkPaymentStatus = defineTool({
       order_code: order.code,
       payment: state,
       total_idr: order.totalIdr,
+      ...(payment?.refundedIdr && { refunded_idr: payment.refundedIdr }),
       ...(order.status === "cancelled" && { note: "Pesanan ini sudah dibatalkan. Kalau pelanggan masih mau, simpan draf baru." }),
     };
   },

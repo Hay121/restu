@@ -11,6 +11,7 @@ const situation: Situation = {
       code: "KTH-1016",
       status: "awaiting_payment",
       totalIdr: 184_800,
+      refund: null,
       discountPct: 10,
       discountIdr: 19_200,
       shippingCostIdr: 12_000,
@@ -49,7 +50,7 @@ it("semua teks dari luar dibungkus sebelum masuk prompt", () => {
   const item = { sku: "A", name: "B", qty: 1, unitPriceIdr: 0, note: attack };
   const { prompt } = openingPrompt({
     customer: { displayName: attack, orderCount: 0, totalSpentIdr: 0 },
-    activeOrders: [{ code: "KTH-1", status: "draft", totalIdr: 0, discountPct: 0, discountIdr: 0, shippingCostIdr: 0, shipping: null, items: [item] }],
+    activeOrders: [{ code: "KTH-1", status: "draft", totalIdr: 0, refund: null, discountPct: 0, discountIdr: 0, shippingCostIdr: 0, shipping: null, items: [item] }],
     chat: [{ sender: "customer", body: attack }],
     newMessages: [{ body: attack }],
   });

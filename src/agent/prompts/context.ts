@@ -1,4 +1,4 @@
-import type { Address } from "../../db/schema.ts";
+import type { Address, RefundItem } from "../../db/schema.ts";
 import { collectFigures } from "../guards/outbound.ts";
 import { wrapUntrusted } from "../guards/untrusted.ts";
 
@@ -10,6 +10,7 @@ type Order = {
   code: string;
   status: string;
   totalIdr: number;
+  refund: { amountIdr: number; items: RefundItem[] } | null;
   discountPct: number;
   discountIdr: number;
   shippingCostIdr: number;
@@ -42,6 +43,7 @@ export function openingPrompt({ customer, activeOrders, chat, newMessages }: Sit
     ...(order.discountPct > 0 && { discount_pct: order.discountPct, discount_idr: order.discountIdr }),
     shipping_cost_idr: order.shippingCostIdr,
     total_idr: order.totalIdr,
+    ...(order.refund && { refunded_idr: order.refund.amountIdr, refunded_items: order.refund.items }),
     destination: order.shipping?.address ?? null,
   }));
   // Satu pesan selalu satu baris. Tanpa ini, pelanggan bisa menulis baris baru yang diawali "Pemilik toko:".

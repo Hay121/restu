@@ -36,6 +36,7 @@ export type ToolDefinition<Input, Facts, External, Output> = {
   label: string; // Judul di Jejak.
   description: string; // Dibaca model: kapan dipakai dan kapan tidak.
   input: z.ZodType<Input>;
+  ownerInput?: z.ZodType<Input>; // Bila pemilik boleh mengisi sesuatu yang tidak boleh diisi model.
   risk: ToolRisk;
   scopes: RunScope[];
   source: "basis data" | "kurir" | "pembayaran" | "pesan"; // Lencana di Jejak: ke mana tool ini bekerja.

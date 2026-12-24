@@ -39,6 +39,18 @@ export function discountRule(
   return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Di atas batas diskon otomatis ${automatic}%.` };
 }
 
+// INV-03 berlaku juga untuk jumlah yang diubah pemilik di kartunya.
+export function refundRule(refund: { amountIdr: number; paidIdr: number }, mandate: Mandate): Decision {
+  if (refund.amountIdr > refund.paidIdr) {
+    const reason = `Refund ${formatRupiah(refund.amountIdr)} melebihi jumlah yang dibayar, ${formatRupiah(refund.paidIdr)}.`;
+    return { kind: "DENY", ruleId: "INV-03", reason };
+  }
+  const limit = mandate.refund.auto_max_idr;
+  if (refund.amountIdr <= limit) return { kind: "ALLOW", ruleId: "MND-RFND" };
+  const reason = limit > 0 ? `Di atas batas refund otomatis ${formatRupiah(limit)}.` : "Setiap refund perlu restu.";
+  return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason };
+}
+
 export function messageRule(
   customer: { isBlocked: boolean; lastMessageAt: Date | null; now: Date },
   mandate: Mandate,
