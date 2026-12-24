@@ -59,18 +59,39 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 
 ## Getting Started
 
-```bash
-git clone <url-repositori>
-cd restu
-pnpm install
-pnpm dev
-```
+1. Ambil kode dan pasang pustakanya.
 
-Buka http://localhost:3000.
+   ```bash
+   git clone <url-repositori>
+   cd restu
+   pnpm install
+   ```
+
+2. Siapkan basis data PostgreSQL kosong. Cara membuatnya di Supabase ada di [docs/PEMASANGAN.md](docs/PEMASANGAN.md).
+3. Salin `.env.example` menjadi `.env.local`, isi lima variabel wajib dan `DIRECT_DATABASE_URL`, lalu periksa.
+
+   ```bash
+   pnpm env:check
+   ```
+
+4. Buat tabelnya, lalu jalankan aplikasi.
+
+   ```bash
+   pnpm db:migrate
+   pnpm dev
+   ```
+
+5. Buka http://localhost:3000 dan tekan **Coba demo**. Tidak ada kunci layanan lain yang diperlukan.
 
 ## Usage Example
 
-Menyusul bersama Panggung Demo. Langkah ujinya sudah ditetapkan di PRD §9.5.
+Di versi ini **Coba demo** membuat toko *Kopi Tepi Hujan* khusus untukmu: 12 produk, 8 pelanggan, dan 15 pesanan dari basis data. Skenario agen menyusul bersama Panggung Demo.
+
+Untuk mencoba semuanya sekaligus dari terminal saat aplikasi berjalan:
+
+```bash
+pnpm smoke
+```
 
 ## Demo Credentials
 
