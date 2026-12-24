@@ -1,4 +1,5 @@
-import type { RateQuote, ShippingProvider } from "./provider.ts";
+import { referenceFor } from "../simulation.ts";
+import type { Parcel, ParcelState, RateQuote, ShippingProvider } from "./provider.ts";
 
 type Zone = { perKgIdr: number; eta: string };
 
@@ -24,6 +25,17 @@ const ZONES: Record<string, Zone> = {
 const INSTANT = { postalPrefix: "16", maxGram: 5_000, costIdr: 18_000, eta: "hari ini, 2-4 jam" };
 const FREE_GRAM = 300; // Kelebihan sampai 300 gram belum dihitung satu kilogram lagi.
 
+const NOTES: Record<ParcelState["status"], string> = {
+  booked: "Menunggu dijemput kurir",
+  in_transit: "Sedang diantar kurir",
+  delivered: "Sudah diterima",
+  cancelled: "Dibatalkan kurir",
+};
+
+// Penyedia simulasi tidak punya server sendiri. Catatannya dititipkan di kolom shipments.raw:
+// { mock_status: "in_transit" } berarti "menurut penyedia, paketnya sedang diantar".
+const statusOf = ({ raw }: Parcel) => (Object.keys(NOTES) as (keyof typeof NOTES)[]).find((status) => status === raw.mock_status) ?? "booked";
+
 export const mockShipping: ShippingProvider = {
   name: "mock",
   async getRates({ destPostal, weightGram }) {
@@ -38,5 +50,16 @@ export const mockShipping: ShippingProvider = {
       rates.push({ courier: "simulasi", service: "instan", costIdr: INSTANT.costIdr, eta: INSTANT.eta });
     }
     return rates;
+  },
+  async book({ idemKey }) {
+    const reference = referenceFor(`kurir:${idemKey}`);
+    return { providerRef: `mock-${reference}`, waybill: `SIM-${String(Number.parseInt(reference.slice(0, 8), 16) % 100_000_000).padStart(8, "0")}` };
+  },
+  async getStatus(parcel) {
+    const status = statusOf(parcel);
+    return { status, waybill: null, note: NOTES[status] };
+  },
+  async cancel(parcel) {
+    return ["booked", "cancelled"].includes(statusOf(parcel)) ? "cancelled" : "too_late";
   },
 };
