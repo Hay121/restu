@@ -88,7 +88,7 @@ it.each([
   ["sudah dibalas pemilik", async () => {
     await work(await startRun("Halimun ada?"), broken);
     await takeOver(await ref());
-    await replyAsOwner({ ...(await ref()), text: "Ada, Kak." });
+    await replyAsOwner({ ...(await ref()), text: "Ada, Kak.", messagesSeen: 1 });
     await release(await ref());
   }],
   ["sedang di tangan pemilik", async () => {

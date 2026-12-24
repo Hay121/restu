@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listConversations } from "@/agent/runtime/conversations";
+import { readStage } from "@/agent/trace/stage";
 import { POST as pause } from "@/app/api/agent/pause/route";
 import { POST as resume } from "@/app/api/agent/resume/route";
 import { POST as release } from "@/app/api/conversations/[id]/release/route";
@@ -18,6 +19,8 @@ import { owner } from "./helpers";
 // after() hanya ada di dalam server Next.js. Di sini yang diperiksa hanya percakapan mana yang dijadwalkan.
 const scheduled = vi.hoisted(() => vi.fn());
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
+
+vi.mock("@/agent/trace/stage", { spy: true });
 
 const site = "http://localhost:3000";
 const visitor = randomUUID(); // Jatah pesannya dihitung per alamat, jadi tes lain tidak ikut terpakai jatahnya.
@@ -37,10 +40,10 @@ beforeEach(async () => {
   cookie = await cookieFor(storeId());
 });
 
-type Options = { origin?: string; by?: string; customerId?: string; id?: string; text?: string };
-const press = (route: typeof takeover) => ({ origin = site, by = cookie, customerId = sari, id = conversationId, text = "Ada, Kak." }: Options = {}) => {
+type Options = { origin?: string; by?: string; customerId?: string; id?: string; text?: string; messagesSeen?: number };
+const press = (route: typeof takeover) => ({ origin = site, by = cookie, customerId = sari, id = conversationId, text = "Ada, Kak.", messagesSeen = 1 }: Options = {}) => {
   const headers = { host: "localhost:3000", origin, cookie: by, "x-forwarded-for": visitor };
-  const body = JSON.stringify({ customerId, text, id: randomUUID() }); // Yang berlaku id di alamatnya, bukan di badannya.
+  const body = JSON.stringify({ customerId, text, messagesSeen, id: randomUUID() }); // Yang berlaku id di alamatnya, bukan di badannya.
   const request = new NextRequest(`${site}/api/uji`, { method: "POST", headers, body });
   return route(request, { params: Promise.resolve({ id }) });
 };
@@ -92,6 +95,7 @@ describe("yang ditolak", () => {
     ["kosong", 400, () => buttons["Kirim balasan"]({ text: "   " })],
     ["lebih dari 500 huruf", 400, () => buttons["Kirim balasan"]({ text: "a".repeat(501) })],
     ["di percakapan yang masih dipegang agen", 409, () => buttons["Kirim balasan"]()],
+    ["yang tidak menyebut sampai mana pesannya terbaca", 400, () => buttons["Kirim balasan"]({ messagesSeen: -1 })],
   ])("balasan %s", async (_case, status, attempt) => {
     expect((await attempt()).status).toBe(status);
     expect(await readChat()).toHaveLength(1);
@@ -131,6 +135,28 @@ it("Ambil alih, balas, lalu kembalikan", async () => {
   });
   expect(await (await buttons["Kembalikan ke Restu"]()).json()).toMatchObject({ conversation: { isTakenOver: false }, activity: "idle" });
   expect(await workScheduled()).toEqual([]);
+});
+
+it("balasan yang sudah tersimpan tidak terkirim dua kali saat dicoba lagi", async () => {
+  await setStatus("human");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(readStage).mockRejectedValueOnce(new Error("sambungan terputus"));
+  expect((await buttons["Kirim balasan"]()).status).toBe(500);
+  expect((await buttons["Kirim balasan"]()).status).toBe(200);
+  expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "owner"]);
+
+  // Kalimat yang sama untuk pertanyaan yang baru tetap terkirim.
+  await say("Kalau Puntang?");
+  await buttons["Kirim balasan"]();
+  expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "owner", "customer", "owner"]);
+});
+
+it("balasan ditolak bila pelanggannya baru saja menulis lagi", async () => {
+  await setStatus("human");
+  await say("Eh, tidak jadi deh");
+  const refused = await buttons["Kirim balasan"]();
+  expect(refused.status).toBe(409);
+  expect((await refused.json()).error).toContain("baru saja menulis lagi");
 });
 
 it("yang dikembalikan sebelum dibalas langsung dijadwalkan untuk agen", async () => {

@@ -75,7 +75,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
             key={conversation.id}
             customerName={customerName}
             unanswered={conversation.unanswered}
-            onReply={(text) => act(`conversations/${conversation.id}/reply`, { text })}
+            onReply={(text) => act(`conversations/${conversation.id}/reply`, { text, messagesSeen: conversation.unanswered.length })}
           />
         )}
         {othersAwaiting.length > 0 && (

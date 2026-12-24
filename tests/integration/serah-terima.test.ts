@@ -149,11 +149,11 @@ describe("pemilik mengambil alih", () => {
     const { conversationId } = await say("Halimun ada?");
     await say("Kirim ke Surabaya bisa?");
     const conversation = inHand(conversationId);
-    await expect(replyAsOwner({ ...conversation, text: "Ada." })).rejects.toMatchObject({ code: "NOT_TAKEN_OVER" });
+    await expect(replyAsOwner({ ...conversation, text: "Ada.", messagesSeen: 2 })).rejects.toMatchObject({ code: "NOT_TAKEN_OVER" });
     expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "customer"]);
 
     await takeOver(conversation);
-    await replyAsOwner({ ...conversation, text: "Ada Kak, bisa kirim ke Surabaya juga." });
+    await replyAsOwner({ ...conversation, text: "Ada Kak, bisa kirim ke Surabaya juga.", messagesSeen: 2 });
     expect((await readChat()).at(-1)).toMatchObject({ sender: "owner", body: "Ada Kak, bisa kirim ke Surabaya juga.", runId: null });
     expect(await waitingIn()).toMatchObject({ unanswered: [] });
     expect(await auditOf("message.sent")).toMatchObject([{ actorType: "owner", entityId: conversationId }]);
@@ -163,7 +163,7 @@ describe("pemilik mengambil alih", () => {
     const { conversationId } = await say("Halimun ada?");
     const conversation = inHand(conversationId);
     await takeOver(conversation);
-    await replyAsOwner({ ...conversation, text: "Ada Kak, baru disangrai." });
+    await replyAsOwner({ ...conversation, text: "Ada Kak, baru disangrai.", messagesSeen: 1 });
     await release(conversation);
     expect(await waitingIn()).toMatchObject({ isTakenOver: false, activity: "idle" });
     expect(await tryToStart(conversationId)).toBeNull();
@@ -200,7 +200,7 @@ describe("pemilik mengambil alih", () => {
     await work(run, script(async () => {
       const conversation = await conversationOf(run);
       await takeOver(conversation);
-      await replyAsOwner({ ...conversation, text: "Habis, Kak." });
+      await replyAsOwner({ ...conversation, text: "Habis, Kak.", messagesSeen: 1 });
       await release(conversation);
       return { calls: [send("Ada, Kak.")] };
     }));
@@ -234,7 +234,7 @@ describe("pemilik mengambil alih", () => {
 
   it("percakapan yang tidak ada di toko ini ditolak", async () => {
     const stranger = inHand(randomUUID());
-    for (const attempt of [() => takeOver(stranger), () => release(stranger), () => replyAsOwner({ ...stranger, text: "Halo" })]) {
+    for (const attempt of [() => takeOver(stranger), () => release(stranger), () => replyAsOwner({ ...stranger, text: "Halo", messagesSeen: 0 })]) {
       await expect(attempt()).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
   });

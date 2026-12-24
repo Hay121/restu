@@ -1,7 +1,7 @@
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { lockConversation, readRecipient, sendOwnerMessage } from "../../domain/conversations/messages.ts";
-import { requeueMessages } from "../../domain/conversations/queue.ts";
+import { listUnansweredMessages, requeueMessages } from "../../domain/conversations/queue.ts";
 import { transferConversation } from "../../domain/conversations/transfer.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { pauseStore, resumeStore } from "../../domain/store/pause.ts";
@@ -38,10 +38,15 @@ export const release = (ref: ConversationRef) =>
     if (await transferConversation(tx, ref, "released")) await requeueMessages(tx, ref.conversationId);
   });
 
-export const replyAsOwner = ({ text, ...ref }: ConversationRef & { text: string }) =>
+// messagesSeen: banyaknya pesan yang belum terjawab yang sudah tampil saat pemilik menekan tombolnya. Balasannya menjawab
+// semuanya, jadi pesan yang belum ia baca tidak boleh ikut.
+export const replyAsOwner = ({ text, messagesSeen, ...ref }: ConversationRef & { text: string; messagesSeen: number }) =>
   inConversation(ref, async (tx) => {
     const { isTakenOver } = await readRecipient(tx, ref.conversationId);
     if (!isTakenOver) throw new BusinessError("NOT_TAKEN_OVER", "Ambil alih dulu percakapannya, supaya balasanmu tidak bertabrakan dengan Restu.");
+    if ((await listUnansweredMessages(tx, ref.conversationId)).length > messagesSeen) {
+      throw new BusinessError("NEW_MESSAGE", "Pelanggan baru saja menulis lagi. Baca dulu pesannya, lalu kirim balasanmu.");
+    }
     await sendOwnerMessage(tx, { ...ref, text });
   });
 

@@ -54,8 +54,11 @@ export async function sendAgentMessage(tx: Tx, { tenantId, conversationId, runId
   });
 }
 
-// Balasan pemilik menjawab semua yang masih ditunggu pelanggan di percakapan itu.
+// Balasan pemilik menjawab semua yang masih ditunggu pelanggan di percakapan itu. Kalimat yang persis sama dengan pesan
+// terakhirnya berarti ia menekan lagi karena jawaban servernya tidak sampai, jadi tidak dikirim dua kali.
 export async function sendOwnerMessage(tx: Tx, { tenantId, conversationId, text }: Omit<AgentMessage, "runId" | "actor">) {
+  const [latest] = await listLatestMessages(tx, conversationId, 1);
+  if (latest?.sender === "owner" && latest.body === text) return;
   await tx.insert(messages).values({ tenantId, conversationId, sender: "owner", body: text, createdAt: dbClock });
   await tx
     .update(messages)
