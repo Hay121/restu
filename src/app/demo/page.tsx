@@ -44,7 +44,7 @@ export default async function DemoPage() {
       >
         {env().LLM_MODE === "fake" && (
           <p className="rounded-m border border-garis-kuat bg-permukaan px-4 py-2 text-sm">
-            <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks cepat di bawah ini.
+            <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks cepat di bawah ini. Angka diskonnya boleh diganti.
             Harga, stok, dan pesanannya tetap dihitung sungguhan.
           </p>
         )}

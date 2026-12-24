@@ -8,7 +8,7 @@ import type { ScriptedTurn } from "../fake.ts";
 export type Story = {
   scenario: (typeof SCENARIOS)[number];
   canGoOnWithout: string[]; // Tool yang boleh ditolak pemilik atau aturan tanpa menghentikan ceritanya.
-  next: (progress: Progress) => ScriptedTurn;
+  next: (progress: Progress, askedPct: number) => ScriptedTurn; // askedPct: persen diskon yang ditulis pelanggan.
 };
 
 export type Progress = ReturnType<typeof progressOf>;

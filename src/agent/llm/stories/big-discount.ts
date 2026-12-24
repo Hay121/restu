@@ -5,13 +5,13 @@ import { call, destinationOf, plan, type Customer, type Discount, type Draft, ty
 const STEPS = ["Cari produk dan riwayat pelanggan", "Cek ongkir ke alamatnya", "Simpan draf pesanan", "Tentukan diskonnya"];
 const PLAN = [...STEPS, "Kirim tagihan dan tautan bayar"];
 const PLAN_AFTER_REFUSAL = [...STEPS, "Tawarkan harga normal"];
-const ASKED_PCT = 20;
 
-// Skenario 2: diskonnya di atas batas otomatis, jadi agen berhenti sampai pemilik memutuskan.
+// Skenario 2: diskonnya di atas batas otomatis, jadi agen berhenti sampai pemilik memutuskan. Dengan persen yang lebih kecil
+// atau batas yang lebih longgar, ceritanya jalan terus.
 export const bigDiscount: Story = {
   scenario: DISCOUNT_SCENARIO,
   canGoOnWithout: ["apply_discount"],
-  next({ last, refused, isReplied, isPlanDone }) {
+  next({ last, refused, isReplied, isPlanDone }, askedPct) {
     const sku = last<Found>("search_products")?.products[0]?.sku;
     const customer = last<Customer>("get_customer_context");
     if (!sku || !customer) {
@@ -44,8 +44,8 @@ export const bigDiscount: Story = {
     const discount = last<Discount>("apply_discount");
     const isRefused = refused.includes("apply_discount");
     if (!discount && !isRefused) {
-      const why = `Pelanggan meminta diskon ${ASKED_PCT}%. Ia sudah memesan ${customer.order_count} kali.`;
-      return { calls: [plan(PLAN, 3), call("apply_discount", why, { order_code: draft.order_code, percent: ASKED_PCT })] };
+      const why = `Pelanggan meminta diskon ${askedPct}%. Ia sudah memesan ${customer.order_count} kali.`;
+      return { calls: [plan(PLAN, 3), call("apply_discount", why, { order_code: draft.order_code, percent: askedPct })] };
     }
 
     if (!isReplied && !discount) {

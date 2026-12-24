@@ -104,6 +104,64 @@ describe("skenario 2: diskon di atas batas", () => {
   });
 });
 
+// Langkah juri di PRD §9.5: batas diskon diturunkan jadi 5%, lalu diskon 8% diminta. Tanpa AI pun harus bisa dicoba.
+describe("skenario 2 dengan persen lain", () => {
+  const askFor = async (percent: string) => {
+    const run = await startRun(scenario(2).text.replace("20%", percent), "Dimas Aryo");
+    await work(run, demoScript);
+    return run;
+  };
+
+  it("di dalam batas otomatis: diberikan tanpa bertanya", async () => {
+    const run = await askFor("8%");
+    expect(await statusOf(run)).toBe("completed");
+    expect(await readApprovals()).toEqual([]);
+    expect(await latestOrder()).toMatchObject({ status: "awaiting_payment", discountPct: 8 });
+    expect((await lastMessage())?.body).toContain("Diskon 8% bisa kuberikan");
+  });
+
+  it("sesudah batasnya diturunkan jadi 5%: menunggu restu", async () => {
+    await setMandate({ discount: { ...DEFAULT_MANDATE.discount, auto_max_pct: 5 } });
+    expect(await statusOf(await askFor("8%"))).toBe("waiting_approval");
+    expect(await readApprovals()).toMatchObject([{ args: { percent: 8 }, policyReason: "Di atas batas diskon otomatis 5%." }]);
+  });
+
+  // Urutan juri: yang pertama 20%, lalu batasnya diturunkan. Riwayat chatnya sekarang menyebut 20% dan 15%.
+  it("yang dibaca persen di pesan terbaru, bukan yang ada di riwayatnya", async () => {
+    const run = await askFor("20%");
+    await decide({ kind: "approve", value: 15 });
+    await work(run, demoScript);
+    await setMandate({ discount: { ...DEFAULT_MANDATE.discount, auto_max_pct: 5 } });
+    expect(await statusOf(await askFor("8%"))).toBe("waiting_approval");
+    expect((await readApprovals())[0]).toMatchObject({ status: "pending", args: { percent: 8 }, policyReason: "Di atas batas diskon otomatis 5%." });
+  });
+
+  it("di atas batas keras: ditolak aturan, dan pelanggannya ditawari harga normal", async () => {
+    const run = await askFor("50%");
+    expect(await statusOf(run)).toBe("completed");
+    expect(await readApprovals()).toEqual([]);
+    expect((await lastMessage())?.body).toContain("Rp435.000");
+  });
+
+  it("kalimat lain di depan teks cepat tidak ikut dihitung sebagai permintaannya", async () => {
+    const run = await startRun(`Kemarin 25% ya? ${scenario(2).text}`, "Dimas Aryo");
+    await work(run, demoScript);
+    expect(await readApprovals()).toMatchObject([{ args: { percent: 20 } }]);
+  });
+
+  it("teks cepat yang disusul kalimat lain dijawab jujur, karena naskahnya tidak membaca susulannya", async () => {
+    await work(await startRun(`${scenario(2).text} Eh, tidak jadi.`, "Dimas Aryo"), demoScript);
+    expect((await lastMessage())?.body).toMatch(/tanpa AI/);
+    expect(await readApprovals()).toEqual([]);
+  });
+
+  it.each(["0%", "100%", "8,5%", "dua puluh persen"])("%s tidak dikenali naskahnya, dan itu dijawab jujur", async (percent) => {
+    await askFor(percent);
+    expect((await lastMessage())?.body).toMatch(/tanpa AI/);
+    expect(await latestOrder()).not.toMatchObject({ code: "KTH-1016" });
+  });
+});
+
 describe("skenario 4: di luar jangkauan kirim", () => {
   it("batasnya dijelaskan dan gantinya ditawarkan, tanpa pesanan yang mustahil", async () => {
     const run = await play(4);

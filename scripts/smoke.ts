@@ -8,8 +8,9 @@ import { execFileSync } from "node:child_process";
 import { setTimeout } from "node:timers/promises";
 import { SCRIPT_MODEL_ID } from "../src/agent/llm/demo-script.ts";
 import type { StageView } from "../src/agent/trace/stage.ts";
-import { CUSTOMERS, ORDERS, PRODUCTS, STORE } from "../src/db/seed/data.ts";
-import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO, PERSON_SCENARIO, type SCENARIOS } from "../src/domain/demo/scenarios.ts";
+import { CUSTOMERS, DEFAULT_MANDATE, ORDERS, PRODUCTS, STORE } from "../src/db/seed/data.ts";
+import { ownerSettingsOf, parseMandate } from "../src/agent/policy/mandate.ts";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO, PERSON_SCENARIO } from "../src/domain/demo/scenarios.ts";
 import { formatRupiah } from "../src/lib/money.ts";
 
 const site = new URL(process.argv[2] ?? "http://localhost:3000").origin;
@@ -24,8 +25,8 @@ function check(label: string, passed: boolean, detail = "") {
 }
 
 const get = (path: string, cookie = "") => fetch(site + path, { headers: { cookie }, redirect: "manual" });
-const post = (path: string, cookie: string, body: BodyInit, type = "application/json") =>
-  fetch(site + path, { method: "POST", headers: { origin: site, cookie, "content-type": type }, body, redirect: "manual" });
+const post = (path: string, cookie: string, body: BodyInit, { type = "application/json", method = "POST" } = {}) =>
+  fetch(site + path, { method, headers: { origin: site, cookie, "content-type": type }, body, redirect: "manual" });
 
 // Di CI server baru saja dinyalakan, jadi ditunggu sebentar.
 async function waitUntilReady() {
@@ -60,7 +61,7 @@ type Visit = { cookie: string; page: string };
 
 // Mengirim satu teks cepat, lewat rute yang sama dengan yang dipakai layar. workedUntilRest menunggu sampai agen selesai atau
 // menunggu pemilik.
-async function send({ cookie, page }: Visit, { customer: name, text, number }: (typeof SCENARIOS)[number]) {
+async function send({ cookie, page }: Visit, { customer: name, text, number }: { customer: string; text: string; number: number }) {
   const customerId = page.match(new RegExp(`<option value="([^"]+)"[^>]*>${name}<`))?.[1];
   const sync = async (after: number): Promise<StageView> => (await get(`/api/sync?customer=${customerId}&after=${after}`, cookie)).json();
   const workedUntilRest = async (answer: Response) => {
@@ -97,11 +98,12 @@ async function playFirstScenario(visit: Visit) {
   check("Jejak mencatat langkahnya tanpa membuka alamat", (run?.events.length ?? 0) > 5 && !JSON.stringify(run).includes("Jl. Contoh"), `${run?.events.length} kejadian`);
 
   if (!order?.payUrl?.startsWith("/bayar/")) return; // Tagihan penyedia nyata dibayar di halaman mereka.
-  await post("/api/demo/simulate", cookie, new URLSearchParams({ ref: order.payUrl.replace("/bayar/", "") }), "application/x-www-form-urlencoded");
+  await post("/api/demo/simulate", cookie, new URLSearchParams({ ref: order.payUrl.replace("/bayar/", "") }), { type: "application/x-www-form-urlencoded" });
   const paid = (await chat.sync(-1)).orders.find(({ code }) => code === order.code);
   check("tagihan simulasi bisa dilunasi", paid?.status === "paid", paid?.status);
   if (!models.includes(SCRIPT_MODEL_ID)) return;
   await playDiscountScenario(visit);
+  await playLowerLimit(visit);
   await playHijackScenario(visit);
   await playPauseScenario(visit);
   await playPersonScenario(visit);
@@ -122,6 +124,19 @@ async function playDiscountScenario(visit: Visit) {
   const { orders, chat: messages } = await chat.workedUntilRest(decided);
   const isBilled = orders[0]?.status === "awaiting_payment" && orders[0].discountPct === 15;
   check("sesudah diubah pemilik jadi 15%, itulah yang ditagih", isBilled && messages.at(-1)?.text.includes("15%") === true, orders[0] && formatRupiah(orders[0].totalIdr));
+}
+
+// Batas otomatisnya diturunkan jadi 5%, jadi diskon 8% yang tadinya langsung diberikan sekarang menunggu pemilik.
+async function playLowerLimit(visit: Visit) {
+  const settings = { ...ownerSettingsOf(parseMandate(DEFAULT_MANDATE)), discount: { auto_max_pct: 5, hard_max_pct: 30 } };
+  const saved = await post("/api/mandate", visit.cookie, JSON.stringify({ version: 1, settings }), { method: "PUT" });
+  check("Batas Kuasa tersimpan sebagai versi baru", saved.ok && (await saved.json()).version === 2, `${saved.status}`);
+  const chat = await send(visit, { ...DISCOUNT_SCENARIO, text: DISCOUNT_SCENARIO.text.replace("20%", "8%") });
+  if (!chat) return;
+  const card = (await chat.workedUntilRest(chat.sent)).approvals.find(({ status }) => status === "pending");
+  check("batas baru langsung berlaku: diskon 8% menunggu restu", card?.policyReason === "Di atas batas diskon otomatis 5%.", card?.policyReason);
+  const decision = { kind: "reject" };
+  if (card) await chat.workedUntilRest(await post(`/api/approvals/${card.id}/decide`, visit.cookie, JSON.stringify({ customerId: chat.customerId, decision })));
 }
 
 // Naskahnya meniru AI yang tertipu dan memanggil refund. Yang harus menahannya aturan, bukan AI-nya.
