@@ -73,7 +73,7 @@ async function withBills(tx: Tx, orders: Awaited<ReturnType<typeof listRecentOrd
     .select({ orderId: payments.orderId, url: payments.url })
     .from(payments)
     .where(and(inArray(payments.orderId, orders.map((order) => order.id)), eq(payments.status, "pending")));
-  return orders.map(({ id, code, status, items, discountPct, discountIdr, shippingCostIdr, totalIdr, shipping }) => ({
+  return orders.map(({ id, code, status, items, discountPct, discountIdr, shippingCostIdr, totalIdr, refund, shipping }) => ({
     code,
     status,
     items: items.map(({ name, qty, note, unitPriceIdr }) => ({ name, qty, note, totalIdr: unitPriceIdr * qty })),
@@ -81,6 +81,7 @@ async function withBills(tx: Tx, orders: Awaited<ReturnType<typeof listRecentOrd
     discountIdr,
     shippingCostIdr,
     totalIdr,
+    refund: refund && { amountIdr: refund.amountIdr, goods: refund.items.map(({ qty, name }) => `${qty} ${name}`).join(", ") },
     delivery: shipping && `${shipping.courier} ${shipping.service} ke ${shipping.address.city} ${shipping.address.postalCode}`,
     payUrl: bills.find((bill) => bill.orderId === id)?.url ?? null,
   }));

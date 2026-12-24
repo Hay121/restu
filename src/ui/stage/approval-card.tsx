@@ -4,7 +4,8 @@ import { ArrowRight, Hourglass } from "lucide-react";
 import { useState } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalView } from "@/agent/approvals/read";
-import { discountImpact } from "@/lib/money";
+import { discountImpact, formatField } from "@/lib/money";
+import { EditField, isWithinLimit } from "./edit-field";
 import { RejectForm } from "./reject-form";
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 };
 
 const BUTTON = "min-h-11 cursor-pointer rounded-m px-4 py-2 font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
+const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 const PLAIN_BUTTON = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
 
 // Kalimat untuk pembaca layar dan untuk bilah di tab lain.
@@ -24,8 +26,8 @@ export const askingLine = ({ customerName, card }: ApprovalView) =>
 // Kartu Restu yang menunggu (PRD §5.6). Atribut name membuat peramban hanya membuka satu kartu: satu layar, satu keputusan.
 export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props) {
   const { card, customerName, minutesLeft, newMessages } = approval;
-  const discount = card.form?.field === "percent" ? card.form : null;
-  const [percent, setPercent] = useState(discount?.value ?? 0);
+  const form = card.form?.field === "answer" ? null : card.form;
+  const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);
   const [isRejecting, setRejecting] = useState(false);
   const [hasTurnedBack, setTurnedBack] = useState(false);
@@ -40,7 +42,15 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
     setSending(false);
   }
 
-  const approve = () => decide({ kind: "approve", value: discount ? percent : undefined, messagesSeen: newMessages.length });
+  function approve() {
+    if (form && !isWithinLimit(form, value)) return setProblem(`Isi antara ${formatField(form.field, 1)} dan ${formatField(form.field, form.max)}.`);
+    return decide({ kind: "approve", value: form ? value : undefined, messagesSeen: newMessages.length });
+  }
+
+  function change(next: number) {
+    setValue(next);
+    setProblem(null);
+  }
 
   return (
     <details name="kartu-restu" open={isFirst} className="group rounded-m border-2 border-tunggu-isi bg-permukaan shadow-kartu">
@@ -61,22 +71,8 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
             {customerName}: “{card.quote}”
           </p>
         )}
-        <Impact lines={discount ? discountImpact(discount, percent) : card.impact} />
-        {isEditing && discount && (
-          <label className="mt-3 block text-sm font-semibold">
-            Diskon {percent}%
-            <input
-              type="range"
-              autoFocus
-              min={1}
-              max={discount.max}
-              value={percent}
-              aria-valuetext={`${percent} persen`}
-              onChange={(event) => setPercent(event.target.valueAsNumber)}
-              className="mt-1 block min-h-11 w-full scroll-mb-44 cursor-pointer accent-tinta"
-            />
-          </label>
-        )}
+        <Impact lines={form?.field === "percent" ? discountImpact(form, value) : card.impact} />
+        {isEditing && form && <EditField form={form} value={value} onChange={change} />}
 
         <p className="mt-3 text-sm">
           <strong>Alasan Restu:</strong> {approval.reason}
@@ -125,7 +121,7 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
         )}
         {isRejecting ? (
           <RejectForm
-            isAboutPrice={discount !== null}
+            isAboutPrice={form?.field === "percent"}
             isSending={isSending}
             onReject={(note) => decide({ kind: "reject", note })}
             onCancel={() => {
@@ -136,19 +132,19 @@ export function ApprovalCard({ approval, isFirst, onDecide, onOpenChat }: Props)
         ) : (
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-disabled={isSending} onClick={approve} className={`${BUTTON} w-full bg-tunggu-isi text-tinta`}>
-              {isSending ? "Menyimpan keputusanmu…" : `${card.button}${discount ? ` ${percent}%` : ""}`}
+              {isSending ? "Menyimpan keputusanmu…" : `${card.button}${form ? ` ${formatField(form.field, value)}` : ""}`}
             </button>
-            {discount && (
+            {form && (
               <button
                 type="button"
                 aria-expanded={isEditing}
                 onClick={() => {
-                  setPercent(discount.value);
+                  change(form.value);
                   setEditing(!isEditing);
                 }}
                 className={`${PLAIN_BUTTON} grow`}
               >
-                {isEditing ? `Kembali ke ${discount.value}%` : "Ubah persennya"}
+                {isEditing ? `Kembali ke ${formatField(form.field, form.value)}` : EDIT[form.field]}
               </button>
             )}
             {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}

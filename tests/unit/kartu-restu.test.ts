@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ApprovalView } from "@/agent/approvals/read";
 import { Desk } from "@/ui/stage/desk";
+import { EditField } from "@/ui/stage/edit-field";
 
 const pending: ApprovalView = {
   id: "a1",
@@ -28,6 +29,25 @@ const pending: ApprovalView = {
   change: null,
   note: null,
   outcome: null,
+};
+const refund: ApprovalView["card"] = {
+  ...pending.card,
+  title: "Kembalikan Rp148.000 untuk pesanan KTH-1015",
+  button: "Kembalikan",
+  impact: [{ label: "Dibayar pelanggan", after: "Rp148.000" }],
+  form: { field: "amount_idr", value: 148_000, max: 148_000 },
+};
+const order: ComponentProps<typeof Desk>["orders"][number] = {
+  code: "KTH-1015",
+  status: "paid",
+  items: [{ name: "Cold Brew 1 liter", qty: 2, note: null, totalIdr: 130_000 }],
+  discountPct: 0,
+  discountIdr: 0,
+  shippingCostIdr: 18_000,
+  totalIdr: 148_000,
+  refund: null,
+  delivery: "simulasi instan ke Bogor 16122",
+  payUrl: null,
 };
 const decided = (change: Partial<ApprovalView>): ApprovalView => ({ ...pending, status: "approved", decidedAt: "14.02", minutesLeft: 0, ...change });
 
@@ -79,6 +99,20 @@ describe("kartu yang menunggu", () => {
     expect(shown).toContain("Eh, tidak jadi deh");
   });
 
+  it("refund: tombolnya menyebut jumlah yang akan dikembalikan, dan jumlahnya bisa diubah", () => {
+    const shown = show([{ ...pending, card: refund }]);
+    for (const text of ["Kembalikan Rp148.000 Ubah jumlahnya Tolak", "Dibayar pelanggan Rp148.000"]) expect(shown).toContain(text);
+    expect(shown).not.toMatch(/persen|Margin/);
+  });
+
+  it("isian jumlah menyebut batasnya, dan ditandai salah bila di luar batas", () => {
+    const field = (value: number) => renderToStaticMarkup(createElement(EditField, { form: { field: "amount_idr", value: 148_000, max: 148_000 }, value, onChange: () => {} }));
+    expect(field(65_000)).toMatch(/Dikembalikan Rp65\.000.*Paling banyak Rp148\.000/);
+    expect(field(65_000)).toContain('value="65000"');
+    expect([1, 148_000].map((value) => field(value).includes('aria-invalid="true"'))).toEqual([false, false]);
+    expect([0, 148_001].map((value) => field(value).includes('aria-invalid="true"'))).toEqual([true, true]);
+  });
+
   it("tombolnya menyebut hasilnya apa adanya bila tidak ada yang bisa diubah", () => {
     const card = { ...pending.card, title: "Buat tagihan Rp2.100.000", button: "Buat tagihan", form: null };
     const shown = show([{ ...pending, card }]);
@@ -107,6 +141,7 @@ describe("kartu yang sudah diputuskan", () => {
   it.each([
     ["disetujui, belum dikerjakan", decided({}), ["DIRESTUI", "Rina, 14.02", "Direstui. Restu melanjutkan."]],
     ["diubah lalu disetujui", decided({ status: "edited_approved", change: "15%" }), ["DIRESTUI", "Kamu mengubahnya jadi 15%."]],
+    ["refund yang jumlahnya diubah", decided({ card: refund, status: "edited_approved", change: "Rp65.000" }), ["DIRESTUI", "Kamu mengubahnya jadi Rp65.000."]],
     ["sudah dikerjakan", decided({ outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" } }), ["DIRESTUI", "Total jadi Rp362.000"]],
     ["ditolak", decided({ status: "rejected", note: "Harganya sudah pas" }), ["DITOLAK", "Restu akan menawarkan pilihan lain", "Harganya sudah pas"]],
   ])("%s", (_case, approval, texts) => {
@@ -130,6 +165,12 @@ describe("kartu yang sudah diputuskan", () => {
     expect(shown).toContain("Beri diskon 25% untuk pesanan KTH-1015");
     expect(shown).not.toContain("DITOLAK");
   });
+});
+
+it("pesanan yang dananya kembali menyebut barang dan jumlahnya", () => {
+  const refund = { amountIdr: 65_000, goods: "1 Cold Brew 1 liter" };
+  expect(show([], { orders: [{ ...order, refund }] })).toContain("Total Rp148.000 Dikembalikan: 1 Cold Brew 1 liter -Rp65.000");
+  expect(show([], { orders: [order] })).not.toContain("Dikembalikan");
 });
 
 it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {

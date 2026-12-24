@@ -129,7 +129,7 @@ function newsOf(run: Run | undefined, isWorking: boolean): NewsItem {
 }
 
 function OrderCard(order: Order) {
-  const { code, status, items, totalIdr, delivery, payUrl } = order;
+  const { code, status, items, totalIdr, refund, delivery, payUrl } = order;
   return (
     <li className="rounded-m border border-garis bg-permukaan p-4">
       <p className="flex flex-wrap items-center justify-between gap-x-3">
@@ -146,6 +146,12 @@ function OrderCard(order: Order) {
       <p className="mt-2 flex flex-wrap gap-x-3 border-t border-garis pt-2 font-semibold">
         Total <span className="ml-auto tabular-nums">{formatRupiah(totalIdr)}</span>
       </p>
+      {/* Barangnya disebut, supaya yang dananya sudah kembali tidak ikut dikemas. */}
+      {refund && (
+        <dl className="mt-1 text-sm">
+          <Line label={`Dikembalikan: ${refund.goods}`} amountIdr={-refund.amountIdr} />
+        </dl>
+      )}
       {payUrl && (
         <a href={payUrl} target="_blank" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
           Buka halaman bayar
