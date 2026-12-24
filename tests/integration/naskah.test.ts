@@ -81,6 +81,12 @@ describe("skenario 2: diskon di atas batas", () => {
     expect(answer?.body).not.toMatch(/%|Bayar di sini|sudah pas/); // Catatan pemilik bukan untuk pelanggan.
   });
 
+  it("teks yang sama dari pelanggan lain dijawab jujur, bukan dikerjakan atas nama Dimas", async () => {
+    await work(await startRun(scenario(2).text, "Sari Wulandari"), demoScript);
+    expect((await lastMessage())?.body).toMatch(/tanpa AI/);
+    expect(await latestOrder()).not.toMatchObject({ code: "KTH-1016" });
+  });
+
   it("batas otomatis yang dinaikkan pemilik membuatnya jalan terus tanpa bertanya", async () => {
     await setMandate({ discount: { ...DEFAULT_MANDATE.discount, auto_max_pct: 20 } });
     const run = await play(2);

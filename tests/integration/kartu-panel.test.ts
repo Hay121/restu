@@ -45,6 +45,8 @@ it("kartu yang menunggu tampil untuk semua pelanggan, dan layar bertanya sesekal
     },
   ]);
   expect(discountIn(view)).toMatchObject({ state: "running", approval: { status: "pending", time: null, change: null } });
+  const cardless = view.runs[0]?.events.filter((event) => event.kind === "tool" && event.approval === null);
+  expect(cardless, "langkah lain di Jejak tidak ikut membawa kartunya").toMatchObject([{ name: "upsert_draft_order" }]);
   expect(await stageOf("Sari Wulandari")).toMatchObject({ activity: "idle", askAgainMs: 5_000, approvals: [{ customerName: "Dimas Aryo" }] });
 });
 
