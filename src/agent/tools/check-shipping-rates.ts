@@ -9,6 +9,8 @@ import { formatRupiah } from "../../lib/money.ts";
 import { item, postalCode, reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
 
+const SHOWN = 8; // Beberapa kurir bisa menawarkan puluhan layanan, sedangkan hasil tool harus ringkas untuk model.
+
 // Layanan yang boleh membawa semua barangnya.
 const fitting = <Option extends { service: string }>(options: Option[], lines: Line[]) =>
   options.filter(({ service }) => lines.every(({ product }) => allowsService(product, service)));
@@ -37,20 +39,21 @@ export const checkShippingRates = defineTool({
   },
   async run(tx, { facts: { lines, trip, saved }, external: { provider, rates }, ctx: { tenantId, now } }) {
     if (rates && fitting(rates, lines).length === 0) {
-      const advice = rates.length > 0 ? " Coba jumlah yang lebih sedikit." : "";
+      const advice = rates.length > 0 ? " Layanan yang ada tidak cocok untuk salah satu barangnya. Kalau paketnya berat, coba jumlah yang lebih sedikit." : "";
       throw new BusinessError("NOT_DELIVERABLE", `Tidak ada kurir untuk paket ${trip.weightGram} gram ini ke kode pos ${trip.destPostal}.${advice}`);
     }
     const quotes = rates ? await saveQuotes(tx, { tenantId, provider, ...trip }, rates, now) : saved;
+    const options = fitting(quotes, lines).toSorted((a, b) => a.costIdr - b.costIdr);
     return {
       ...(provider === "mock" && { simulated: true }),
       weight_gram: trip.weightGram,
-      options: fitting(quotes, lines)
-        .toSorted((a, b) => a.costIdr - b.costIdr)
-        .map(({ id, courier, service, costIdr, eta }) => ({ quote_id: id, courier, service, cost_idr: costIdr, eta })),
+      options: options.slice(0, SHOWN).map(({ id, courier, service, costIdr, eta }) => ({ quote_id: id, courier, service, cost_idr: costIdr, eta })),
+      ...(options.length > SHOWN && { more_expensive_options: options.length - SHOWN }),
     };
   },
   describe({ postal_code }, output) {
-    const options = output?.options.map(({ service, cost_idr }) => `${service} ${formatRupiah(cost_idr)}`);
+    const nameOf = ({ courier, service }: { courier: string; service: string }) => (output?.simulated ? service : `${courier} ${service}`);
+    const options = output?.options.map((option) => `${nameOf(option)} ${formatRupiah(option.cost_idr)}`);
     return `Ongkir ke ${postal_code}${options ? `: ${options.join(", ")}` : ""}`;
   },
 });

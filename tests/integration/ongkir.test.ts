@@ -57,6 +57,14 @@ describe("tarif yang disimpan", () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
+  it("kalau kurirnya banyak, model hanya diberi delapan yang termurah dan tahu berapa yang tidak disebut", async () => {
+    const rates = Array.from({ length: 11 }, (_, index) => ({ courier: "jne", service: `layanan-${index}`, costIdr: 50_000 - index * 1_000, eta: "2 hari" }));
+    ask.mockResolvedValueOnce(rates);
+    const { options, ...rest } = await check(halimun(1));
+    expect(options.map(({ cost_idr }) => cost_idr)).toEqual([40, 41, 42, 43, 44, 45, 46, 47].map((thousand) => thousand * 1_000));
+    expect(rest).toMatchObject({ more_expensive_options: 3 });
+  });
+
   it("yang termurah disebut lebih dulu, juga bila diambil dari simpanan", async () => {
     const costs = async () => (await check(halimun(1), "16680")).options.map(({ cost_idr }) => cost_idr);
     const fresh = await costs();

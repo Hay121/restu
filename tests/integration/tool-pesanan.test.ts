@@ -196,7 +196,7 @@ it("paket yang tidak bisa dikirim disebut sebabnya: barangnya, beratnya, atau tu
   expect(await rates("KTH-CBR-1L", 4, "16122")).toMatchObject({ ok: true });
   expect(await rates("KTH-CBR-1L", 5, "16122")).toMatchObject({
     ok: false,
-    error: { code: "NOT_DELIVERABLE", message: "Tidak ada kurir untuk paket 5500 gram ini ke kode pos 16122. Coba jumlah yang lebih sedikit." },
+    error: { code: "NOT_DELIVERABLE", message: "Tidak ada kurir untuk paket 5500 gram ini ke kode pos 16122. Layanan yang ada tidak cocok untuk salah satu barangnya. Kalau paketnya berat, coba jumlah yang lebih sedikit." },
   });
   expect(await rates("KTH-HLM-200", 1, "00110")).toMatchObject({
     ok: false,
