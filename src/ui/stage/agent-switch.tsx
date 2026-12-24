@@ -38,7 +38,7 @@ export function AgentSwitch({ agent: { isPaused, blownBecause, level }, act, cla
           <Icon size={16} strokeWidth={1.75} aria-hidden /> <span className="sr-only">Status Restu:</span> {isPaused ? "Dijeda" : LEVEL[level]}
         </p>
         {/* Di layar sempit hanya "Atur" yang muat di samping tombol Jeda. */}
-        <Link href="/batas-kuasa" className="mr-auto inline-flex min-h-11 items-center gap-1 px-1 text-sm font-semibold underline underline-offset-4">
+        <Link href="/batas-kuasa" className="mr-auto inline-flex min-h-11 min-w-11 items-center gap-1 px-1 text-sm font-semibold underline underline-offset-4">
           Atur <span className="max-lg:sr-only">Batas Kuasa</span>
         </Link>
         {isPaused ? (
