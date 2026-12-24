@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, max, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, max, ne, notInArray, sql } from "drizzle-orm";
 import { approvals, orderItems, orders, products } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { applyDiscount, formatRupiah } from "../../lib/money.ts";
@@ -35,12 +35,25 @@ export async function weighDiscount(tx: Tx, order: Pick<Order, "id" | "customerI
   return { lines, costIdr: lines.reduce((sum, line) => sum + line.costIdr, 0), past: past ?? { times: 0, highestPct: null } };
 }
 
-// Persen terkecil yang sudah ditolak pemilik untuk pesanan ini. Begitu isinya berubah, boleh ditanyakan lagi.
-export async function findRefusedDiscount(tx: Tx, { code, subtotalIdr }: Pick<Order, "code" | "subtotalIdr">): Promise<number | null> {
-  const isRefusal = and(eq(approvals.toolName, "apply_discount"), eq(approvals.status, "rejected"), sql`${approvals.args} ->> 'order_code' = ${code}`);
-  const refusals = await tx.select({ card: approvals.card }).from(approvals).where(isRefusal);
-  const percents = refusals.flatMap(({ card: { form } }) => (form?.field === "percent" && form.subtotalIdr === subtotalIdr ? [form.value] : []));
-  return percents.length > 0 ? Math.min(...percents) : null;
+// null berarti pemilik belum pernah menyetujui atau menolak apa pun untuk isi pesanan ini.
+export type DiscountRulings = { approvedPct: number | null; refusedPct: number | null };
+
+// Yang sudah diputuskan pemilik untuk pesanan ini. Begitu isinya berubah, semuanya boleh ditanyakan lagi.
+// Menurunkan 20% menjadi 5% berarti menyetujui 5% dan menolak 20%.
+export async function findDiscountRulings(tx: Tx, { code, subtotalIdr }: Pick<Order, "code" | "subtotalIdr">): Promise<DiscountRulings> {
+  const isRuling = and(
+    eq(approvals.toolName, "apply_discount"),
+    inArray(approvals.status, ["approved", "edited_approved", "rejected"]),
+    sql`${approvals.args} ->> 'order_code' = ${code}`,
+  );
+  const cards = await tx.select({ card: approvals.card, status: approvals.status, finalArgs: approvals.finalArgs }).from(approvals).where(isRuling);
+  const rulings = cards.flatMap(({ card: { form }, status, finalArgs }) => {
+    if (form?.field !== "percent" || form.subtotalIdr !== subtotalIdr) return [];
+    return [{ askedPct: form.value, givenPct: status === "rejected" ? 0 : Number(finalArgs?.percent ?? form.value) }];
+  });
+  const highestGiven = Math.max(0, ...rulings.map(({ givenPct }) => givenPct));
+  const refused = rulings.map(({ askedPct }) => askedPct).filter((askedPct) => askedPct > highestGiven);
+  return { approvedPct: highestGiven || null, refusedPct: refused.length > 0 ? Math.min(...refused) : null };
 }
 
 // Diskonnya ditimpa, bukan ditambah, jadi panggilan yang terulang tidak memotong harga dua kali.

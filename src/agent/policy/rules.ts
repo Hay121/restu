@@ -1,3 +1,4 @@
+import type { DiscountRulings } from "../../domain/orders/discount.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import type { Decision } from "./decision.ts";
 import type { Mandate } from "./mandate.ts";
@@ -19,8 +20,9 @@ export function orderRule(order: { valueIdr: number; problem: string | null }, m
 }
 
 // Batas atas adalah invarian: pemilik pun tidak bisa menyetujui lebih dari itu lewat agen.
+// Yang sudah diputuskan pemilik untuk isi pesanan ini juga mengikat, walau persennya masih di dalam batas otomatis.
 export function discountRule(
-  { percent, problem, refusedPct }: { percent: number; problem: string | null; refusedPct: number | null },
+  { percent, problem, approvedPct, refusedPct }: { percent: number; problem: string | null } & DiscountRulings,
   mandate: Mandate,
 ): Decision {
   if (problem) return { kind: "DENY", ruleId: "MND-DISC", reason: problem };
@@ -29,6 +31,9 @@ export function discountRule(
   if (refusedPct !== null && percent >= refusedPct) {
     const reason = `Pemilik sudah menolak diskon ${refusedPct}% untuk isi pesanan ini. Tawarkan pilihan lain.`;
     return { kind: "DENY", ruleId: "MND-DISC", reason };
+  }
+  if (approvedPct !== null && percent > approvedPct) {
+    return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Pemilik menetapkan diskon ${approvedPct}% untuk isi pesanan ini.` };
   }
   if (percent <= automatic) return { kind: "ALLOW", ruleId: "MND-DISC" };
   return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Di atas batas diskon otomatis ${automatic}%.` };

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { discountProblem, findRefusedDiscount, setDiscount, weighDiscount } from "../../domain/orders/discount.ts";
+import { discountProblem, findDiscountRulings, setDiscount, weighDiscount } from "../../domain/orders/discount.ts";
 import { findCustomerOrder } from "../../domain/orders/find.ts";
 import { applyDiscount as priceAfter, formatMargin, formatRupiah } from "../../lib/money.ts";
 import { discountRule } from "../policy/rules.ts";
@@ -18,12 +18,12 @@ export const applyDiscount = defineTool({
   source: "basis data",
   async load(tx, { order_code: code }, { customerId, approvalId }) {
     const order = await findCustomerOrder(tx, { code, customerId });
-    // Penolakan lama mengikat agen, bukan pemiliknya: lewat kartu yang baru ia boleh berubah pikiran.
-    const refusedPct = approvalId ? null : await findRefusedDiscount(tx, order);
-    return { order, refusedPct, ...(await weighDiscount(tx, order)) };
+    // Keputusan lama mengikat agen, bukan pemiliknya: lewat kartu yang baru ia boleh berubah pikiran.
+    const rulings = approvalId ? { approvedPct: null, refusedPct: null } : await findDiscountRulings(tx, order);
+    return { order, rulings, ...(await weighDiscount(tx, order)) };
   },
-  rule: ({ input: { percent }, facts: { order, refusedPct }, ctx }) =>
-    discountRule({ percent, refusedPct, problem: discountProblem(order) }, ctx.mandate),
+  rule: ({ input: { percent }, facts: { order, rulings }, ctx }) =>
+    discountRule({ percent, ...rulings, problem: discountProblem(order) }, ctx.mandate),
   card({ input: { percent }, facts: { order, lines, costIdr, past }, ctx }) {
     const { subtotalIdr, shippingCostIdr } = order;
     const after = priceAfter({ subtotalIdr, shippingCostIdr, discountPct: percent });

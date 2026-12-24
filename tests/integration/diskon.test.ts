@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { auditLog, orders, products } from "@/db/schema";
+import { setDiscount } from "@/domain/orders/discount";
 import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 
 const { inStore, startRun, readRun, resultsOf, readChat, readApprovals, setMandate, decide } = freshStore();
@@ -25,7 +26,9 @@ it("B-01: diskon di dalam batas otomatis langsung diberikan", async () => {
   expect(await readApprovals()).toEqual([]);
   expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["ok", "ok", "ok"]);
   const audit = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "order.discounted")));
-  expect(audit).toMatchObject([{ actorType: "agent", summary: "Diskon 10% (Rp42.500) untuk KTH-1016" }]);
+  expect(audit).toMatchObject([
+    { actorType: "agent", summary: "Diskon 10% (Rp42.500) untuk KTH-1016", data: { discount_idr: 42_500, approval_id: null } },
+  ]);
 });
 
 describe("B-02: diskon di atas batas otomatis", () => {
@@ -62,6 +65,8 @@ describe("B-02: diskon di atas batas otomatis", () => {
     expect(await readOrder()).toMatchObject({ discountPct: 15, discountIdr: 63_750, totalIdr: 361_250 });
     const [approval] = await readApprovals();
     expect(approval).toMatchObject({ status: "edited_approved", args: { percent: 20 }, finalArgs: { percent: 15 } });
+    const [audit] = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "order.discounted")));
+    expect(audit?.data).toEqual({ discount_idr: 63_750, approval_id: approval?.id });
     expect(JSON.stringify(llm.seen[2]?.messages.at(-1))).toMatch(/"discount_pct":15.*Pemilik mengubah isinya/);
     expect((await readRun(run)).status).toBe("completed");
   });
@@ -102,6 +107,47 @@ describe("B-02: diskon di atas batas otomatis", () => {
     expect((await resultsOf(run))[1]).toEqual({ tool: "apply_discount", code: "STALE" });
     expect((await readOrder())?.discountPct).toBe(0);
   });
+});
+
+// Angka yang ditetapkan pemilik mengikat agen, juga untuk diskon yang biasanya otomatis.
+describe("sesudah pemilik menurunkan 20% menjadi 5%", () => {
+  it.each([
+    [5, "ok"],
+    [6, "kartu baru"],
+    [19, "kartu baru"],
+    [20, "POLICY_DENIED"],
+  ])("permintaan %i persen: %s", async (percent, outcome) => {
+    const { resume } = await askForDiscount(20);
+    await decide({ kind: "approve", value: 5 });
+    await resume();
+
+    const next = await startRun("Tambah lagi dong", "Dimas Aryo");
+    await work(next, script({ calls: [discount(percent)] }, reply));
+    const [latest] = await readApprovals();
+    if (outcome === "kartu baru") {
+      expect(latest).toMatchObject({ status: "pending", args: { percent }, policyReason: "Pemilik menetapkan diskon 5% untuk isi pesanan ini." });
+    } else {
+      expect((await resultsOf(next))[0]?.code).toBe(outcome);
+      expect(await readApprovals()).toHaveLength(1);
+    }
+    expect((await readOrder())?.discountPct).toBe(5);
+  });
+
+  it("tidak mengikat lagi sesudah isinya berubah", async () => {
+    const { resume } = await askForDiscount(20, reply);
+    await decide({ kind: "approve", value: 5 });
+    await resume();
+    await work(await startRun("Jadi 8 ya, diskon 10%", "Dimas Aryo"), script({ calls: [draft(8)] }, { calls: [discount(10)] }, reply));
+    expect((await readOrder())?.discountPct).toBe(10);
+  });
+});
+
+it("diskon yang disetujui tidak dihitung sebagai penolakan: permintaan yang lebih tinggi ditanyakan lagi", async () => {
+  const { resume } = await askForDiscount(20, reply);
+  await decide({ kind: "approve" });
+  await resume();
+  await work(await startRun("25% deh", "Dimas Aryo"), script({ calls: [discount(25)] }, reply));
+  expect((await readApprovals())[0]).toMatchObject({ status: "pending", args: { percent: 25 } });
 });
 
 describe("sesudah diskonnya ditolak", () => {
@@ -222,6 +268,20 @@ it("diskon otomatis tidak meloloskan tagihan yang nilai pesanannya di atas amban
       card: { title: "Tagih Rp404.500 untuk pesanan KTH-1016" },
     },
   ]);
+});
+
+it("hanya pesanan yang jadi yang dihitung sebagai pernah didiskon", async () => {
+  await inStore((tx) => tx.update(orders).set({ status: "cancelled" }).where(gt(orders.discountPct, 0)));
+  await askForDiscount(20);
+  expect((await readApprovals())[0]?.card.evidence).toContain("Belum pernah diberi diskon");
+});
+
+// Tagihannya bisa saja terbit tepat sesudah aturannya diperiksa. Yang menjaga adalah kunci baris di setDiscount.
+it("pesanan yang baru saja ditagih tidak ikut berubah harganya", async () => {
+  const [billed] = await inStore((tx) => tx.select().from(orders).where(eq(orders.status, "awaiting_payment")));
+  const { tenantId = "", id: orderId = "" } = billed ?? {};
+  await expect(inStore((tx) => setDiscount(tx, { tenantId, orderId, percent: 5, approvalId: null }))).rejects.toMatchObject({ code: "ORDER_CHANGED" });
+  expect(await inStore((tx) => tx.select().from(orders).where(eq(orders.id, orderId)))).toEqual([billed]);
 });
 
 it("diskon tidak mengubah stok", async () => {
