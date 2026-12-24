@@ -6,6 +6,7 @@ export const STORE = {
   slugPrefix: "kopi-tepi-hujan",
   ownerName: "Rina",
   originPostalCode: "16122",
+  phone: "0812-0000-0100",
   originAddress: "Jl. Contoh No. 1, Bogor Tengah",
   orderPrefix: "KTH",
   firstOrderNumber: 1_001,

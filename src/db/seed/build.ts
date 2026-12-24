@@ -126,6 +126,7 @@ export function buildDemoStore({ tenantId, now, expiresAt, invoiceTtlHours }: Se
       ownerName: STORE.ownerName,
       originPostalCode: STORE.originPostalCode,
       originAddress: STORE.originAddress,
+      phone: STORE.phone,
       orderPrefix: STORE.orderPrefix,
       lastOrderNumber: STORE.firstOrderNumber + ORDERS.length - 1,
       expiresAt,

@@ -172,10 +172,10 @@ describe("susunan basis data", () => {
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'internal' order by p.proname`;
     const locked = { result: "TABLE(tenant_id uuid)", settings: "{\"search_path=pg_catalog, pg_temp\"}", app: true, everyone: false };
-    expect([...functions]).toEqual(["expired_sandboxes", "unfinished_stores"].map((name) => ({ name, ...locked })));
+    expect([...functions]).toEqual(["expired_sandboxes", "store_of_provider_ref", "unfinished_stores"].map((name) => ({ name, ...locked })));
   });
 
-  it.each(["agent_steps", "audit_log", "mandate_versions", "refunds", "shipping_quotes", "stock_movements"])("%s hanya bisa ditambah", async (table) => {
+  it.each(["agent_steps", "audit_log", "mandate_versions", "shipping_quotes", "stock_movements"])("%s hanya bisa ditambah", async (table) => {
     for (const statement of [`update ${table} set tenant_id = tenant_id`, `delete from ${table}`]) {
       const attempt = withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
       await expect(attempt).rejects.toMatchObject({ cause: { message: `permission denied for table ${table}` } });
@@ -189,6 +189,19 @@ describe("susunan basis data", () => {
     }
     await expect(run("delete from approvals")).rejects.toMatchObject({ cause: { code: "42501" } });
     await run("update approvals set status = status, final_args = final_args, seal = seal, decided_at = decided_at");
+  });
+
+  it("refund dan kabar penyedia yang sudah tercatat hanya bisa diperbarui keadaannya", async () => {
+    const run = (statement: string) => withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
+    const refused = [
+      ...["amount_idr", "items", "payment_id", "provider_ref", "approval_id"].map((column) => `update refunds set ${column} = ${column}`),
+      ...["event_id", "kind", "provider_ref"].map((column) => `update webhook_events set ${column} = ${column}`),
+      "delete from refunds",
+      "delete from webhook_events",
+    ];
+    for (const statement of refused) await expect(run(statement), statement).rejects.toMatchObject({ cause: { code: "42501" } });
+    await run("update refunds set status = status");
+    await run("update webhook_events set attempts = attempts, processed_at = processed_at");
   });
 
   it.each([

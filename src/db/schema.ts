@@ -42,6 +42,9 @@ export const PAYMENT_PROVIDERS = ["xendit", "mock"] as const;
 export const PAYMENT_STATUSES = ["pending", "paid", "expired"] as const;
 export const SHIPPING_PROVIDERS = ["biteship", "mock"] as const;
 export const SHIPMENT_STATUSES = ["booked", "in_transit", "delivered", "cancelled"] as const;
+export const REFUND_STATUSES = ["pending", "succeeded", "failed"] as const;
+export const EVENT_PROVIDERS = ["xendit", "biteship", "mock"] as const;
+export const EVENT_KINDS = ["payment", "refund", "shipment"] as const;
 export const AUDIT_ACTORS = ["owner", "agent", "customer", "system"] as const;
 export const RUN_TRIGGERS = ["customer_message", "owner_mission", "payment_event", "shipment_event", "schedule"] as const;
 export const RUN_SCOPES = ["customer", "event", "mission"] as const;
@@ -52,8 +55,10 @@ export const APPROVAL_STATUSES = ["pending", "approved", "edited_approved", "rej
 export type Address = { street: string; city: string; postalCode: string };
 export type OrderShipping = { recipient?: string; address: Address; courier: string; service: string; quoteId?: string };
 export type ProductConstraints = { onlyService?: string; onlyPostalPrefix?: string };
-export type PlanStep = { title: string; status: "pending" | "in_progress" | "done" };
+export const PLAN_STATUSES = ["pending", "in_progress", "done", "skipped", "failed"] as const;
+export type PlanStep = { title: string; status: (typeof PLAN_STATUSES)[number] };
 export type RefundItem = { sku: string; name: string; qty: number };
+export type TrackingEntry = { status: (typeof SHIPMENT_STATUSES)[number]; note: string; at: string };
 // Isi Kartu Restu (PRD §5.6). Disimpan saat agen meminta, jadi yang diputuskan pemilik persis yang ia baca.
 export type ApprovalCard = {
   title: string;
@@ -107,6 +112,8 @@ export const tenants = pgTable(
     resumedAt: timestamp("resumed_at", { withTimezone: true }),
     originPostalCode: text("origin_postal_code").notNull(),
     originAddress: text("origin_address").notNull(),
+    // Nomor yang dihubungi kurir saat menjemput paket.
+    phone: text("phone").notNull().default(""),
     // Kode pesanan berikutnya: order_prefix-(last_order_number + 1).
     orderPrefix: text("order_prefix").notNull().default("RST"),
     lastOrderNumber: integer("last_order_number").notNull().default(1_000),
@@ -426,7 +433,8 @@ export const shipments = pgTable(
     waybill: text("waybill"),
     costIdr: integer("cost_idr").notNull(),
     status: text("status", { enum: SHIPMENT_STATUSES }).notNull().default("booked"),
-    tracking: jsonb("tracking").$type<Record<string, unknown>[]>().notNull().default([]),
+    tracking: jsonb("tracking").$type<TrackingEntry[]>().notNull().default([]),
+    raw: jsonb("raw").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
   },
   (t) => [
@@ -437,6 +445,8 @@ export const shipments = pgTable(
       columns: [t.tenantId, t.orderId],
       foreignColumns: [orders.tenantId, orders.id],
     }),
+    // Satu pesanan tidak dijemput dua kurir. Yang dibatalkan boleh diganti.
+    uniqueIndex("shipments_one_active").on(t.tenantId, t.orderId).where(sql`${t.status} <> 'cancelled'`),
     check("shipments_provider_valid", oneOf(t.provider, SHIPPING_PROVIDERS)),
     check("shipments_status_valid", oneOf(t.status, SHIPMENT_STATUSES)),
     check("shipments_cost_valid", sql`${t.costIdr} >= 0`),
@@ -479,7 +489,9 @@ export const agentRuns = pgTable(
     triggerType: text("trigger_type", { enum: RUN_TRIGGERS }).notNull(),
     scope: text("scope", { enum: RUN_SCOPES }).notNull(),
     goal: text("goal").notNull(),
-    conversationId: uuid("conversation_id"),
+    conversationId: uuid("conversation_id"), // Kosong untuk misi: tidak ada satu pelanggan yang dilayani.
+    orderId: uuid("order_id"), // Pesanan yang mengalami peristiwanya. Hanya untuk run event.
+    // queued: peristiwa atau misi yang belum mulai dikerjakan. Run customer langsung running.
     status: text("status", { enum: RUN_STATUSES }).notNull().default("queued"),
     plan: jsonb("plan").$type<PlanStep[]>().notNull().default([]),
     // Batas Kuasa saat run dimulai, sebagai catatan. Setiap keputusan tetap memakai yang terbaru.
@@ -491,6 +503,8 @@ export const agentRuns = pgTable(
     lockToken: uuid("lock_token"),
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
     createdAt: createdAt(),
+    // Kapan mulai dikerjakan. Selama antre, isinya kapan ia diantrekan.
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
   (t) => [
@@ -500,10 +514,20 @@ export const agentRuns = pgTable(
       columns: [t.tenantId, t.conversationId],
       foreignColumns: [conversations.tenantId, conversations.id],
     }),
+    foreignKey({
+      name: "agent_runs_order_fk",
+      columns: [t.tenantId, t.orderId],
+      foreignColumns: [orders.tenantId, orders.id],
+    }),
     // Dua run yang berjalan di percakapan yang sama bisa saling menimpa. Yang antre (queued) boleh lebih dari satu.
     uniqueIndex("agent_runs_one_active")
       .on(t.tenantId, t.conversationId)
       .where(sql`${t.status} in ('running', 'waiting_approval')`),
+    // Satu misi tiap kali, supaya dua perintah yang sama tidak menagih orang yang sama dua kali.
+    uniqueIndex("agent_runs_one_mission")
+      .on(t.tenantId)
+      .where(sql`${t.scope} = 'mission' and ${t.status} in ('queued', 'running', 'waiting_approval')`),
+    check("agent_runs_target_valid", sql`(${t.scope} = 'mission') = (${t.conversationId} is null) and (${t.scope} = 'event') = (${t.orderId} is not null)`),
     check("agent_runs_trigger_valid", oneOf(t.triggerType, RUN_TRIGGERS)),
     check("agent_runs_scope_valid", oneOf(t.scope, RUN_SCOPES)),
     check("agent_runs_status_valid", oneOf(t.status, RUN_STATUSES)),
@@ -596,6 +620,8 @@ export const refunds = pgTable(
     items: jsonb("items").$type<RefundItem[]>().notNull(),
     reason: text("reason").notNull(),
     providerRef: text("provider_ref").notNull(),
+    // Sebagian penyedia baru memastikan dananya sampai beberapa saat kemudian.
+    status: text("status", { enum: REFUND_STATUSES }).notNull().default("succeeded"),
     // Kosong bila jumlahnya di bawah batas otomatis.
     approvalId: uuid("approval_id"),
     createdAt: createdAt(),
@@ -615,8 +641,49 @@ export const refunds = pgTable(
     // Agen hanya bisa mengembalikan dana satu kali per pembayaran, berapa kali pun run-nya diulang.
     unique("refunds_one_per_payment").on(t.tenantId, t.paymentId),
     check("refunds_amount_valid", sql`${t.amountIdr} > 0`),
+    check("refunds_status_valid", oneOf(t.status, REFUND_STATUSES)),
     onlyCurrentTenant(t.tenantId),
   ],
+);
+
+// ---------- Kabar dari penyedia luar ----------
+
+// Kabar bahwa sesuatu berubah di penyedia. Isinya tidak disimpan, karena yang dipercaya hanya jawaban penyedianya saat ditanya
+// balik, dan karena isinya bisa memuat data pembayar.
+export const webhookEvents = pgTable(
+  "webhook_events",
+  {
+    tenantId: tenantId(),
+    id: id(),
+    provider: text("provider", { enum: EVENT_PROVIDERS }).notNull(),
+    eventId: text("event_id").notNull(),
+    kind: text("kind", { enum: EVENT_KINDS }).notNull(),
+    providerRef: text("provider_ref").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.id] }),
+    // Penyedia mengirim kabar yang sama berkali-kali sampai dijawab.
+    unique("webhook_events_once").on(t.provider, t.eventId),
+    check("webhook_events_provider_valid", oneOf(t.provider, EVENT_PROVIDERS)),
+    check("webhook_events_kind_valid", oneOf(t.kind, EVENT_KINDS)),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// Panggilan ke luar yang tidak boleh terjadi dua kali, ke penyedia yang tidak mengenali permintaan ulang. Barisnya ditulis
+// sebelum memanggil. result yang masih kosong berarti belum pasti apakah panggilannya sampai.
+export const idempotencyKeys = pgTable(
+  "idempotency_keys",
+  {
+    tenantId: tenantId(),
+    key: text("key").notNull(),
+    result: jsonb("result").$type<Record<string, unknown>>(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.key] }), onlyCurrentTenant(t.tenantId)],
 );
 
 // ---------- Audit dan hitungan pemakaian ----------

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Check, Circle, CircleDot, Hourglass, ShieldX, Stamp, type LucideIcon } from "lucide-react";
+import { Bot, Check, Circle, CircleDot, Hourglass, ShieldX, SkipForward, Stamp, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
 import { formatClock, formatDuration } from "@/lib/time";
@@ -115,6 +115,8 @@ const PLAN_LOOK = {
   done: { icon: Check, label: "selesai" },
   in_progress: { icon: CircleDot, label: "sedang dikerjakan" },
   pending: { icon: Circle, label: "menunggu" },
+  skipped: { icon: SkipForward, label: "dilewati" },
+  failed: { icon: X, label: "gagal" },
 };
 
 function Plan({ steps }: { steps: Trace["plan"] }) {

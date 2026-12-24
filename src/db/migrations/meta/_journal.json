@@ -57,6 +57,13 @@
       "when": 1798139518902,
       "tag": "0007_penyapu",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798145586247,
+      "tag": "0008_peristiwa",
+      "breakpoints": true
     }
   ]
 }
