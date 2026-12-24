@@ -1,0 +1,64 @@
+# 0007. Xendit dan Biteship
+
+**Status:** diusulkan 25 Desember 2026. Menunggu persetujuan tim.
+
+Semuanya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan. Tim belum punya kunci, jadi **belum ada satu pun yang pernah dicoba ke layanan aslinya**.
+
+## Konteks
+
+PRD §6.7 memilih Xendit dan Biteship, dan meminta "cek dulu sebelum mengulang" bila penyedianya tidak mengenali permintaan yang dikirim dua kali. [ADR 0004](0004-niat-sebelum-layanan-luar.md) menunda pertanyaan itu ke M3. Dokumentasi keduanya dibaca lagi pada 25 Desember 2026: Biteship mengenalinya lewat `reference_id`, sedangkan Xendit tidak menyebut apa-apa. Beberapa hal lain juga sudah berbeda dari yang tertulis di PRD.
+
+## Keputusan
+
+### 1. Payment Session menggantikan Invoice
+
+PRD memakai Invoice API. Xendit kini menyebutnya *legacy* dan menyediakan [panduan pindah ke Payment Session](https://docs.xendit.co/docs/migrate-to-payment-session.md). Yang dibutuhkan Restu ada semua di sana: tautan bayar, masa berlaku, status, dan pembatalan. *Refund* lewat `/v3/refunds`, dengan nomor pembayaran yang dibaca dari sesinya.
+
+### 2. Kegagalan dibedakan menjadi tiga
+
+| Keadaan | Contoh | Boleh pindah ke simulasi |
+|---|---|---|
+| Pasti belum dikerjakan | Kunci ditolak, saldo atau jatah habis, layanan mati saat ditanya | Ya |
+| Ditolak | Metode bayarnya tidak mendukung *refund*, alamatnya tidak lengkap | Hanya untuk membuat tautan bayar |
+| Belum pasti | Tidak ada jawaban saat menulis sesuatu | Hanya untuk membuat tautan bayar |
+
+Pindah ke simulasi hanya terjadi bila `ALLOW_SIM_FALLBACK=true`, dan hanya untuk cek ongkir, membuat tautan bayar, dan memesan kurir. Tautan yang jawabannya hilang belum pernah dikirim ke siapa pun, jadi aman diganti. Kurir yang belum pasti dipesan tidak diganti, karena yang asli mungkin sudah berangkat. *Refund*, status, dan pembatalan selalu ditanyakan ke penyedia yang menerbitkannya.
+
+### 3. Yang jawabannya hilang
+
+| Aksi | Janji penyedianya | Yang dilakukan |
+|---|---|---|
+| Membuat tautan | Tidak ada, dan tidak ada cara mencari tagihan menurut rujukannya | Dikirim lagi. Paling buruk ada tagihan yang tautannya tidak dipegang siapa pun, lalu kedaluwarsa sendiri |
+| *Refund* | Tidak ada | **Tidak pernah dikirim lagi.** [Daftar *refund*](https://docs.xendit.co/apidocs/list-refunds-for-a-payment.md) pembayaran itu dibaca. Bila tidak ditemukan, keadaannya tetap belum pasti dan pemilik yang harus memeriksa di dasbor Xendit |
+| Memesan kurir | [`reference_id` harus unik](https://biteship.com/id/docs/api/orders/create) | Dikirim lagi. Kode 40002060 berarti pemesanannya sudah ada, dan itulah yang dipakai |
+| Menutup tagihan, membatalkan kurir | Ditolak bila statusnya sudah lain | Statusnya ditanyakan, baru disimpulkan |
+
+### 4. *Webhook* hanya pemicu
+
+Bukti pengirim yang didokumentasikan keduanya hanya rahasia di *header*, tanpa tanda tangan atas isinya ([Xendit](https://docs.xendit.co/docs/handling-webhooks.md), [Biteship](https://biteship.com/id/docs/api/webhook/overview)). Karena itu yang dipakai hanya nomor rujukannya. Lunas atau belumnya selalu ditanyakan balik ke penyedia (INV-05).
+
+## Batas yang diketahui
+
+- Kurir instan Biteship membutuhkan titik peta, sedangkan Restu hanya menyimpan kode pos. Cold brew hanya boleh lewat kurir instan, jadi hanya bisa dikirim di simulasi.
+- *Refund* Xendit didukung untuk kartu, dompet digital, debit langsung, dan QR, tergantung kanalnya. *Virtual account* dan gerai tidak disebut. Bila ditolak, pemilik diberi tahu apa adanya, tidak disamarkan dengan simulasi.
+- Xendit hanya menerima jumlah dan kode pesanan. Biteship menerima nama, telepon, dan alamat, karena kurirnya memerlukan itu.
+
+## Yang belum diketahui
+
+Dokumentasinya tidak menjawab hal-hal ini. Yang bertanda ✓ ikut terjawab oleh `pnpm providers:try` ([PEMASANGAN.md](../PEMASANGAN.md) bagian 6).
+
+| Pertanyaan | Kenapa penting |
+|---|---|
+| ✓ Apakah Xendit menerima tautan yang berlaku 96 jam? | Ada batasnya, tetapi angkanya tidak disebut. Bila muncul `INVALID_EXPIRY_DATE`, `INVOICE_TTL_HOURS` bisa dikecilkan sampai 74. Di bawah itu, tagihan contoh di toko demo ikut kedaluwarsa |
+| ✓ Apakah satu kurir yang belum aktif menggagalkan semua tarif? | Bila ya, muncul kode 40001070. Aktifkan kurirnya atau keluarkan dari `SHIPPING_COURIERS` |
+| Apakah *refund* jalan di mode uji Xendit? | Menentukan apakah skenario *refund* bisa didemokan dengan Xendit |
+| Bagaimana membayar tagihan Payment Session di mode uji? | PRD menyebut tombol simulasi di halaman Invoice. Untuk Payment Session tidak ada keterangannya |
+| Apakah mengecek ongkir di mode uji berbayar? | PRD menyebut berbayar. [Halaman mode uji](https://biteship.com/id/docs/sandbox) kini menyebut tidak dihitung ke kuota bulanan, dan halaman biayanya tidak bisa dibuka |
+| Apakah kunci uji Xendit selalu diawali `xnd_development_`? | `pnpm providers:try` menolak kunci lain. Awalan itu tidak ditemukan di halaman yang dibaca |
+
+## Akibat
+
+- Penyambung Xendit tidak pernah mengulang *refund*, tetapi pemanggilnya masih bisa, misalnya bila prosesnya mati sebelum hasilnya tercatat. Itu harus dicegah sebelum `PAYMENT_PROVIDER=xendit` dipakai; penandanya `recognizesRepeatedRefund: false`.
+- *Refund* Xendit bisa dijawab "masih diproses". Berhasil atau gagalnya baru diketahui lewat *webhook* atau `getRefund`. Sebelum itu, pelanggan belum boleh diberi tahu bahwa uangnya sudah kembali.
+- Tarif Biteship memuat beberapa layanan dari beberapa kurir. Daftar kurirnya diatur `SHIPPING_COURIERS`, supaya bisa diubah setelah kode dibekukan.
+- Kode galat baru dari penyedia tidak merusak apa pun: yang tidak dikenal dinilai dari status HTTP-nya, dan status pesanan yang tidak dikenal dianggap tidak terbaca, bukan ditebak.

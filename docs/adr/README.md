@@ -10,5 +10,6 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | [0004](0004-niat-sebelum-layanan-luar.md) | Niat dicatat sebelum memanggil layanan luar, hasilnya sesudahnya | **Menunggu tim** |
 | [0005](0005-penyederhanaan-m1.md) | Bagian PRD yang disederhanakan di M1 | **Menunggu tim** |
 | [0006](0006-penyederhanaan-m2.md) | Bagian PRD yang disederhanakan atau diperjelas di M2 | **Menunggu tim** |
+| [0007](0007-penyedia-luar.md) | Payment Session Xendit, jawaban yang hilang, *webhook*, dan kapan simulasi mengambil alih | **Menunggu tim** |
 
-Yang menunggu tim sudah dipakai di cabang `m1/…` dan `m2/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.
+Yang menunggu tim sudah dipakai di cabang `m1/…`, `m2/…`, dan `m3/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.
