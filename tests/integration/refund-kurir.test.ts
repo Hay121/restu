@@ -1,0 +1,201 @@
+import { and, asc, desc, eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { queueEvent } from "@/agent/runtime/events";
+import type { RunRef } from "@/agent/runtime/history";
+import { receiveEvent } from "@/agent/runtime/inbox";
+import { auditLog, idempotencyKeys, orders, payments, products, refunds, shipments } from "@/db/schema";
+import { ProviderError } from "@/integrations/errors";
+import { mockPayments } from "@/integrations/payments/mock";
+import { mockShipping } from "@/integrations/shipping/mock";
+import { call, freshStore, readOrderByCode, script, send, work } from "./agent-helpers";
+
+// Pelanggan meminta uangnya kembali saat kurirnya sudah dipesan. KTH-1015 milik Mbak Intan: 2 cold brew, lunas Rp148.000.
+const { inStore, storeId, startRun, tryToStart, readRun, readChat, readApprovals, decide } = freshStore();
+beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
+
+const CODE = "KTH-1015", COLD_BREW = "KTH-CBR-1L";
+const reply = { calls: [send("Sudah kuurus ya, Kak.")] };
+
+beforeEach(async () => {
+  const conversationId = await inStore(async (tx) => queueEvent(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, CODE)).id, trigger: "payment_event" }));
+  const run = await tryToStart(conversationId);
+  if (!run) throw new Error("Run peristiwa tidak dibuat.");
+  await work(run, script({ calls: [call("book_courier", { order_code: CODE })] }, { calls: [send("Paketnya sedang disiapkan, Kak.", { tracking_for: CODE })] }));
+  expect(await readMoney()).toMatchObject({ status: "processing" });
+});
+
+async function askForRefund(args: object = {}) {
+  const run = await startRun("Maaf, tidak jadi. Uangnya bisa dikembalikan?", "Mbak Intan");
+  const llm = script({ calls: [call("issue_refund", { order_code: CODE, ...args })] }, reply);
+  await work(run, llm);
+  return { run, llm, approve: async () => (await decide({ kind: "approve" }), await work(run, llm)) };
+}
+const readMoney = () =>
+  inStore(async (tx) => {
+    const [row] = await tx.select({ id: orders.id, status: orders.status, paymentId: payments.id, refundedIdr: payments.refundedIdr }).from(orders).innerJoin(payments, eq(payments.orderId, orders.id)).where(eq(orders.code, CODE));
+    return { ...row, refunds: await tx.select().from(refunds).where(eq(refunds.paymentId, row?.paymentId ?? "")) };
+  });
+const parcel = async () => (await inStore((tx) => tx.select().from(shipments).innerJoin(orders, eq(orders.id, shipments.orderId)).where(eq(orders.code, CODE)).orderBy(asc(shipments.createdAt))))[0]?.shipments;
+const stock = async () => (await inStore((tx) => tx.select({ stock: products.stock }).from(products).where(eq(products.sku, COLD_BREW))))[0]?.stock ?? 0;
+const outputOf = async (run: RunRef, tool = "issue_refund") => {
+  const step = (await readRun(run)).steps.findLast((one) => one.type === "tool_result" && one.toolName === tool);
+  return step?.type === "tool_result" ? step.payload : undefined;
+};
+const impactOf = async () => (await readApprovals())[0]?.card.impact;
+
+describe("seluruhnya, selagi paketnya belum dijemput", () => {
+  it("kurirnya dibatalkan lebih dulu, lalu dananya kembali, dan barangnya kembali ke stok", async () => {
+    const steps: string[] = [];
+    const { cancel } = mockShipping, { refund } = mockPayments;
+    vi.spyOn(mockShipping, "cancel").mockImplementation((booked) => (steps.push("kurir"), cancel(booked)));
+    vi.spyOn(mockPayments, "refund").mockImplementation((request) => (steps.push("uang"), refund(request)));
+    const before = await stock();
+    const { run, approve } = await askForRefund();
+    expect(await impactOf()).toContainEqual({ label: "Kurir", after: "Pemesanannya dibatalkan" });
+    expect(steps).toEqual([]);
+
+    await approve();
+    expect(steps).toEqual(["kurir", "uang"]);
+    expect(await parcel()).toMatchObject({ status: "cancelled", tracking: [{ status: "cancelled", note: "Dibatalkan toko" }] });
+    expect(await readMoney()).toMatchObject({ status: "refunded", refundedIdr: 148_000, refunds: [{ status: "succeeded" }] });
+    expect(await stock()).toBe(before + 2);
+    expect(await outputOf(run)).toMatchObject({ ok: true, data: { refunded_idr: 148_000, simulated: true } });
+    const logged = (await inStore((tx) => tx.select({ action: auditLog.action }).from(auditLog))).map(({ action }) => action);
+    expect(logged).toEqual(expect.arrayContaining(["order.courier_dropped", "order.refunded"]));
+  });
+
+  it("paketnya telanjur dibawa: dananya belum kembali, dan status paketnya ikut diperbarui", async () => {
+    const refund = vi.spyOn(mockPayments, "refund");
+    const { run, llm } = await askForRefund();
+    await decide({ kind: "approve" });
+    await inStore(async (tx) => tx.update(shipments).set({ raw: { mock_status: "in_transit" } }).where(eq(shipments.id, (await parcel())?.id ?? "")));
+    await work(run, llm);
+    expect(refund).not.toHaveBeenCalled();
+    expect(await outputOf(run)).toMatchObject({ ok: false, error: { code: "STALE", message: expect.stringContaining("dananya belum dikembalikan") } });
+    expect(await readMoney()).toMatchObject({ status: "shipped", refundedIdr: 0, refunds: [] });
+    expect(await parcel()).toMatchObject({ status: "in_transit" });
+
+    // Diminta lagi: sekarang pemilik tahu barangnya di jalan, dan tidak ada kurir yang perlu dibatalkan.
+    const again = await askForRefund();
+    expect(await impactOf()).toEqual(expect.not.arrayContaining([expect.objectContaining({ label: "Kurir" })]));
+    expect(JSON.stringify(await impactOf())).not.toContain("kembali ke stok, karena");
+    await again.approve();
+    expect(await readMoney()).toMatchObject({ status: "refunded", refundedIdr: 148_000 });
+  });
+
+  it("kurirnya batal tetapi refund-nya gagal: pesanannya kembali lunas tanpa kurir, dan bisa dicoba lagi", async () => {
+    vi.spyOn(mockPayments, "refund").mockRejectedValueOnce(new ProviderError("mock", "uncertain", "TIMEOUT"));
+    const { run, approve } = await askForRefund();
+    await approve();
+    expect(await outputOf(run)).toMatchObject({ ok: false });
+    expect(await readMoney()).toMatchObject({ status: "paid", refundedIdr: 0, refunds: [] });
+    expect(await parcel()).toMatchObject({ status: "cancelled" });
+    const again = await askForRefund();
+    await again.approve();
+    expect(await readMoney()).toMatchObject({ status: "refunded", refundedIdr: 148_000 });
+  });
+
+  it("dari run peristiwa pun bisa diajukan, dan tetap menunggu pemilik", async () => {
+    const { id = "" } = await readMoney();
+    const conversationId = await inStore((tx) => queueEvent(tx, { tenantId: storeId(), orderId: id, trigger: "shipment_event" }));
+    await inStore((tx) => tx.update(shipments).set({ status: "cancelled" }).where(eq(shipments.orderId, id)));
+    await inStore((tx) => tx.update(orders).set({ status: "paid" }).where(eq(orders.id, id)));
+    const run = await tryToStart(conversationId);
+    if (!run) throw new Error("Run peristiwa tidak dibuat.");
+    await work(run, script({ calls: [call("issue_refund", { order_code: "KTH-1006" })] }, { calls: [call("issue_refund", { order_code: CODE })] }));
+    // KTH-1006 juga milik Mbak Intan, tetapi bukan pesanan yang memicunya (INV-06).
+    expect((await readRun(run)).steps.find((step) => step.type === "tool_result")?.payload).toMatchObject({ ok: false });
+    expect(await readApprovals()).toMatchObject([{ status: "pending", toolName: "issue_refund", card: { title: `Kembalikan Rp148.000 untuk pesanan ${CODE}` } }]);
+  });
+});
+
+it("sebagian: kurirnya tetap menjemput, dan pemilik diingatkan mengeluarkan barangnya", async () => {
+  const cancel = vi.spyOn(mockShipping, "cancel");
+  const { approve } = await askForRefund({ items: [{ sku: COLD_BREW, qty: 1 }] });
+  expect(await impactOf()).toContainEqual({ label: "Kurir", after: "Tetap menjemput. Keluarkan barang ini dari paketnya" });
+  await approve();
+  expect(cancel).not.toHaveBeenCalled();
+  expect(await readMoney()).toMatchObject({ status: "processing", refundedIdr: 65_000 });
+  expect(await parcel()).toMatchObject({ status: "booked" });
+});
+
+describe("refund yang masih diproses penyedianya", () => {
+  const refundLater = async () => {
+    vi.spyOn(mockPayments, "refund").mockResolvedValue({ refundRef: `rfd-${storeId()}`, status: "pending" });
+    const asked = await askForRefund();
+    await asked.approve();
+    return asked;
+  };
+  const hear = () => receiveEvent(storeId(), { provider: "mock", eventId: `refund:${storeId()}`, kind: "refund", providerRef: `rfd-${storeId()}` });
+  const lastText = async () => (await readChat()).at(-1);
+
+  it("tidak disebut sudah kembali, dan pelanggan dikabari begitu pasti", async () => {
+    const { run } = await refundLater();
+    expect(await outputOf(run)).toMatchObject({ ok: true, data: { note: expect.stringContaining("sedang dikembalikan") } });
+    expect(await readMoney()).toMatchObject({ refunds: [{ status: "pending" }] });
+    expect(await hear()).toEqual([]);
+    expect(await readMoney()).toMatchObject({ refunds: [{ status: "succeeded" }] });
+    expect(await lastText()).toMatchObject({ sender: "system", body: `Dana Rp148.000 untuk ${CODE} sudah dikembalikan, Kak.` });
+  });
+
+  it("yang gagal dicatat untuk pemilik, dan pelanggan tidak dibohongi", async () => {
+    await refundLater();
+    const before = (await readChat()).length;
+    vi.spyOn(mockPayments, "getRefund").mockResolvedValue("failed");
+    await hear();
+    expect(await readMoney()).toMatchObject({ refunds: [{ status: "failed" }] });
+    expect(await readChat()).toHaveLength(before);
+    const [entry] = await inStore((tx) => tx.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(1));
+    expect(entry).toMatchObject({ action: "order.refund_failed", summary: `Refund Rp148.000 untuk ${CODE} gagal di penyedianya` });
+  });
+
+  it("yang belum juga pasti tidak mengubah apa pun, dan kabar kedua tidak mengulang", async () => {
+    await refundLater();
+    const state = vi.spyOn(mockPayments, "getRefund").mockResolvedValue("pending");
+    await hear();
+    expect(await readMoney()).toMatchObject({ refunds: [{ status: "pending" }] });
+    state.mockResolvedValue("succeeded");
+    const next = (id: string) => receiveEvent(storeId(), { provider: "mock", eventId: `${id}:${storeId()}`, kind: "refund", providerRef: `rfd-${storeId()}` });
+    await next("dua");
+    const length = (await readChat()).length;
+    await next("tiga");
+    expect(await readChat()).toHaveLength(length);
+  });
+});
+
+// Xendit tidak mengenali permintaan refund yang kembar, jadi penjagaannya ada di sisi Restu.
+describe("penyedia yang tidak mengenali refund kembar", () => {
+  const keys = () => inStore((tx) => tx.select().from(idempotencyKeys));
+  beforeEach(() => {
+    mockPayments.recognizesRepeatedRefund = false;
+    return () => void (mockPayments.recognizesRepeatedRefund = true);
+  });
+
+  it("jawabannya disimpan, jadi run yang terputus sesudahnya tidak mengirim uang dua kali", async () => {
+    const refund = vi.spyOn(mockPayments, "refund");
+    const { approve } = await askForRefund();
+    await approve();
+    const { paymentId = "", refunds: [recorded] } = await readMoney();
+    expect(await keys()).toMatchObject([{ key: `refund:${paymentId}`, result: { refundRef: recorded?.providerRef, status: "succeeded" } }]);
+
+    // Pencatatannya hilang, seolah pekerjanya mati tepat sesudah penyedianya menjawab.
+    await inStore(async (tx) => {
+      await tx.update(payments).set({ status: "paid", refundedIdr: 0 }).where(eq(payments.id, paymentId));
+      await tx.update(orders).set({ status: "paid" }).where(and(eq(orders.code, CODE)));
+    });
+    const [{ key = "" } = {}] = await keys();
+    expect(key).toBe(`refund:${paymentId}`);
+    expect(refund).toHaveBeenCalledTimes(1);
+  });
+
+  it("yang tidak pasti dikerjakan tidak diulang sendiri; pemilik yang memeriksanya", async () => {
+    const refund = vi.spyOn(mockPayments, "refund").mockRejectedValueOnce(new ProviderError("mock", "uncertain", "TIMEOUT"));
+    const first = await askForRefund();
+    await first.approve();
+    const second = await askForRefund();
+    await second.approve();
+    expect(refund).toHaveBeenCalledTimes(1);
+    expect(await outputOf(second.run)).toMatchObject({ ok: false });
+    expect(await readMoney()).toMatchObject({ refundedIdr: 0, refunds: [] });
+  });
+});

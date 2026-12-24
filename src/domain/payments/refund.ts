@@ -1,15 +1,18 @@
 import { and, count, desc, eq, getTableColumns, sql, sum } from "drizzle-orm";
 import { approvals, customers, orders, payments, refunds } from "../../db/schema.ts";
+import type { REFUND_STATUSES } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { applyDiscount, formatRupiah } from "../../lib/money.ts";
 import { recordAudit } from "../audit/record.ts";
 import { returnToStock } from "../catalog/stock.ts";
 import { BusinessError } from "../errors.ts";
-import { listOrderItems } from "../orders/find.ts";
+import { isWithin, listOrderItems, type OrderReach } from "../orders/find.ts";
 import { moveOrder } from "../orders/status.ts";
+import { findActiveShipment, type Shipment } from "../shipping/shipment.ts";
 
 type Order = typeof orders.$inferSelect;
 type Payment = typeof payments.$inferSelect;
+type RefundStatus = (typeof REFUND_STATUSES)[number];
 type Goods = { productId: string; sku: string; name: string; qty: number; unitPriceIdr: number };
 type Wanted = { sku: string; qty: number };
 
@@ -19,13 +22,14 @@ export type RefundPlan = {
   goods: Goods[];
   amountIdr: number;
   isWhole: boolean; // Seluruh barangnya, jadi pesanannya ditutup.
+  courier: Shipment | null; // Sudah dipesan, tetapi paketnya belum dijemput.
   history: Awaited<ReturnType<typeof readRefundHistory>>;
 };
 
 // Rencana refund, atau problem bila tidak ada pembayaran yang boleh dikembalikan (INV-03).
-export async function planRefund(tx: Tx, request: { customerId: string; code?: string; items?: Wanted[] }): Promise<RefundPlan | { problem: string }> {
-  const { customerId, code, items } = request;
-  const paid = await listPaid(tx, customerId);
+export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: string; items?: Wanted[] }): Promise<RefundPlan | { problem: string }> {
+  const { reach, code, items } = request;
+  const paid = await listPaid(tx, reach);
   const open = paid.filter(({ payment }) => payment.refundedIdr === 0);
   if (!code && open.length > 0) throw new BusinessError("ORDER_CODE_REQUIRED", await askWhichOrder(tx, open));
 
@@ -42,15 +46,23 @@ export async function planRefund(tx: Tx, request: { customerId: string; code?: s
   const goods = items ? pickGoods(order, ordered, items) : ordered;
   if (!goods) return { problem: `Refund melebihi jumlah yang dibayar: ${order.code} berisi ${contentsOf(ordered)}.` };
   const isWhole = countGoods(goods) === countGoods(ordered);
-  return { order, payment, goods, isWhole, amountIdr: isWhole ? payment.amountIdr : priceOf(goods, order), history: await readRefundHistory(tx, order) };
+  return {
+    order,
+    payment,
+    goods,
+    isWhole,
+    amountIdr: isWhole ? payment.amountIdr : priceOf(goods, order),
+    courier: order.status === "processing" ? await findActiveShipment(tx, order.id) : null,
+    history: await readRefundHistory(tx, order),
+  };
 }
 
-const listPaid = (tx: Tx, customerId: string) =>
+const listPaid = (tx: Tx, reach: OrderReach) =>
   tx
     .select({ order: orders, payment: payments })
     .from(payments)
     .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
-    .where(and(eq(orders.customerId, customerId), eq(payments.status, "paid")))
+    .where(and(isWithin(reach), eq(payments.status, "paid")))
     .orderBy(desc(payments.paidAt));
 
 async function askWhichOrder(tx: Tx, bills: { order: Order; payment: Payment }[]) {
@@ -107,12 +119,13 @@ type RefundRecord = {
   isWhole: boolean;
   reason: string;
   providerRef: string;
+  status: RefundStatus; // Menurut penyedianya.
   approvalId: string | null;
 };
 
 // Mencatat dana yang sudah dikembalikan penyedia. Nasib pesanan dan stoknya mengikuti barangnya, bukan nominalnya:
 // pemilik yang mengembalikan sebagian dana untuk seluruh barang tetap menutup pesanannya.
-export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhole, reason, providerRef, approvalId }: RefundRecord) {
+export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhole, reason, providerRef, status, approvalId }: RefundRecord) {
   // Pesanannya dikunci lebih dulu, seperti saat dilunasi, supaya kedua transaksi tidak saling menunggu.
   const [order] = await tx
     .select(getTableColumns(orders))
@@ -126,7 +139,7 @@ export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhol
 
   const { tenantId, id: orderId } = order;
   const items = goods.map(({ sku, name, qty }) => ({ sku, name, qty }));
-  await tx.insert(refunds).values({ tenantId, paymentId, amountIdr, items, reason, providerRef, approvalId });
+  await tx.insert(refunds).values({ tenantId, paymentId, amountIdr, items, reason, providerRef, status, approvalId });
   if (isWhole) await moveOrder(tx, orderId, "refunded");
   if (isUnsent(order)) await returnToStock(tx, { tenantId, orderId, actor: "agent" }, goods);
   await tx
@@ -142,6 +155,28 @@ export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhol
     summary: `Refund ${formatRupiah(amountIdr)} untuk ${order.code}`,
     data: { refund_idr: amountIdr, approval_id: approvalId },
   });
+}
+
+// Kepastian dari penyedianya untuk refund yang tadinya masih diproses. null bila memang sudah tercatat.
+export async function settleRefund(tx: Tx, { tenantId, refundId, status }: { tenantId: string; refundId: string; status: Exclude<RefundStatus, "pending"> }) {
+  const isWaiting = and(eq(refunds.id, refundId), eq(refunds.status, "pending"));
+  const [refund] = await tx.update(refunds).set({ status }).where(isWaiting).returning();
+  if (!refund) return null;
+  const [order] = await tx
+    .select(getTableColumns(orders))
+    .from(orders)
+    .innerJoin(payments, and(eq(payments.tenantId, orders.tenantId), eq(payments.orderId, orders.id)))
+    .where(eq(payments.id, refund.paymentId));
+  if (!order) throw new Error("Pesanan refund ini tidak ditemukan.");
+  await recordAudit(tx, {
+    tenantId,
+    actorType: "system",
+    action: `order.refund_${status}`,
+    entityType: "order",
+    entityId: order.id,
+    summary: `Refund ${formatRupiah(refund.amountIdr)} untuk ${order.code} ${status === "succeeded" ? "sudah sampai" : "gagal di penyedianya"}`,
+  });
+  return order;
 }
 
 export const isUnsent = ({ status }: Pick<Order, "status">) => status === "paid" || status === "processing";

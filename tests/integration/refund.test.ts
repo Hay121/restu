@@ -268,7 +268,7 @@ describe("yang tidak pernah boleh dikembalikan (INV-03)", () => {
   it("dua refund yang datang bersamaan: hanya satu yang tercatat", async () => {
     const { paymentId } = await readMoney("KTH-1015");
     const refund = () =>
-      inStore((tx) => recordRefund(tx, { paymentId: paymentId ?? "", amountIdr: 100_000, reason: "Tes", providerRef: "ref", approvalId: null, goods: [], isWhole: false }));
+      inStore((tx) => recordRefund(tx, { paymentId: paymentId ?? "", amountIdr: 100_000, reason: "Tes", providerRef: "ref", status: "succeeded", approvalId: null, goods: [], isWhole: false }));
     const results = await Promise.allSettled([refund(), refund()]);
     expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
     expect(results.find((result) => result.status === "rejected")?.reason).toMatchObject({ code: "ALREADY_REFUNDED" });
@@ -342,7 +342,7 @@ it("refund yang sudah terjadi terbaca model: di pesanan aktif, riwayat, dan cek 
 
 it("pembayaran yang belum lunas tidak bisa ditandai dikembalikan, juga di basis data", async () => {
   const { paymentId } = await readMoney("KTH-1014");
-  const request = { paymentId: paymentId ?? "", amountIdr: 1, reason: "Tes", providerRef: "ref", approvalId: null, goods: [], isWhole: false };
+  const request = { paymentId: paymentId ?? "", amountIdr: 1, reason: "Tes", providerRef: "ref", status: "succeeded" as const, approvalId: null, goods: [], isWhole: false };
   await expect(inStore((tx) => recordRefund(tx, request))).rejects.toMatchObject({ code: "ALREADY_REFUNDED" });
   const markRefunded = inStore((tx) => tx.update(payments).set({ refundedIdr: 1 }).where(and(eq(payments.id, paymentId ?? ""), eq(payments.status, "pending"))));
   await expect(markRefunded).rejects.toThrow();
