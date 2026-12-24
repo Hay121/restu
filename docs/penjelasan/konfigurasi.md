@@ -16,8 +16,8 @@ Satu tempat yang membaca dan memeriksa semua *environment variable*. Kode lain m
 
 1. Saat server menyala, Next.js memanggil `register()` di `src/instrumentation.ts`, yang memanggil `env()`.
 2. Variabel kosong dibuang, supaya `KUNCI=` dianggap belum diisi.
-3. Kunci penyedia diperiksa. Kunci hanya wajib bila penyedia nyatanya dipilih. Bila `ALLOW_SIM_FALLBACK=true`, Xendit atau Biteship yang belum punya kunci diganti simulasi dan muncul peringatan di log. LLM tidak pernah diganti diam-diam.
-4. Zod memeriksa bentuk tiap nilai. Bila ada yang salah, semua masalah disebut sekaligus dengan nama variabelnya, tanpa nilainya.
+3. Kunci penyedia diperiksa. Kunci hanya wajib bila penyedia nyatanya dipilih. Bila `ALLOW_SIM_FALLBACK=true`, Xendit atau Biteship yang belum punya kunci diganti simulasi dan muncul peringatan di log. LLM tidak pernah diganti diam-diam, dan setiap modelnya wajib punya jatah permintaan harian.
+4. Zod memeriksa bentuk tiap nilai. Bila ada yang salah, semua masalah disebut sekaligus dengan nama variabelnya, tanpa nilainya. Yang menyusul hanya satu: model tanpa jatah baru disebut sesudah yang lain benar.
 5. Sebelum *build* di Vercel, `scripts/check-env.ts` menjalankan pemeriksaan yang sama. Bila gagal, versi lama tetap hidup.
 
 ## Cara uji

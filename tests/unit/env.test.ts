@@ -69,6 +69,8 @@ describe("penyedia luar", () => {
 
   it.each([
     ["LLM_MODE", "live", "GOOGLE_GENERATIVE_AI_API_KEY"],
+    ["LLM_MODE", "live", "LLM_MODEL_AGENT"],
+    ["LLM_MODE", "live", "LLM_DAILY_REQUEST_LIMITS"],
     ["PAYMENT_PROVIDER", "xendit", "XENDIT_SECRET_KEY"],
     ["SHIPPING_PROVIDER", "biteship", "BITESHIP_API_KEY"],
   ])("%s=%s mewajibkan %s", (variable, provider, key) => {
@@ -89,10 +91,42 @@ describe("penyedia luar", () => {
   });
 });
 
-it("memberi nilai bawaan untuk sandbox", () => {
+describe("model AI", () => {
+  const live = {
+    ...CORE,
+    LLM_MODE: "live",
+    GOOGLE_GENERATIVE_AI_API_KEY: "kunci-uji",
+    LLM_MODEL_AGENT: "model-a",
+    LLM_FALLBACK_CHAIN: "model-b, model-c",
+    LLM_DAILY_REQUEST_LIMITS: "model-a=20, model-b=500,model-c=0",
+  };
+
+  it("membaca rantai cadangan dan jatah tiap model", () => {
+    expect(parseEnv(live).values).toMatchObject({
+      LLM_MODEL_AGENT: "model-a",
+      LLM_FALLBACK_CHAIN: ["model-b", "model-c"],
+      LLM_DAILY_REQUEST_LIMITS: { "model-a": 20, "model-b": 500, "model-c": 0 },
+      LLM_THINKING_LEVEL: "low",
+    });
+  });
+
+  it("menolak model tanpa jatah, supaya kuota gratis tidak habis tanpa disadari", () => {
+    expect(() => parseEnv({ ...live, LLM_FALLBACK_CHAIN: "model-baru" })).toThrow("LLM_DAILY_REQUEST_LIMITS: harus memuat");
+  });
+
+  it.each(["model-a", "model-a=", "model-a=banyak", "model-a=-1", "model-a=1.5", "=5"])("menolak jatah yang salah tulis: %s", (limits) => {
+    expect(() => parseEnv({ ...live, LLM_DAILY_REQUEST_LIMITS: limits })).toThrow("LLM_DAILY_REQUEST_LIMITS: tulis seperti");
+  });
+});
+
+it("memberi nilai bawaan untuk toko demo dan pesanan", () => {
   expect(parseEnv(CORE).values).toMatchObject({
     DEMO_SANDBOX_TTL_HOURS: 24,
     DEMO_SANDBOX_PER_IP_PER_HOUR: 5,
     INVOICE_TTL_HOURS: 96,
+    DRAFT_TTL_HOURS: 2,
+    SIM_MESSAGES_PER_MINUTE: 10,
+    SIM_MESSAGES_PER_DAY: 20,
+    SIM_MESSAGES_PER_IP_PER_DAY: 40,
   });
 });

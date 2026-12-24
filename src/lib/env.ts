@@ -5,6 +5,15 @@ const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 const text = z.string();
 const positiveInt = z.coerce.number({ error: "harus angka" }).int("harus bilangan bulat").positive("harus lebih dari 0");
 const secret = text.refine((value) => Buffer.byteLength(value) >= 32, "minimal 32 byte acak");
+// Contoh: model-a, model-b
+const modelList = text.transform((value) => value.split(",").map((id) => id.trim()).filter(Boolean));
+// Contoh: model-a=20, model-b=500
+const requestLimits = text
+  .regex(/^[^=,]+=\s*\d+\s*(,[^=,]+=\s*\d+\s*)*$/, { error: "tulis seperti model-a=20,model-b=500", abort: true })
+  .transform((value): Record<string, number> => {
+    const entries = value.split(",").map((entry) => entry.split("="));
+    return Object.fromEntries(entries.map(([id = "", limit]) => [id.trim(), Number(limit)]));
+  });
 const trueOrFalse = z.enum(["true", "false"], { error: "pilih true atau false" }).transform((value) => value === "true");
 
 const appUrl = text
@@ -21,7 +30,7 @@ const appDatabaseUrl = text.refine(
   "harus memakai peran restu_app (postgres://restu_app:...), bukan pemilik tabel",
 );
 
-const schema = z.object({
+const variables = z.object({
   APP_URL: appUrl,
   DATABASE_URL: appDatabaseUrl,
   SESSION_SECRET: secret,
@@ -30,11 +39,20 @@ const schema = z.object({
 
   DEMO_SANDBOX_TTL_HOURS: positiveInt.default(24),
   DEMO_SANDBOX_PER_IP_PER_HOUR: positiveInt.default(5),
+  SIM_MESSAGES_PER_MINUTE: positiveInt.default(10),
+  SIM_MESSAGES_PER_DAY: positiveInt.default(20),
+  SIM_MESSAGES_PER_IP_PER_DAY: positiveInt.default(40),
   INVOICE_TTL_HOURS: positiveInt.default(96),
+  DRAFT_TTL_HOURS: positiveInt.default(2),
 
   ALLOW_SIM_FALLBACK: trueOrFalse.default(false),
   LLM_MODE: z.enum(["live", "fake"], { error: "pilih live atau fake" }).default("fake"),
   GOOGLE_GENERATIVE_AI_API_KEY: text.optional(),
+  LLM_MODEL_AGENT: text.optional(),
+  LLM_FALLBACK_CHAIN: modelList.default([]),
+  LLM_DAILY_REQUEST_LIMITS: requestLimits.default({}),
+  LLM_THINKING_LEVEL: z.enum(["low", "medium", "high"], { error: "pilih low, medium, atau high" }).default("low"),
+  LLM_TIMEOUT_SECONDS: positiveInt.default(20),
   PAYMENT_PROVIDER: z.enum(["xendit", "mock"], { error: "pilih xendit atau mock" }).default("mock"),
   XENDIT_SECRET_KEY: text.optional(),
   XENDIT_WEBHOOK_TOKEN: text.optional(),
@@ -42,12 +60,26 @@ const schema = z.object({
   BITESHIP_API_KEY: text.optional(),
 });
 
-export type Env = z.output<typeof schema>;
+export type Env = z.output<typeof variables>;
+
+// Urutannya urutan pemakaian: model utama dulu, lalu cadangannya.
+export const agentModels = (config: Pick<Env, "LLM_MODEL_AGENT" | "LLM_FALLBACK_CHAIN">) =>
+  config.LLM_MODEL_AGENT ? [config.LLM_MODEL_AGENT, ...config.LLM_FALLBACK_CHAIN] : [];
+
+const schema = variables.refine(
+  (config) => config.LLM_MODE === "fake" || agentModels(config).every((id) => id in config.LLM_DAILY_REQUEST_LIMITS),
+  { path: ["LLM_DAILY_REQUEST_LIMITS"], error: "harus memuat jatah untuk setiap model yang dipakai" },
+);
 
 // Kunci yang wajib ada bila penyedia nyata dipilih. LLM tidak punya simulasi:
 // jawaban palsu tidak boleh menggantikan agen tanpa sepengetahuan siapa pun.
 const REAL_PROVIDERS = [
-  { variable: "LLM_MODE", real: "live", keys: ["GOOGLE_GENERATIVE_AI_API_KEY"], simulation: null },
+  {
+    variable: "LLM_MODE",
+    real: "live",
+    keys: ["GOOGLE_GENERATIVE_AI_API_KEY", "LLM_MODEL_AGENT", "LLM_DAILY_REQUEST_LIMITS"],
+    simulation: null,
+  },
   { variable: "PAYMENT_PROVIDER", real: "xendit", keys: ["XENDIT_SECRET_KEY", "XENDIT_WEBHOOK_TOKEN"], simulation: "mock" },
   { variable: "SHIPPING_PROVIDER", real: "biteship", keys: ["BITESHIP_API_KEY"], simulation: "mock" },
 ];
