@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { products, stockMovements } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { BusinessError } from "../errors.ts";
-import { lockProducts } from "./find.ts";
+import { lockProducts, type Product } from "./find.ts";
 
 type StockLine = { productId: string; qty: number };
 type Cause = { tenantId: string; orderId: string; actor: "agent" | "system" };
@@ -12,18 +12,25 @@ export async function changeReservation(tx: Tx, cause: Cause, before: StockLine[
   const oldQty = totalPerProduct(before);
   const newQty = totalPerProduct(after);
 
-  for (const product of await lockProducts(tx, [...new Set([...oldQty.keys(), ...newQty.keys()])])) {
-    const own = oldQty.get(product.id) ?? 0;
-    const wanted = newQty.get(product.id) ?? 0;
-    if (wanted === own) continue;
-
-    const available = product.stock - product.reserved + own; // Reservasi milik pesanan ini sendiri boleh dipakai lagi.
-    if (wanted > available) {
-      throw new BusinessError("OUT_OF_STOCK", `${product.name}: diminta ${wanted}, tersedia ${available}.`);
-    }
-    const delta = wanted - own;
+  const locked = await lockProducts(tx, [...new Set([...oldQty.keys(), ...newQty.keys()])]);
+  requireStock(locked, before, after);
+  for (const product of locked) {
+    const delta = (newQty.get(product.id) ?? 0) - (oldQty.get(product.id) ?? 0);
+    if (delta === 0) continue;
     await tx.update(products).set({ reserved: sql`${products.reserved} + ${delta}` }).where(eq(products.id, product.id));
     await recordMovement(tx, cause, { productId: product.id, delta, reason: delta > 0 ? "reserve" : "release" });
+  }
+}
+
+// Reservasi milik pesanan ini sendiri (before) boleh dipakai lagi. Dipanggil sebelum pemilik ditanya, lalu sekali lagi
+// sesudah barisnya dikunci, karena stoknya bisa diambil pelanggan lain di antara keduanya.
+export function requireStock(goods: Product[], before: StockLine[], after: StockLine[]) {
+  const own = totalPerProduct(before);
+  const wanted = totalPerProduct(after);
+  for (const { id, name, stock, reserved } of goods) {
+    const asked = wanted.get(id) ?? 0;
+    const available = stock - reserved + (own.get(id) ?? 0);
+    if (asked > available) throw new BusinessError("OUT_OF_STOCK", `${name}: diminta ${asked}, tersedia ${available}.`);
   }
 }
 

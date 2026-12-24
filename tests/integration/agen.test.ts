@@ -370,7 +370,7 @@ describe("proses yang mati di tengah jalan", () => {
       },
     };
     const zombie = work(run, frozen);
-    await death;
+    await Promise.race([death, zombie]); // zombie: run yang selesai terlalu dini menggagalkan tes, bukan menggantungnya.
 
     await work(run, demoScript);
     expect((await readRun(run)).status).toBe("running"); // Kuncinya masih hidup, jadi pekerja kedua mundur.
@@ -400,7 +400,7 @@ describe("proses yang mati di tengah jalan", () => {
       return getRates(request);
     });
     const zombie = work(run, demoScript);
-    await death;
+    await Promise.race([death, zombie]); // zombie: run yang selesai terlalu dini menggagalkan tes, bukan menggantungnya.
     expect((await readRun(run)).steps.at(-1)).toMatchObject({ type: "policy", toolName: "check_shipping_rates" }); // ADR 0004.
     await expireLock(run);
     await work(run, demoScript);

@@ -335,6 +335,14 @@ describe("sesudah pemilik memutuskan", () => {
     expect(createLink).not.toHaveBeenCalled();
   });
 
+  it("draf yang stoknya kurang dikembalikan ke model, bukan ditanyakan ke pemilik", async () => {
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await startRun("Gayo 10");
+    await work(run, script({ calls: [call("upsert_draft_order", { items: [{ sku: "KTH-GYO-200", qty: 10 }] })] }));
+    expect(await resultsOf(run)).toEqual([{ tool: "upsert_draft_order", code: "OUT_OF_STOCK" }]);
+    expect(await readApprovals()).toEqual([]);
+  });
+
   it("draf yang stoknya habis selama menunggu tidak disimpan, dan model tahu sebabnya", async () => {
     await setMandate({ autonomy_level: "dampingi" });
     const run = await startRun("Gayo 3");
@@ -375,7 +383,7 @@ describe("sesudah pemilik memutuskan", () => {
       });
     });
     const zombie = work(run, llm);
-    await death;
+    await Promise.race([death, zombie]);
     await owner`update agent_runs set locked_until = now() - interval '1 second' where id = ${run.runId}`;
     await work(run, llm);
     wakeUp();

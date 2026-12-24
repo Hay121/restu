@@ -6,7 +6,7 @@ import { calculateTotals, formatRupiah } from "../../lib/money.ts";
 import { addHours } from "../../lib/time.ts";
 import { recordAudit } from "../audit/record.ts";
 import { attachProducts, lockProducts } from "../catalog/find.ts";
-import { changeReservation } from "../catalog/stock.ts";
+import { changeReservation, requireStock } from "../catalog/stock.ts";
 import { measureParcel, requireDeliverable, requireQuote, type Line } from "../shipping/quotes.ts";
 import { cancelOrder } from "./cancel.ts";
 
@@ -71,6 +71,7 @@ export async function priceDraft(tx: Tx, request: DraftRequest) {
     unitPriceIdr: product.priceIdr,
     note: note ?? null,
   }));
+  requireStock(lines.map(({ product }) => product), open?.items ?? [], items);
   const discountPct = open && goodsOf(open.items) === goodsOf(items) ? open.discountPct : 0;
   const price = { ...delivery, discountPct, ...calculateTotals({ items, discountPct, shippingCostIdr: delivery.shippingCostIdr }) };
   return { open, items, missing, droppedDiscountPct: (open?.discountPct ?? 0) - discountPct, price };
