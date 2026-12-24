@@ -9,5 +9,6 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | [0003](0003-kunci-run.md) | Kunci run diperpanjang tiap langkah dan hanya dilepas pemegangnya | **Menunggu tim** |
 | [0004](0004-niat-sebelum-layanan-luar.md) | Niat dicatat sebelum memanggil layanan luar, hasilnya sesudahnya | **Menunggu tim** |
 | [0005](0005-penyederhanaan-m1.md) | Bagian PRD yang disederhanakan di M1 | **Menunggu tim** |
+| [0006](0006-penyederhanaan-m2.md) | Bagian PRD yang disederhanakan atau diperjelas di M2 | **Menunggu tim** |
 
-Tiga yang terakhir sudah dipakai di cabang `m1/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.
+Yang menunggu tim sudah dipakai di cabang `m1/…` dan `m2/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.

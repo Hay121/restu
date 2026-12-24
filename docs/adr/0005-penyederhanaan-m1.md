@@ -34,10 +34,7 @@ Beberapa bagian PRD dirancang untuk tier berbayar atau untuk skala yang lebih be
 
 ## Ditunda ke M2
 
-- Tombol "Coba lagi" (§5.11). Status `failed` bersifat akhir, jadi perlu fungsi yang melepas pesan dari run yang gagal. Sementara ini pelanggan diminta menulis lagi.
-- Sekring harian (`BRK-…`) dan Kartu Restu.
-- Aturan *prompt* 5 dan 7 dari PRD §5.12 (menunggu restu, `ask_owner`, `handover_to_human`), dan tingkat otonomi di ringkasan Batas Kuasa.
-- Nomor versi mandat di langkah `policy`. Diperlukan sebelum ada layar yang bisa mengubah Batas Kuasa.
+Semuanya sudah dikerjakan di cabang `m2/…`: tombol "Coba lagi" (§5.11), sekring harian (`BRK-…`), Kartu Restu, aturan *prompt* 5 dan 7 dari PRD §5.12, tingkat otonomi di ringkasan Batas Kuasa, dan nomor versi mandat di langkah `policy`.
 
 ## Kalau jatah Vercel tetap tidak cukup
 
