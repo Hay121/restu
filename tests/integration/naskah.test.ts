@@ -136,6 +136,38 @@ describe("skenario 2 dengan persen lain", () => {
     expect((await readApprovals())[0]).toMatchObject({ status: "pending", args: { percent: 8 }, policyReason: "Di atas batas diskon otomatis 5%." });
   });
 
+  // Pelanggan yang mengirim teks cepat yang sama dua kali. Tagihannya diganti, tetapi pemilik tidak ditanya lagi.
+  it("diulang sesudah disetujui: ditagih lagi dengan diskon yang sama, tanpa kartu kedua", async () => {
+    const run = await askFor("20%");
+    await decide({ kind: "approve" });
+    await work(run, demoScript);
+    const again = await askFor("20%");
+    expect(await statusOf(again)).toBe("completed");
+    expect(await readApprovals()).toHaveLength(1);
+    expect(await latestOrder()).toMatchObject({ code: "KTH-1017", status: "awaiting_payment", discountPct: 20, totalIdr: 350_000 });
+    expect((await lastMessage())?.body).toMatch(/Rp350\.000[^]*Tagihan KTH-1016 yang lama sudah dibatalkan/);
+  });
+
+  it("pemilik menetapkan 5%: permintaan 10% ditanyakan dulu, walau tagihannya sudah diganti", async () => {
+    const run = await askFor("20%");
+    await decide({ kind: "approve", value: 5 });
+    await work(run, demoScript);
+    expect(await statusOf(await askFor("10%"))).toBe("waiting_approval");
+    expect((await readApprovals())[0]).toMatchObject({ args: { percent: 10 }, policyReason: "Pemilik menetapkan diskon 5% untuk isi pesanan ini." });
+  });
+
+  // Dulu pesannya menyebut "harga normal" dengan total yang masih dipotong 15%.
+  it("yang lebih besar ditolak: harga yang ditawarkan menyebut diskon yang masih berlaku", async () => {
+    const run = await askFor("20%");
+    await decide({ kind: "approve", value: 15 });
+    await work(run, demoScript);
+    const refused = await askFor("50%");
+    const answer = (await lastMessage())?.body ?? "";
+    for (const text of ["Diskon 15%: -Rp63.750", "Rp371.250", "Tagihan KTH-1016 yang lama sudah dibatalkan"]) expect(answer).toContain(text);
+    expect(answer).not.toContain("harga normal");
+    expect((await readRun(refused)).resultSummary).not.toContain("harga normal");
+  });
+
   it("di atas batas keras: ditolak aturan, dan pelanggannya ditawari harga normal", async () => {
     const run = await askFor("50%");
     expect(await statusOf(run)).toBe("completed");

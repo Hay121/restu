@@ -25,7 +25,7 @@ export const createPaymentLink = defineTool({
     return { ...order, items: await listOrderItems(tx, order.id), billExpiresAt: addHours(now, env().INVOICE_TTL_HOURS) };
   },
   rule: ({ facts: order, ctx }) =>
-    orderRule({ valueIdr: order.subtotalIdr + order.shippingCostIdr, problem: billingProblem(order) }, ctx.mandate),
+    orderRule({ valueIdr: order.subtotalIdr + order.shippingCostIdr, discountPct: order.discountPct, problem: billingProblem(order) }, ctx.mandate),
   card: ({ facts: order }) => ({
     title: `Tagih ${formatRupiah(order.totalIdr)} untuk pesanan ${order.code}`,
     button: "Buat tagihan",

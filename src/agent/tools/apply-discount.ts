@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BusinessError } from "../../domain/errors.ts";
 import { discountProblem, findDiscountRulings, setDiscount, weighDiscount } from "../../domain/orders/discount.ts";
 import { findCustomerOrder } from "../../domain/orders/find.ts";
 import { sumDiscounts } from "../../domain/store/usage.ts";
@@ -17,8 +18,11 @@ export const applyDiscount = defineTool({
   risk: "write_internal",
   scopes: ["customer"],
   source: "basis data",
-  async load(tx, { order_code: code }, { customerId, approvalId }) {
+  async load(tx, { order_code: code, percent }, { customerId, approvalId }) {
     const order = await findCustomerOrder(tx, { code, customerId });
+    if (!approvalId && order.status === "draft" && order.discountPct === percent) {
+      throw new BusinessError("ALREADY_APPLIED", `Diskon ${percent}% sudah berlaku di ${code}, jadi tidak ada yang perlu diubah. Totalnya ${formatRupiah(order.totalIdr)}.`);
+    }
     // Keputusan lama mengikat agen, bukan pemiliknya: lewat kartu yang baru ia boleh berubah pikiran.
     const rulings = approvalId ? { approvedPct: null, refusedPct: null } : await findDiscountRulings(tx, order);
     return { order, rulings, ...(await weighDiscount(tx, order)) };

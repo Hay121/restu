@@ -89,6 +89,8 @@ const customerId = async (tx: Tx, name: string) => {
   return customer?.id ?? "";
 };
 
+export const DISCOUNT_LIMITS = { automaticPct: DEFAULT_MANDATE.discount.auto_max_pct, highestPct: DEFAULT_MANDATE.discount.hard_max_pct };
+
 // Draf yang siap ditagih, supaya create_payment_link benar-benar sampai ke pertanyaan "boleh otomatis atau tidak".
 export async function saveDraft(tx: Tx, { tenantId, conversationId, name, qty = 1 }: { tenantId: string; conversationId: string; name: string; qty?: number }) {
   const now = new Date();
@@ -103,6 +105,7 @@ export async function saveDraft(tx: Tx, { tenantId, conversationId, name, qty = 
     items: [{ sku: "KTH-HLM-200", qty }],
     destination: { recipient: name, street: "Jl. Contoh No. 21", city: "Surabaya", postalCode: "60281" },
     shippingQuoteId: quote?.id,
+    discountLimits: DISCOUNT_LIMITS,
   });
 }
 

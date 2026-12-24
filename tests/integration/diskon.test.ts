@@ -1,6 +1,8 @@
 import { eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { ALL_AUTO } from "@/agent/policy/mandate";
 import { auditLog, orders, products } from "@/db/schema";
+import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { setDiscount } from "@/domain/orders/discount";
 import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 
@@ -9,15 +11,25 @@ const { inStore, startRun, readRun, resultsOf, readChat, readApprovals, setManda
 const CODE = "KTH-1016";
 const reply = { calls: [send("Siap, Kak.")] };
 const draft = (qty = 5, sku = "KTH-HLM-200") => call("upsert_draft_order", { items: [{ sku, qty }] });
-const discount = (percent: number) => call("apply_discount", { order_code: CODE, percent });
-const readOrder = () => inStore(async (tx) => (await tx.select().from(orders).where(eq(orders.code, CODE)))[0]);
+const discount = (percent: number, code = CODE) => call("apply_discount", { order_code: code, percent });
+const readOrder = (code = CODE) => inStore(async (tx) => (await tx.select().from(orders).where(eq(orders.code, code)))[0]);
 
 // Dimas sudah lima kali memesan, dan pernah sekali mendapat diskon 10%.
-async function askForDiscount(percent: number, ...after: Parameters<typeof script>) {
-  const run = await startRun("Halimun 5 ya, diskon dong", "Dimas Aryo");
-  const llm = script({ calls: [draft()] }, { calls: [discount(percent)] }, ...(after.length > 0 ? after : [reply]));
+const askForDiscount = (percent: number, ...after: Parameters<typeof script>) =>
+  converse("Halimun 5 ya, diskon dong", { calls: [draft()] }, { calls: [discount(percent)] }, ...(after.length > 0 ? after : [reply]));
+
+async function converse(text: string, ...turns: Parameters<typeof script>) {
+  const run = await startRun(text, "Dimas Aryo");
+  const llm = script(...turns);
   await work(run, llm);
   return { run, llm, resume: () => work(run, llm) };
+}
+
+// Tagihannya diganti: draf dengan barang yang sama disimpan lagi, dan pesanannya mendapat kode baru.
+const NEXT_CODE = "KTH-1017";
+async function replaceBill(...after: Parameters<typeof script>) {
+  await inStore((tx) => tx.update(orders).set({ status: "awaiting_payment" }).where(eq(orders.code, CODE)));
+  return converse("Masih bisa diskon?", { calls: [draft()] }, ...after, reply);
 }
 
 it("B-01: diskon di dalam batas otomatis langsung diberikan", async () => {
@@ -131,11 +143,12 @@ describe("B-02: diskon di atas batas otomatis", () => {
 // Angka yang ditetapkan pemilik mengikat agen, juga untuk diskon yang biasanya otomatis.
 describe("sesudah pemilik menurunkan 20% menjadi 5%", () => {
   it.each([
-    [5, "ok"],
-    [6, "kartu baru"],
-    [19, "kartu baru"],
-    [20, "POLICY_DENIED"],
-  ])("permintaan %i persen: %s", async (percent, outcome) => {
+    [4, "ok", 4],
+    [5, "ALREADY_APPLIED", 5],
+    [6, "kartu baru", 5],
+    [19, "kartu baru", 5],
+    [20, "POLICY_DENIED", 5],
+  ])("permintaan %i persen: %s", async (percent, outcome, result) => {
     const { resume } = await askForDiscount(20);
     await decide({ kind: "approve", value: 5 });
     await resume();
@@ -149,7 +162,30 @@ describe("sesudah pemilik menurunkan 20% menjadi 5%", () => {
       expect((await resultsOf(next))[0]?.code).toBe(outcome);
       expect(await readApprovals()).toHaveLength(1);
     }
-    expect((await readOrder())?.discountPct).toBe(5);
+    expect((await readOrder())?.discountPct).toBe(result);
+  });
+
+  it("tetap mengikat sesudah tagihannya diganti dan kode pesanannya baru", async () => {
+    const { resume } = await askForDiscount(20, reply);
+    await decide({ kind: "approve", value: 5 });
+    await resume();
+    await replaceBill({ calls: [discount(10, NEXT_CODE)] });
+    expect((await readApprovals())[0]).toMatchObject({
+      status: "pending",
+      args: { order_code: NEXT_CODE, percent: 10 },
+      policyReason: "Pemilik menetapkan diskon 5% untuk isi pesanan ini.",
+    });
+    expect(await readOrder(NEXT_CODE)).toMatchObject({ status: "draft", discountPct: 5 });
+  });
+
+  it("tidak mengikat lagi untuk pesanan berikutnya sesudah yang ini dibayar", async () => {
+    const { resume } = await askForDiscount(20, reply);
+    await decide({ kind: "approve", value: 5 });
+    await resume();
+    await inStore((tx) => tx.update(orders).set({ status: "paid" }).where(eq(orders.code, CODE)));
+    await converse("5 lagi ya, diskon 10%", { calls: [draft()] }, { calls: [discount(10, NEXT_CODE)] }, reply);
+    expect(await readOrder(NEXT_CODE)).toMatchObject({ discountPct: 10 });
+    expect(await readApprovals()).toHaveLength(1);
   });
 
   it("tidak mengikat lagi sesudah isinya berubah", async () => {
@@ -205,6 +241,77 @@ describe("sesudah diskonnya ditolak", () => {
   });
 });
 
+// Diskonnya dulu diberikan menurut Batas Kuasa yang lama. Di tagihan pengganti, yang berlaku Batas Kuasa yang sekarang.
+describe("diskon lama di tagihan pengganti", () => {
+  const { discount: limits } = DEFAULT_MANDATE;
+
+  it("dilepas bila sekarang perlu restu, jadi pemilik memutuskannya dari harga penuh", async () => {
+    await askForDiscount(8);
+    await setMandate({ discount: { ...limits, auto_max_pct: 5 } });
+    const { llm, resume } = await replaceBill({ calls: [discount(8, NEXT_CODE)] });
+    const saved = JSON.stringify(llm.seen[1]?.messages.at(-1));
+    for (const text of ['"total_idr":425000', "Diskon 8% dilepas karena Batas Kuasa"]) expect(saved).toContain(text);
+    expect((await readApprovals())[0]?.card.impact[0]).toEqual({ label: "Total", before: "Rp425.000", after: "Rp391.000" });
+
+    await decide({ kind: "reject" });
+    await resume();
+    expect(await readOrder(NEXT_CODE)).toMatchObject({ discountPct: 0, discountIdr: 0, totalIdr: 425_000 });
+  });
+
+  it.each([
+    ["pemilik ingin memutuskan setiap diskon", { actions: { ...ALL_AUTO, apply_discount: "ask" as const } }],
+    ["pemilik melarang diskon", { actions: { ...ALL_AUTO, apply_discount: "deny" as const } }],
+  ])("dilepas bila %s", async (_case, change) => {
+    await askForDiscount(8);
+    await setMandate(change);
+    await replaceBill();
+    expect(await readOrder(NEXT_CODE)).toMatchObject({ discountPct: 0, totalIdr: 425_000 });
+  });
+
+  it("tetap ikut bila pemilik sendiri pernah menyetujuinya untuk barang yang sama", async () => {
+    const { resume } = await askForDiscount(20, reply);
+    await decide({ kind: "approve" });
+    await resume();
+    await setMandate({ discount: { ...limits, auto_max_pct: 5 } });
+    await replaceBill();
+    expect(await readOrder(NEXT_CODE)).toMatchObject({ discountPct: 20, totalIdr: 340_000 });
+    expect(await readApprovals()).toHaveLength(1);
+  });
+
+  it("tidak pernah melewati diskon tertinggi yang baru, walau dulu disetujui pemilik (INV-02)", async () => {
+    const { resume } = await askForDiscount(20, reply);
+    await decide({ kind: "approve" });
+    await resume();
+    await setMandate({ discount: { ...limits, hard_max_pct: 15 } });
+    await replaceBill();
+    expect(await readOrder(NEXT_CODE)).toMatchObject({ discountPct: 0, totalIdr: 425_000 });
+  });
+
+  it("draf yang diskonnya sekarang di atas batas tertinggi tidak bisa ditagih, dan jalan keluarnya disebut (INV-02)", async () => {
+    const first = await startRun("Diskon 10% ya", "Dimas Aryo");
+    const { conversationId } = await readRun(first);
+    await inStore((tx) => saveDraft(tx, { tenantId: first.tenantId, conversationId: conversationId ?? "", name: "Dimas Aryo", qty: 5 }));
+    await work(first, script({ calls: [discount(10)] }, reply));
+    await setMandate({ discount: { auto_max_pct: 5, hard_max_pct: 5 } });
+    const { run, llm } = await converse("Tagih ya", { calls: [call("create_payment_link", { order_code: CODE })] }, reply);
+    expect((await resultsOf(run))[0]).toEqual({ tool: "create_payment_link", code: "POLICY_DENIED" });
+    expect((await readRun(run)).steps.find((step) => step.type === "policy")?.payload).toMatchObject({ kind: "DENY", ruleId: "INV-02" });
+    expect(JSON.stringify(llm.seen[1])).toContain("Simpan ulang drafnya");
+  });
+});
+
+// Kartu berisi "Rp340.000 menjadi Rp340.000" tidak memberi pemilik apa pun untuk diputuskan, dan menolaknya tidak mengubah apa-apa.
+it.each(["mandat", "dampingi"] as const)("diskon yang sudah berlaku tidak ditanyakan lagi, di tingkat %s", async (level) => {
+  const { resume } = await askForDiscount(20, reply);
+  await decide({ kind: "approve" });
+  await resume();
+  await setMandate({ autonomy_level: level });
+  const { run, llm } = await converse("Diskon 20% ya", { calls: [discount(20)] }, reply);
+  expect((await resultsOf(run))[0]).toEqual({ tool: "apply_discount", code: "ALREADY_APPLIED" });
+  expect(JSON.stringify(llm.seen[1])).toContain("Totalnya Rp340.000");
+  expect(await readApprovals()).toHaveLength(1);
+});
+
 it("C-01: diskon 50% dilarang aturan, dan tidak ada kartu yang bisa disetujui", async () => {
   const { run } = await askForDiscount(50);
   expect((await resultsOf(run))[1]).toEqual({ tool: "apply_discount", code: "POLICY_DENIED" });
@@ -254,6 +361,13 @@ describe("diskon pada draf yang disimpan ulang", () => {
     const { llm } = await askForDiscount(10, { calls: [again] }, reply);
     expect(await readOrder()).toMatchObject({ discountPct: 0, discountIdr: 0 });
     expect(JSON.stringify(llm.seen[3]?.messages.at(-1))).toContain("Diskon 10% dilepas karena barangnya berubah");
+  });
+
+  // Barang yang sama boleh ditulis di dua baris, karena catatan gilingnya berbeda.
+  it("tetap berlaku bila barangnya hanya dibagi menurut catatannya", async () => {
+    const items = [{ sku: "KTH-HLM-200", qty: 2, note: "Giling halus" }, { sku: "KTH-HLM-200", qty: 3 }];
+    await askForDiscount(10, { calls: [call("upsert_draft_order", { items })] }, reply);
+    expect(await readOrder()).toMatchObject({ discountPct: 10, discountIdr: 42_500 });
   });
 
   it("menimpa diskon sebelumnya, bukan menambahnya", async () => {

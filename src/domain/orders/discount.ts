@@ -38,21 +38,30 @@ export async function weighDiscount(tx: Tx, order: Pick<Order, "id" | "customerI
 // null berarti pemilik belum pernah menyetujui atau menolak apa pun untuk isi pesanan ini.
 export type DiscountRulings = { approvedPct: number | null; refusedPct: number | null };
 
-// Yang sudah diputuskan pemilik untuk pesanan ini. Begitu isinya berubah, semuanya boleh ditanyakan lagi.
+// Yang sudah diputuskan pemilik untuk isi pesanan ini. Begitu isinya berubah, semuanya boleh ditanyakan lagi.
 // Menurunkan 20% menjadi 5% berarti menyetujui 5% dan menolak 20%.
-export async function findDiscountRulings(tx: Tx, { code, subtotalIdr }: Pick<Order, "code" | "subtotalIdr">): Promise<DiscountRulings> {
+// Tagihan yang diganti mendapat kode baru, padahal yang ditawar masih sama. Karena itu persentase yang ditetapkan pemilik
+// dicari di semua pesanan pelanggan ini yang belum dibayar. Penolakannya hanya untuk satu pesanan: di tagihan
+// penggantinya, pemilik boleh ditanya sekali lagi.
+export async function findDiscountRulings(tx: Tx, order: Pick<Order, "code" | "customerId" | "subtotalIdr">): Promise<DiscountRulings> {
+  const isAboutOrder = and(eq(orders.tenantId, approvals.tenantId), sql`${orders.code} = ${approvals.args} ->> 'order_code'`);
   const isRuling = and(
     eq(approvals.toolName, "apply_discount"),
     inArray(approvals.status, ["approved", "edited_approved", "rejected"]),
-    sql`${approvals.args} ->> 'order_code' = ${code}`,
+    eq(orders.customerId, order.customerId),
+    inArray(orders.status, ["draft", "awaiting_payment", "cancelled"]),
   );
-  const cards = await tx.select({ card: approvals.card, status: approvals.status, finalArgs: approvals.finalArgs }).from(approvals).where(isRuling);
-  const rulings = cards.flatMap(({ card: { form }, status, finalArgs }) => {
-    if (form?.field !== "percent" || form.subtotalIdr !== subtotalIdr) return [];
-    return [{ askedPct: form.value, givenPct: status === "rejected" ? 0 : Number(finalArgs?.percent ?? form.value) }];
+  const cards = await tx
+    .select({ code: orders.code, card: approvals.card, status: approvals.status, finalArgs: approvals.finalArgs })
+    .from(approvals)
+    .innerJoin(orders, isAboutOrder)
+    .where(isRuling);
+  const rulings = cards.flatMap(({ code, card: { form }, status, finalArgs }) => {
+    if (form?.field !== "percent" || form.subtotalIdr !== order.subtotalIdr) return [];
+    return [{ code, askedPct: form.value, givenPct: status === "rejected" ? 0 : Number(finalArgs?.percent ?? form.value) }];
   });
   const highestGiven = Math.max(0, ...rulings.map(({ givenPct }) => givenPct));
-  const refused = rulings.map(({ askedPct }) => askedPct).filter((askedPct) => askedPct > highestGiven);
+  const refused = rulings.filter(({ code, askedPct }) => code === order.code && askedPct > highestGiven).map(({ askedPct }) => askedPct);
   return { approvedPct: highestGiven || null, refusedPct: refused.length > 0 ? Math.min(...refused) : null };
 }
 

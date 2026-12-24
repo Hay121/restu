@@ -14,6 +14,7 @@ import { paySimulatedBill } from "@/domain/payments/simulate";
 import { measureParcel, saveQuotes } from "@/domain/shipping/quotes";
 import { mockShipping } from "@/integrations/shipping/mock";
 import { addHours } from "@/lib/time";
+import { DISCOUNT_LIMITS as discountLimits } from "./agent-helpers";
 import { cleanUp } from "./helpers";
 
 const stores: { id: string }[] = [];
@@ -51,7 +52,7 @@ async function quoteFor(items: DraftRequest["items"], destPostal: string, servic
 }
 
 const draft = (request: Partial<DraftRequest> & Pick<DraftRequest, "items">, who = sari) =>
-  withTenant(tenantId, (tx) => upsertDraftOrder(tx, { tenantId, ...who, now: new Date(), ...request }));
+  withTenant(tenantId, (tx) => upsertDraftOrder(tx, { tenantId, ...who, now: new Date(), discountLimits, ...request }));
 
 const completeDraft = async () =>
   draft({ items: [HALIMUN, KERIPIK], destination: TEBET, shippingQuoteId: await quoteFor([HALIMUN, KERIPIK], "12810") });
@@ -149,7 +150,7 @@ describe("draf pesanan", () => {
     await draft({ items: gayo(1) });
     await draft({ items: gayo(1) }, dimas);
     const { late } = await withTenant(tenantId, async (tx) => {
-      await upsertDraftOrder(tx, { tenantId, ...sari, now: new Date(), items: gayo(2) });
+      await upsertDraftOrder(tx, { tenantId, ...sari, now: new Date(), discountLimits, items: gayo(2) });
       const late = draft({ items: gayo(2) }, dimas).catch((error) => error);
       await sleep(300); // Transaksi ini masih memegang kuncinya saat draf Dimas mulai.
       return { late };
@@ -174,7 +175,7 @@ describe("draf pesanan", () => {
     });
     // Percakapan kedua mulai saat draf pertama sudah ditulis tetapi belum tersimpan, jadi keduanya merasa sendirian.
     const first = withTenant(tenantId, async (tx) => {
-      await upsertDraftOrder(tx, { tenantId, ...sari, now: new Date(), items: [HALIMUN] });
+      await upsertDraftOrder(tx, { tenantId, ...sari, now: new Date(), discountLimits, items: [HALIMUN] });
       await sleep(300);
     });
     await sleep(100);
@@ -203,7 +204,7 @@ describe("draf pesanan", () => {
     const { id } = await draft({ items: [HALIMUN], now: addHours(new Date(), -3) });
     let sweep: Promise<void> | undefined;
     await withTenant(tenantId, async (tx) => {
-      await upsertDraftOrder(tx, { tenantId, ...sari, now: new Date(), items: [KERIPIK] });
+      await upsertDraftOrder(tx, { tenantId, ...sari, now: new Date(), discountLimits, items: [KERIPIK] });
       sweep = withTenant(tenantId, (other) => cancelExpiredDrafts(other, tenantId, new Date()));
       await sleep(200); // Pembersihannya sudah berjalan dan menunggu transaksi ini selesai.
     });

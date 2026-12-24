@@ -5,6 +5,7 @@ import { listActiveOrders } from "../../domain/orders/find.ts";
 import { findBillBelievedUnpaid } from "../../domain/payments/bill.ts";
 import { paymentProvider } from "../../integrations/payments/index.ts";
 import { formatRupiah } from "../../lib/money.ts";
+import { discountLimits } from "../policy/rules.ts";
 import { destinationLine, goodsLine } from "./card-lines.ts";
 import { item, postalCode, reason } from "./inputs.ts";
 import { defineTool, type RunContext } from "./tool.ts";
@@ -53,7 +54,7 @@ export const upsertDraftOrder = defineTool({
       goodsLine(draft.items),
       ...(request.destination ? [destinationLine(request.destination)] : []),
       { label: "Total", after: `${formatRupiah(draft.price.totalIdr)}, ${draft.missing.length > 0 ? "ongkir belum ada" : `termasuk ongkir ${formatRupiah(draft.price.shippingCostIdr)}`}` },
-      ...(draft.droppedDiscountPct > 0 ? [{ label: "Diskon", before: `${draft.droppedDiscountPct}%`, after: "dilepas, karena barangnya berubah" }] : []),
+      ...(draft.droppedDiscount ? [{ label: "Diskon", before: `${draft.droppedDiscount.percent}%`, after: `dilepas, karena ${draft.droppedDiscount.why}` }] : []),
       ...(bill ? [{ label: "Tagihan lama", after: `${bill.orderCode} dibatalkan dan diganti draf ini` }] : []),
     ],
     evidence: [],
@@ -77,7 +78,7 @@ export const upsertDraftOrder = defineTool({
     const paid = (await listActiveOrders(tx, ctx.customerId)).map(({ code }) => code).filter((code) => code !== order.code);
     const notes = [
       ...(paid.length > 0 ? [`${paid.join(" dan ")} sudah dibayar dan tidak ikut berubah. Draf ini terpisah, jadi jangan masukkan lagi barang yang sudah dibayar di sana, kecuali pelanggan memintanya lagi.`] : []),
-      ...(order.droppedDiscountPct > 0 ? [`Diskon ${order.droppedDiscountPct}% dilepas karena barangnya berubah. Kalau pelanggan masih memintanya, panggil apply_discount lagi.`] : []),
+      ...(order.droppedDiscount ? [`Diskon ${order.droppedDiscount.percent}% dilepas karena ${order.droppedDiscount.why}. Kalau pelanggan masih memintanya, panggil apply_discount lagi.`] : []),
     ];
     return {
       order_code: order.code,
@@ -105,7 +106,7 @@ export const upsertDraftOrder = defineTool({
 });
 
 function draftRequest({ items, destination, shipping_quote_id: shippingQuoteId }: z.output<typeof input>, ctx: RunContext): DraftRequest {
-  const { tenantId, conversationId, customerId, now } = ctx;
+  const { tenantId, conversationId, customerId, mandate, now } = ctx;
   return {
     tenantId,
     conversationId,
@@ -119,5 +120,6 @@ function draftRequest({ items, destination, shipping_quote_id: shippingQuoteId }
       postalCode: destination.postal_code,
     },
     shippingQuoteId,
+    discountLimits: discountLimits(mandate),
   };
 }

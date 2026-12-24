@@ -1,6 +1,8 @@
 import type { DiscountRulings } from "../../domain/orders/discount.ts";
+import type { DiscountLimits } from "../../domain/orders/draft.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import type { Decision } from "./decision.ts";
+import { standingRule } from "./engine.ts";
 import type { Mandate } from "./mandate.ts";
 
 const HOUR_MS = 3_600_000;
@@ -8,8 +10,14 @@ const HOUR_MS = 3_600_000;
 // Aturan mandat (PRD §5.5). Semuanya fungsi murni: fakta dibaca pemanggilnya dari basis data.
 
 // valueIdr belum dipotong diskon. Kalau dipotong, diskon otomatis bisa meloloskan pesanan besar tanpa dilihat pemilik.
-export function orderRule(order: { valueIdr: number; problem: string | null }, mandate: Mandate): Decision {
+export function orderRule(order: { valueIdr: number; discountPct: number; problem: string | null }, mandate: Mandate): Decision {
   if (order.problem) return { kind: "DENY", ruleId: "MND-ORDER", reason: order.problem };
+  // Batasnya bisa diturunkan pemilik sesudah diskonnya diberikan.
+  const highest = mandate.discount.hard_max_pct;
+  if (order.discountPct > highest) {
+    const reason = `Diskon ${order.discountPct}% di draf ini di atas diskon tertinggi, ${highest}%. Simpan ulang drafnya supaya harganya dihitung lagi.`;
+    return { kind: "DENY", ruleId: "INV-02", reason };
+  }
   const limit = mandate.order.auto_max_idr;
   if (order.valueIdr <= limit) return { kind: "ALLOW", ruleId: "MND-ORDER" };
   return {
@@ -38,6 +46,12 @@ export function discountRule(
   if (percent <= automatic) return { kind: "ALLOW", ruleId: "MND-DISC" };
   return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Di atas batas diskon otomatis ${automatic}%.` };
 }
+
+// Untuk diskon lama yang ikut ke draf berikutnya. Bila diskon sekarang selalu perlu restu, tidak ada yang otomatis.
+export const discountLimits = (mandate: Mandate): DiscountLimits => ({
+  automaticPct: standingRule({ name: "apply_discount", risk: "write_internal" }, mandate) ? 0 : mandate.discount.auto_max_pct,
+  highestPct: mandate.discount.hard_max_pct,
+});
 
 // INV-03 berlaku juga untuk jumlah yang diubah pemilik di kartunya.
 export function refundRule(refund: { amountIdr: number; paidIdr: number }, mandate: Mandate): Decision {

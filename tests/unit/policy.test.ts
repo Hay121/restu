@@ -109,11 +109,18 @@ describe("MND-ORDER", () => {
     [2_000_000, "ALLOW"],
     [2_000_001, "REQUIRE_APPROVAL"],
   ])("senilai Rp%i: %s", (valueIdr, kind) => {
-    expect(orderRule({ valueIdr, problem: null }, mandate)).toMatchObject({ kind, ruleId: "MND-ORDER" });
+    expect(orderRule({ valueIdr, discountPct: 0, problem: null }, mandate)).toMatchObject({ kind, ruleId: "MND-ORDER" });
+  });
+
+  it.each([
+    [30, "ALLOW", "MND-ORDER"],
+    [31, "DENY", "INV-02"],
+  ])("draf dengan diskon %i persen: %s", (discountPct, kind, ruleId) => {
+    expect(orderRule({ valueIdr: 100_000, discountPct, problem: null }, mandate)).toMatchObject({ kind, ruleId });
   });
 
   it("pesanan yang belum layak ditagih dilarang, berapa pun totalnya", () => {
-    expect(orderRule({ valueIdr: 9_000_000, problem: "Ongkir belum ada." }, mandate)).toEqual({
+    expect(orderRule({ valueIdr: 9_000_000, discountPct: 0, problem: "Ongkir belum ada." }, mandate)).toEqual({
       kind: "DENY",
       ruleId: "MND-ORDER",
       reason: "Ongkir belum ada.",
@@ -212,6 +219,6 @@ describe("mandat dari basis data", () => {
 
   it("ambang yang diubah pemilik langsung dipakai", () => {
     const strict: Mandate = { ...mandate, order: { auto_max_idr: 50_000 } };
-    expect(orderRule({ valueIdr: 50_001, problem: null }, strict).kind).toBe("REQUIRE_APPROVAL");
+    expect(orderRule({ valueIdr: 50_001, discountPct: 0, problem: null }, strict).kind).toBe("REQUIRE_APPROVAL");
   });
 });

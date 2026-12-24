@@ -4,7 +4,7 @@ import { call, destinationOf, plan, type Customer, type Discount, type Draft, ty
 
 const STEPS = ["Cari produk dan riwayat pelanggan", "Cek ongkir ke alamatnya", "Simpan draf pesanan", "Tentukan diskonnya"];
 const PLAN = [...STEPS, "Kirim tagihan dan tautan bayar"];
-const PLAN_AFTER_REFUSAL = [...STEPS, "Tawarkan harga normal"];
+const PLAN_AFTER_REFUSAL = [...STEPS, "Tawarkan harga yang berlaku"];
 
 // Skenario 2: diskonnya di atas batas otomatis, jadi agen berhenti sampai pemilik memutuskan. Dengan persen yang lebih kecil
 // atau batas yang lebih longgar, ceritanya jalan terus.
@@ -41,7 +41,8 @@ export const bigDiscount: Story = {
       return { calls: [plan(PLAN, 2), save] };
     }
 
-    const discount = last<Discount>("apply_discount");
+    // Diskon yang diminta bisa sudah ikut dari tagihan yang diganti. Pemilik tidak ditanya lagi untuk itu.
+    const discount = last<Discount>("apply_discount") ?? carriedDiscount(draft, askedPct);
     const isRefused = refused.includes("apply_discount");
     if (!discount && !isRefused) {
       const why = `Pelanggan meminta diskon ${askedPct}%. Ia sudah memesan ${customer.order_count} kali.`;
@@ -49,7 +50,7 @@ export const bigDiscount: Story = {
     }
 
     if (!isReplied && !discount) {
-      return { calls: [call("send_customer_message", "Diskonnya tidak bisa diberikan, jadi pelanggan ditawari harga normal.", { text: normalPriceFor(draft) })] };
+      return { calls: [call("send_customer_message", "Diskonnya tidak bisa diberikan, jadi pelanggan ditawari harga yang berlaku.", { text: currentPriceFor(draft) })] };
     }
     if (!isReplied && discount) {
       const bill = call("create_payment_link", "Harganya sudah pasti, jadi tagihannya bisa dibuat.", { order_code: draft.order_code });
@@ -63,27 +64,37 @@ export const bigDiscount: Story = {
     return {
       text: discount
         ? `Pesanan ${draft.order_code} ditagih ${formatRupiah(discount.total_idr)} dengan diskon ${discount.discount_pct}%.`
-        : `Diskonnya tidak diberikan. ${draft.order_code} ditawarkan dengan harga normal dan menunggu jawaban pelanggan.`,
+        : `Diskonnya tidak diberikan. ${draft.order_code} ditawarkan seharga ${formatRupiah(draft.total_idr)} dan menunggu jawaban pelanggan.`,
     };
   },
 };
 
-const goodsLines = ({ items }: Draft) => items.map(({ qty, name, line_total_idr }) => `${qty} ${name} ${formatRupiah(line_total_idr)}`);
+function carriedDiscount({ discount_pct = 0, discount_idr = 0, total_idr }: Draft, askedPct: number): Discount | undefined {
+  return discount_pct === askedPct ? { discount_pct, discount_idr, total_idr } : undefined;
+}
 
 const summaryFor = (draft: Draft, discount: Discount, { saved_address: address }: Customer) =>
   [
     `Kabar baik, Kak! Aku Restu, asisten AI toko ini. Diskon ${discount.discount_pct}% bisa kuberikan. Rinciannya:`,
-    ...goodsLines(draft),
-    `Diskon ${discount.discount_pct}%: -${formatRupiah(discount.discount_idr)}`,
-    `Ongkir ${formatRupiah(draft.shipping_cost_idr)}, jadi totalnya ${formatRupiah(discount.total_idr)}.`,
+    ...priceLines(draft, discount),
     `Dikirim ke ${address.street}, ${address.city}.`,
-    ...(draft.replaced_order ? [`Tagihan ${draft.replaced_order} yang lama sudah dibatalkan.`] : []),
+    ...replacedLine(draft),
   ].join("\n");
 
-const normalPriceFor = (draft: Draft) =>
-  [
-    "Halo Kak, aku Restu, asisten AI toko ini. Maaf, diskon sebesar itu belum bisa kami berikan. Dengan harga normal, rinciannya:",
-    ...goodsLines(draft),
-    `Ongkir ${formatRupiah(draft.shipping_cost_idr)}, jadi totalnya ${formatRupiah(draft.total_idr)}.`,
+// Permintaan yang ditolak tidak menghapus diskon yang sudah disetujui sebelumnya, jadi yang disebut harga yang berlaku.
+function currentPriceFor(draft: Draft) {
+  const { discount_pct = 0, discount_idr = 0, total_idr } = draft;
+  return [
+    "Halo Kak, aku Restu, asisten AI toko ini. Maaf, diskon sebesar itu belum bisa kami berikan. Harga yang berlaku sekarang:",
+    ...priceLines(draft, { discount_pct, discount_idr, total_idr }),
+    ...replacedLine(draft),
     "Mau dilanjutkan dengan harga ini, atau jumlahnya mau diubah?",
   ].join("\n");
+}
+
+const priceLines = ({ items, shipping_cost_idr }: Draft, { discount_pct, discount_idr, total_idr }: Discount) => [
+  ...items.map(({ qty, name, line_total_idr }) => `${qty} ${name} ${formatRupiah(line_total_idr)}`),
+  ...(discount_pct > 0 ? [`Diskon ${discount_pct}%: -${formatRupiah(discount_idr)}`] : []),
+  `Ongkir ${formatRupiah(shipping_cost_idr)}, jadi totalnya ${formatRupiah(total_idr)}.`,
+];
+const replacedLine = ({ replaced_order: code }: Draft) => (code ? [`Tagihan ${code} yang lama sudah dibatalkan.`] : []);

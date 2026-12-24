@@ -47,6 +47,8 @@ export type Rates = { options: { quote_id: string }[] };
 export type Draft = {
   order_code: string;
   items: { name: string; qty: number; line_total_idr: number; note: string | null }[];
+  discount_pct?: number; // Diskon yang ikut dari draf atau tagihan sebelumnya.
+  discount_idr?: number;
   shipping_cost_idr: number;
   total_idr: number;
   replaced_order?: string;

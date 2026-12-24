@@ -68,7 +68,7 @@ async function recordMovement(
 }
 
 // Satu produk bisa muncul di dua baris pesanan dengan catatan berbeda, misalnya digiling dan biji utuh.
-function totalPerProduct(lines: StockLine[]): Map<string, number> {
+export function totalPerProduct(lines: StockLine[]): Map<string, number> {
   const totals = new Map<string, number>();
   for (const { productId, qty } of lines) totals.set(productId, (totals.get(productId) ?? 0) + qty);
   return totals;

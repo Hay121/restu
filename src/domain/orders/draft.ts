@@ -6,9 +6,13 @@ import { calculateTotals, formatRupiah } from "../../lib/money.ts";
 import { addHours } from "../../lib/time.ts";
 import { recordAudit } from "../audit/record.ts";
 import { attachProducts, lockProducts } from "../catalog/find.ts";
-import { changeReservation, requireStock } from "../catalog/stock.ts";
+import { changeReservation, requireStock, totalPerProduct } from "../catalog/stock.ts";
 import { measureParcel, requireDeliverable, requireQuote, type Line } from "../shipping/quotes.ts";
 import { cancelOrder } from "./cancel.ts";
+import { findDiscountRulings } from "./discount.ts";
+
+// Menurut Batas Kuasa sekarang: diskon yang boleh diberikan agen tanpa bertanya, dan yang tidak boleh dilewati siapa pun.
+export type DiscountLimits = { automaticPct: number; highestPct: number };
 
 export type DraftRequest = {
   tenantId: string;
@@ -18,6 +22,7 @@ export type DraftRequest = {
   items: { sku: string; qty: number; note?: string }[];
   destination?: Address & { recipient: string };
   shippingQuoteId?: string;
+  discountLimits: DiscountLimits;
 };
 
 // Satu pelanggan punya paling banyak satu pesanan yang belum dibayar. Draf ditulis ulang seluruhnya dari
@@ -26,7 +31,7 @@ export type DraftRequest = {
 export async function upsertDraftOrder(tx: Tx, request: DraftRequest) {
   const { tenantId, conversationId, customerId, now } = request;
   await tx.select({ id: orders.id }).from(orders).where(isOpenFor(customerId)).for("no key update");
-  const { open, items, missing, droppedDiscountPct, price } = await priceDraft(tx, request);
+  const { open, items, missing, droppedDiscount, price } = await priceDraft(tx, request);
   const values = { ...price, expiresAt: addHours(now, env().DRAFT_TTL_HOURS) };
 
   // Semua barang yang terlibat dikunci sekaligus, karena penggantian tagihan menyentuh isi lama dan isi baru.
@@ -54,11 +59,10 @@ export async function upsertDraftOrder(tx: Tx, request: DraftRequest) {
     entityId: order.id,
     summary: `Draf ${order.code} disimpan, total ${formatRupiah(order.totalIdr)}`,
   });
-  return { ...order, items, missing, droppedDiscountPct, replacedCode: replaced?.code ?? null };
+  return { ...order, items, missing, droppedDiscount, replacedCode: replaced?.code ?? null };
 }
 
 // Isi dan harga draf bila permintaan ini disimpan. Tidak mengubah apa pun, jadi dipakai juga untuk Kartu Restu.
-// Diskon diberikan untuk barang tertentu, jadi ikut selama barangnya sama. Alamatnya boleh berubah.
 export async function priceDraft(tx: Tx, request: DraftRequest) {
   const open = await findOpenOrder(tx, request.customerId);
   const lines = await attachProducts(tx, request.items);
@@ -72,12 +76,28 @@ export async function priceDraft(tx: Tx, request: DraftRequest) {
     note: note ?? null,
   }));
   requireStock(lines.map(({ product }) => product), open?.items ?? [], items);
-  const discountPct = open && goodsOf(open.items) === goodsOf(items) ? open.discountPct : 0;
+  const dropped = open && (await whyDropped(tx, open, items, request.discountLimits));
+  const discountPct = dropped ? 0 : (open?.discountPct ?? 0);
   const price = { ...delivery, discountPct, ...calculateTotals({ items, discountPct, shippingCostIdr: delivery.shippingCostIdr }) };
-  return { open, items, missing, droppedDiscountPct: (open?.discountPct ?? 0) - discountPct, price };
+  return { open, items, missing, droppedDiscount: dropped ? { percent: open.discountPct, why: dropped } : null, price };
 }
 
-const goodsOf = (items: { productId: string; qty: number }[]) => items.map(({ productId, qty }) => `${productId} ${qty}`).sort().join();
+// Diskon lama hanya ikut selama barangnya sama dan masih boleh diberikan sekarang tanpa bertanya lagi: di dalam batas
+// otomatis, atau sudah pernah disetujui pemilik untuk barang yang sama. Alamatnya boleh berubah. null: ikut, atau memang tidak ada.
+async function whyDropped(tx: Tx, open: OpenOrder, items: Goods[], { automaticPct, highestPct }: DiscountLimits): Promise<string | null> {
+  if (open.discountPct === 0) return null;
+  if (!isSameGoods(open.items, items)) return "barangnya berubah";
+  const { approvedPct } = await findDiscountRulings(tx, open);
+  const allowedPct = Math.min(highestPct, Math.max(automaticPct, approvedPct ?? 0));
+  return open.discountPct > allowedPct ? "Batas Kuasa pemilik sudah berubah" : null;
+}
+
+type Goods = { productId: string; qty: number };
+
+function isSameGoods(before: Goods[], after: Goods[]): boolean {
+  const [old, wanted] = [totalPerProduct(before), totalPerProduct(after)];
+  return old.size === wanted.size && [...old].every(([productId, qty]) => wanted.get(productId) === qty);
+}
 
 async function resolveShipping(tx: Tx, lines: Line[], { destination, shippingQuoteId, now }: DraftRequest) {
   const incomplete = { shipping: null, shippingCostIdr: 0 };
@@ -96,11 +116,10 @@ async function resolveShipping(tx: Tx, lines: Line[], { destination, shippingQuo
 
 const isOpenFor = (customerId: string) => and(eq(orders.customerId, customerId), inArray(orders.status, ["draft", "awaiting_payment"]));
 
+type OpenOrder = NonNullable<Awaited<ReturnType<typeof findOpenOrder>>>;
+
 async function findOpenOrder(tx: Tx, customerId: string) {
-  const [order] = await tx
-    .select({ id: orders.id, code: orders.code, status: orders.status, discountPct: orders.discountPct })
-    .from(orders)
-    .where(isOpenFor(customerId));
+  const [order] = await tx.select().from(orders).where(isOpenFor(customerId));
   if (!order) return null;
 
   const items = await tx
