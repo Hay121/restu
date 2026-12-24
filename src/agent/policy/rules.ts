@@ -6,14 +6,15 @@ const HOUR_MS = 3_600_000;
 
 // Aturan mandat (PRD §5.5). Semuanya fungsi murni: fakta dibaca pemanggilnya dari basis data.
 
-export function orderRule(order: { totalIdr: number; problem: string | null }, mandate: Mandate): Decision {
+// valueIdr belum dipotong diskon. Kalau dipotong, diskon otomatis bisa meloloskan pesanan besar tanpa dilihat pemilik.
+export function orderRule(order: { valueIdr: number; problem: string | null }, mandate: Mandate): Decision {
   if (order.problem) return { kind: "DENY", ruleId: "MND-ORDER", reason: order.problem };
   const limit = mandate.order.auto_max_idr;
-  if (order.totalIdr <= limit) return { kind: "ALLOW", ruleId: "MND-ORDER" };
+  if (order.valueIdr <= limit) return { kind: "ALLOW", ruleId: "MND-ORDER" };
   return {
     kind: "REQUIRE_APPROVAL",
     ruleId: "MND-ORDER",
-    reason: `Total ${formatRupiah(order.totalIdr)} di atas batas otomatis ${formatRupiah(limit)}.`,
+    reason: `Nilai pesanan ${formatRupiah(order.valueIdr)} di atas batas otomatis ${formatRupiah(limit)}.`,
   };
 }
 

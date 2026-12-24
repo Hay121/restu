@@ -49,7 +49,7 @@ describe("saat agen meminta restu", () => {
       status: "pending",
       toolName: "create_payment_link",
       ruleId: "MND-ORDER",
-      policyReason: "Total Rp107.000 di atas batas otomatis Rp50.000.",
+      policyReason: "Nilai pesanan Rp107.000 di atas batas otomatis Rp50.000.",
       card: { title: "Tagih Rp107.000 untuk pesanan KTH-1016", quote: "Tagih ya Kak", evidence: ["Sari Wulandari: 1 pesanan, total belanja Rp152.000"] },
     });
     expect((approval?.expiresAt.getTime() ?? 0) - Date.now()).toBeGreaterThan(29 * 60_000);

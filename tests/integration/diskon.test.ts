@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { auditLog, orders, products } from "@/db/schema";
-import { call, freshStore, script, send, work } from "./agent-helpers";
+import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 
 const { inStore, startRun, readRun, resultsOf, readChat, readApprovals, setMandate, decide } = freshStore();
 
@@ -206,6 +206,22 @@ it("pesanan yang sudah ditagih tidak bisa didiskon, dan alasannya menyebut jalan
   expect((await resultsOf(run))[0]).toEqual({ tool: "apply_discount", code: "POLICY_DENIED" });
   expect(JSON.stringify(llm.seen[1])).toContain("Simpan ulang drafnya");
   expect((await readOrder())?.discountPct).toBe(10);
+});
+
+// 5 x 85.000 + ongkir 22.000 = 447.000. Sesudah diskon 42.500 tinggal 404.500, sudah di bawah ambangnya.
+it("diskon otomatis tidak meloloskan tagihan yang nilai pesanannya di atas ambang", async () => {
+  await setMandate({ order: { auto_max_idr: 420_000 } });
+  const run = await startRun("Diskon 10% ya, lalu tagih", "Dimas Aryo");
+  const { conversationId } = await readRun(run);
+  await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId: conversationId ?? "", name: "Dimas Aryo", qty: 5 }));
+  await work(run, script({ calls: [discount(10)] }, { calls: [call("create_payment_link", { order_code: CODE })] }));
+  expect(await readApprovals()).toMatchObject([
+    {
+      status: "pending",
+      policyReason: "Nilai pesanan Rp447.000 di atas batas otomatis Rp420.000.",
+      card: { title: "Tagih Rp404.500 untuk pesanan KTH-1016" },
+    },
+  ]);
 });
 
 it("diskon tidak mengubah stok", async () => {
