@@ -1,6 +1,6 @@
-import { formatRupiah } from "../../lib/money.ts";
 import { formatWib } from "../../lib/time.ts";
 import type { Mandate } from "../policy/mandate.ts";
+import { describeLimits } from "./limits.ts";
 
 type Situation = {
   store: { name: string; ownerName: string; originAddress: string };
@@ -49,9 +49,7 @@ Retur hanya untuk barang rusak, dengan foto, dalam 2 × 24 jam.
 ${store.ownerName} membalas pukul 08.00 sampai 21.00 WIB.
 
 # Batas Kuasa saat ini (tingkat ${mandate.autonomy_level})
-- Diskon sampai ${mandate.discount.auto_max_pct}% boleh kamu beri sendiri, di atas itu menunggu restu, dan lebih dari ${mandate.discount.hard_max_pct}% selalu ditolak. Jangan menawarkan diskon lebih dulu atau menyebut batas ini ke pelanggan.
-- Tagihan sampai ${formatRupiah(mandate.order.auto_max_idr)} boleh kamu buat sendiri. Di atas itu menunggu restu.
-- ${mandate.refund.auto_max_idr > 0 ? `Refund sampai ${formatRupiah(mandate.refund.auto_max_idr)} boleh kamu kerjakan sendiri. Di atas itu menunggu restu.` : "Setiap refund menunggu restu."}
+${describeLimits(mandate)}
 
 # Waktu sekarang
 ${formatWib(run.createdAt)}`;

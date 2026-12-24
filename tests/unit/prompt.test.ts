@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { outboundProblem } from "@/agent/guards/outbound";
 import { followUpPrompt, openingPrompt } from "@/agent/prompts/context";
 import { systemPrompt } from "@/agent/prompts/system";
@@ -30,14 +30,47 @@ const situation: Situation = {
   newMessages: [{ body: "rinciannya apa saja, Kak?" }],
 };
 
+const store = { name: "Kopi Tepi Hujan", ownerName: "Rina", originAddress: "Bogor" };
+const instructionsAt = (change: Record<string, unknown> = {}) =>
+  systemPrompt({ store, mandate: parseMandate({ ...DEFAULT_MANDATE, ...change }), run: { createdAt: new Date() } });
+const limitsAt = (change?: Record<string, unknown>) => instructionsAt(change).split("# Batas Kuasa saat ini")[1]?.split("# Waktu sekarang")[0] ?? "";
+
 // Model yang disuruh memanggil tool yang tidak ada akan berputar-putar, dan tidak ada tes lain yang memperhatikannya.
 it("instruksi dan deskripsi hanya menyebut tool yang benar-benar ada", () => {
-  const store = { name: "Kopi Tepi Hujan", ownerName: "Rina", originAddress: "Bogor" };
-  const instructions = systemPrompt({ store, mandate: parseMandate(DEFAULT_MANDATE), run: { createdAt: new Date() } });
+  const instructions = instructionsAt();
   const known = [...TOOLS.map(({ name }) => name), "payment_link_for", "awaiting_payment", "discount_pct", "quote_id", "pesanan_aktif", "riwayat_chat", "pesan_pelanggan"];
   const mentioned = [instructions, ...TOOLS.map(({ description }) => description)].flatMap((text) => text.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? []);
   expect(mentioned.filter((word) => !known.includes(word))).toEqual([]);
   expect(mentioned).toEqual(expect.arrayContaining(["ask_owner", "handover_to_human", "issue_refund"]));
+});
+
+describe("Batas Kuasa yang dibaca model", () => {
+  it("bawaan toko demo: ambangnya disebut persis", () => {
+    const limits = limitsAt();
+    for (const text of ["Diskon sampai 10%", "lebih dari 30% selalu ditolak", "Tagihan sampai Rp2.000.000", "Refund selalu menunggu restu"]) expect(limits).toContain(text);
+  });
+
+  it.each([
+    ["dampingi", ["Menyimpan draf", "Diskon", "Tagihan", "Refund"]],
+    ["pantau", ["Mengirim pesan", "Menyimpan draf", "Diskon", "Tagihan", "Refund"]],
+  ])("tingkat %s: tidak ada yang disebut boleh dikerjakan sendiri, padahal harus menunggu", (level, waiting) => {
+    const limits = limitsAt({ autonomy_level: level, refund: { auto_max_idr: 50_000 } });
+    expect(limits).not.toContain("boleh kamu");
+    for (const action of waiting) expect(limits).toContain(`${action} selalu menunggu restu`);
+    expect(limits).toContain("lebih dari 30% selalu ditolak");
+  });
+
+  it("batas otomatis nol berarti semuanya menunggu, bukan boleh sampai nol", () => {
+    const limits = limitsAt({ discount: { auto_max_pct: 0, hard_max_pct: 30 }, order: { auto_max_idr: 0 } });
+    for (const action of ["Diskon", "Tagihan", "Refund"]) expect(limits).toContain(`${action} selalu menunggu restu`);
+  });
+
+  it("aksi yang dilarang pemilik disebut dilarang, dan ambangnya tidak ditawarkan lagi", () => {
+    const limits = limitsAt({ actions: { apply_discount: "deny", issue_refund: "ask" }, refund: { auto_max_idr: 50_000 } });
+    expect(limits).toContain("Diskon tidak diizinkan");
+    expect(limits).not.toMatch(/10%|30%|50\.000/);
+    expect(limits).toContain("Refund selalu menunggu restu");
+  });
 });
 
 it("rincian pesanan yang sudah ada boleh disebut ulang tanpa mencari harganya lagi", () => {

@@ -8,8 +8,10 @@ export type Situation = {
   scope: RunScope;
   agentPaused: boolean;
   conversationStatus: "agent" | "human" | "closed";
-  autonomyLevel: Mandate["autonomy_level"];
+  mandate: Pick<Mandate, "autonomy_level" | "actions">;
+  isApproved: boolean; // Pemilik sudah menyetujui kartunya.
 };
+type ToolTraits = { name: string; risk: ToolRisk; scopes: RunScope[] };
 
 const AUTOMATIC: Record<Mandate["autonomy_level"], ToolRisk[] | "semua"> = {
   pantau: ["read", "meta"],
@@ -19,7 +21,7 @@ const AUTOMATIC: Record<Mandate["autonomy_level"], ToolRisk[] | "semua"> = {
 
 // Mesin kebijakan: kode biasa tanpa LLM. toolRule berisi invarian dan aturan mandat milik satu tool. Yang paling
 // ketat selalu menang; kalau sama ketatnya, yang dibaca pemilik alasan dari toolRule, karena lebih jelas.
-export function decide(tool: { risk: ToolRisk; scopes: RunScope[] }, situation: Situation, toolRule: () => Decision): Decision {
+export function decide(tool: ToolTraits, situation: Situation, toolRule: () => Decision): Decision {
   if (!tool.scopes.includes(situation.scope)) {
     return { kind: "DENY", ruleId: "CAKUPAN", reason: "Tool ini tidak tersedia untuk jenis run ini." };
   }
@@ -32,13 +34,20 @@ export function decide(tool: { risk: ToolRisk; scopes: RunScope[] }, situation: 
   if (situation.conversationStatus !== "agent") {
     return { kind: "DENY", ruleId: "STATUS-AMBIL-ALIH", reason: "Percakapan ini sedang ditangani pemilik." };
   }
-  if (decision.kind === "REQUIRE_APPROVAL") return decision;
 
-  const automatic = AUTOMATIC[situation.autonomyLevel];
-  if (automatic === "semua" || automatic.includes(tool.risk)) return decision;
-  return {
-    kind: "REQUIRE_APPROVAL",
-    ruleId: `OTONOMI-${situation.autonomyLevel.toUpperCase()}`,
-    reason: `Pada tingkat ${situation.autonomyLevel}, aksi ini selalu perlu restu.`,
-  };
+  const standing = standingRule(tool, situation.mandate);
+  // Pemilik boleh mengizinkan sekali sesuatu yang biasanya ia larang, jadi larangannya sendiri tidak menahan persetujuannya.
+  if (standing?.kind === "DENY") return situation.isApproved ? decision : standing;
+  return decision.kind === "ALLOW" && standing ? standing : decision;
+}
+
+// Yang berlaku untuk satu aksi berapa pun nilainya: pilihan pemilik di matriks aksi, lalu tingkat otonominya.
+// null berarti aturan toolnya yang menentukan.
+export function standingRule({ name, risk }: Omit<ToolTraits, "scopes">, { autonomy_level: level, actions }: Situation["mandate"]): Decision | null {
+  const choice = actions[name as keyof typeof actions];
+  if (choice === "deny") return { kind: "DENY", ruleId: "MND-AKSI", reason: "Pemilik tidak mengizinkan Restu melakukan ini." };
+  if (choice === "ask") return { kind: "REQUIRE_APPROVAL", ruleId: "MND-AKSI", reason: "Di Batas Kuasa, aksi ini selalu minta restu." };
+  const automatic = AUTOMATIC[level];
+  if (automatic === "semua" || automatic.includes(risk)) return null;
+  return { kind: "REQUIRE_APPROVAL", ruleId: `OTONOMI-${level.toUpperCase()}`, reason: `Pada tingkat ${level}, aksi ini selalu perlu restu.` };
 }

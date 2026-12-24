@@ -11,11 +11,17 @@ const situation: Situation = {
   scope: "customer",
   agentPaused: false,
   conversationStatus: "agent",
-  autonomyLevel: "mandat",
+  mandate,
+  isApproved: false,
 };
+const at = (level: Mandate["autonomy_level"], change: Partial<Mandate["actions"]> = {}): Situation => ({
+  ...situation,
+  mandate: { autonomy_level: level, actions: { ...mandate.actions, ...change } },
+});
 
 describe("urutan pemeriksaan sebelum aturan mandat", () => {
   const tool = (risk: "read" | "meta" | "write_internal" | "external_comm" | "money_in") => ({
+    name: "tool_uji",
     risk,
     scopes: ["customer" as const],
   });
@@ -47,20 +53,53 @@ describe("urutan pemeriksaan sebelum aturan mandat", () => {
     ["mandat", "external_comm", "ALLOW"],
     ["mandat", "write_internal", "ALLOW"],
     ["mandat", "money_in", "ALLOW"],
-  ] as const)("tingkat %s, jenis %s: %s", (autonomyLevel, risk, kind) => {
-    expect(decide(tool(risk), { ...situation, autonomyLevel }, allow).kind).toBe(kind);
+  ] as const)("tingkat %s, jenis %s: %s", (level, risk, kind) => {
+    expect(decide(tool(risk), at(level), allow).kind).toBe(kind);
   });
 
   it("aturan yang meminta restu tetap meminta restu pada tingkat mandat", () => {
     const ask = () => ({ kind: "REQUIRE_APPROVAL", ruleId: "UJI", reason: "" }) as const;
     expect(decide(tool("money_in"), situation, ask).kind).toBe("REQUIRE_APPROVAL");
     // Bila tingkatnya juga meminta restu, yang dibaca pemilik tetap alasan dari aturannya, karena lebih jelas.
-    expect(decide(tool("money_in"), { ...situation, autonomyLevel: "dampingi" }, ask)).toMatchObject({ kind: "REQUIRE_APPROVAL", ruleId: "UJI" });
+    expect(decide(tool("money_in"), at("dampingi"), ask)).toMatchObject({ kind: "REQUIRE_APPROVAL", ruleId: "UJI" });
   });
 
   it("larangan aturan tetap larangan walau tingkatnya menyuruh minta restu", () => {
     const deny = () => ({ kind: "DENY", ruleId: "INV-06", reason: "" }) as const;
-    expect(decide(tool("money_in"), { ...situation, autonomyLevel: "pantau" }, deny)).toMatchObject({ ruleId: "INV-06" });
+    expect(decide(tool("money_in"), at("pantau"), deny)).toMatchObject({ ruleId: "INV-06" });
+    // Di Jejak tertulis larangan yang sebenarnya, bukan "sedang dijeda".
+    expect(decide(tool("money_in"), { ...situation, agentPaused: true }, deny)).toMatchObject({ ruleId: "INV-06" });
+  });
+});
+
+describe("pilihan pemilik untuk tiap aksi", () => {
+  const discount = { name: "apply_discount", risk: "write_internal" as const, scopes: ["customer" as const] };
+  const ask = () => ({ kind: "REQUIRE_APPROVAL", ruleId: "UJI", reason: "" }) as const;
+  const forbid = () => ({ kind: "DENY", ruleId: "INV-02", reason: "" }) as const;
+
+  it.each([
+    ["auto", "ambangnya mengizinkan", allow, "ALLOW", "UJI"],
+    ["auto", "ambangnya minta restu", ask, "REQUIRE_APPROVAL", "UJI"],
+    ["ask", "ambangnya mengizinkan", allow, "REQUIRE_APPROVAL", "MND-AKSI"],
+    ["ask", "ambangnya minta restu", ask, "REQUIRE_APPROVAL", "UJI"],
+    ["ask", "invarian melarang", forbid, "DENY", "INV-02"],
+    ["deny", "ambangnya mengizinkan", allow, "DENY", "MND-AKSI"],
+    ["deny", "ambangnya minta restu", ask, "DENY", "MND-AKSI"],
+  ] as const)("%s, %s", (choice, _case, rule, kind, ruleId) => {
+    expect(decide(discount, at("mandat", { apply_discount: choice }), rule)).toMatchObject({ kind, ruleId });
+  });
+
+  it("hanya memperketat: otomatis tidak menembus tingkat Dampingi, dan aksi lain tidak ikut berubah", () => {
+    expect(decide(discount, at("dampingi", { apply_discount: "auto" }), allow)).toMatchObject({ kind: "REQUIRE_APPROVAL", ruleId: "OTONOMI-DAMPINGI" });
+    expect(decide(discount, at("mandat", { issue_refund: "deny" }), allow).kind).toBe("ALLOW");
+  });
+
+  // Pemilik boleh melampaui batas yang ia tulis sendiri, tetapi tidak melampaui invarian atau Jeda (PRD §5.6).
+  it("yang sudah disetujui pemilik tidak tertahan pilihan atau tingkatnya, tetapi tetap tertahan invarian dan Jeda", () => {
+    const approved = { ...at("pantau", { apply_discount: "deny" }), isApproved: true };
+    expect(decide(discount, approved, allow).kind).toBe("ALLOW");
+    expect(decide(discount, approved, forbid)).toMatchObject({ kind: "DENY", ruleId: "INV-02" });
+    expect(decide(discount, { ...approved, agentPaused: true }, allow)).toMatchObject({ kind: "DENY", ruleId: "STATUS-JEDA" });
   });
 });
 
@@ -157,6 +196,17 @@ describe("mandat dari basis data", () => {
   it("menolak isi yang rusak, bukan menebaknya", () => {
     const broken: Record<string, unknown> = { ...DEFAULT_MANDATE, order: { auto_max_idr: "dua juta" } };
     expect(() => parseMandate(broken)).toThrow();
+  });
+
+  it("versi lama yang belum punya matriks aksi tetap terbaca, dan semuanya otomatis", () => {
+    const old: Record<string, unknown> = { ...DEFAULT_MANDATE };
+    delete old.actions;
+    expect(new Set(Object.values(parseMandate(old).actions))).toEqual(new Set(["auto"]));
+  });
+
+  it("mengirim pesan tidak bisa dilarang, karena untuk itu ada Jeda", () => {
+    expect(() => parseMandate({ ...DEFAULT_MANDATE, actions: { send_customer_message: "deny" } })).toThrow();
+    expect(parseMandate({ ...DEFAULT_MANDATE, actions: { send_customer_message: "ask" } }).actions).toMatchObject({ send_customer_message: "ask", issue_refund: "auto" });
   });
 
   it("ambang yang diubah pemilik langsung dipakai", () => {

@@ -236,7 +236,7 @@ describe("yang tidak pernah boleh dikembalikan (INV-03)", () => {
     const callProvider = vi.spyOn(mockPayments, "refund");
     const { run } = await askForRefund(name, args);
     const { steps } = await readRun(run);
-    expect(steps.find((step) => step.type === "policy")?.payload).toEqual({ kind: "DENY", ruleId: "INV-03", reason });
+    expect(steps.find((step) => step.type === "policy")?.payload).toEqual({ kind: "DENY", ruleId: "INV-03", reason, mandateVersion: 1 });
     expect((await resultsOf(run))[0]).toEqual({ tool: "issue_refund", code: "POLICY_DENIED" });
     expect(await readApprovals()).toEqual([]);
     expect(callProvider).not.toHaveBeenCalled();

@@ -205,16 +205,16 @@ function ToolCard({ label, sentence, reason, decision, approval, state, problem,
         {state !== "running" && durationMs !== null && <span>{formatDuration(durationMs)}</span>}
         {state === "running" && <span>{isRunOver ? "tidak dikerjakan" : approval?.status === "pending" ? "menunggu pemilik" : "sedang berjalan"}</span>}
       </p>
-      {isTechnical && <Technical name={raw.name} ruleId={decision?.ruleId} args={raw.args} result={raw.output ?? problem} />}
+      {isTechnical && <Technical name={raw.name} decision={decision} args={raw.args} result={raw.output ?? problem} />}
     </li>
   );
 }
 
-function Technical({ name, ruleId, args, result }: { name: string; ruleId: string | undefined; args: unknown; result: unknown }) {
+function Technical({ name, decision, args, result }: { name: string; decision: ToolEvent["decision"]; args: unknown; result: unknown }) {
   return (
     <div className="mt-2 rounded-s border border-jejak-redup/40 p-3 font-mono text-[0.8125rem] leading-normal wrap-anywhere">
       <p>
-        {name} {ruleId && <span className="text-jejak-redup">aturan {ruleId}</span>}
+        {name} {decision && <span className="text-jejak-redup">aturan {decision.ruleId}, Batas Kuasa versi {decision.mandateVersion}</span>}
       </p>
       <pre className="mt-2 whitespace-pre-wrap">{JSON.stringify(args, null, 2)}</pre>
       {result != null && <pre className="mt-2 border-t border-jejak-redup/40 pt-2 whitespace-pre-wrap">{JSON.stringify(result, null, 2)}</pre>}

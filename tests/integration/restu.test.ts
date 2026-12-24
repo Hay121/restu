@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { decideApproval, withdrawApprovals } from "@/agent/approvals/decide";
+import { ALL_AUTO } from "@/agent/policy/mandate";
 import { handleOpenCalls } from "@/agent/runtime/calls";
 import { appendStep, type RunRef } from "@/agent/runtime/history";
 import { acquireLock } from "@/agent/runtime/locks";
@@ -173,9 +174,12 @@ describe("kartu yang lewat waktunya", () => {
     expect(JSON.stringify((await readRun(next as RunRef)).steps[0])).toContain("Sekalian tambah keripik ya");
   });
 
-  // Di Pantau permintaan maaf dari model pun perlu restu, jadi kartunya bisa beranak tanpa henti.
-  it("pada tingkat Pantau selesai begitu saja, tanpa pesan dan tanpa kartu baru", async () => {
-    await setMandate({ autonomy_level: "pantau" });
+  // Kalau permintaan maafnya juga perlu restu, kartunya bisa beranak tanpa henti.
+  it.each([
+    ["di tingkat Pantau", { autonomy_level: "pantau" }],
+    ["bila pemilik ingin membaca setiap pesan dulu", { actions: { ...ALL_AUTO, send_customer_message: "ask" } }],
+  ] as const)("%s selesai begitu saja, tanpa pesan dan tanpa kartu baru", async (_case, change) => {
+    await setMandate(change);
     const run = await startRun("Halimun ada?");
     const llm = script({ calls: [send("Ada, Kak.")] });
     await work(run, llm);

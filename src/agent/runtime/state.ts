@@ -25,6 +25,7 @@ export async function readState(tx: Tx, runId: string) {
     run,
     store,
     mandate: parseMandate(mandate.settings),
+    mandateVersion: mandate.version,
     conversation,
     steps: await listSteps(tx, runId),
     approvals: await tx.select().from(approvals).where(eq(approvals.runId, runId)),
@@ -44,11 +45,12 @@ export async function readStopReason(tx: Tx, run: { conversationId: string; crea
   return isTakenOver || (await hasOwnerWritten(tx, run.conversationId, run.createdAt)) ? TAKEN_OVER : null;
 }
 
-export const situationOf = ({ run, store, conversation, mandate }: RunState): Situation => ({
+export const situationOf = ({ run, store, conversation, mandate }: RunState, isApproved: boolean): Situation => ({
   scope: run.scope,
   agentPaused: store.agentPaused,
   conversationStatus: conversation.status,
-  autonomyLevel: mandate.autonomy_level,
+  mandate,
+  isApproved,
 });
 
 export const contextOf = ({ run, store, conversation, mandate, steps }: RunState, approvalId: string | null): RunContext => ({

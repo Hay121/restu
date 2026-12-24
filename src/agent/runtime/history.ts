@@ -18,7 +18,7 @@ export type NewStep =
   | { type: "user_message"; payload: UserMessage }
   | { type: "system"; payload: { prompt: string; summary: string } } // summary tampil di Jejak.
   | { type: "model"; payload: ModelPayload; providerRaw: unknown; durationMs: number }
-  | (CallRef & { type: "policy"; payload: Decision })
+  | (CallRef & { type: "policy"; payload: Decision & { mandateVersion: number } }) // Versi yang berlaku saat diputuskan.
   | (CallRef & { type: "tool_result"; payload: ToolResult; durationMs: number });
 export type Step = NewStep & { seq: number };
 type ResultStep = Extract<Step, { type: "tool_result" }>;

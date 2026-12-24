@@ -31,13 +31,13 @@ it("langkah yang tidak sempat dikerjakan tidak terlihat seperti sudah dikerjakan
 
 it("menyebut penolakan kebijakan satu kali", () => {
   const reason = "Pelanggan ini diblokir.";
-  const shown = show({ decision: { kind: "DENY", ruleId: "MND-MSG", reason }, problem: failure("POLICY_DENIED", reason) });
+  const shown = show({ decision: { kind: "DENY", ruleId: "MND-MSG", reason, mandateVersion: 1 }, problem: failure("POLICY_DENIED", reason) });
   expect(shown.split(reason)).toHaveLength(2);
 });
 
 describe("keputusan pemilik di Jejak", () => {
   const limit = "Di atas batas diskon otomatis 10%.";
-  const decision = { kind: "REQUIRE_APPROVAL" as const, ruleId: "MND-DISC", reason: limit };
+  const decision = { kind: "REQUIRE_APPROVAL" as const, ruleId: "MND-DISC", reason: limit, mandateVersion: 1 };
   const approval = { status: "pending" as const, isQuestion: false, time: null, change: null, note: null };
   const showCard = (change: Partial<NonNullable<ToolEvent["approval"]>>, rest: Partial<ToolEvent> = {}) =>
     show({ decision, state: "done", approval: { ...approval, time: "14.02", ...change }, ...rest });
@@ -84,7 +84,7 @@ describe("keputusan pemilik di Jejak", () => {
   });
 
   it("larangan aturan selalu di atas persetujuan pemilik", () => {
-    const shown = showCard({ status: "approved" }, { decision: { kind: "DENY", ruleId: "INV-02", reason: "Melewati batas keras 30%." }, state: "failed" });
+    const shown = showCard({ status: "approved" }, { decision: { kind: "DENY", ruleId: "INV-02", reason: "Melewati batas keras 30%.", mandateVersion: 1 }, state: "failed" });
     expect(shown).toContain("Dilarang aturan");
     expect(shown).toContain("Melewati batas keras 30%.");
   });

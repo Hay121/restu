@@ -4,9 +4,27 @@ const percent = z.number().int().min(0).max(100);
 const rupiah = z.number().int().min(0);
 const count = z.number().int().min(0);
 
+export const LEVELS = ["pantau", "dampingi", "mandat"] as const;
+
+// Matriks aksi di halaman Batas Kuasa. auto: mengikuti tingkat dan ambangnya. Dua yang lain hanya bisa memperketat.
+// Mengirim pesan tidak bisa dilarang: untuk menghentikan agen ada Jeda, dan untuk satu percakapan ada Ambil alih.
+const choice = z.enum(["auto", "ask", "deny"]);
+const actionsSchema = z.object({
+  send_customer_message: z.enum(["auto", "ask"]),
+  upsert_draft_order: choice,
+  apply_discount: choice,
+  create_payment_link: choice,
+  issue_refund: choice,
+});
+export type Action = keyof z.output<typeof actionsSchema>;
+export const ACTIONS = Object.keys(actionsSchema.shape) as Action[];
+export const ALL_AUTO = Object.fromEntries(ACTIONS.map((action) => [action, "auto"])) as Record<Action, "auto">;
+
 // Batas Kuasa satu toko (PRD §5.5). Isinya jsonb, jadi bentuknya diperiksa setiap kali dibaca.
 const mandateSchema = z.object({
-  autonomy_level: z.enum(["pantau", "dampingi", "mandat"]),
+  autonomy_level: z.enum(LEVELS),
+  // Aksi yang belum ada di versi lama mengikuti tingkat dan ambangnya, seperti sebelum matriks ini ada.
+  actions: actionsSchema.partial().prefault({}).transform((saved) => ({ ...ALL_AUTO, ...saved })),
   discount: z.object({ auto_max_pct: percent, hard_max_pct: percent }),
   order: z.object({ auto_max_idr: rupiah }),
   refund: z.object({ auto_max_idr: rupiah }),

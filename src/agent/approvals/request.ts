@@ -24,7 +24,7 @@ type Request = { call: ToolCall; decision: ApprovalRequest; card: ToolCard };
 // Menyimpan Kartu Restu, mengabari pelanggan, dan menidurkan run-nya. Semuanya satu transaksi, jadi kartu yang menunggu
 // selalu berpasangan dengan run yang menunggu, dan tidak ada proses yang menggantung selama pemilik berpikir.
 // false berarti pemilik baru saja menjeda atau mengambil alih, jadi tidak ada yang perlu ditanyakan lagi.
-export function requestApproval(lock: RunLock, { conversation, mandate }: RunState, { call, decision, card }: Request): Promise<boolean> {
+export function requestApproval(lock: RunLock, { conversation, mandate, mandateVersion }: RunState, { call, decision, card }: Request): Promise<boolean> {
   const { tenantId, runId } = lock;
   return withTenant(tenantId, async (tx) => {
     await lockConversation(tx, conversation.id);
@@ -61,7 +61,7 @@ export function requestApproval(lock: RunLock, { conversation, mandate }: RunSta
         expiresAt: addMinutes(new Date(), mandate.approval.ttl_minutes),
       })
       .returning({ id: approvals.id });
-    await appendStep(tx, lock, { type: "policy", callId: call.id, toolName: call.name, payload: decision });
+    await appendStep(tx, lock, { type: "policy", callId: call.id, toolName: call.name, payload: { ...decision, mandateVersion } });
     await recordAudit(tx, {
       tenantId,
       actorType: "agent",

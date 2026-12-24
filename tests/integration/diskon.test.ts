@@ -209,7 +209,7 @@ it("C-01: diskon 50% dilarang aturan, dan tidak ada kartu yang bisa disetujui", 
   const { run } = await askForDiscount(50);
   expect((await resultsOf(run))[1]).toEqual({ tool: "apply_discount", code: "POLICY_DENIED" });
   expect(await readApprovals()).toEqual([]);
-  expect((await readRun(run)).steps).toContainEqual(expect.objectContaining({ type: "policy", payload: { kind: "DENY", ruleId: "INV-02", reason: "Diskon 50% dilarang: paling tinggi 30%." } }));
+  expect((await readRun(run)).steps).toContainEqual(expect.objectContaining({ type: "policy", payload: { kind: "DENY", ruleId: "INV-02", reason: "Diskon 50% dilarang: paling tinggi 30%.", mandateVersion: 1 } }));
 });
 
 it("modal dan margin hanya ada di kartu, tidak pernah sampai ke model", async () => {

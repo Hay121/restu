@@ -57,7 +57,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     const input = approval?.finalArgs ? (tool.ownerInput ?? tool.input).parse(approval.finalArgs) : asked.data;
     const { load, rule, card, callOut } = tool;
     const facts = load ? await withTenant(lock.tenantId, (tx) => load(tx, input, ctx)) : null;
-    const decision = decide(tool, situationOf(state), () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
+    const decision = decide(tool, situationOf(state, approval !== undefined), () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
 
     if (decision.kind === "REQUIRE_APPROVAL" && !approval) {
       if (!card) throw new Error(`Tool ${tool.name} belum punya Kartu Restu.`);
@@ -66,7 +66,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
       return await requestApproval(lock, state, { call, decision, card: newCard });
     }
     // Dicatat sebelum dikerjakan. Bila proses mati saat memanggil layanan luar, Jejak tetap menunjukkan niatnya.
-    await write(lock, (tx) => appendStep(tx, lock, { type: "policy", ...ref, payload: decision }));
+    await write(lock, (tx) => appendStep(tx, lock, { type: "policy", ...ref, payload: { ...decision, mandateVersion: state.mandateVersion } }));
     if (decision.kind === "DENY") return fail(approval ? "STALE" : "POLICY_DENIED", decision.reason);
     // Dampaknya dihitung lagi dari permintaan aslinya, karena itu yang tertulis di kartu.
     if (approval && canonical(card?.({ input: asked.data, facts, ctx }).impact) !== canonical(approval.card.impact)) {
