@@ -27,7 +27,7 @@ export async function readTrace(tx: Tx, run: typeof agentRuns.$inferSelect, know
     mandateVersion: run.mandateVersion,
     summary: run.resultSummary,
     error: run.error,
-    startedAt: run.createdAt.toISOString(),
+    startedAt: run.startedAt.toISOString(),
     finishedAt: run.finishedAt?.toISOString() ?? null,
     models: [...new Set(turns.map((turn) => turn.payload.model))],
     tokens: turns.reduce((sum, { payload: { usage } }) => sum + usage.inputTokens + usage.outputTokens, 0),
@@ -40,7 +40,7 @@ function eventsOf(step: Step, steps: Step[], cards: Approval[]): (NoteEvent | To
   const note = (text: string): NoteEvent => ({ kind: "note", id: `${step.seq}`, text });
   switch (step.type) {
     case "user_message": // Isi pesannya sudah tampil di ponsel pelanggan. Di Jejak cukup kejadiannya.
-      return [note(step.seq === 1 ? "Pesan pelanggan masuk" : "Pesan susulan masuk")];
+      return [note(step.payload.summary ?? (step.seq === 1 ? "Pesan pelanggan masuk" : "Pesan susulan masuk"))];
     case "system":
       return [note(step.payload.summary)];
     case "model":

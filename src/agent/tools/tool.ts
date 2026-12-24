@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { ApprovalCard } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import type { OrderReach } from "../../domain/orders/find.ts";
 import type { Figures } from "../guards/outbound.ts";
 import type { Usage } from "../policy/breaker.ts";
 import type { Decision } from "../policy/decision.ts";
@@ -14,6 +15,7 @@ export type RunContext = {
   runId: string;
   conversationId: string;
   customerId: string;
+  orderId: string | null; // Hanya untuk run peristiwa: satu-satunya pesanan yang boleh ia sentuh.
   originPostal: string;
   mandate: Mandate;
   knownFigures: Figures; // Nominal dan persen yang pernah diberikan server ke model di run ini.
@@ -22,6 +24,9 @@ export type RunContext = {
   approvalId: string | null; // Terisi bila aksinya sudah direstui pemilik.
   now: Date;
 };
+
+// Pesanan yang boleh dilihat run ini (INV-06).
+export const reachOf = ({ customerId, orderId }: Pick<RunContext, "customerId" | "orderId">): OrderReach => (orderId ? { orderId } : { customerId });
 
 export type ToolResult =
   | { ok: true; data: unknown; note?: string }

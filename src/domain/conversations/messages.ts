@@ -9,21 +9,21 @@ const dbClock = sql`clock_timestamp()`;
 
 type AgentMessage = { tenantId: string; conversationId: string; runId: string; text: string; actor?: "agent" | "system" };
 
-// Menyimpan pesan pelanggan, dan membuka percakapannya bila belum ada. Mengunci baris percakapan membuat
-// pesan ini pasti terlihat oleh run yang sedang ditutup, atau datang sesudahnya dan memulai run baru.
+// Percakapan yang sedang terbuka dengan pelanggan ini. Dibuat bila belum ada.
+export async function openConversation(tx: Tx, { tenantId, customerId }: { tenantId: string; customerId: string }): Promise<string> {
+  await tx.insert(conversations).values({ tenantId, customerId, channel: "sim" }).onConflictDoNothing();
+  const isOpen = and(eq(conversations.customerId, customerId), eq(conversations.channel, "sim"), ne(conversations.status, "closed"));
+  const [conversation] = await tx.select({ id: conversations.id }).from(conversations).where(isOpen);
+  if (!conversation) throw new Error("Percakapan tidak ditemukan.");
+  return conversation.id;
+}
+
+// Menyimpan pesan pelanggan. Mengunci baris percakapan membuat pesan ini pasti terlihat oleh run yang sedang ditutup,
+// atau datang sesudahnya dan memulai run baru.
 export async function receiveCustomerMessage(tx: Tx, message: { tenantId: string; customerId: string; text: string }) {
   const { tenantId, customerId, text } = message;
-  await tx.insert(conversations).values({ tenantId, customerId, channel: "sim" }).onConflictDoNothing();
-  const [conversation] = await tx
-    .update(conversations)
-    .set({ lastCustomerMessageAt: dbClock })
-    .where(
-      and(eq(conversations.customerId, customerId), eq(conversations.channel, "sim"), ne(conversations.status, "closed")),
-    )
-    .returning({ id: conversations.id });
-  if (!conversation) throw new Error("Percakapan tidak ditemukan.");
-
-  const conversationId = conversation.id;
+  const conversationId = await openConversation(tx, { tenantId, customerId });
+  await tx.update(conversations).set({ lastCustomerMessageAt: dbClock }).where(eq(conversations.id, conversationId));
   const [saved] = await tx
     .insert(messages)
     .values({ tenantId, conversationId, sender: "customer", body: text, createdAt: dbClock })

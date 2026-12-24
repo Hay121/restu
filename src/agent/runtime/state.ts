@@ -17,7 +17,7 @@ export const loadState = ({ tenantId, runId }: RunRef) => withTenant(tenantId, (
 export async function readState(tx: Tx, runId: string) {
   const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, runId));
   if (!run?.conversationId) throw new Error("Run atau percakapannya tidak ditemukan.");
-  const { conversationId, createdAt } = run;
+  const { conversationId, startedAt } = run;
   const [conversation] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
   const [store] = await tx.select().from(tenants);
   const [mandate] = await tx.select().from(mandates);
@@ -30,8 +30,9 @@ export async function readState(tx: Tx, runId: string) {
     conversation,
     steps: await listSteps(tx, runId),
     approvals: await tx.select().from(approvals).where(eq(approvals.runId, runId)),
-    unread: await listUnclaimedMessages(tx, conversationId),
-    stopReason: await readStopReason(tx, { conversationId, createdAt }),
+    // Run peristiwa tidak menjawab chat. Pesan yang datang menunggu run pelanggan sesudahnya.
+    unread: run.scope === "customer" ? await listUnclaimedMessages(tx, conversationId) : [],
+    stopReason: await readStopReason(tx, { conversationId, startedAt }),
   };
 }
 
@@ -42,9 +43,9 @@ export const TAKEN_OVER = "percakapan diambil alih pemilik";
 // Kenapa run ini tidak boleh dilanjutkan, atau null bila boleh. Balasan pemilik di tengah run juga menghentikannya, walau
 // percakapannya sudah dikembalikan: model sedang menyusun jawaban tanpa membaca balasan itu.
 // Ambil alih diperiksa sebelum Jeda, karena yang belum terjawab di sana menunggu pemilik, bukan agen.
-export async function readStopReason(tx: Tx, run: { conversationId: string; createdAt: Date }) {
+export async function readStopReason(tx: Tx, run: { conversationId: string; startedAt: Date }) {
   const { isPaused, pausedReason, isTakenOver } = await readRecipient(tx, run.conversationId);
-  if (isTakenOver || (await hasOwnerWritten(tx, run.conversationId, run.createdAt))) return TAKEN_OVER;
+  if (isTakenOver || (await hasOwnerWritten(tx, run.conversationId, run.startedAt))) return TAKEN_OVER;
   if (!isPaused) return null;
   return pausedReason ? BLOWN : PAUSED;
 }
@@ -62,6 +63,7 @@ export const contextOf = ({ run, store, conversation, mandate, steps }: RunState
   runId: run.id,
   conversationId: conversation.id,
   customerId: conversation.customerId,
+  orderId: run.orderId,
   originPostal: store.originPostalCode,
   mandate,
   knownFigures: knownFigures(steps),

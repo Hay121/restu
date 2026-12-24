@@ -50,7 +50,7 @@ describe("siapa yang memegang percakapan", () => {
     ["tenang", {}, "ditangani Restu"],
     ["agen bekerja", { activity: "working" }, "Restu sedang bekerja"],
     ["kartu menunggu", { activity: "waiting" }, "menunggu keputusanmu"],
-    ["gagal", { activity: "stuck" }, "belum terjawab"],
+    ["gagal", { activity: "stuck" }, "belum selesai"],
     ["dijeda", { agent: paused }, "Restu dijeda"],
     ["dijeda selagi bekerja", { activity: "stopping", agent: paused }, "Restu sedang berhenti"],
     ["diambil alih", { conversation: conversation({ isTakenOver: true }) }, "kamu yang melayani"],

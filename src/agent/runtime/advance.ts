@@ -3,7 +3,7 @@ import { claimMessages } from "../../domain/conversations/queue.ts";
 import { logError } from "../../lib/logger.ts";
 import { LlmUnavailableError } from "../llm/chain.ts";
 import type { LlmClient, LlmRequest, LlmTurn } from "../llm/client.ts";
-import { followUpPrompt, NO_REPLY_PROMPT } from "../prompts/context.ts";
+import { followUpPrompt, NO_NEWS_PROMPT, NO_REPLY_PROMPT } from "../prompts/context.ts";
 import { systemPrompt } from "../prompts/system.ts";
 import type { HandoverResult } from "../tools/handover-to-human.ts";
 import { toolSpecs } from "../tools/registry.ts";
@@ -69,7 +69,8 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
     if (sinceNews(state).some((step) => isReply(step) || step.type === "system")) {
       return finish(lock, { status: "completed", note: last.payload.text });
     }
-    await write(lock, (tx) => appendStep(tx, lock, { type: "system", payload: NO_REPLY_PROMPT }));
+    const reminder = state.run.scope === "event" ? NO_NEWS_PROMPT : NO_REPLY_PROMPT;
+    await write(lock, (tx) => appendStep(tx, lock, { type: "system", payload: reminder }));
     return false;
   }
 

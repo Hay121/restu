@@ -10,8 +10,9 @@ import type { ToolResult } from "../tools/tool.ts";
 export type RunRef = { tenantId: string; runId: string };
 
 type CallRef = { callId: string; toolName: string };
-// prompt dibaca model. Sisanya isi prompt pembuka yang juga dibutuhkan kode: angka dari server, dan pesanan yang belum dibayar.
-type UserMessage = { prompt: string; figures?: Figures; unpaidOrders?: string[] };
+// prompt dibaca model. Sisanya isi prompt pembuka yang juga dibutuhkan kode: angka dari server, pesanan yang belum dibayar,
+// dan summary, yaitu kejadiannya di Jejak bila pemicunya bukan pesan pelanggan.
+type UserMessage = { prompt: string; figures?: Figures; unpaidOrders?: string[]; summary?: string };
 type ModelPayload = Pick<LlmTurn, "text" | "toolCalls" | "usage" | "model">;
 
 export type NewStep =

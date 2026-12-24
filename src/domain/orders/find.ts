@@ -5,9 +5,13 @@ import { BusinessError } from "../errors.ts";
 
 const RECENT_ORDERS = 5;
 
-// INV-06: pesanan pelanggan lain diperlakukan sama dengan pesanan yang tidak ada.
-export async function findCustomerOrder(tx: Tx, { code, customerId }: { code: string; customerId: string }) {
-  const [order] = await tx.select().from(orders).where(and(eq(orders.code, code), eq(orders.customerId, customerId)));
+// Pesanan mana saja yang boleh dilihat sebuah run: milik satu pelanggan, atau hanya satu pesanan.
+export type OrderReach = { customerId: string } | { orderId: string };
+
+// INV-06: pesanan di luar jangkauannya diperlakukan sama dengan pesanan yang tidak ada.
+export async function findOrder(tx: Tx, code: string, reach: OrderReach) {
+  const isReachable = "orderId" in reach ? eq(orders.id, reach.orderId) : eq(orders.customerId, reach.customerId);
+  const [order] = await tx.select().from(orders).where(and(eq(orders.code, code), isReachable));
   if (!order) throw new BusinessError("UNKNOWN_ORDER", `Pesanan ${code} tidak ada pada pelanggan ini.`);
   return order;
 }
@@ -19,6 +23,12 @@ export const listRecentOrders = (tx: Tx, customerId: string) => listOrders(tx, e
 
 export const listActiveOrders = (tx: Tx, customerId: string) =>
   listOrders(tx, and(eq(orders.customerId, customerId), notInArray(orders.status, ["delivered", "cancelled", "refunded"])));
+
+export async function readOrder(tx: Tx, orderId: string) {
+  const [order] = await listOrders(tx, eq(orders.id, orderId));
+  if (!order) throw new Error("Pesanan tidak ditemukan.");
+  return order;
+}
 
 async function listOrders(tx: Tx, condition: SQL | undefined) {
   const rows = await tx.select().from(orders).where(condition).orderBy(desc(orders.createdAt)).limit(RECENT_ORDERS);

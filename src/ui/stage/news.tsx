@@ -48,7 +48,7 @@ function newsOf({ runs: [run], activity, chat }: StageView): NewsItem {
   const calls = run?.events.filter((event) => event.kind === "tool") ?? [];
   if (!run || activity === "working" || activity === "stopping") {
     const lastCall = run?.finishedAt ? undefined : calls.at(-1);
-    const text = lastCall?.sentence ?? "Restu membaca pesan pelanggan.";
+    const text = lastCall?.sentence ?? (run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
     if (activity === "stopping") return { icon: Hand, tone: "text-manual", title: "Sedang berhenti", text: `Tinggal menutup satu langkah: ${text}` };
     return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text };
   }
@@ -63,7 +63,7 @@ function newsOf({ runs: [run], activity, chat }: StageView): NewsItem {
     if (run.status === "failed") return { icon: CircleX, tone: "text-tinta", title: "Belum berhasil", text, time };
     return { icon: Hand, tone: "text-manual", title: "Dihentikan", text, time };
   }
-  const text = run.summary || "Pesan pelanggan sudah ditangani.";
+  const text = run.summary || "Pekerjaannya sudah selesai.";
   if (calls.some(({ approval }) => approval?.status === "approved" || approval?.status === "edited_approved")) {
     return { icon: Stamp, tone: "text-restu", title: "Selesai dengan restumu", text, time };
   }

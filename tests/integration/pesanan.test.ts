@@ -6,9 +6,9 @@ import { auditLog, conversations, customers, orderItems, orders, payments, produ
 import { withTenant } from "@/db/tenant";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { attachProducts } from "@/domain/catalog/find";
-import { cancelExpiredDrafts } from "@/domain/orders/cancel";
+import { cancelExpiredDrafts, cancelOrder } from "@/domain/orders/cancel";
 import { upsertDraftOrder, type DraftRequest } from "@/domain/orders/draft";
-import { findCustomerOrder } from "@/domain/orders/find";
+import { findOrder } from "@/domain/orders/find";
 import { createBill, markPaid } from "@/domain/payments/bill";
 import { paySimulatedBill } from "@/domain/payments/simulate";
 import { measureParcel, saveQuotes } from "@/domain/shipping/quotes";
@@ -265,7 +265,7 @@ describe("draf pesanan", () => {
   it("pesanan pelanggan lain dianggap tidak ada (INV-06)", async () => {
     const { code } = await completeDraft();
     const dimas = await openConversation("Dimas Aryo");
-    const find = (customerId: string) => withTenant(tenantId, (tx) => findCustomerOrder(tx, { code, customerId }));
+    const find = (customerId: string) => withTenant(tenantId, (tx) => findOrder(tx, code, { customerId }));
 
     expect(await find(sari.customerId)).toMatchObject({ code });
     await expect(find(dimas.customerId)).rejects.toMatchObject({ code: "UNKNOWN_ORDER" });
@@ -348,7 +348,7 @@ describe("tagihan dan pelunasan", () => {
     await bill(order.id, order.totalIdr);
     const results = await Promise.all(Array.from({ length: 5 }, () => pay(order.id)));
 
-    expect(results.filter((result) => result.changed)).toHaveLength(1);
+    expect(results.filter(Boolean)).toEqual(["paid"]);
     expect(await stockOf("KTH-HLM-200")).toEqual({ stock: 22, reserved: 1 });
     expect(await stockOf("KTH-KTL-150")).toEqual({ stock: 49, reserved: 2 });
     await expectStockBookToBalance();
@@ -376,14 +376,32 @@ describe("tagihan dan pelunasan", () => {
     const order = await completeDraft();
     await bill(order.id, order.totalIdr, "xendit");
     const [payment] = await paymentsOf(order.id);
-    await withTenant(tenantId, (tx) => paySimulatedBill(tx, { tenantId, providerRef: payment?.providerRef ?? "", now: new Date() }));
-    expect(await paymentsOf(order.id)).toMatchObject([{ status: "pending" }]);
+    expect(await withTenant(tenantId, (tx) => paySimulatedBill(tx, payment?.providerRef ?? ""))).toBe(false);
+    expect(await paymentsOf(order.id)).toMatchObject([{ status: "pending", raw: {} }]);
   });
 
   it("draf yang belum ditagih tidak bisa ditandai lunas", async () => {
     const order = await completeDraft();
-    expect(await pay(order.id)).toEqual({ changed: false });
+    expect(await pay(order.id)).toBeNull();
     expect(await stockOf("KTH-HLM-200")).toEqual({ stock: 24, reserved: 3 });
+  });
+
+  it("uang yang masuk sesudah pesanannya batal tetap dicatat, tanpa menghidupkan pesanannya lagi", async () => {
+    const order = await completeDraft();
+    await bill(order.id, order.totalIdr);
+    await withTenant(tenantId, (tx) => cancelOrder(tx, { tenantId, orderId: order.id, actor: "system", why: "uji" }));
+    expect(await Promise.all([pay(order.id), pay(order.id)])).toEqual(expect.arrayContaining(["late", null]));
+
+    const state = await withTenant(tenantId, async (tx) => ({
+      order: (await tx.select().from(orders).where(eq(orders.id, order.id)))[0],
+      customer: (await tx.select().from(customers).where(eq(customers.id, sari.customerId)))[0],
+      log: await tx.select({ action: auditLog.action, summary: auditLog.summary }).from(auditLog).where(eq(auditLog.entityId, order.id)).orderBy(auditLog.id),
+    }));
+    expect(state.order?.status).toBe("cancelled");
+    expect(await paymentsOf(order.id)).toMatchObject([{ status: "paid", paidAt: expect.any(Date) }]);
+    expect(state.customer?.totalSpentIdr).toBe(152_000 + 204_000);
+    expect(await stockOf("KTH-HLM-200")).toEqual({ stock: 24, reserved: 1 }); // Barangnya sudah dilepas saat dibatalkan.
+    expect(state.log.at(-1)).toEqual({ action: "order.paid_late", summary: "Pembayaran KTH-1016 Rp204.000 masuk sesudah pesanannya dibatalkan" });
   });
 
   it("mengubah pesanan yang sudah ditagih membatalkan tagihan lama, jadi tidak pernah ada dua yang bisa dibayar", async () => {
@@ -400,7 +418,7 @@ describe("tagihan dan pelunasan", () => {
     }));
     expect(customer?.orderCount).toBe(1); // Hanya pesanan lamanya, KTH-1007. Yang dibatalkan tidak dihitung.
     expect(log).toContainEqual({ action: "order.cancelled" });
-    expect(await pay(billed.id)).toEqual({ changed: false });
+    expect(await pay(billed.id)).toBe("late");
     expect(await stockOf("KTH-HLM-200")).toEqual({ stock: 24, reserved: 24 });
     expect(await stockOf("KTH-KTL-150")).toEqual({ stock: 50, reserved: 2 });
     await expectStockBookToBalance();

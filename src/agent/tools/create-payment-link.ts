@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { findCustomerOrder, listOrderItems } from "../../domain/orders/find.ts";
+import { findOrder, listOrderItems } from "../../domain/orders/find.ts";
 import { billingProblem, createBill } from "../../domain/payments/bill.ts";
 import { createLink } from "../../integrations/payments/index.ts";
 import { env } from "../../lib/env.ts";
@@ -8,7 +8,7 @@ import { addHours, formatWib } from "../../lib/time.ts";
 import { orderRule } from "../policy/rules.ts";
 import { courierLine, destinationLine, discountLine, goodsLine } from "./card-lines.ts";
 import { orderCode, reason } from "./inputs.ts";
-import { defineTool } from "./tool.ts";
+import { defineTool, reachOf } from "./tool.ts";
 
 export const createPaymentLink = defineTool({
   name: "create_payment_link",
@@ -20,9 +20,9 @@ export const createPaymentLink = defineTool({
   risk: "money_in",
   scopes: ["customer"],
   source: "pembayaran",
-  async load(tx, { order_code: code }, { customerId, now }) {
-    const order = await findCustomerOrder(tx, { code, customerId });
-    return { ...order, items: await listOrderItems(tx, order.id), billExpiresAt: addHours(now, env().INVOICE_TTL_HOURS) };
+  async load(tx, { order_code: code }, ctx) {
+    const order = await findOrder(tx, code, reachOf(ctx));
+    return { ...order, items: await listOrderItems(tx, order.id), billExpiresAt: addHours(ctx.now, env().INVOICE_TTL_HOURS) };
   },
   rule: ({ facts: order, ctx }) =>
     orderRule({ valueIdr: order.subtotalIdr + order.shippingCostIdr, discountPct: order.discountPct, problem: billingProblem(order) }, ctx.mandate),

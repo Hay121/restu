@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { agentRuns } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import type { RunRef } from "./history.ts";
@@ -13,17 +13,17 @@ export class LockLostError extends Error {}
 
 const untilLater = sql`now() + make_interval(secs => ${LOCK_SECONDS})`;
 
-// Satu run dikerjakan satu pekerja. null berarti run sudah selesai atau sedang dipegang pekerja lain.
+// Satu run dikerjakan satu pekerja. null berarti run-nya tidak sedang berjalan, atau sedang dipegang pekerja lain.
 export async function acquireLock({ tenantId, runId }: RunRef): Promise<RunLock | null> {
   const token = randomUUID();
   const taken = await withTenant(tenantId, (tx) =>
     tx
       .update(agentRuns)
-      .set({ status: "running", lockToken: token, lockedUntil: untilLater })
+      .set({ lockToken: token, lockedUntil: untilLater })
       .where(
         and(
           eq(agentRuns.id, runId),
-          inArray(agentRuns.status, ["queued", "running"]),
+          eq(agentRuns.status, "running"),
           or(isNull(agentRuns.lockedUntil), lt(agentRuns.lockedUntil, sql`now()`)),
         ),
       )

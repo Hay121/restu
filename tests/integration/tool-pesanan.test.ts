@@ -1,13 +1,16 @@
 import { asc, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import type { ToolResult } from "@/agent/tools/tool";
-import { customers, orders, payments } from "@/db/schema";
+import { agentRuns, customers, orders, payments } from "@/db/schema";
+import { settlePayment } from "@/agent/runtime/events";
 import { paySimulatedBill } from "@/domain/payments/simulate";
 import { mockPayments } from "@/integrations/payments/mock";
 import { addHours } from "@/lib/time";
 import { call, freshStore, script, send, work } from "./agent-helpers";
 
-const { inStore, startRun, readRun, resultsOf } = freshStore();
+const { inStore, say, startRun, readRun, resultsOf } = freshStore();
+// Lanjutan pembayaran dikerjakan run peristiwa, yang diuji di peristiwa.test.ts.
+const skipEvents = () => inStore((tx) => tx.update(agentRuns).set({ status: "completed" }).where(eq(agentRuns.status, "queued")));
 
 const ordersOf = (name: string) =>
   inStore((tx) =>
@@ -24,18 +27,20 @@ const ordersOf = (name: string) =>
 const payWhile = <T>(code: string, meanwhile: () => Promise<T>) =>
   inStore(async (tx) => {
     const [bill] = await tx
-      .select({ tenantId: payments.tenantId, providerRef: payments.providerRef })
+      .select({ tenantId: payments.tenantId, orderId: payments.orderId, providerRef: payments.providerRef })
       .from(payments)
       .innerJoin(orders, eq(orders.id, payments.orderId))
       .where(eq(orders.code, code));
     if (!bill) throw new Error(`${code} tidak punya tagihan.`);
-    await paySimulatedBill(tx, { ...bill, now: new Date() });
+    await paySimulatedBill(tx, bill.providerRef);
+    await settlePayment(tx, { ...bill, now: new Date() });
     return meanwhile();
   });
 const pay = (code: string) => payWhile(code, async () => {});
 
 // Satu pesan pelanggan yang dijawab agen dengan satu tool. whileThinking terjadi sebelum tool-nya dipanggil.
 async function callTool(customer: string, name: string, args: object, whileThinking?: () => Promise<unknown>): Promise<ToolResult> {
+  await skipEvents();
   const run = await startRun("Halo", customer);
   await work(run, script(async () => {
     await whileThinking?.();
@@ -115,6 +120,7 @@ it("tagihan yang baru dibuat di run ini lalu langsung dibayar juga tidak ditagih
 });
 
 it("pembayaran yang masih disimpan saat run dimulai juga ketahuan", async () => {
+  await say("Halo", "Bu Ratna");
   const run = await payWhile("KTH-1012", () => startRun("Tambah gayo 1 ya", "Bu Ratna"));
   await work(run, script({ calls: [call("upsert_draft_order", draftOf("KTH-GYO-200"))] }, { calls: [send("Sebentar ya, Kak.")] }));
   expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["ALREADY_PAID", "ok"]);

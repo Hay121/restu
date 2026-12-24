@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { BusinessError } from "../../domain/errors.ts";
 import { discountProblem, findDiscountRulings, setDiscount, weighDiscount } from "../../domain/orders/discount.ts";
-import { findCustomerOrder } from "../../domain/orders/find.ts";
+import { findOrder } from "../../domain/orders/find.ts";
 import { sumDiscounts } from "../../domain/store/usage.ts";
 import { applyDiscount as priceWith, discountImpact, formatRupiah } from "../../lib/money.ts";
 import { discountRule } from "../policy/rules.ts";
 import { orderCode, reason } from "./inputs.ts";
-import { defineTool } from "./tool.ts";
+import { defineTool, reachOf } from "./tool.ts";
 
 export const applyDiscount = defineTool({
   name: "apply_discount",
@@ -18,8 +18,9 @@ export const applyDiscount = defineTool({
   risk: "write_internal",
   scopes: ["customer"],
   source: "basis data",
-  async load(tx, { order_code: code, percent }, { customerId, approvalId }) {
-    const order = await findCustomerOrder(tx, { code, customerId });
+  async load(tx, { order_code: code, percent }, ctx) {
+    const { approvalId } = ctx;
+    const order = await findOrder(tx, code, reachOf(ctx));
     if (!approvalId && order.status === "draft" && order.discountPct === percent) {
       throw new BusinessError("ALREADY_APPLIED", `Diskon ${percent}% sudah berlaku di ${code}, jadi tidak ada yang perlu diubah. Totalnya ${formatRupiah(order.totalIdr)}.`);
     }

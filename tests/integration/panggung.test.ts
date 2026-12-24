@@ -1,15 +1,15 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { appendStep } from "@/agent/runtime/history";
-import { startCustomerRun, answerCustomer, workOn } from "@/agent/runtime/triggers";
+import { startNextRun, answerCustomer, workOn } from "@/agent/runtime/triggers";
 import { readStage } from "@/agent/trace/stage";
 import { agentRuns, auditLog, customers, orders, payments, products, tenants } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { FIRST_SCENARIO } from "@/domain/demo/scenarios";
-import { findSimulatedBill, paySimulatedBill } from "@/domain/payments/simulate";
-import { call, send } from "./agent-helpers";
+import { findSimulatedBill } from "@/domain/payments/simulate";
+import { call, pay, send } from "./agent-helpers";
 import { cleanUp, owner } from "./helpers";
 
 const stores: { id: string }[] = [];
@@ -115,7 +115,7 @@ it("barang di satu pesanan diurutkan menurut nama, bukan menurut letak barisnya 
 
 // Satu run yang modelnya baru saja memanggil tool. Id panggilannya p1, p2, dan seterusnya.
 async function runCalling(text: string, ...calls: ReturnType<typeof call>[]) {
-  const run = await startCustomerRun(tenantId, (await say(text)).conversationId);
+  const run = await startNextRun(tenantId, (await say(text)).conversationId);
   if (!run) throw new Error("Run tidak dibuat.");
   const toolCalls = calls.map((toolCall, index) => ({ id: `p${index + 1}`, ...toolCall }));
   const payload = { text: "", toolCalls, usage: { inputTokens: 0, outputTokens: 0 }, model: "uji" };
@@ -207,9 +207,8 @@ it("membayar dua kali hanya melunasi satu kali", async () => {
     status: "pending", amountIdr: 204_000, orderCode: "KTH-1016", storeName: "Kopi Tepi Hujan",
   });
 
-  const pay = () => inStore((tx) => paySimulatedBill(tx, { tenantId, providerRef, now: new Date() }));
-  await Promise.all([pay(), pay()]);
-  await pay();
+  await Promise.all([pay(tenantId, providerRef), pay(tenantId, providerRef)]);
+  await pay(tenantId, providerRef);
 
   const [order] = await inStore((tx) => tx.select().from(orders).where(eq(orders.code, "KTH-1016")));
   const [payment] = await inStore((tx) => tx.select().from(payments).where(eq(payments.providerRef, providerRef)));
@@ -226,7 +225,7 @@ it("tagihan yang sudah diganti tidak bisa dibayar", async () => {
   await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
   const providerRef = (await stageOf(sari)).view.orders[0]?.payUrl?.replace("/bayar/", "") ?? "";
   await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) }); // Pesanan baru menggantikan yang lama.
-  await inStore((tx) => paySimulatedBill(tx, { tenantId, providerRef, now: new Date() }));
+  expect(await pay(tenantId, providerRef)).toEqual([]);
 
   const saved = await inStore((tx) => tx.select({ code: orders.code, status: orders.status }).from(orders));
   expect(saved.find(({ code }) => code === "KTH-1016")?.status).toBe("cancelled");

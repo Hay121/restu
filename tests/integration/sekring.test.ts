@@ -230,7 +230,7 @@ describe("pekerjaan sehari", () => {
     await inStore((tx) =>
       tx.insert(agentRuns).values({
         tenantId: storeId(), triggerType: "customer_message", scope: "customer", goal: "Run kemarin", conversationId: row?.id, status: "completed",
-        mandateVersion: 1, autonomyLevel: "mandat", createdAt: addHours(startOfDay(new Date()), -1), finishedAt: new Date(),
+        mandateVersion: 1, autonomyLevel: "mandat", startedAt: addHours(startOfDay(new Date()), -1), finishedAt: new Date(),
       }),
     );
     expect(await tryToStart(conversationId)).not.toBeNull();

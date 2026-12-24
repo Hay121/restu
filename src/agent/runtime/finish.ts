@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { agentRuns } from "../../db/schema.ts";
+import { agentRuns, orders } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { hasOwnerWritten, lockConversation } from "../../domain/conversations/messages.ts";
@@ -10,6 +10,7 @@ import {
   reopenMessages,
   requeueMessages,
 } from "../../domain/conversations/queue.ts";
+import { eventNotice, requeueEvent } from "./events.ts";
 import { listSteps, type RunRef } from "./history.ts";
 import { renewLock, type RunLock } from "./locks.ts";
 import { sendNotice } from "./notice.ts";
@@ -27,14 +28,16 @@ export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
   return withTenant(tenantId, async (tx) => {
     const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, runId));
     if (!run?.conversationId) throw new Error("Run atau percakapannya tidak ditemukan.");
-    const { conversationId, createdAt } = run;
+    const { conversationId, startedAt } = run;
     await lockConversation(tx, conversationId);
     await renewLock(tx, lock);
 
-    const unread = await listUnclaimedMessages(tx, conversationId);
-    const stopReason = await readStopReason(tx, { conversationId, createdAt });
+    const stopReason = await readStopReason(tx, { conversationId, startedAt });
     // Pemilik bisa menjeda atau mengambil alih tepat saat run-nya gagal. Pelanggan lalu dilayani pemilik, bukan sistem.
     const { status, note }: Ending = ending.status === "failed" && stopReason ? { status: "cancelled", note: stopReason } : ending;
+    if (run.scope === "event") return finishEvent(tx, { ...run, conversationId }, { status, note });
+
+    const unread = await listUnclaimedMessages(tx, conversationId);
 
     if (status === "completed") {
       if (!stopReason && unread.length > 0) return false;
@@ -52,12 +55,27 @@ export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
     await closeRun(tx, lock, { status, note });
     if (status === "cancelled") {
       // Agennya dihentikan selagi mengecek yang baru ia janjikan. Balasan pemilik sudah menjawab semuanya.
-      const isUnsettled = closingReply(steps) === null && !(await hasOwnerWritten(tx, conversationId, createdAt));
+      const isUnsettled = closingReply(steps) === null && !(await hasOwnerWritten(tx, conversationId, startedAt));
       if (isUnsettled) await reopenMessages(tx, runId, unsettledSince(steps));
       await requeueMessages(tx, conversationId);
     }
     return true;
   });
+}
+
+type EventRun = typeof agentRuns.$inferSelect & { conversationId: string };
+
+// Peristiwa yang gagal tetap dikabarkan ke pelanggan, dan yang dihentikan pemilik antre lagi.
+async function finishEvent(tx: Tx, run: EventRun, ending: Ending): Promise<boolean> {
+  if (ending.status === "failed") await sendEventNotice(tx, run);
+  await closeRun(tx, { tenantId: run.tenantId, runId: run.id }, ending);
+  if (ending.status === "cancelled") await requeueEvent(tx, run);
+  return true;
+}
+
+export async function sendEventNotice(tx: Tx, { tenantId, id: runId, conversationId, orderId, triggerType }: EventRun) {
+  const [order] = await tx.select().from(orders).where(eq(orders.id, orderId ?? ""));
+  if (order) await sendNotice(tx, { tenantId, conversationId, runId, text: eventNotice(triggerType, order) });
 }
 
 // Hanya menutup baris run-nya. Kapan boleh ditutup ditentukan pemanggilnya: finish untuk run yang sedang dikerjakan,

@@ -10,6 +10,7 @@ import { addMinutes } from "../../lib/time.ts";
 import type { ToolCall } from "../llm/client.ts";
 import type { ApprovalRequest } from "../policy/decision.ts";
 import { CHAT_LIMIT } from "../prompts/context.ts";
+import { sendEventNotice } from "../runtime/finish.ts";
 import { appendStep } from "../runtime/history.ts";
 import { renewLock, type RunLock } from "../runtime/locks.ts";
 import { sendNotice } from "../runtime/notice.ts";
@@ -25,8 +26,9 @@ type Request = { call: ToolCall; decision: ApprovalRequest; card: ToolCard };
 // Menyimpan Kartu Restu, mengabari pelanggan, dan menidurkan run-nya. Semuanya satu transaksi, jadi kartu yang menunggu
 // selalu berpasangan dengan run yang menunggu, dan tidak ada proses yang menggantung selama pemilik berpikir.
 // false berarti pemilik baru saja menjeda atau mengambil alih, jadi tidak ada yang perlu ditanyakan lagi.
-export function requestApproval(lock: RunLock, { conversation, mandate, mandateVersion, steps }: RunState, { call, decision, card }: Request): Promise<boolean> {
+export function requestApproval(lock: RunLock, { run, conversation, mandate, mandateVersion, steps }: RunState, { call, decision, card }: Request): Promise<boolean> {
   const { tenantId, runId } = lock;
+  const isEvent = run.scope === "event";
   return withTenant(tenantId, async (tx) => {
     await lockConversation(tx, conversation.id);
     await renewLock(tx, lock);
@@ -47,7 +49,8 @@ export function requestApproval(lock: RunLock, { conversation, mandate, mandateV
       card: {
         ...card,
         evidence: [`${customer.displayName}: ${history}`, ...card.evidence],
-        quote: chat.findLast(({ sender }) => sender === "customer")?.body ?? null,
+        // Yang memicu run peristiwa bukan pesan pelanggan, jadi tidak ada yang dikutip.
+        quote: isEvent ? null : (chat.findLast(({ sender }) => sender === "customer")?.body ?? null),
       },
       status: "pending" as const,
       finalArgs: null,
@@ -74,7 +77,8 @@ export function requestApproval(lock: RunLock, { conversation, mandate, mandateV
     });
 
     await reopenMessages(tx, runId, unsettledSince(steps));
-    await sendNotice(tx, { tenantId, conversationId: conversation.id, runId, text: WAITING });
+    if (isEvent) await sendEventNotice(tx, { ...run, conversationId: conversation.id });
+    else await sendNotice(tx, { tenantId, conversationId: conversation.id, runId, text: WAITING });
     await tx
       .update(agentRuns)
       .set({ status: "waiting_approval", lockToken: null, lockedUntil: null })

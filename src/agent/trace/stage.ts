@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
 import { agentRuns, agentSteps, auditLog, mandates, payments, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { listLatestMessages } from "../../domain/conversations/messages.ts";
@@ -73,8 +73,14 @@ async function readAgent(tx: Tx) {
   return { ...store, level: parseMandate(mandate.settings).autonomy_level };
 }
 
+// Peristiwa yang masih antre belum punya apa-apa untuk ditampilkan.
 const listLatestRuns = (tx: Tx, conversationId: string) =>
-  tx.select().from(agentRuns).where(eq(agentRuns.conversationId, conversationId)).orderBy(desc(agentRuns.createdAt)).limit(RUNS_SHOWN);
+  tx
+    .select()
+    .from(agentRuns)
+    .where(and(eq(agentRuns.conversationId, conversationId), ne(agentRuns.status, "queued")))
+    .orderBy(desc(agentRuns.startedAt))
+    .limit(RUNS_SHOWN);
 
 async function withBills(tx: Tx, orders: Awaited<ReturnType<typeof listRecentOrders>>) {
   const bills = await tx

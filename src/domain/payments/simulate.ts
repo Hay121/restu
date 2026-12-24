@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { orders, payments, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
-import { markPaid } from "./bill.ts";
 
 const isSimulated = (providerRef: string) => and(eq(payments.provider, "mock"), eq(payments.providerRef, providerRef));
 
@@ -21,12 +20,14 @@ export async function findSimulatedBill(tx: Tx, providerRef: string) {
   return bill ?? null;
 }
 
-// Tombol "Bayar" di halaman simulasi. Pesanan dilunasi lewat pintu yang sama dengan penyedia nyata (markPaid),
-// jadi menekan dua kali atau membayar tagihan yang sudah dibatalkan tidak berpengaruh apa-apa.
-export async function paySimulatedBill(tx: Tx, { tenantId, providerRef, now }: { tenantId: string; providerRef: string; now: Date }) {
-  const bill = await findSimulatedBill(tx, providerRef);
-  if (bill?.status !== "pending") return;
-  const { changed } = await markPaid(tx, { tenantId, orderId: bill.orderId, now });
-  // Catatan di sisi penyedia. Inilah yang dibaca check_payment_status.
-  if (changed) await tx.update(payments).set({ raw: { mock_status: "paid" } }).where(isSimulated(providerRef));
+// Tombol "Bayar" di halaman simulasi hanya mengubah catatan di sisi penyedia, seperti pelanggan yang membayar di halaman
+// penyedia nyata. Pesanannya dilunasi sesudah penyedianya ditanya (agent/runtime/inbox.ts).
+// false: tagihannya sudah dibayar, diganti, atau dibatalkan.
+export async function paySimulatedBill(tx: Tx, providerRef: string): Promise<boolean> {
+  const paid = await tx
+    .update(payments)
+    .set({ raw: { mock_status: "paid" } })
+    .where(and(isSimulated(providerRef), eq(payments.status, "pending")))
+    .returning({ id: payments.id });
+  return paid.length > 0;
 }

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNull, ne } from "drizzle-orm";
 import { agentRuns, auditLog, messages, refunds, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { addHours, startOfDay } from "../../lib/time.ts";
@@ -39,8 +39,9 @@ export async function sumDiscounts(tx: Tx, now: Date, exceptOrderId?: string): P
 export const countRefunds = async (tx: Tx, now: Date): Promise<number> =>
   tx.$count(refunds, and(isNull(refunds.approvalId), gte(refunds.createdAt, await countedFrom(tx, startOfDay(now)))));
 
+// Peristiwa yang masih antre belum memakai jatah.
 export const countRuns = async (tx: Tx, now: Date): Promise<number> =>
-  tx.$count(agentRuns, gte(agentRuns.createdAt, await countedFrom(tx, startOfDay(now))));
+  tx.$count(agentRuns, and(ne(agentRuns.status, "queued"), gte(agentRuns.startedAt, await countedFrom(tx, startOfDay(now)))));
 
 // Sesudah sekring putus, hitungannya mulai lagi dari saat pemilik menyalakan agen.
 async function countedFrom(tx: Tx, start: Date): Promise<Date> {

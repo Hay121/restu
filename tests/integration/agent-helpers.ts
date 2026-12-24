@@ -6,13 +6,15 @@ import { scriptedClient, type ScriptedTurn } from "@/agent/llm/fake";
 import { advance } from "@/agent/runtime/advance";
 import { listSteps, type RunRef } from "@/agent/runtime/history";
 import type { Mandate } from "@/agent/policy/mandate";
-import { startCustomerRun } from "@/agent/runtime/triggers";
+import { receiveEvent } from "@/agent/runtime/inbox";
+import { startNextRun } from "@/agent/runtime/triggers";
 import { agentRuns, approvals, customers, mandates, messages } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { withTenant, type Tx } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { upsertDraftOrder } from "@/domain/orders/draft";
+import { paySimulatedBill } from "@/domain/payments/simulate";
 import { saveQuotes } from "@/domain/shipping/quotes";
 import { cleanUp } from "./helpers";
 
@@ -52,11 +54,12 @@ export function freshStore() {
       return decideApproval({ tenantId, approvalId: latest?.id ?? "" }, decision.kind === "approve" ? { messagesSeen: 99, ...decision } : decision, now);
     },
     async startRun(text: string, name?: string): Promise<RunRef> {
-      const run = await startCustomerRun(tenantId, (await say(text, name)).conversationId);
+      const run = await startNextRun(tenantId, (await say(text, name)).conversationId);
       if (!run) throw new Error("Run tidak dibuat.");
       return run;
     },
-    tryToStart: (conversationId: string) => startCustomerRun(tenantId, conversationId),
+    tryToStart: (conversationId: string) => startNextRun(tenantId, conversationId),
+    pay: (providerRef: string) => pay(tenantId, providerRef),
     readRun,
     resultsOf: async (run: RunRef) =>
       (await readRun(run)).steps.flatMap((step) =>
@@ -67,6 +70,12 @@ export function freshStore() {
         tx.select({ sender: messages.sender, body: messages.body, runId: messages.runId }).from(messages).orderBy(asc(messages.createdAt)),
       ),
   };
+}
+
+// Pelanggan membayar di halaman simulasi, lalu kabarnya sampai ke toko. Hasilnya percakapan yang harus dikerjakan agen.
+export async function pay(tenantId: string, providerRef: string): Promise<string[]> {
+  if (!(await withTenant(tenantId, (tx) => paySimulatedBill(tx, providerRef)))) return [];
+  return receiveEvent(tenantId, { provider: "mock", eventId: `payment.paid:${providerRef}`, kind: "payment", providerRef });
 }
 
 export const work = (run: RunRef, llm: LlmClient) => advance(run, { llm, deadline: Date.now() + 100_000, busyWaitMs: 10 });

@@ -4,6 +4,7 @@ import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { listUnclaimedMessages, requeueMessages } from "../../domain/conversations/queue.ts";
 import { BusinessError } from "../../domain/errors.ts";
+import { requeueEvent } from "../runtime/events.ts";
 import { closeRun } from "../runtime/finish.ts";
 import { sendNotice } from "../runtime/notice.ts";
 import { contextOf, readState, readStopReason } from "../runtime/state.ts";
@@ -15,7 +16,8 @@ import { isQuestion, isSealed, sealOf, type Approval } from "./seal.ts";
 // messagesSeen: banyaknya pesan susulan pelanggan yang sudah tampil saat pemilik menekan tombolnya.
 export type OwnerDecision = { kind: "approve"; value?: unknown; messagesSeen: number } | { kind: "reject"; note?: string };
 type Outcome = Pick<Approval, "status" | "finalArgs"> & { note?: string };
-type Pending = Approval & { conversationId: string; runCreatedAt: Date };
+type Run = typeof agentRuns.$inferSelect;
+type Pending = Approval & { run: Run; conversationId: string };
 type Withdrawal = { status: "expired" | "cancelled"; note: string };
 
 const EXPIRED = "Maaf Kak, pemilik toko belum sempat menjawab, jadi belum ada yang berubah. Kalau masih mau dilanjutkan, balas saja di sini, ya.";
@@ -106,7 +108,7 @@ async function takePending(tx: Tx, approvalId: string): Promise<Pending | null> 
   const [run] = await tx.select().from(agentRuns).where(waiting).for("no key update");
   if (!run?.conversationId) return null;
   const [approval] = await tx.select().from(approvals).where(and(eq(approvals.id, approvalId), eq(approvals.status, "pending")));
-  return approval ? { ...approval, conversationId: run.conversationId, runCreatedAt: run.createdAt } : null;
+  return approval ? { ...approval, run, conversationId: run.conversationId } : null;
 }
 
 // Pemilik sudah memutuskan. Run-nya dibangunkan, dan pekerjanya yang mengerjakan atau menyampaikan hasilnya.
@@ -117,20 +119,22 @@ async function wake(tx: Tx, approval: Pending, outcome: Outcome) {
 }
 
 // null berarti kartunya masih berlaku.
-async function whyWithdrawn(tx: Tx, { conversationId, runCreatedAt, expiresAt }: Pending, now: Date): Promise<Withdrawal | null> {
-  const stopReason = await readStopReason(tx, { conversationId, createdAt: runCreatedAt });
+async function whyWithdrawn(tx: Tx, { conversationId, run: { startedAt }, expiresAt }: Pending, now: Date): Promise<Withdrawal | null> {
+  const stopReason = await readStopReason(tx, { conversationId, startedAt });
   if (stopReason) return { status: "cancelled", note: stopReason };
   return expiresAt <= now ? { status: "expired", note: "waktu restu habis" } : null;
 }
 
 // Aksinya batal, dan run-nya ditutup tanpa bertanya ke model. Bila waktunya habis, pelanggan dikabari dengan kalimat
-// tetap dan pertanyaannya tidak diulang sendiri. Bila pemilik yang menghentikannya, pesannya kembali ke antrean.
+// tetap dan pertanyaannya tidak diulang sendiri. Bila pemilik yang menghentikannya, pekerjaannya kembali ke antrean.
+// Peristiwa tidak bermula dari pertanyaan pelanggan, jadi tidak ada yang perlu dimintai maaf.
 async function withdraw(tx: Tx, approval: Pending, { status, note }: Withdrawal) {
-  const { tenantId, runId, conversationId } = approval;
+  const { tenantId, runId, run, conversationId } = approval;
+  const isEvent = run.scope === "event";
   await record(tx, approval, { status, finalArgs: null });
-  if (status === "expired") await sendNotice(tx, { tenantId, runId, conversationId, text: EXPIRED });
+  if (status === "expired" && !isEvent) await sendNotice(tx, { tenantId, runId, conversationId, text: EXPIRED });
   await closeRun(tx, approval, { status: "cancelled", note });
-  if (status === "cancelled") await requeueMessages(tx, conversationId);
+  if (status === "cancelled") await (isEvent ? requeueEvent(tx, run) : requeueMessages(tx, conversationId));
   return { status, conversationId };
 }
 

@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { listLatestMessages, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
 import { BusinessError } from "../../domain/errors.ts";
-import { findCustomerOrder } from "../../domain/orders/find.ts";
+import { findOrder } from "../../domain/orders/find.ts";
 import { requireOpenBill } from "../../domain/payments/bill.ts";
 import { countMessages } from "../../domain/store/usage.ts";
 import { env } from "../../lib/env.ts";
 import { outboundProblem } from "../guards/outbound.ts";
 import { messageRule } from "../policy/rules.ts";
 import { orderCode, reason } from "./inputs.ts";
-import { defineTool } from "./tool.ts";
+import { defineTool, reachOf } from "./tool.ts";
 
 // note hanya ada bila pesannya tidak dikirim lagi karena kembar dengan pesan terakhir.
 export type MessageResult = { sent: true; payment_link_attached: boolean; note?: string };
@@ -32,12 +32,12 @@ export const sendCustomerMessage = defineTool({
   scopes: ["customer", "event"],
   source: "pesan",
   // Isinya diperiksa di sini, sebelum pemilik ditanya. Pesan yang memuat angka karangan tidak pernah menjadi kartu.
-  async load(tx, { text, payment_link_for: code }, { conversationId, customerId, knownFigures }) {
-    const problem = outboundProblem(text, knownFigures);
+  async load(tx, { text, payment_link_for: code }, ctx) {
+    const problem = outboundProblem(text, ctx.knownFigures);
     if (problem) throw new BusinessError("MESSAGE_REJECTED", problem);
-    const bill = code ? await requireOpenBill(tx, await findCustomerOrder(tx, { code, customerId })) : null;
+    const bill = code ? await requireOpenBill(tx, await findOrder(tx, code, reachOf(ctx))) : null;
     const payUrl = bill && new URL(bill.url, env().APP_URL).href; // Tagihan simulasi hanya menyimpan path-nya.
-    return { ...(await readRecipient(tx, conversationId)), payUrl };
+    return { ...(await readRecipient(tx, ctx.conversationId)), payUrl };
   },
   rule: ({ facts: recipient, ctx }) => messageRule({ ...recipient, now: ctx.now }, ctx.mandate),
   usage: async (tx, { ctx: { now, conversationId } }) => ({

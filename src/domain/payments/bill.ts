@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, ne, or, sql } from "drizzle-orm";
 import { customers, orderItems, orders, payments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { formatRupiah } from "../../lib/money.ts";
@@ -48,31 +48,41 @@ export async function createBill(tx: Tx, { tenantId, orderId, amountIdr, expires
 }
 
 // Satu-satunya jalan menuju lunas (INV-05). Pemanggilnya sudah mendapat jawaban "paid" dari penyedia.
-// Boleh dipanggil berkali-kali atau bersamaan: hanya satu panggilan yang berhasil memindahkan status pesanan.
-export async function markPaid(tx: Tx, { tenantId, orderId, now }: { tenantId: string; orderId: string; now: Date }) {
+// Boleh dipanggil berkali-kali atau bersamaan: hanya satu yang mendapat jawaban selain null.
+// "late" berarti pesanannya sudah dibatalkan saat uangnya masuk. Uangnya tetap dicatat, karena memang ada di toko.
+export async function markPaid(tx: Tx, { tenantId, orderId, now }: { tenantId: string; orderId: string; now: Date }): Promise<"paid" | "late" | null> {
   const order = await moveOrder(tx, orderId, "paid");
-  if (!order) return { changed: false };
-
-  await tx
+  const [payment] = await tx
     .update(payments)
     .set({ status: "paid", paidAt: now })
-    .where(and(eq(payments.orderId, orderId), eq(payments.status, "pending")));
-  const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
-  await turnReservationIntoSale(tx, { tenantId, orderId, actor: "system" }, lines);
+    .where(and(eq(payments.orderId, orderId), ne(payments.status, "paid")))
+    .returning({ amountIdr: payments.amountIdr });
+  if (!payment) return null;
+
+  if (order) {
+    const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    await turnReservationIntoSale(tx, { tenantId, orderId, actor: "system" }, lines);
+  }
+  const [{ code, customerId } = { code: "", customerId: "" }] = await tx.select().from(orders).where(eq(orders.id, orderId));
   await tx
     .update(customers)
-    .set({ totalSpentIdr: sql`${customers.totalSpentIdr} + ${order.totalIdr}` })
-    .where(eq(customers.id, order.customerId));
+    .set({ totalSpentIdr: sql`${customers.totalSpentIdr} + ${payment.amountIdr}` })
+    .where(eq(customers.id, customerId));
   await recordAudit(tx, {
     tenantId,
     actorType: "system",
-    action: "order.paid",
+    action: order ? "order.paid" : "order.paid_late",
     entityType: "order",
     entityId: orderId,
-    summary: `Pesanan ${order.code} lunas ${formatRupiah(order.totalIdr)}`,
+    summary: order ? `Pesanan ${code} lunas ${formatRupiah(payment.amountIdr)}` : `Pembayaran ${code} ${formatRupiah(payment.amountIdr)} masuk sesudah pesanannya dibatalkan`,
   });
-  return { changed: true };
+  return order ? "paid" : "late";
 }
+
+// Sudah dibayar, tetapi barang atau uangnya belum sampai ke pelanggan: pesanan lunas yang belum punya kurir, atau pesanan
+// batal yang uangnya masih di toko.
+export const isOwed = ({ status }: Pick<Order, "status">, payment: Pick<typeof payments.$inferSelect, "status" | "refundedIdr"> | null) =>
+  status === "paid" || (status === "cancelled" && payment?.status === "paid" && payment.refundedIdr === 0);
 
 // Tautan yang boleh dikirim ke pelanggan: hanya milik tagihan yang masih menunggu dibayar.
 export async function requireOpenBill(tx: Tx, order: Pick<Order, "id" | "code">) {

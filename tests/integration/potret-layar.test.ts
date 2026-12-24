@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { startCustomerRun } from "@/agent/runtime/triggers";
+import { startNextRun } from "@/agent/runtime/triggers";
 import { POST as resume } from "@/app/api/agent/resume/route";
 import { GET as sync } from "@/app/api/sync/route";
 import { agentRuns, customers, tenants } from "@/db/schema";
@@ -52,9 +52,9 @@ describe("run yang mulai tepat saat layar dibaca", () => {
     // Sekali untuk mencari pekerjaan yang menunggu, baru untuk layarnya.
     ["jawaban tombol pemilik", 1, () => resume(new NextRequest(`${site}/api/agent/resume`, { method: "POST", headers, body: JSON.stringify({ customerId }) }))],
   ])("tidak membuat layar berhenti menunggu: %s", async (_name, skip, ask) => {
-    Object.assign(inBetween, { skip, happens: () => startCustomerRun(tenantId, conversationId) });
+    Object.assign(inBetween, { skip, happens: () => startNextRun(tenantId, conversationId) });
     expect(await (await ask()).json()).toMatchObject({ activity: "working", askAgainMs: 0 });
-    expect(await withTenant(tenantId, (tx) => tx.select({ status: agentRuns.status }).from(agentRuns))).toEqual([{ status: "queued" }]);
+    expect(await withTenant(tenantId, (tx) => tx.select({ status: agentRuns.status }).from(agentRuns))).toEqual([{ status: "running" }]);
   });
 });
 
