@@ -26,7 +26,9 @@ Produk: **Restu**, agen operasional toko chat yang selalu minta restu untuk kepu
 | `pnpm dev` | Menjalankan aplikasi untuk pengembangan |
 | `pnpm lint` | Memeriksa gaya dan aturan impor |
 | `pnpm typecheck` | Memeriksa tipe TypeScript |
+| `pnpm test:unit` | Tes unit |
 | `pnpm build` | Membuat versi produksi |
+| `pnpm env:check` | Memeriksa isi `.env.local` |
 | `pnpm licenses:write` | Memperbarui `THIRD_PARTY_LICENSES.md` setelah pustaka berubah |
 
 Skrip harus berjalan di Windows. Pakai skrip Node, bukan perintah khusus Unix.
@@ -63,7 +65,7 @@ Aturan ini tidak bisa ditawar siapa pun, termasuk pemilik toko. Kalau sebuah tug
 
 ## Larangan
 
-- Menulis rahasia di repositori. Hanya `.env.example` yang boleh masuk, tanpa nilai.
+- Menulis rahasia di repositori. Hanya `.env.example` yang boleh masuk, tanpa isi rahasia.
 - Mengubah migrasi yang sudah digabung. Buat migrasi baru.
 - Menambah pustaka tanpa persetujuan tim dan tanpa mencatat lisensinya.
 - Mengakses data toko tanpa `withTenant`.

@@ -37,7 +37,23 @@ Daftar lengkap ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
 ## Environment Variables
 
-Belum ada variabel yang dibutuhkan.
+Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada di berkas itu.
+
+| Nama | Wajib | Guna |
+|---|---|---|
+| `APP_URL` | Ya | Alamat aplikasi, misalnya `http://localhost:3000` |
+| `DATABASE_URL` | Ya | Basis data untuk aplikasi, peran `restu_app` |
+| `SESSION_SECRET` | Ya | Menandatangani *cookie* sesi, minimal 32 byte |
+| `INTERNAL_CRON_SECRET` | Ya | Melindungi rute internal, minimal 32 byte |
+| `APPROVAL_HMAC_SECRET` | Ya | Menandatangani permintaan restu, minimal 32 byte |
+| `DIRECT_DATABASE_URL` | Untuk migrasi | Basis data dengan peran pemilik tabel. Jangan dipasang di Vercel |
+| `DEMO_SANDBOX_TTL_HOURS` | Tidak (24) | Umur satu toko demo |
+| `DEMO_SANDBOX_PER_IP_PER_HOUR` | Tidak (5) | Jumlah toko demo baru per alamat IP per jam |
+| `INVOICE_TTL_HOURS` | Tidak (96) | Masa berlaku tagihan |
+| `ALLOW_SIM_FALLBACK` | Tidak (`false`) | Mengganti penyedia tanpa kunci dengan simulasi |
+| `LLM_MODE`, `GOOGLE_GENERATIVE_AI_API_KEY` | Tidak (`fake`) | Model AI; kunci wajib bila `live` |
+| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Tidak (`mock`) | Pembayaran; kunci wajib bila `xendit` |
+| `SHIPPING_PROVIDER`, `BITESHIP_API_KEY` | Tidak (`mock`) | Kurir; kunci wajib bila `biteship` |
 
 ## Getting Started
 

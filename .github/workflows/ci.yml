@@ -31,6 +31,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm licenses:check
+      - run: pnpm test:unit
       - run: pnpm build
 
   # Memberi tahu bila pustaka yang dipakai aplikasi punya celah yang sudah diketahui.
