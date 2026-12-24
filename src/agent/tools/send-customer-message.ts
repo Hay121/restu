@@ -1,0 +1,53 @@
+import { z } from "zod";
+import { listLatestMessages, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
+import { BusinessError } from "../../domain/errors.ts";
+import { findCustomerOrder } from "../../domain/orders/find.ts";
+import { requireOpenBill } from "../../domain/payments/bill.ts";
+import { env } from "../../lib/env.ts";
+import { outboundProblem } from "../guards/outbound.ts";
+import { messageRule } from "../policy/rules.ts";
+import { orderCode, reason } from "./inputs.ts";
+import { defineTool } from "./tool.ts";
+
+// note hanya ada bila pesannya tidak dikirim lagi karena kembar dengan pesan terakhir.
+export type MessageResult = { sent: true; payment_link_attached: boolean; note?: string };
+
+export const sendCustomerMessage = defineTool({
+  name: "send_customer_message",
+  label: "Kirim pesan",
+  description:
+    "Mengirim satu pesan ke pelanggan yang sedang dilayani. Ini satu-satunya cara berbicara dengannya; teks jawabanmu sendiri hanya dibaca pemilik. " +
+    "Tulis nominal persis seperti di hasil tool, dan jangan menulis tautan.",
+  input: z.object({
+    reason,
+    text: z.string().trim().min(1).max(600),
+    payment_link_for: orderCode
+      .optional()
+      .describe("Kode pesanan yang sudah ditagih. Sistem menempelkan tautan bayarnya di akhir pesan."),
+  }),
+  risk: "external_comm",
+  scopes: ["customer", "event"],
+  source: "pesan",
+  async load(tx, { payment_link_for: code }, { conversationId, customerId }) {
+    const bill = code ? await requireOpenBill(tx, await findCustomerOrder(tx, { code, customerId })) : null;
+    const payUrl = bill && new URL(bill.url, env().APP_URL).href; // Tagihan simulasi hanya menyimpan path-nya.
+    return { ...(await readRecipient(tx, conversationId)), payUrl };
+  },
+  rule: (recipient, { mandate, now }) => messageRule({ ...recipient, now }, mandate),
+  async run(tx, { input, facts: { payUrl }, ctx: { tenantId, runId, conversationId, knownAmounts } }): Promise<MessageResult> {
+    const problem = outboundProblem(input.text, knownAmounts);
+    if (problem) throw new BusinessError("MESSAGE_REJECTED", problem);
+    const text = payUrl ? `${input.text}\n\nBayar di sini: ${payUrl}` : input.text;
+    const result = { sent: true, payment_link_attached: payUrl !== null } as const;
+    const [latest] = await listLatestMessages(tx, conversationId, 1);
+    if (latest?.sender === "agent" && latest.body === text) {
+      return { ...result, note: "Pesan yang sama persis sudah terkirim sebelum ini, jadi tidak dikirim lagi." };
+    }
+    await sendAgentMessage(tx, { tenantId, conversationId, runId, text });
+    return result;
+  },
+  describe: ({ payment_link_for }, output) => {
+    if (output?.note) return "Pesan yang sama sudah terkirim, jadi tidak diulang";
+    return payment_link_for ? `Mengirim pesan beserta tautan bayar ${payment_link_for}` : "Mengirim balasan ke pelanggan";
+  },
+});

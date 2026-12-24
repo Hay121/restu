@@ -1,0 +1,50 @@
+import { expect, it } from "vitest";
+import type { z } from "zod";
+import { findTool, TOOLS, toolSpecs } from "@/agent/tools/registry";
+
+const specs = toolSpecs("customer");
+
+// Semua nama kolom di dalam satu skema, termasuk yang bertingkat.
+function fieldsOf(schema: unknown): string[] {
+  if (typeof schema !== "object" || schema === null) return [];
+  const { properties = {} } = schema as { properties?: object };
+  return [...Object.keys(properties), ...Object.values(schema).flatMap(fieldsOf)];
+}
+
+it("daftar tool persis seperti yang disetujui: tidak ada yang mengubah kuasa atau memutuskan restu (INV-09)", () => {
+  expect(TOOLS.map(({ name }) => name).sort()).toEqual([
+    "check_payment_status",
+    "check_shipping_rates",
+    "create_payment_link",
+    "get_customer_context",
+    "search_products",
+    "send_customer_message",
+    "update_plan",
+    "upsert_draft_order",
+  ]);
+});
+
+it.each(specs.map((spec) => [spec.name, spec] as const))("%s tidak menerima uang atau identitas dari model (INV-01, INV-06)", (_name, spec) => {
+  const forbidden = fieldsOf(spec.inputSchema).filter((field) => /_idr$|price|discount|pct|customer|tenant|conversation|weight/.test(field));
+  expect(forbidden).toEqual([]);
+});
+
+it.each(specs.map((spec) => [spec.name, spec] as const))("%s menjelaskan kegunaannya dan mewajibkan alasan", (_name, { description, inputSchema }) => {
+  expect(description.length).toBeGreaterThan(40);
+  expect(inputSchema).toMatchObject({ type: "object", additionalProperties: false, properties: { reason: { type: "string" } } });
+  expect(inputSchema.required).toContain("reason");
+});
+
+it.each(["-", "?", "tbt"])("draf menolak %j sebagai nama jalan, supaya agen bertanya dan bukan mengisi seadanya", (street) => {
+  const destination = { recipient: "Sari", street, city: "Tebet, Jakarta Selatan", postal_code: "12810" };
+  const draft = { reason: "Untuk tes.", items: [{ sku: "KTH-HLM-200", qty: 1 }], destination };
+  const input = findTool("upsert_draft_order")?.input as z.ZodType;
+  expect(input.safeParse({ ...draft, destination: { ...destination, street: "Jl. Contoh No. 7" } }).success).toBe(true);
+  expect(input.safeParse(draft).success).toBe(false);
+});
+
+it("model hanya diberi tool untuk jenis run-nya", () => {
+  const names = toolSpecs("mission").map(({ name }) => name);
+  expect(names).toContain("search_products");
+  expect(names).not.toContain("send_customer_message");
+});
