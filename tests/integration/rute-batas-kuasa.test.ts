@@ -38,6 +38,7 @@ describe("yang ditolak", () => {
     ["diskon di atas 100%", 400, { version: 1, settings: { ...settings, discount: { auto_max_pct: 5, hard_max_pct: 101 } } }, {}],
     ["nilai negatif", 400, { version: 1, settings: { ...settings, refund: { auto_max_idr: -1 } } }, {}],
     ["kartu yang langsung kedaluwarsa", 400, { version: 1, settings: { ...settings, approval: { ttl_minutes: 0 } } }, {}],
+    ["kartu yang berlaku lebih dari satu jam", 400, { version: 1, settings: { ...settings, approval: { ttl_minutes: 61 } } }, {}],
     ["melarang mengirim pesan", 400, { version: 1, settings: { ...settings, actions: { ...settings.actions, send_customer_message: "deny" } } }, {}],
     // Kalau dianggap "otomatis", isian yang tertinggal diam-diam melonggarkan pilihan yang lama.
     ["satu aksinya tidak disebut", 400, { version: 1, settings: { ...settings, actions: { ...settings.actions, issue_refund: undefined } } }, {}],

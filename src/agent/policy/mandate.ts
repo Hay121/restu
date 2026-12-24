@@ -51,7 +51,7 @@ export const ownerSettingsSchema = z
   .object({
     ...mandateSchema.pick({ autonomy_level: true, discount: true, order: true, refund: true }).shape,
     actions: actionsSchema,
-    approval: z.object({ ttl_minutes: count.min(1) }),
+    approval: z.object({ ttl_minutes: count.min(1).max(60) }),
     // Sekring berbatas nol akan menjeda toko di aksi pertamanya.
     breaker: z.object({
       agent_messages_per_conversation_per_hour: count.min(1),
