@@ -20,7 +20,7 @@ export type NewStep =
   | { type: "model"; payload: ModelPayload; providerRaw: unknown; durationMs: number }
   | (CallRef & { type: "policy"; payload: Decision & { mandateVersion: number } }) // Versi yang berlaku saat diputuskan.
   | (CallRef & { type: "tool_result"; payload: ToolResult; durationMs: number });
-export type Step = NewStep & { seq: number };
+export type Step = NewStep & { seq: number; createdAt: Date };
 type ResultStep = Extract<Step, { type: "tool_result" }>;
 
 // Nomor langkah aman dihitung dari yang terbesar, karena baris run-nya sudah dikunci transaksi ini (locks.ts).

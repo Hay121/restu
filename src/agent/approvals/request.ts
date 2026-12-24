@@ -13,6 +13,7 @@ import { CHAT_LIMIT } from "../prompts/context.ts";
 import { appendStep } from "../runtime/history.ts";
 import { renewLock, type RunLock } from "../runtime/locks.ts";
 import { sendNotice } from "../runtime/notice.ts";
+import { unsettledSince } from "../runtime/questions.ts";
 import type { RunState } from "../runtime/state.ts";
 import type { ToolCard } from "../tools/tool.ts";
 import { sealOf } from "./seal.ts";
@@ -24,7 +25,7 @@ type Request = { call: ToolCall; decision: ApprovalRequest; card: ToolCard };
 // Menyimpan Kartu Restu, mengabari pelanggan, dan menidurkan run-nya. Semuanya satu transaksi, jadi kartu yang menunggu
 // selalu berpasangan dengan run yang menunggu, dan tidak ada proses yang menggantung selama pemilik berpikir.
 // false berarti pemilik baru saja menjeda atau mengambil alih, jadi tidak ada yang perlu ditanyakan lagi.
-export function requestApproval(lock: RunLock, { conversation, mandate, mandateVersion }: RunState, { call, decision, card }: Request): Promise<boolean> {
+export function requestApproval(lock: RunLock, { conversation, mandate, mandateVersion, steps }: RunState, { call, decision, card }: Request): Promise<boolean> {
   const { tenantId, runId } = lock;
   return withTenant(tenantId, async (tx) => {
     await lockConversation(tx, conversation.id);
@@ -72,7 +73,7 @@ export function requestApproval(lock: RunLock, { conversation, mandate, mandateV
       summary: `Minta restu: ${card.title}`,
     });
 
-    await reopenMessages(tx, runId);
+    await reopenMessages(tx, runId, unsettledSince(steps));
     await sendNotice(tx, { tenantId, conversationId: conversation.id, runId, text: WAITING });
     await tx
       .update(agentRuns)

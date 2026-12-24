@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { ALL_AUTO } from "@/agent/policy/mandate";
 import { release, replyAsOwner, takeOver } from "@/agent/runtime/control";
 import { listConversations } from "@/agent/runtime/conversations";
+import { handoverToHuman } from "@/agent/tools/handover-to-human";
 import { auditLog, conversations, customers, messages, tenants } from "@/db/schema";
 import { call, freshStore, openingOf, script, send, work } from "./agent-helpers";
 
@@ -115,6 +117,29 @@ describe("agen menyerahkan percakapan", () => {
     expect((await readChat()).map(({ body }) => body)).toEqual([REQUEST, HANDED_OVER]);
   });
 
+  it("bila pemilik ingin membaca setiap pesan dulu, percakapannya diserahkan tanpa mengirim apa pun", async () => {
+    await setMandate({ actions: { ...ALL_AUTO, send_customer_message: "ask" } });
+    const run = await startRun(REQUEST);
+    await work(run, script({ calls: [handOver] }));
+    expect(await readRun(run)).toMatchObject({ status: "completed" });
+    expect(await statuses()).toMatchObject([{ status: "human" }]);
+    expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer"]);
+    expect(await waitingIn()).toMatchObject({ isTakenOver: true, unanswered: [REQUEST] });
+  });
+
+  it("tetap menunggu balasan pemilik bila tokonya dijeda tepat sesudahnya", async () => {
+    const run = await startRun(REQUEST);
+    const handOverThenPause = handoverToHuman.run;
+    vi.spyOn(handoverToHuman, "run").mockImplementation(async (tx, request) => {
+      const result = await handOverThenPause(tx, request);
+      await tx.update(tenants).set({ agentPaused: true });
+      return result;
+    });
+    await work(run, script({ calls: [handOver] }));
+    expect(await readRun(run)).toMatchObject({ status: "completed" });
+    expect(await waitingIn()).toMatchObject({ isTakenOver: true, unanswered: [REQUEST] });
+  });
+
   it("pertanyaannya tetap menunggu pemilik, walau agen sempat bilang akan dipanggilkan", async () => {
     await work(await startRun(REQUEST), script({ calls: [send("Siap Kak, kupanggilkan Kak Rina ya."), handOver] }));
     expect(await waitingIn()).toMatchObject({ isTakenOver: true, activity: "idle", unanswered: [REQUEST] });
@@ -157,6 +182,47 @@ describe("pemilik mengambil alih", () => {
     expect((await readChat()).at(-1)).toMatchObject({ sender: "owner", body: "Ada Kak, bisa kirim ke Surabaya juga.", runId: null });
     expect(await waitingIn()).toMatchObject({ unanswered: [] });
     expect(await auditOf("message.sent")).toMatchObject([{ actorType: "owner", entityId: conversationId }]);
+  });
+
+  it("pesan yang belum tampil di layar pemilik tidak ikut dianggap terbalas", async () => {
+    const { conversationId } = await say("Halimun ada?");
+    const conversation = inHand(conversationId);
+    await takeOver(conversation);
+    await say("Eh, tidak jadi deh");
+    const answer = { ...conversation, text: "Ada, Kak." };
+    await expect(replyAsOwner({ ...answer, messagesSeen: 1 })).rejects.toMatchObject({ code: "NEW_MESSAGE" });
+    expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "customer"]);
+    expect(await waitingIn()).toMatchObject({ unanswered: ["Halimun ada?", "Eh, tidak jadi deh"] });
+    await replyAsOwner({ ...answer, messagesSeen: 2 });
+    expect(await waitingIn()).toMatchObject({ unanswered: [] });
+  });
+
+  describe("selagi agen mengecek sesuatu yang baru ia janjikan", () => {
+    const QUESTION = "Halimun ada? Ongkir ke Tebet berapa?";
+    const promise = { calls: [send("Ada, Kak. Ongkirnya kucek dulu ya.")] };
+    const looksUp = { calls: [call("search_products", { query: "halimun" })] };
+
+    it("pertanyaannya menunggu balasan pemilik", async () => {
+      const run = await startRun(QUESTION);
+      await work(run, script(promise, async () => {
+        await takeOver(await conversationOf(run));
+        return looksUp;
+      }));
+      expect((await readRun(run)).status).toBe("cancelled");
+      expect(await waitingIn()).toMatchObject({ unanswered: [QUESTION] });
+    });
+
+    it("yang sudah dibalas pemilik tidak dibuka lagi", async () => {
+      const run = await startRun(QUESTION);
+      await work(run, script(promise, async () => {
+        const conversation = await conversationOf(run);
+        await takeOver(conversation);
+        await replyAsOwner({ ...conversation, text: "Rp10.000, Kak.", messagesSeen: 0 });
+        return looksUp;
+      }));
+      expect((await readRun(run)).status).toBe("cancelled");
+      expect(await waitingIn()).toMatchObject({ unanswered: [] });
+    });
   });
 
   it("yang sudah dibalas pemilik tidak dijawab agen, tetapi terbaca olehnya di pertanyaan berikutnya", async () => {

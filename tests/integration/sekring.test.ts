@@ -62,6 +62,14 @@ describe("saat sekringnya putus", () => {
     expect((await readRun(third)).status).toBe("completed");
   });
 
+  it("jawaban yang tertahan sekring tidak hilang, walau janjinya sudah sempat terkirim", async () => {
+    await limit({ agent_messages_per_conversation_per_hour: 1 });
+    const run = await startRun("Ongkir ke Tebet berapa?");
+    await work(run, script({ calls: [send("Kucek dulu ya, Kak.")] }, { calls: [send("Sudah kucek, Kak.")] }));
+    expect(await agentTexts()).toEqual(["Kucek dulu ya, Kak."]);
+    expect(await resumeAgent(storeId())).toHaveLength(1);
+  });
+
   it("kartu pelanggan lain yang sedang menunggu ikut ditarik, dan tercatat sebagai kerja sistem", async () => {
     await limit({ agent_messages_per_conversation_per_hour: 1 });
     const waiting = await startRun("Boleh bayar di tempat?");

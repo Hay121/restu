@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { agentRuns, messages } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 
@@ -49,9 +49,11 @@ export async function answerMessages(tx: Tx, runId: string) {
   await tx.update(messages).set({ answeredAt: sql`clock_timestamp()` }).where(and(isUnanswered, eq(messages.runId, runId)));
 }
 
-// Balasan seperti "kutanyakan dulu ya" belum menjawab apa-apa: yang ditunggu pelanggan sekarang keputusan pemilik.
-export async function reopenMessages(tx: Tx, runId: string) {
-  await tx.update(messages).set({ answeredAt: null }).where(and(eq(messages.sender, "customer"), eq(messages.runId, runId)));
+// Balasan seperti "kucek dulu ya" atau "kutanyakan dulu ya" belum menjawab apa-apa. since: kapan pertanyaan yang belum
+// tuntas mulai dibaca agen, jadi pertanyaan yang sudah tuntas sebelum itu tidak ikut dibuka lagi.
+export async function reopenMessages(tx: Tx, runId: string, since: Date) {
+  const isPremature = and(eq(messages.sender, "customer"), eq(messages.runId, runId), gte(messages.answeredAt, since));
+  await tx.update(messages).set({ answeredAt: null }).where(isPremature);
 }
 
 // Mengembalikan yang belum terjawab ke antrean. isFreshStart: hitungan percobaannya juga dimulai lagi.

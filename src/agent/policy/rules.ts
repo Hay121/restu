@@ -71,6 +71,9 @@ export function refundRule(refund: { amountIdr: number; paidIdr: number; refusal
 // Pertanyaan selalu sampai ke pemilik di tingkat mana pun, karena yang dicari memang jawabannya.
 export const questionRule = (): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "TANYA-PEMILIK", reason: "Hanya pemilik yang bisa menjawabnya." });
 
+// Boleh tidaknya sebuah pesan keluar tanpa dibaca pemilik dulu. Berlaku juga untuk kalimat tetap dari sistem.
+export const mayMessage = (mandate: Mandate) => standingRule({ name: "send_customer_message", risk: "external_comm" }, mandate) === null;
+
 export function messageRule(
   customer: { isBlocked: boolean; lastMessageAt: Date | null; now: Date },
   mandate: Mandate,

@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withdrawApprovals } from "@/agent/approvals/decide";
 import { LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
@@ -57,6 +57,44 @@ it("yang gagal sesudah sempat membalas tetap dianggap belum beres", async () => 
   expect((await readRun(run)).status).toBe("failed");
   expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "agent", "system"]);
   expect(await conversation()).toMatchObject({ activity: "stuck" });
+});
+
+describe("pesan susulan di run yang sama", () => {
+  const [FIRST, SECOND] = ["Halimun ada?", "Boleh dikirim sebagai kado?"];
+  const settled = { calls: [send("Ada, Kak.")] };
+  const promised = { calls: [send("Ada, Kak. Ongkirnya kucek dulu ya.")] };
+  const askOwner = { calls: [call("ask_owner", { question: "Boleh dikirim sebagai kado?" })] };
+  // Susulannya datang selagi model menulis giliran keduanya.
+  const interrupted = (turn: object) => async () => {
+    await say(SECOND);
+    return turn;
+  };
+  const finished = { text: "Stoknya sudah dijawab." };
+  const looksUp = { calls: [call("search_products", { query: "halimun" })] };
+
+  it("kartunya tidak membuka lagi pertanyaan yang sudah tuntas", async () => {
+    await work(await startRun(FIRST), script(settled, interrupted(finished), askOwner));
+    expect(await conversation()).toMatchObject({ activity: "waiting", unanswered: [SECOND] });
+  });
+
+  it("pertanyaan yang belum tuntas saat susulannya datang ikut dibuka", async () => {
+    await work(await startRun(FIRST), script(promised, interrupted(looksUp), askOwner));
+    expect(await conversation()).toMatchObject({ activity: "waiting", unanswered: [FIRST, SECOND] });
+  });
+
+  it("yang diserahkan ke pemilik juga hanya yang belum tuntas", async () => {
+    await work(await startRun(FIRST), script(settled, interrupted(finished), { calls: [call("handover_to_human")] }));
+    expect(await conversation()).toMatchObject({ isTakenOver: true, unanswered: [SECOND] });
+  });
+
+  it("begitu juga bila run-nya gagal", async () => {
+    const run = await startRun(FIRST);
+    const first = script(settled, interrupted(finished));
+    let turns = 0;
+    await work(run, { generate: (request) => (turns++ < 2 ? first.generate(request) : broken.generate(request)) });
+    expect((await readRun(run)).status).toBe("failed");
+    expect(await conversation()).toMatchObject({ activity: "stuck", unanswered: [SECOND] });
+  });
 });
 
 it("kartu yang habis waktunya bisa dimintakan lagi", async () => {

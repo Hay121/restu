@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { agentRuns } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
-import { lockConversation } from "../../domain/conversations/messages.ts";
+import { hasOwnerWritten, lockConversation } from "../../domain/conversations/messages.ts";
 import {
   answerMessages,
   claimMessages,
@@ -10,9 +10,10 @@ import {
   reopenMessages,
   requeueMessages,
 } from "../../domain/conversations/queue.ts";
-import type { RunRef } from "./history.ts";
+import { listSteps, type RunRef } from "./history.ts";
 import { renewLock, type RunLock } from "./locks.ts";
 import { sendNotice } from "./notice.ts";
+import { closingReply, unsettledSince } from "./questions.ts";
 import { readStopReason, TAKEN_OVER } from "./state.ts";
 
 const APOLOGY = "Maaf Kak, sistem kami sedang terganggu. Kalau ada yang belum terjawab, tulis lagi sebentar lagi, ya.";
@@ -41,14 +42,20 @@ export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
       // pemilik: di sana yang belum terjawab menunggu balasannya.
       if (stopReason !== TAKEN_OVER) await answerMessages(tx, runId);
     }
+    const steps = await listSteps(tx, runId);
     if (status === "failed") {
-      // Run yang gagal tidak boleh meninggalkan pelanggan tanpa kabar, dan tidak ada pertanyaannya yang dianggap beres.
+      // Run yang gagal tidak boleh meninggalkan pelanggan tanpa kabar, dan pertanyaannya belum dianggap beres.
       await claimMessages(tx, runId, unread);
-      await reopenMessages(tx, runId);
+      await reopenMessages(tx, runId, unsettledSince(steps));
       await sendNotice(tx, { tenantId, conversationId, runId, text: APOLOGY });
     }
     await closeRun(tx, lock, { status, note });
-    if (status === "cancelled") await requeueMessages(tx, conversationId);
+    if (status === "cancelled") {
+      // Agennya dihentikan selagi mengecek yang baru ia janjikan. Balasan pemilik sudah menjawab semuanya.
+      const isUnsettled = closingReply(steps) === null && !(await hasOwnerWritten(tx, conversationId, createdAt));
+      if (isUnsettled) await reopenMessages(tx, runId, unsettledSince(steps));
+      await requeueMessages(tx, conversationId);
+    }
     return true;
   });
 }

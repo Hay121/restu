@@ -2,6 +2,7 @@ import { z } from "zod";
 import { listLatestMessages, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
 import { reopenMessages } from "../../domain/conversations/queue.ts";
 import { transferConversation } from "../../domain/conversations/transfer.ts";
+import { mayMessage } from "../policy/rules.ts";
 import { reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
 
@@ -31,15 +32,18 @@ export const handoverToHuman = defineTool({
     evidence: [],
     form: null,
   }),
-  async run(tx, { input, ctx: { tenantId, runId, conversationId } }): Promise<HandoverResult> {
+  async run(tx, { input, ctx }): Promise<HandoverResult> {
+    const { tenantId, runId, conversationId } = ctx;
     const [latest] = await listLatestMessages(tx, conversationId, 1);
     const { isBlocked } = await readRecipient(tx, conversationId);
+    // Kabarnya hanya keluar bila pemilik sudah membacanya di kartu, atau memang tidak ingin membaca setiap pesan dulu.
+    const isAllowed = ctx.approvalId !== null || mayMessage(ctx.mandate);
     // Agen yang baru saja membalas sudah mengabarkannya dengan kata-katanya sendiri.
-    if (latest?.sender !== "agent" && !isBlocked) {
+    if (isAllowed && latest?.sender !== "agent" && !isBlocked) {
       await sendAgentMessage(tx, { tenantId, conversationId, runId, text: HANDED_OVER, actor: "system" });
     }
     await transferConversation(tx, { tenantId, conversationId }, "handed_over", runId);
-    await reopenMessages(tx, runId);
+    await reopenMessages(tx, runId, ctx.unsettledSince);
     return { reason: input.reason };
   },
   describe: () => "Menyerahkan percakapan ini ke pemilik",

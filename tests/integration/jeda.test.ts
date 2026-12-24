@@ -83,6 +83,17 @@ it("pesan yang sudah dibalas tidak dijawab dua kali", async () => {
   expect(await activities()).toEqual(["idle"]);
 });
 
+it("janji 'kucek dulu' belum dihitung sebagai jawaban bila agennya dihentikan sebelum selesai mengecek", async () => {
+  const run = await startRun("Halimun ada? Ongkir ke Tebet berapa?");
+  await work(run, script({ calls: [send("Ada, Kak. Ongkirnya kucek dulu ya.")] }, async () => {
+    await pause();
+    return search;
+  }));
+  expect((await readRun(run)).status).toBe("cancelled");
+  expect(await readMessages()).toMatchObject([{ runId: null, answeredAt: null }]);
+  expect(await resume()).toHaveLength(1);
+});
+
 it("janji 'kutanyakan dulu' belum dihitung sebagai jawaban", async () => {
   await setMandate({ autonomy_level: "dampingi" });
   const run = await startRun("Halimun 1");

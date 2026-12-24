@@ -18,6 +18,7 @@ export type RunContext = {
   mandate: Mandate;
   knownFigures: Figures; // Nominal dan persen yang pernah diberikan server ke model di run ini.
   unpaidOrders: string[]; // Kode pesanan yang menurut bacaan terakhir model belum dibayar.
+  unsettledSince: Date; // Kapan pertanyaan pelanggan yang belum tuntas mulai dibaca agen.
   approvalId: string | null; // Terisi bila aksinya sudah direstui pemilik.
   now: Date;
 };

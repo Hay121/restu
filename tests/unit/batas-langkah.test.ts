@@ -23,7 +23,7 @@ function turn(...wanted: { name: string; args: object }[]): NewStep[] {
     })),
   ];
 }
-const check = (...steps: NewStep[][]) => overBudget([question, ...steps].flat().map((step, index): Step => ({ ...step, seq: index + 1 })));
+const check = (...steps: NewStep[][]) => overBudget([question, ...steps].flat().map((step, index): Step => ({ ...step, seq: index + 1, createdAt: new Date(index) })));
 
 describe("jumlah giliran", () => {
   const busyTurns = (total: number) => Array.from({ length: total }, (_, index) => turn(search(`kopi ${index}`)));

@@ -7,6 +7,7 @@ import type { Situation } from "../policy/engine.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import type { RunContext } from "../tools/tool.ts";
 import { knownFigures, listSteps, unpaidOrders, type RunRef } from "./history.ts";
+import { unsettledSince } from "./questions.ts";
 
 export type RunState = Awaited<ReturnType<typeof readState>>;
 
@@ -40,10 +41,12 @@ export const TAKEN_OVER = "percakapan diambil alih pemilik";
 
 // Kenapa run ini tidak boleh dilanjutkan, atau null bila boleh. Balasan pemilik di tengah run juga menghentikannya, walau
 // percakapannya sudah dikembalikan: model sedang menyusun jawaban tanpa membaca balasan itu.
+// Ambil alih diperiksa sebelum Jeda, karena yang belum terjawab di sana menunggu pemilik, bukan agen.
 export async function readStopReason(tx: Tx, run: { conversationId: string; createdAt: Date }) {
   const { isPaused, pausedReason, isTakenOver } = await readRecipient(tx, run.conversationId);
-  if (isPaused) return pausedReason ? BLOWN : PAUSED;
-  return isTakenOver || (await hasOwnerWritten(tx, run.conversationId, run.createdAt)) ? TAKEN_OVER : null;
+  if (isTakenOver || (await hasOwnerWritten(tx, run.conversationId, run.createdAt))) return TAKEN_OVER;
+  if (!isPaused) return null;
+  return pausedReason ? BLOWN : PAUSED;
 }
 
 export const situationOf = ({ run, store, conversation, mandate }: RunState, call: Pick<Situation, "usage" | "isApproved">): Situation => ({
@@ -63,6 +66,7 @@ export const contextOf = ({ run, store, conversation, mandate, steps }: RunState
   mandate,
   knownFigures: knownFigures(steps),
   unpaidOrders: unpaidOrders(steps),
+  unsettledSince: unsettledSince(steps),
   approvalId,
   now: new Date(),
 });

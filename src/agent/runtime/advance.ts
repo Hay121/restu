@@ -2,17 +2,17 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { claimMessages } from "../../domain/conversations/queue.ts";
 import { logError } from "../../lib/logger.ts";
 import { LlmUnavailableError } from "../llm/chain.ts";
-import type { LlmClient, LlmRequest, LlmTurn, ToolCall } from "../llm/client.ts";
+import type { LlmClient, LlmRequest, LlmTurn } from "../llm/client.ts";
 import { followUpPrompt, NO_REPLY_PROMPT } from "../prompts/context.ts";
 import { systemPrompt } from "../prompts/system.ts";
 import type { HandoverResult } from "../tools/handover-to-human.ts";
-import { findTool, toolSpecs } from "../tools/registry.ts";
-import type { MessageResult } from "../tools/send-customer-message.ts";
+import { toolSpecs } from "../tools/registry.ts";
 import { overBudget } from "./budget.ts";
-import { handleOpenCalls, isWrite } from "./calls.ts";
+import { handleOpenCalls } from "./calls.ts";
 import { finish, type Ending } from "./finish.ts";
-import { appendStep, historyOf, modelSteps, openCalls, resultOf, sinceQuestion, type RunRef, type Step } from "./history.ts";
+import { appendStep, historyOf, openCalls, sinceQuestion, type RunRef, type Step } from "./history.ts";
 import { acquireLock, extendLock, LockLostError, releaseLock, write, type RunLock } from "./locks.ts";
+import { closingReply } from "./questions.ts";
 import { loadState, type RunState } from "./state.ts";
 
 export const BUSY_WAIT_SECONDS = 30;
@@ -75,7 +75,7 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
 
   // 4. Batas pengaman, lalu satu giliran model. Pelanggan yang sudah memegang tautan bayarnya tidak perlu tahu bahwa
   //    ringkasan untuk pemiliknya gagal ditulis, jadi kegagalan sesudah itu tidak dihitung sebagai run yang gagal.
-  const isBilled = isBillSent(steps);
+  const isBilled = closingReply(steps)?.payment_link_attached === true;
   const withoutSummary = { status: "completed", note: NO_SUMMARY } as const;
   const reason = overBudget(steps);
   if (reason) return finish(lock, isBilled ? withoutSummary : { status: "failed", note: reason });
@@ -129,15 +129,3 @@ function sinceNews({ steps, approvals }: RunState): Step[] {
 }
 
 const isReply = (step: Step) => step.type === "tool_result" && step.toolName === "send_customer_message" && step.payload.ok;
-
-// Tautan bayar sudah sampai, dan sesudah itu agen paling jauh hanya memperbarui rencananya. Balasan tanpa tautan tidak
-// dihitung, begitu juga bila di giliran yang sama agen masih mencari sesuatu: isinya bisa jadi "soal itu kucek dulu ya".
-function isBillSent(steps: Step[]): boolean {
-  const isPlan = ({ name }: ToolCall) => findTool(name)?.risk === "meta";
-  const turns = modelSteps(sinceQuestion(steps)).map(({ payload }) => payload.toolCalls.filter((call) => !isPlan(call)));
-  const calls = turns.findLast((turn) => turn.length > 0) ?? [];
-  const last = calls.at(-1);
-  if (last?.name !== "send_customer_message" || !calls.every(isWrite)) return false;
-  const result = resultOf(steps, last)?.payload;
-  return result?.ok === true && (result.data as MessageResult).payment_link_attached;
-}

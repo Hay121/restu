@@ -14,11 +14,10 @@ import type { ToolCard, ToolResult } from "../tools/tool.ts";
 import { fingerprint } from "./budget.ts";
 import { appendStep, modelSteps, openCalls, resultOf } from "./history.ts";
 import { LockLostError, write, type RunLock } from "./locks.ts";
+import { isWrite } from "./questions.ts";
 import { contextOf, situationOf, type RunState } from "./state.ts";
 
 const EDITED = "Pemilik mengubah isinya sebelum menyetujui. Pakai angka di hasil ini, bukan yang kamu minta.";
-
-export const isWrite = (call: ToolCall) => !["read", "meta"].includes(findTool(call.name)?.risk ?? "read");
 
 // Tool baca dikerjakan bersamaan. Tool tulis satu per putaran, supaya yang berikutnya melihat hasil yang sebelumnya.
 // true berarti run ini sekarang menunggu restu, jadi pekerjanya berhenti dulu.
