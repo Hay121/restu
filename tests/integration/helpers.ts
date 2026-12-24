@@ -45,7 +45,7 @@ export async function createStore(name: string, expiresAt = new Date(Date.now() 
 }
 
 export async function cleanUp(...stores: { id: string }[]) {
-  await owner`delete from tenants where id in ${owner(stores.map((store) => store.id))}`;
+  if (stores.length > 0) await owner`delete from tenants where id in ${owner(stores.map((store) => store.id))}`;
   await owner.end();
   await closePool();
 }
