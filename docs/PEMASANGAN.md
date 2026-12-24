@@ -1,6 +1,6 @@
 # Pemasangan
 
-Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, dan bagian 5 sesudah cabang `m2/…`. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
+Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
 
 ## 1. GitHub
 
@@ -155,7 +155,39 @@ Alamat `/api/internal/tick` menarik Kartu Restu yang kedaluwarsa, melepas stok d
 
 Untuk menghentikannya: `select cron.unschedule('restu-tick');`. Riwayat tugas tidak pernah dibersihkan Supabase sendiri; karena itu ada jadwal yang kedua. Tanpa penyapu, aplikasi tetap jalan: bagian yang sama dikerjakan selama ada pengunjung yang membuka Panggung Demo.
 
-## 6. Setiap kali ada migrasi baru
+## 6. Xendit dan Biteship
+
+Tanpa bagian ini, pembayaran dan kurir memakai simulasi. Langkahnya disusun dari dokumentasi [Xendit](https://docs.xendit.co/llms.txt) dan [Biteship](https://biteship.com/id/docs) dan **belum pernah dicoba**, jadi letak menunya bisa berbeda. Pakai **mode uji** saja; kunci aslinya tidak pernah diperlukan.
+
+1. **Kunci Xendit.** Daftar di [dashboard.xendit.co/register](https://dashboard.xendit.co/register) dan konfirmasi surelnya. Pastikan dasbornya di **Test Mode**; pilihannya ada di nama bisnis di kiri bawah. Buka **Settings → API Keys → Generate Secret Key**, dan beri izin **Write** untuk **Money-in**.
+2. **Kunci Biteship.** Daftar di [dashboard.biteship.com](https://dashboard.biteship.com/integrations), lalu nyalakan **Mode Testing** di bilah samping. Di halaman integrasi, buka **Pengaturan → Tambah Kunci API**. Dokumentasinya menyebut mode uji tidak memotong kuota bulanan, tetapi halaman biayanya tidak bisa dibuka saat panduan ini ditulis. Jadi periksa saldonya sesudah percobaan pertama.
+3. **Coba dulu di laptop.** Tulis `XENDIT_SECRET_KEY` (diawali `xnd_development_`) dan `BITESHIP_API_KEY` (diawali `biteship_test.`) di `.env.local`, lalu:
+
+   ```bash
+   pnpm providers:try
+   pnpm providers:try --pesan-kurir
+   ```
+
+   Yang pertama membuat lalu menutup satu tagihan uji, dan menanyakan ongkir Bogor ke Jakarta. Yang kedua juga memesan lalu membatalkan satu kurir uji. Kalau ada yang GAGAL, kodenya ikut ditampilkan. Kode 40001070 berarti ada kurir di `SHIPPING_COURIERS` yang belum aktif di akun Biteship. Hal lain yang belum pasti ada di [ADR 0007](adr/0007-penyedia-luar.md).
+4. **Isi variabel di Vercel**, lalu pasang ulang. Ini harus selesai sebelum langkah 5 dan 6, karena keduanya langsung mengirim percobaan ke situs.
+
+   | Variabel | Nilai |
+   |---|---|
+   | `PAYMENT_PROVIDER` | `xendit` |
+   | `XENDIT_SECRET_KEY` | Kunci dari langkah 1 |
+   | `XENDIT_WEBHOOK_TOKEN` | Token verifikasi di [pengaturan Webhook](https://dashboard.xendit.co/settings/developers#callbacks) Xendit |
+   | `SHIPPING_PROVIDER` | `biteship` |
+   | `BITESHIP_API_KEY` | Kunci dari langkah 2 |
+   | `BITESHIP_WEBHOOK_SECRET` | Nilai acak buatan sendiri, dengan perintah di `.env.example` |
+   | `ALLOW_SIM_FALLBACK` | `true`, supaya penyedia yang mati diganti simulasi berlabel |
+
+5. **Webhook Xendit.** Di **Settings → Webhooks**, isi `https://<nama-proyek>.vercel.app/api/webhooks/xendit` untuk empat kejadian: **Payment Session – Completed**, **Payment Session – Expired**, **Unified Refunds – Refund Request Succeeded**, dan **Unified Refunds – Refund Request Failed**. Tekan **Test & Save** di masing-masing.
+6. **Webhook Biteship.** Di halaman integrasi, buka **Pengaturan → Tambah Webhook**. Isi alamat `https://<nama-proyek>.vercel.app/api/webhooks/biteship`, pilih `order.status` dan `order.waybill_id`, tulis `x-restu-biteship` sebagai *signature key*, dan isi `BITESHIP_WEBHOOK_SECRET` sebagai *secret*. Sesudah tersimpan, nyalakan percobaan ulang tiga kali di [Atur Retry](https://dashboard.biteship.com/integrations/webhook); bawaannya mati.
+7. **Uji dari dasbornya.** Selama **Mode Testing** menyala, tombol kuning di tiap pesanan Biteship mengubah statusnya dan mengirim *webhook*. Untuk Xendit, cara membayar di halaman tagihan uji tidak diterangkan. Yang patut dicoba adalah [kartu uji](https://docs.xendit.co/docs/cards-simulate-card-scenarios.md) `4000 0000 0000 1000`, dengan masa berlaku di masa depan dan CVV bebas.
+
+Untuk memakai keduanya di aplikasi yang berjalan di laptop, isi variabel langkah 4 di `.env.local`. *Webhook* tidak bisa sampai ke laptop, jadi di sana pembayaran baru diketahui saat agen mengeceknya.
+
+## 7. Setiap kali ada migrasi baru
 
 Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya tidak ikut berubah.
 

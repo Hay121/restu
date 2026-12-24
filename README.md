@@ -62,8 +62,9 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 | `LLM_MODEL_AGENT`, `LLM_DAILY_REQUEST_LIMITS` | Bila `live` | Model utama, dan jatah permintaan per hari untuk tiap model |
 | `LLM_FALLBACK_CHAIN` | Tidak | Model cadangan menurut urutan |
 | `LLM_THINKING_LEVEL`, `LLM_TIMEOUT_SECONDS` | Tidak (`low`, 20) | Ketelitian model dan batas waktu satu panggilan |
-| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Tidak (`mock`) | Pembayaran; `xendit` baru tersedia di M3 dan memerlukan kunci |
-| `SHIPPING_PROVIDER`, `BITESHIP_API_KEY` | Tidak (`mock`) | Kurir; `biteship` baru tersedia di M3 dan memerlukan kunci |
+| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Tidak (`mock`) | Pembayaran; kunci dan token *webhook* wajib bila `xendit` |
+| `SHIPPING_PROVIDER`, `BITESHIP_API_KEY`, `BITESHIP_WEBHOOK_SECRET` | Tidak (`mock`) | Kurir; kunci dan rahasia *webhook* wajib bila `biteship` |
+| `BITESHIP_WEBHOOK_HEADER`, `SHIPPING_COURIERS` | Tidak (`x-restu-biteship`, empat kurir) | Nama *header* rahasia *webhook*, dan kurir yang ditanyakan ongkirnya |
 
 ## Getting Started
 
