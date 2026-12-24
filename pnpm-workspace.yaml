@@ -1,3 +1,9 @@
+# Versi pustaka ditulis persis (tanpa ^) di package.json, supaya mudah disalin ke proposal.
+savePrefix: ""
+
+# Skrip pemasangan milik pustaka hanya jalan bila disetujui di sini.
+# Ketiganya tidak kita perlukan: biner siap pakainya sudah ikut terunduh.
 allowBuilds:
+  esbuild: false
   sharp: false
   unrs-resolver: false
