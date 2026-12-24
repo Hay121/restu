@@ -1,5 +1,5 @@
-import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
-import { conversations, customers, messages, tenants } from "../../db/schema.ts";
+import { and, desc, eq, gt, inArray, isNull, max, ne, sql } from "drizzle-orm";
+import { conversations, customers, messages, orders, payments, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../audit/record.ts";
 import { answerMessages } from "./queue.ts";
@@ -7,7 +7,8 @@ import { answerMessages } from "./queue.ts";
 // Jam basis data, bukan jam server aplikasi. Urutan chat tidak boleh bergantung pada jam yang berbeda-beda.
 const dbClock = sql`clock_timestamp()`;
 
-type AgentMessage = { tenantId: string; conversationId: string; runId: string; text: string; actor?: "agent" | "system" };
+// runId kosong hanya untuk kabar tetap yang dikirim di luar run, misalnya paketnya sudah sampai.
+type AgentMessage = { tenantId: string; conversationId: string; runId: string | null; text: string; actor?: "agent" | "system" };
 
 // Percakapan yang sedang terbuka dengan pelanggan ini. Dibuat bila belum ada.
 export async function openConversation(tx: Tx, { tenantId, customerId }: { tenantId: string; customerId: string }): Promise<string> {
@@ -42,7 +43,7 @@ export async function receiveCustomerMessage(tx: Tx, message: { tenantId: string
 
 export async function sendAgentMessage(tx: Tx, { tenantId, conversationId, runId, text, actor = "agent" }: AgentMessage) {
   await tx.insert(messages).values({ tenantId, conversationId, runId, sender: actor, body: text, createdAt: dbClock });
-  if (actor === "agent") await answerMessages(tx, runId);
+  if (actor === "agent" && runId) await answerMessages(tx, runId);
   await recordAudit(tx, {
     tenantId,
     actorType: actor,
@@ -79,11 +80,16 @@ export async function hasOwnerWritten(tx: Tx, conversationId: string, since: Dat
   return (await tx.select({ id: messages.id }).from(messages).where(newer).limit(1)).length > 0;
 }
 
+// Apakah pelanggan sudah mendengar sesuatu dari run ini, dari agennya atau dari sistem.
+export async function hasRunWritten(tx: Tx, runId: string) {
+  const isFromRun = and(eq(messages.runId, runId), inArray(messages.sender, ["agent", "system"]));
+  return (await tx.select({ id: messages.id }).from(messages).where(isFromRun).limit(1)).length > 0;
+}
+
 export async function readRecipient(tx: Tx, conversationId: string) {
   const [recipient] = await tx
     .select({
       isBlocked: customers.isBlocked,
-      lastMessageAt: conversations.lastCustomerMessageAt,
       status: conversations.status,
       agentPaused: tenants.agentPaused,
       pausedReason: tenants.pausedReason,
@@ -95,6 +101,19 @@ export async function readRecipient(tx: Tx, conversationId: string) {
   if (!recipient) throw new Error("Percakapan tidak ditemukan.");
   const { status, agentPaused: isPaused, ...rest } = recipient;
   return { ...rest, isPaused, isTakenOver: status !== "agent", isServedByAgent: status === "agent" && !isPaused };
+}
+
+// Kapan pelanggan terakhir menulis atau membayar. Keduanya berarti ia sedang menunggu kabar dari toko.
+export async function readLastActivity(tx: Tx, conversationId: string): Promise<Date | null> {
+  const [conversation] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
+  if (!conversation) throw new Error("Percakapan tidak ditemukan.");
+  const [paid] = await tx
+    .select({ at: max(payments.paidAt) })
+    .from(payments)
+    .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
+    .where(eq(orders.customerId, conversation.customerId));
+  const times = [conversation.lastCustomerMessageAt, paid?.at].flatMap((at) => (at ? [at.getTime()] : []));
+  return times.length > 0 ? new Date(Math.max(...times)) : null;
 }
 
 // Mengunci dan membaca pesan harus dua perintah terpisah. Bila digabung, pesan yang disimpan

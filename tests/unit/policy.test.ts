@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decide, type Situation } from "@/agent/policy/engine";
 import { parseMandate, type Mandate } from "@/agent/policy/mandate";
-import { discountRule, messageRule, orderRule, refundRule } from "@/agent/policy/rules";
+import { courierRule, discountRule, messageRule, orderRule, refundRule } from "@/agent/policy/rules";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 
 const mandate = parseMandate(DEFAULT_MANDATE);
@@ -185,15 +185,36 @@ describe("MND-RFND", () => {
   });
 });
 
+describe("MND-SHIP", () => {
+  const parcel = { costIdr: 22_000, paidIdr: 22_000, cancelledTimes: 0, hasLeftStore: false };
+  it.each([
+    ["ongkirnya tetap", {}, "ALLOW"],
+    ["ongkirnya turun", { costIdr: 18_000 }, "ALLOW"],
+    ["naik tepat sebesar toleransi", { costIdr: 27_000 }, "ALLOW"],
+    ["naik satu rupiah di atas toleransi", { costIdr: 27_001 }, "REQUIRE_APPROVAL"],
+    ["kurirnya pernah batal sekali", { cancelledTimes: 1 }, "ALLOW"],
+    ["kurirnya sudah batal dua kali", { cancelledTimes: 2 }, "REQUIRE_APPROVAL"],
+    ["barangnya sempat dibawa kurir", { cancelledTimes: 1, hasLeftStore: true }, "REQUIRE_APPROVAL"],
+  ])("%s", (_case, change, kind) => {
+    expect(courierRule({ ...parcel, ...change }, mandate)).toMatchObject({ kind, ruleId: "MND-SHIP" });
+  });
+
+  it("alasannya menyebut selisihnya, dan pemilik bisa mematikan pemesanan otomatis", () => {
+    expect(courierRule({ ...parcel, costIdr: 30_000 }, mandate)).toMatchObject({ reason: expect.stringContaining("Rp8.000") });
+    const manual = parseMandate({ ...DEFAULT_MANDATE, shipping: { ...DEFAULT_MANDATE.shipping, auto_book_when_paid: false } });
+    expect(courierRule(parcel, manual)).toMatchObject({ kind: "REQUIRE_APPROVAL", ruleId: "MND-SHIP" });
+  });
+});
+
 describe("MND-MSG", () => {
   const now = new Date("2026-12-26T12:00:00Z");
-  const customer = { isBlocked: false, lastMessageAt: new Date("2026-12-26T11:59:00Z") };
+  const customer = { isBlocked: false, lastActiveAt: new Date("2026-12-26T11:59:00Z") };
 
   it.each([
-    ["baru saja menulis", customer, "ALLOW"],
-    ["tepat 24 jam lalu", { ...customer, lastMessageAt: new Date("2026-12-25T12:00:00Z") }, "ALLOW"],
-    ["lebih dari 24 jam lalu", { ...customer, lastMessageAt: new Date("2026-12-25T11:59:59Z") }, "REQUIRE_APPROVAL"],
-    ["belum pernah menulis", { ...customer, lastMessageAt: null }, "REQUIRE_APPROVAL"],
+    ["baru saja menulis atau membayar", customer, "ALLOW"],
+    ["tepat 24 jam lalu", { ...customer, lastActiveAt: new Date("2026-12-25T12:00:00Z") }, "ALLOW"],
+    ["lebih dari 24 jam lalu", { ...customer, lastActiveAt: new Date("2026-12-25T11:59:59Z") }, "REQUIRE_APPROVAL"],
+    ["belum pernah menulis atau membayar", { ...customer, lastActiveAt: null }, "REQUIRE_APPROVAL"],
     ["diblokir", { ...customer, isBlocked: true }, "DENY"],
   ])("pelanggan %s", (_case, state, kind) => {
     expect(messageRule({ ...state, now }, mandate)).toMatchObject({ kind, ruleId: "MND-MSG" });

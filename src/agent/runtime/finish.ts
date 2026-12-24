@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { agentRuns, orders } from "../../db/schema.ts";
+import { agentRuns } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
-import { hasOwnerWritten, lockConversation } from "../../domain/conversations/messages.ts";
+import { hasOwnerWritten, hasRunWritten, lockConversation } from "../../domain/conversations/messages.ts";
 import {
   answerMessages,
   claimMessages,
@@ -10,10 +10,12 @@ import {
   reopenMessages,
   requeueMessages,
 } from "../../domain/conversations/queue.ts";
-import { eventNotice, requeueEvent } from "./events.ts";
+import { readOrder } from "../../domain/orders/find.ts";
+import { markAnnounced } from "../../domain/shipping/shipment.ts";
+import { requeueEvent } from "./events.ts";
 import { listSteps, type RunRef } from "./history.ts";
 import { renewLock, type RunLock } from "./locks.ts";
-import { sendNotice } from "./notice.ts";
+import { eventNotice, sendNotice } from "./notice.ts";
 import { closingReply, unsettledSince } from "./questions.ts";
 import { readStopReason, TAKEN_OVER } from "./state.ts";
 
@@ -65,17 +67,25 @@ export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
 
 type EventRun = typeof agentRuns.$inferSelect & { conversationId: string };
 
-// Peristiwa yang gagal tetap dikabarkan ke pelanggan, dan yang dihentikan pemilik antre lagi.
+// Peristiwa yang gagal tetap dikabarkan ke pelanggan, begitu juga nomor resi yang lupa disampaikan agennya. Yang dihentikan
+// pemilik antre lagi.
 async function finishEvent(tx: Tx, run: EventRun, ending: Ending): Promise<boolean> {
-  if (ending.status === "failed") await sendEventNotice(tx, run);
+  const { shipment } = await readOrder(tx, run.orderId ?? "");
+  if (ending.status === "failed" || (ending.status === "completed" && shipment)) await sendEventNotice(tx, run);
   await closeRun(tx, { tenantId: run.tenantId, runId: run.id }, ending);
   if (ending.status === "cancelled") await requeueEvent(tx, run);
   return true;
 }
 
+// Kabar dengan kalimat tetap, selama pelanggannya belum tahu: nomor resinya, atau bila kurirnya belum dipesan, bahwa
+// uangnya sudah diterima.
 export async function sendEventNotice(tx: Tx, { tenantId, id: runId, conversationId, orderId, triggerType }: EventRun) {
-  const [order] = await tx.select().from(orders).where(eq(orders.id, orderId ?? ""));
-  if (order) await sendNotice(tx, { tenantId, conversationId, runId, text: eventNotice(triggerType, order) });
+  const order = await readOrder(tx, orderId ?? "");
+  const { shipment } = order;
+  const isTold = shipment ? shipment.announcedAt !== null : await hasRunWritten(tx, runId);
+  if (isTold) return;
+  const isSent = await sendNotice(tx, { tenantId, conversationId, runId, text: eventNotice(triggerType, order, shipment) });
+  if (isSent && shipment) await markAnnounced(tx, shipment.id);
 }
 
 // Hanya menutup baris run-nya. Kapan boleh ditutup ditentukan pemanggilnya: finish untuk run yang sedang dikerjakan,

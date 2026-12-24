@@ -3,7 +3,7 @@ import { formatRupiah } from "@/lib/money";
 
 export type Control = "auto" | "ask" | "deny";
 export type ActionRow = MandateView["actions"][number];
-export type RangedAction = "apply_discount" | "create_payment_link" | "issue_refund";
+export type RangedAction = "apply_discount" | "create_payment_link" | "book_courier" | "issue_refund";
 
 // Rentang nilai yang dipegang satu kendali. upTo null berarti tanpa batas atas.
 export type Zone = { control: Control; from: number; upTo: number | null };
@@ -12,6 +12,7 @@ export const formatPercent = (value: number) => `${value}%`;
 export const RANGES = {
   apply_discount: { noun: "diskon", max: 50, step: 1, format: formatPercent },
   create_payment_link: { noun: "tagihan", max: 5_000_000, step: 100_000, format: formatRupiah },
+  book_courier: { noun: "kenaikan ongkir", max: 50_000, step: 1_000, format: formatRupiah },
   issue_refund: { noun: "refund", max: 500_000, step: 10_000, format: formatRupiah },
 } satisfies Record<RangedAction, object>;
 export const isRanged = (name: Action): name is RangedAction => name in RANGES;
@@ -23,9 +24,14 @@ export function controlOf({ name, waitsAt }: ActionRow, { actions, autonomy_leve
 }
 
 export function zonesOf(row: ActionRow, settings: OwnerSettings): Zone[] {
-  const { discount, order, refund } = settings;
+  const { discount, order, refund, shipping } = settings;
   const control = controlOf(row, settings);
-  const autoMax = { apply_discount: discount.auto_max_pct, create_payment_link: order.auto_max_idr, issue_refund: refund.auto_max_idr }[row.name as RangedAction];
+  const autoMax = {
+    apply_discount: discount.auto_max_pct,
+    create_payment_link: order.auto_max_idr,
+    book_courier: shipping.cost_tolerance_idr,
+    issue_refund: refund.auto_max_idr,
+  }[row.name as RangedAction];
   const hardMax = row.name === "apply_discount" ? discount.hard_max_pct : null;
 
   const limits: { control: Control; upTo: number | null }[] = [

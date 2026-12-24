@@ -21,6 +21,7 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
 const NOTE: Partial<Record<Action, { text: string; when: Control[] }>> = {
   send_customer_message: { text: "Untuk menghentikan semua balasan, pakai tombol Jeda.", when: ["auto", "ask"] },
   create_payment_link: { text: "Dihitung dari harga barang ditambah ongkir, sebelum dipotong diskon.", when: ["auto"] },
+  book_courier: { text: "Kurir dipesan begitu pesanannya lunas. Kenaikannya dihitung dari ongkir yang sudah dibayar pelanggan.", when: ["auto"] },
   issue_refund: { text: "Refund tidak pernah melebihi yang sudah dibayar pelanggan.", when: ["auto", "ask"] },
 };
 
@@ -84,6 +85,7 @@ function RangeEditor({ name, row, settings, saved, onChange }: Props & { name: R
   const auto = {
     apply_discount: { label: "Otomatis sampai", value: discount.auto_max_pct, saved: saved.discount.auto_max_pct },
     create_payment_link: { label: "Otomatis sampai", value: settings.order.auto_max_idr, saved: saved.order.auto_max_idr },
+    book_courier: { label: "Otomatis sampai", value: settings.shipping.cost_tolerance_idr, saved: saved.shipping.cost_tolerance_idr },
     issue_refund: { label: "Otomatis sampai", value: settings.refund.auto_max_idr, saved: saved.refund.auto_max_idr },
   }[name];
   const changeAuto = (value: number) =>
@@ -91,6 +93,7 @@ function RangeEditor({ name, row, settings, saved, onChange }: Props & { name: R
       {
         apply_discount: { ...settings, discount: { auto_max_pct: value, hard_max_pct: Math.max(value, discount.hard_max_pct) } },
         create_payment_link: { ...settings, order: { auto_max_idr: value } },
+        book_courier: { ...settings, shipping: { ...settings.shipping, cost_tolerance_idr: value } },
         issue_refund: { ...settings, refund: { auto_max_idr: value } },
       }[name],
     );

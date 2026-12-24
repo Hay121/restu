@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { outboundProblem } from "@/agent/guards/outbound";
-import { followUpPrompt, openingPrompt } from "@/agent/prompts/context";
+import { eventPrompt, followUpPrompt, openingPrompt } from "@/agent/prompts/context";
 import { systemPrompt } from "@/agent/prompts/system";
+import type { RunScope } from "@/agent/policy/engine";
 import { parseMandate } from "@/agent/policy/mandate";
 import { TOOLS } from "@/agent/tools/registry";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
@@ -20,6 +21,7 @@ const situation: Situation = {
       discountIdr: 19_200,
       shippingCostIdr: 12_000,
       shipping: null,
+      shipment: null,
       items: [
         { sku: "KTH-HLM-200", name: "Halimun 200 g", qty: 2, note: null, unitPriceIdr: 85_000 },
         { sku: "KTH-KTL-150", name: "Keripik Talas", qty: 1, note: null, unitPriceIdr: 22_000 },
@@ -30,18 +32,35 @@ const situation: Situation = {
   newMessages: [{ body: "rinciannya apa saja, Kak?" }],
 };
 
+const SCOPES: RunScope[] = ["customer", "event"];
 const store = { name: "Kopi Tepi Hujan", ownerName: "Rina", originAddress: "Bogor" };
-const instructionsAt = (change: Record<string, unknown> = {}) =>
-  systemPrompt({ store, mandate: parseMandate({ ...DEFAULT_MANDATE, ...change }), run: { createdAt: new Date() } });
-const limitsAt = (change?: Record<string, unknown>) => instructionsAt(change).split("# Batas Kuasa saat ini")[1]?.split("# Waktu sekarang")[0] ?? "";
+const instructionsAt = (change: Record<string, unknown> = {}, scope: RunScope = "customer") =>
+  systemPrompt({ store, mandate: parseMandate({ ...DEFAULT_MANDATE, ...change }), run: { scope, startedAt: new Date() } });
+const limitsAt = (change?: Record<string, unknown>, scope?: RunScope) =>
+  instructionsAt(change, scope).split("# Batas Kuasa saat ini")[1]?.split("# Waktu sekarang")[0] ?? "";
 
 // Model yang disuruh memanggil tool yang tidak ada akan berputar-putar, dan tidak ada tes lain yang memperhatikannya.
 it("instruksi dan deskripsi hanya menyebut tool yang benar-benar ada", () => {
-  const instructions = instructionsAt();
-  const known = [...TOOLS.map(({ name }) => name), "payment_link_for", "awaiting_payment", "discount_pct", "quote_id", "pesanan_aktif", "riwayat_chat", "pesan_pelanggan"];
+  const instructions = SCOPES.map((scope) => instructionsAt({}, scope)).join("\n");
+  const known = [...TOOLS.map(({ name }) => name), "payment_link_for", "tracking_for", "awaiting_payment", "discount_pct", "quote_id", "pesanan_aktif", "riwayat_chat", "pesan_pelanggan"];
   const mentioned = [instructions, ...TOOLS.map(({ description }) => description)].flatMap((text) => text.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? []);
   expect(mentioned.filter((word) => !known.includes(word))).toEqual([]);
-  expect(mentioned).toEqual(expect.arrayContaining(["ask_owner", "handover_to_human", "issue_refund"]));
+  expect(mentioned).toEqual(expect.arrayContaining(["ask_owner", "handover_to_human", "issue_refund", "book_courier"]));
+});
+
+it("tiap jenis run hanya membaca tugas dan tool-nya sendiri", () => {
+  const customer = instructionsAt({}, "customer");
+  const event = instructionsAt({}, "event");
+  expect(customer).toContain("Pesanan berjalan begini");
+  expect(customer).not.toContain("book_courier");
+  expect(event).toContain("book_courier");
+  for (const tool of ["upsert_draft_order", "apply_discount", "create_payment_link", "handover_to_human"]) expect(event).not.toContain(tool);
+  for (const [scope, text] of [["customer", customer], ["event", event]] as const) {
+    const usable = TOOLS.filter(({ scopes }) => scopes.includes(scope)).map(({ name }) => name);
+    const mentioned = TOOLS.map(({ name }) => name).filter((name) => text.includes(name));
+    expect(mentioned.filter((name) => !usable.includes(name)), scope).toEqual([]);
+    expect(text.match(/^\d+\. /gm)?.map((mark) => Number.parseInt(mark, 10)), scope).toEqual(Array.from({ length: text.match(/^\d+\. /gm)?.length ?? 0 }, (_, index) => index + 1));
+  }
 });
 
 describe("Batas Kuasa yang dibaca model", () => {
@@ -73,6 +92,51 @@ describe("Batas Kuasa yang dibaca model", () => {
   });
 });
 
+describe("Batas Kuasa di run peristiwa", () => {
+  it("hanya menyebut aksi yang bisa ia lakukan, dengan batas ongkirnya", () => {
+    const limits = limitsAt({}, "event");
+    expect(limits).toContain("Memesan kurir dengan ongkir paling banyak Rp5.000 di atas yang dibayar pelanggan boleh kamu kerjakan sendiri");
+    expect(limits).toContain("Refund selalu menunggu restu");
+    expect(limits).not.toMatch(/Diskon|Tagihan|draf/);
+    expect(limitsAt()).not.toContain("kurir");
+  });
+
+  it("kurir yang tidak boleh dipesan sendiri disebut menunggu restu", () => {
+    const waiting = "Memesan kurir selalu menunggu restu";
+    expect(limitsAt({ shipping: { ...DEFAULT_MANDATE.shipping, auto_book_when_paid: false } }, "event")).toContain(waiting);
+    expect(limitsAt({ autonomy_level: "dampingi" }, "event")).toContain(waiting);
+    expect(limitsAt({ actions: { book_courier: "ask" } }, "event")).toContain(waiting);
+  });
+});
+
+describe("yang dibaca agen saat sebuah kejadian memulainya", () => {
+  const [order] = situation.activeOrders;
+  if (!order) throw new Error("Contoh pesanannya tidak ada.");
+  const booked = { courier: "jne", service: "reg", status: "booked", waybill: "JN-0099887766", announcedAt: null };
+  const read = (change: Partial<Parameters<typeof eventPrompt>[0]> = {}) => eventPrompt({ customer: situation.customer, order: { ...order, status: "paid" }, chat: [], cancelled: null, ...change });
+
+  it("pembayaran, dengan isi pesanannya", () => {
+    const { prompt, summary } = read();
+    expect(prompt).toContain('<pemicu jenis="payment_event">\n<kejadian>Penyedia pembayaran memastikan KTH-1016 sudah lunas.</kejadian>');
+    expect(prompt).not.toContain('"shipment"');
+    expect(summary).toBe("Pembayaran KTH-1016 masuk");
+  });
+
+  it("kurir yang batal, dengan keterangannya dan di mana barangnya", () => {
+    const atStore = read({ cancelled: { note: "Kurir tidak ditemukan", hasLeftStore: false } });
+    expect(atStore.prompt).toContain('<pemicu jenis="shipment_event">\n<kejadian>Kurir batal mengantar KTH-1016. Keterangan kurirnya: Kurir tidak ditemukan. Barangnya masih di toko.</kejadian>');
+    expect(read({ cancelled: { note: "Dikembalikan", hasLeftStore: true } }).prompt).toContain("Paketnya sempat dibawa kurir.");
+  });
+
+  it("nomor resinya tidak ikut, hanya disebut sudah ada atau belum", () => {
+    const { prompt } = read({ order: { ...order, status: "processing", shipment: booked } });
+    expect(prompt).toContain('"shipment":{"courier":"jne","service":"reg","status":"booked","has_waybill":true}');
+    expect(prompt).not.toContain("0099887766");
+    expect(prompt).toContain("Kurirnya sudah dipesan, tetapi pelanggan belum dikabari.");
+    expect(read({ order: { ...order, status: "processing", shipment: { ...booked, announcedAt: new Date() } } }).prompt).not.toContain("belum dikabari");
+  });
+});
+
 it("rincian pesanan yang sudah ada boleh disebut ulang tanpa mencari harganya lagi", () => {
   const { figures } = openingPrompt(situation);
   const answer = "2 Halimun Rp170.000 (Rp85.000 per bungkus), 1 Keripik Talas Rp22.000, diskon 10% Rp19.200, ongkir Rp12.000. Totalnya Rp184.800.";
@@ -97,7 +161,7 @@ it("semua teks dari luar dibungkus sebelum masuk prompt", () => {
   const item = { sku: "A", name: "B", qty: 1, unitPriceIdr: 0, note: attack };
   const { prompt } = openingPrompt({
     customer: { displayName: attack, orderCount: 0, totalSpentIdr: 0 },
-    activeOrders: [{ code: "KTH-1", status: "draft", totalIdr: 0, refund: null, discountPct: 0, discountIdr: 0, shippingCostIdr: 0, shipping: null, items: [item] }],
+    activeOrders: [{ code: "KTH-1", status: "draft", totalIdr: 0, refund: null, discountPct: 0, discountIdr: 0, shippingCostIdr: 0, shipping: null, shipment: null, items: [item] }],
     chat: [{ sender: "customer", body: attack }],
     newMessages: [{ body: attack }],
   });

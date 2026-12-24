@@ -71,6 +71,13 @@
       "when": 1798147055019,
       "tag": "0009_tutup_tautan",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798147717718,
+      "tag": "0010_kabar_kurir",
+      "breakpoints": true
     }
   ]
 }

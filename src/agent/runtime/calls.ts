@@ -64,10 +64,11 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     const ctx = contextOf(state, approval?.id ?? null);
     const input = approval?.finalArgs ? (tool.ownerInput ?? tool.input).parse(approval.finalArgs) : asked.data;
     const { rule, card, callOut } = tool;
-    const { facts, usage } = await withTenant(lock.tenantId, async (tx) => {
-      const loaded = await tool.load?.(tx, input, ctx);
-      return { facts: loaded, usage: (await tool.usage?.(tx, { input, facts: loaded, ctx })) ?? null };
+    const { loaded, usage } = await withTenant(lock.tenantId, async (tx) => {
+      const saved = await tool.load?.(tx, input, ctx);
+      return { loaded: saved, usage: (await tool.usage?.(tx, { input, facts: saved, ctx })) ?? null };
     });
+    const facts = tool.lookUp ? await tool.lookUp({ input, facts: loaded, ctx }) : loaded;
     const situation = situationOf(state, { usage, isApproved: approval !== undefined });
     const decision = decide(tool, situation, () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
 

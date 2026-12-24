@@ -14,6 +14,7 @@ const actionsSchema = z.object({
   upsert_draft_order: choice,
   apply_discount: choice,
   create_payment_link: choice,
+  book_courier: choice,
   issue_refund: choice,
 });
 export type Action = keyof z.output<typeof actionsSchema>;
@@ -49,7 +50,7 @@ export const parseMandate = (settings: Record<string, unknown>): Mandate => mand
 // melonggarkan pilihan yang lama.
 export const ownerSettingsSchema = z
   .object({
-    ...mandateSchema.pick({ autonomy_level: true, discount: true, order: true, refund: true }).shape,
+    ...mandateSchema.pick({ autonomy_level: true, discount: true, order: true, refund: true, shipping: true }).shape,
     actions: actionsSchema,
     approval: z.object({ ttl_minutes: count.min(1).max(60) }),
     // Sekring berbatas nol akan menjeda toko di aksi pertamanya.
@@ -64,5 +65,5 @@ export const ownerSettingsSchema = z
   .refine(({ discount }) => discount.auto_max_pct <= discount.hard_max_pct);
 export type OwnerSettings = z.output<typeof ownerSettingsSchema>;
 
-export const ownerSettingsOf = ({ autonomy_level, actions, discount, order, refund, approval, breaker }: Mandate): OwnerSettings =>
-  ({ autonomy_level, actions, discount, order, refund, approval, breaker });
+export const ownerSettingsOf = ({ autonomy_level, actions, discount, order, refund, shipping, approval, breaker }: Mandate): OwnerSettings =>
+  ({ autonomy_level, actions, discount, order, refund, shipping, approval, breaker });

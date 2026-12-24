@@ -8,6 +8,7 @@ import { findCustomer } from "../../domain/customers/find.ts";
 import { cancelExpiredDrafts } from "../../domain/orders/cancel.ts";
 import { listActiveOrders, readOrder } from "../../domain/orders/find.ts";
 import { findLatestPayment, isOwed } from "../../domain/payments/bill.ts";
+import { findCancelledShipment } from "../../domain/shipping/shipment.ts";
 import { pauseStore } from "../../domain/store/pause.ts";
 import { countRuns } from "../../domain/store/usage.ts";
 import { logError } from "../../lib/logger.ts";
@@ -103,13 +104,13 @@ export async function startNextRun(tenantId: string, conversationId: string): Pr
   });
 }
 
-// Peristiwa tertua yang masih perlu diurus. Yang barang atau uangnya sudah sampai, misalnya karena dananya telanjur
-// dikembalikan, ditutup tanpa memanggil AI.
+// Peristiwa tertua yang masih perlu diurus. Yang sudah beres, misalnya karena dananya telanjur dikembalikan, ditutup tanpa
+// memanggil AI.
 async function nextEvent(tx: Tx, tenantId: string, conversationId: string) {
   const isWaiting = and(eq(agentRuns.conversationId, conversationId), eq(agentRuns.status, "queued"));
   for (const run of await tx.select().from(agentRuns).where(isWaiting).orderBy(asc(agentRuns.createdAt))) {
     const order = await readOrder(tx, run.orderId ?? "");
-    if (isOwed(order, await findLatestPayment(tx, order.id))) return { run, order };
+    if (isOwed({ ...order, payment: await findLatestPayment(tx, order.id) })) return { run, order };
     await closeRun(tx, { tenantId, runId: run.id }, { status: "completed", note: "Sudah beres sebelum sempat dikerjakan." });
   }
   return null;
@@ -120,7 +121,8 @@ async function startEventRun(tx: Tx, { tenantId, conversationId }: ConversationR
   await tx.update(agentRuns).set(start).where(eq(agentRuns.id, run.id));
   const ref = { tenantId, runId: run.id };
   const chat = await listLatestMessages(tx, conversationId, CHAT_LIMIT);
-  await appendStep(tx, ref, { type: "user_message", payload: eventPrompt({ trigger: run.triggerType, customer, order, chat }) });
+  const cancelled = run.triggerType === "shipment_event" ? await findCancelledShipment(tx, order.id) : null;
+  await appendStep(tx, ref, { type: "user_message", payload: eventPrompt({ customer, order, chat, cancelled }) });
   return ref;
 }
 

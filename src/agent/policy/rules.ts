@@ -68,6 +68,22 @@ export function refundRule(refund: { amountIdr: number; paidIdr: number; refusal
   return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason };
 }
 
+const MAX_CANCELLED = 2;
+
+// costIdr: ongkirnya sekarang. paidIdr: yang sudah dibayar pelanggan. hasLeftStore: kiriman sebelumnya batal sesudah
+// barangnya dibawa kurir.
+type Parcel = { costIdr: number; paidIdr: number; cancelledTimes: number; hasLeftStore: boolean };
+
+export function courierRule({ costIdr, paidIdr, cancelledTimes, hasLeftStore }: Parcel, { shipping }: Mandate): Decision {
+  const extraIdr = costIdr - paidIdr;
+  const ask = (reason: string): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "MND-SHIP", reason });
+  if (extraIdr > shipping.cost_tolerance_idr) return ask(`Ongkirnya sekarang ${formatRupiah(costIdr)}, lebih mahal ${formatRupiah(extraIdr)} dari yang dibayar pelanggan.`);
+  if (hasLeftStore) return ask("Paket sebelumnya batal sesudah dibawa kurir. Pastikan barangnya sudah kembali dan masih utuh.");
+  if (cancelledTimes >= MAX_CANCELLED) return ask(`Kurir untuk pesanan ini sudah batal ${cancelledTimes} kali.`);
+  if (!shipping.auto_book_when_paid) return ask("Di Batas Kuasa, kurir tidak dipesan otomatis.");
+  return { kind: "ALLOW", ruleId: "MND-SHIP" };
+}
+
 // Pertanyaan selalu sampai ke pemilik di tingkat mana pun, karena yang dicari memang jawabannya.
 export const questionRule = (): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "TANYA-PEMILIK", reason: "Hanya pemilik yang bisa menjawabnya." });
 
@@ -75,18 +91,18 @@ export const questionRule = (): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId:
 export const mayMessage = (mandate: Mandate) => standingRule({ name: "send_customer_message", risk: "external_comm" }, mandate) === null;
 
 export function messageRule(
-  customer: { isBlocked: boolean; lastMessageAt: Date | null; now: Date },
+  customer: { isBlocked: boolean; lastActiveAt: Date | null; now: Date }, // Kapan ia terakhir menulis atau membayar.
   mandate: Mandate,
 ): Decision {
   if (customer.isBlocked) {
     return { kind: "DENY", ruleId: "MND-MSG", reason: "Pelanggan ini diblokir." };
   }
   const hours = mandate.messaging.active_window_hours;
-  const isActive = customer.lastMessageAt && customer.now.getTime() - customer.lastMessageAt.getTime() <= hours * HOUR_MS;
+  const isActive = customer.lastActiveAt && customer.now.getTime() - customer.lastActiveAt.getTime() <= hours * HOUR_MS;
   if (isActive) return { kind: "ALLOW", ruleId: "MND-MSG" };
   return {
     kind: "REQUIRE_APPROVAL",
     ruleId: "MND-MSG",
-    reason: `Pelanggan tidak menulis dalam ${hours} jam terakhir.`,
+    reason: `Pelanggan tidak menulis atau membayar dalam ${hours} jam terakhir.`,
   };
 }

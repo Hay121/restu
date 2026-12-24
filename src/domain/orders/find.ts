@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, inArray, notInArray, type SQL } from "drizzle-orm";
-import { orderItems, orders, payments, refunds } from "../../db/schema.ts";
+import { and, asc, desc, eq, inArray, ne, notInArray, type SQL } from "drizzle-orm";
+import { orderItems, orders, payments, refunds, shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { BusinessError } from "../errors.ts";
 
@@ -8,10 +8,11 @@ const RECENT_ORDERS = 5;
 // Pesanan mana saja yang boleh dilihat sebuah run: milik satu pelanggan, atau hanya satu pesanan.
 export type OrderReach = { customerId: string } | { orderId: string };
 
+export const isWithin = (reach: OrderReach) => ("orderId" in reach ? eq(orders.id, reach.orderId) : eq(orders.customerId, reach.customerId));
+
 // INV-06: pesanan di luar jangkauannya diperlakukan sama dengan pesanan yang tidak ada.
 export async function findOrder(tx: Tx, code: string, reach: OrderReach) {
-  const isReachable = "orderId" in reach ? eq(orders.id, reach.orderId) : eq(orders.customerId, reach.customerId);
-  const [order] = await tx.select().from(orders).where(and(eq(orders.code, code), isReachable));
+  const [order] = await tx.select().from(orders).where(and(eq(orders.code, code), isWithin(reach)));
   if (!order) throw new BusinessError("UNKNOWN_ORDER", `Pesanan ${code} tidak ada pada pelanggan ini.`);
   return order;
 }
@@ -35,13 +36,18 @@ async function listOrders(tx: Tx, condition: SQL | undefined) {
   const ids = rows.map((order) => order.id);
   const items = await tx.select().from(orderItems).where(inArray(orderItems.orderId, ids)).orderBy(asc(orderItems.name));
   const returned = await tx
-    .select({ orderId: payments.orderId, amountIdr: refunds.amountIdr, items: refunds.items })
+    .select({ orderId: payments.orderId, amountIdr: refunds.amountIdr, items: refunds.items, status: refunds.status })
     .from(refunds)
     .innerJoin(payments, and(eq(payments.tenantId, refunds.tenantId), eq(payments.id, refunds.paymentId)))
     .where(inArray(payments.orderId, ids));
+  const parcels = await tx
+    .select()
+    .from(shipments)
+    .where(and(inArray(shipments.orderId, ids), ne(shipments.status, "cancelled")));
   return rows.map((order) => ({
     ...order,
     items: items.filter((item) => item.orderId === order.id),
     refund: returned.find(({ orderId }) => orderId === order.id) ?? null,
+    shipment: parcels.find(({ orderId }) => orderId === order.id) ?? null,
   }));
 }

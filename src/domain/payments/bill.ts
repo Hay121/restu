@@ -1,5 +1,5 @@
 import { and, desc, eq, getTableColumns, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { customers, orderItems, orders, payments } from "../../db/schema.ts";
+import { customers, orderItems, orders, payments, type shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { recordAudit } from "../audit/record.ts";
@@ -89,10 +89,16 @@ export const listOldBills = (tx: Tx, now: Date) =>
 
 export const markLinkClosed = (tx: Tx, paymentId: string) => tx.update(payments).set({ linkClosedAt: sql`now()` }).where(eq(payments.id, paymentId));
 
-// Sudah dibayar, tetapi barang atau uangnya belum sampai ke pelanggan: pesanan lunas yang belum punya kurir, atau pesanan
-// batal yang uangnya masih di toko.
-export const isOwed = ({ status }: Pick<Order, "status">, payment: Pick<typeof payments.$inferSelect, "status" | "refundedIdr"> | null) =>
-  status === "paid" || (status === "cancelled" && payment?.status === "paid" && payment.refundedIdr === 0);
+type Fulfilment = {
+  status: Order["status"];
+  payment: Pick<typeof payments.$inferSelect, "status" | "refundedIdr"> | null;
+  shipment: Pick<typeof shipments.$inferSelect, "announcedAt"> | null;
+};
+
+// Sudah dibayar, tetapi toko masih berutang sesuatu ke pelanggannya: kurirnya belum dipesan, nomor resinya belum dikabarkan,
+// atau pesanannya batal dan uangnya masih di toko.
+export const isOwed = ({ status, payment, shipment }: Fulfilment) =>
+  status === "paid" || (status === "processing" && shipment?.announcedAt === null) || (status === "cancelled" && payment?.status === "paid" && payment.refundedIdr === 0);
 
 // Tautan yang boleh dikirim ke pelanggan: hanya milik tagihan yang masih menunggu dibayar.
 export async function requireOpenBill(tx: Tx, order: Pick<Order, "id" | "code">) {

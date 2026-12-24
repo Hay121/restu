@@ -436,6 +436,8 @@ export const shipments = pgTable(
     costIdr: integer("cost_idr").notNull(),
     status: text("status", { enum: SHIPMENT_STATUSES }).notNull().default("booked"),
     tracking: jsonb("tracking").$type<TrackingEntry[]>().notNull().default([]),
+    // Kapan pelanggan dikabari bahwa paketnya dikirim dengan kurir ini.
+    announcedAt: timestamp("announced_at", { withTimezone: true }),
     raw: jsonb("raw").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
   },

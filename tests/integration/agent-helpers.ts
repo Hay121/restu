@@ -8,7 +8,7 @@ import { listSteps, type RunRef } from "@/agent/runtime/history";
 import type { Mandate } from "@/agent/policy/mandate";
 import { receiveEvent } from "@/agent/runtime/inbox";
 import { startNextRun } from "@/agent/runtime/triggers";
-import { agentRuns, approvals, customers, mandates, messages } from "@/db/schema";
+import { agentRuns, approvals, customers, mandates, messages, orders } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { withTenant, type Tx } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
@@ -70,6 +70,12 @@ export function freshStore() {
         tx.select({ sender: messages.sender, body: messages.body, runId: messages.runId }).from(messages).orderBy(asc(messages.createdAt)),
       ),
   };
+}
+
+export async function readOrderByCode(tx: Tx, code: string) {
+  const [order] = await tx.select().from(orders).where(eq(orders.code, code));
+  if (!order) throw new Error(`${code} tidak ada.`);
+  return order;
 }
 
 // Pelanggan membayar di halaman simulasi, lalu kabarnya sampai ke toko. Hasilnya percakapan yang harus dikerjakan agen.

@@ -152,8 +152,8 @@ describe("halamannya", () => {
 
   it("penggeser batas otomatis hanya ada selama batas itu berpengaruh", () => {
     const limitsIn = (html: string) => slidersIn(html).slice(0, -4);
-    expect(limitsIn(htmlOf())).toEqual(["10%", "30%", "Rp2.000.000", "Rp0", "30 menit"]);
+    expect(limitsIn(htmlOf())).toEqual(["10%", "30%", "Rp2.000.000", "Rp5.000", "Rp0", "30 menit"]);
     expect(limitsIn(htmlOf({ autonomy_level: "pantau" }))).toEqual(["30%", "30 menit"]);
-    expect(limitsIn(htmlOf({ actions: { ...bundled.actions, apply_discount: "deny" } }))).toEqual(["Rp2.000.000", "Rp0", "30 menit"]);
+    expect(limitsIn(htmlOf({ actions: { ...bundled.actions, apply_discount: "deny" } }))).toEqual(["Rp2.000.000", "Rp5.000", "Rp0", "30 menit"]);
   });
 });

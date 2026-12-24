@@ -1,18 +1,43 @@
-import { mandates } from "../../db/schema.ts";
+import { mandates, type orders, type shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
-import { listLatestMessages, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
+import { listLatestMessages, readLastActivity, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
+import { trackingLine } from "../../domain/shipping/shipment.ts";
 import { parseMandate } from "../policy/mandate.ts";
-import { mayMessage } from "../policy/rules.ts";
+import { mayMessage, messageRule } from "../policy/rules.ts";
 
-// Kabar dari sistem dengan kalimat yang tetap, bukan kata-kata model. Tidak dikirim bila pelanggannya diblokir atau
-// sedang dilayani pemilik, dan bila pemilik ingin membaca setiap pesan lebih dulu: tidak ada yang keluar tanpa restu.
-export async function sendNotice(tx: Tx, notice: { tenantId: string; conversationId: string; runId: string; text: string }) {
-  const { isBlocked, isServedByAgent } = await readRecipient(tx, notice.conversationId);
-  const [mandate] = await tx.select().from(mandates);
-  if (!mandate) throw new Error("Batas Kuasa toko tidak ditemukan.");
-  if (isBlocked || !isServedByAgent || !mayMessage(parseMandate(mandate.settings))) return;
+type Notice = { tenantId: string; conversationId: string; runId: string | null; text: string };
+type Order = Pick<typeof orders.$inferSelect, "code" | "status"> & { refund: { status: string } | null };
+type Shipment = Pick<typeof shipments.$inferSelect, "courier" | "service" | "waybill">;
 
-  const [latest] = await listLatestMessages(tx, notice.conversationId, 1);
-  if (latest?.body === notice.text) return; // Kalimat yang sama sudah menjadi yang terakhir dibaca pelanggan.
+// Kabar dari sistem dengan kalimat yang tetap, bukan kata-kata model. Tidak dikirim bila percakapannya sedang dilayani
+// pemilik, dan bila pesan agen pun harus dibaca pemilik lebih dulu: tidak ada yang keluar tanpa restu. false berarti tidak
+// dikirim.
+export async function sendNotice(tx: Tx, notice: Notice): Promise<boolean> {
+  const { conversationId, text } = notice;
+  const { isBlocked, isServedByAgent } = await readRecipient(tx, conversationId);
+  const [saved] = await tx.select().from(mandates);
+  if (!saved) throw new Error("Batas Kuasa toko tidak ditemukan.");
+  const mandate = parseMandate(saved.settings);
+  const rule = messageRule({ isBlocked, lastActiveAt: await readLastActivity(tx, conversationId), now: new Date() }, mandate);
+  if (!isServedByAgent || !mayMessage(mandate) || rule.kind !== "ALLOW") return false;
+
+  const [latest] = await listLatestMessages(tx, conversationId, 1);
+  if (latest?.body === text) return true; // Kalimat yang sama sudah menjadi yang terakhir dibaca pelanggan.
   await sendAgentMessage(tx, { ...notice, actor: "system" });
+  return true;
+}
+
+// Yang dibaca pelanggan bila agennya gagal atau harus menunggu di tengah jalan. Hanya berisi yang sudah pasti.
+export function eventNotice(trigger: string, { code, status, refund }: Order, shipment: Shipment | null): string {
+  if (status === "cancelled" && refund) return `Pembayaran untuk ${code} masuk sesudah pesanannya dibatalkan, Kak. ${refund.status === "succeeded" ? "Dananya sudah kami kembalikan." : "Dananya sedang kami kembalikan."}`;
+  if (status === "cancelled") return `Pembayaran untuk ${code} sudah kami terima, Kak, tetapi pesanannya sudah dibatalkan. Pemilik toko akan mengabari kelanjutannya di sini.`;
+  if (trigger === "shipment_event") return shipment ? `Kurir untuk ${code} sudah kami ganti, Kak. ${trackingLine(shipment)}` : `Pengiriman ${code} sedang kami atur ulang, Kak. Nanti kami kabari lagi di sini.`;
+  return `Pembayaran untuk ${code} sudah kami terima, Kak. ${shipment ? trackingLine(shipment) : "Pesanannya sedang disiapkan."}`;
+}
+
+// Perjalanan paketnya. Tidak perlu AI, karena kalimatnya selalu sama. null berarti tidak ada yang perlu dikabarkan.
+export function parcelNotice(code: string, { status, courier, service, waybill }: Shipment & { status: string }, { hasMoved }: { hasMoved: boolean }): string | null {
+  if (hasMoved && status === "in_transit") return `Paket ${code} sudah dibawa kurir, Kak.${waybill ? ` Nomor resi: ${waybill}` : ""}`;
+  if (hasMoved && status === "delivered") return `Paket ${code} sudah sampai, Kak. Terima kasih sudah belanja di sini!`;
+  return hasMoved ? null : `Nomor resi untuk ${code} sudah ada, Kak. ${trackingLine({ courier, service, waybill })}`;
 }

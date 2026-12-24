@@ -17,7 +17,7 @@ import { loadState, type RunState } from "./state.ts";
 
 export const BUSY_WAIT_SECONDS = 30;
 const MAX_RETRIES = 2;
-const NO_SUMMARY = "Tautan bayarnya sudah sampai ke pelanggan, tetapi ringkasannya tidak sempat ditulis. Baca percakapannya.";
+const NO_SUMMARY = "Pelanggan sudah dikabari, tetapi ringkasannya tidak sempat ditulis. Baca percakapannya.";
 
 export type Worker = { llm: LlmClient; deadline: number; busyWaitMs?: number };
 
@@ -74,20 +74,21 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
     return false;
   }
 
-  // 4. Batas pengaman, lalu satu giliran model. Pelanggan yang sudah memegang tautan bayarnya tidak perlu tahu bahwa
-  //    ringkasan untuk pemiliknya gagal ditulis, jadi kegagalan sesudah itu tidak dihitung sebagai run yang gagal.
-  const isBilled = closingReply(steps)?.payment_link_attached === true;
+  // 4. Batas pengaman, lalu satu giliran model. Pelanggan yang sudah memegang tautan bayar atau nomor resinya tidak perlu
+  //    tahu bahwa ringkasan untuk pemiliknya gagal ditulis, jadi kegagalan sesudah itu bukan run yang gagal.
+  const reply = closingReply(steps);
+  const isServed = reply?.payment_link_attached === true || reply?.tracking_attached === true;
   const withoutSummary = { status: "completed", note: NO_SUMMARY } as const;
   const reason = overBudget(steps);
-  if (reason) return finish(lock, isBilled ? withoutSummary : { status: "failed", note: reason });
+  if (reason) return finish(lock, isServed ? withoutSummary : { status: "failed", note: reason });
 
   const startedAt = Date.now();
   const request = { instructions: systemPrompt(state), messages: historyOf(steps), tools: toolSpecs(state.run.scope) };
   let turn: LlmTurn;
   try {
-    turn = await askModel(lock, worker, request, isBilled ? 0 : MAX_RETRIES);
+    turn = await askModel(lock, worker, request, isServed ? 0 : MAX_RETRIES);
   } catch (error) {
-    if (isBilled && error instanceof LlmUnavailableError) return finish(lock, withoutSummary);
+    if (isServed && error instanceof LlmUnavailableError) return finish(lock, withoutSummary);
     throw error;
   }
   const { raw, ...payload } = turn;

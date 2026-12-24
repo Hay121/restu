@@ -1,5 +1,5 @@
-import { and, desc, eq } from "drizzle-orm";
-import { agentRuns, mandates, orders, payments } from "../../db/schema.ts";
+import { and, desc, eq, ne } from "drizzle-orm";
+import { agentRuns, mandates, orders, payments, shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { openConversation } from "../../domain/conversations/messages.ts";
 import { isOwed, markPaid } from "../../domain/payments/bill.ts";
@@ -51,21 +51,15 @@ export async function requeueEvent(tx: Tx, { tenantId, orderId, triggerType }: E
   await queueEvent(tx, { tenantId, orderId, trigger: triggerType as EventTrigger });
 }
 
-// Peristiwa yang gagal atau waktu restunya habis, selama barang atau uangnya memang belum sampai ke pelanggan.
+// Peristiwa yang gagal atau waktu restunya habis, selama toko memang masih berutang sesuatu ke pelanggannya.
 export async function listStuckEvents(tx: Tx) {
   const latest = await tx
-    .selectDistinctOn([agentRuns.orderId], { run: agentRuns, order: orders, payment: payments })
+    .selectDistinctOn([agentRuns.orderId], { run: agentRuns, status: orders.status, payment: payments, shipment: shipments })
     .from(agentRuns)
     .innerJoin(orders, and(eq(orders.tenantId, agentRuns.tenantId), eq(orders.id, agentRuns.orderId)))
     .innerJoin(payments, and(eq(payments.tenantId, orders.tenantId), eq(payments.orderId, orders.id)))
+    .leftJoin(shipments, and(eq(shipments.tenantId, orders.tenantId), eq(shipments.orderId, orders.id), ne(shipments.status, "cancelled")))
     .where(eq(agentRuns.scope, "event"))
     .orderBy(agentRuns.orderId, desc(agentRuns.createdAt));
-  return latest.filter(({ run, order, payment }) => (run.status === "failed" || run.status === "cancelled") && isOwed(order, payment)).map(({ run }) => run);
-}
-
-// Yang dibaca pelanggan bila agennya gagal di tengah jalan. Kalimatnya tetap, dan hanya berisi yang sudah pasti.
-export function eventNotice(trigger: string, { code, status }: Pick<typeof orders.$inferSelect, "code" | "status">): string {
-  if (status === "cancelled") return `Pembayaran untuk ${code} sudah kami terima, Kak, tetapi pesanannya sudah dibatalkan. Pemilik toko akan mengabari kelanjutannya di sini.`;
-  if (trigger === "shipment_event") return `Pengiriman ${code} sedang kami atur ulang, Kak. Nanti kami kabari lagi di sini.`;
-  return `Pembayaran untuk ${code} sudah kami terima, Kak. Pesanannya sedang disiapkan.`;
+  return latest.filter(({ run, ...order }) => (run.status === "failed" || run.status === "cancelled") && isOwed(order)).map(({ run }) => run);
 }

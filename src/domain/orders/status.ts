@@ -9,6 +9,9 @@ type Status = Order["status"];
 const ALLOWED_FROM = {
   awaiting_payment: ["draft"],
   paid: ["awaiting_payment"],
+  processing: ["paid"],
+  shipped: ["processing"],
+  delivered: ["processing", "shipped"],
   cancelled: ["draft", "awaiting_payment"],
   refunded: ["paid", "processing", "shipped", "delivered"],
 } satisfies Partial<Record<Status, Status[]>>;
@@ -27,4 +30,10 @@ export async function moveOrder(
     .where(and(eq(orders.id, orderId), inArray(orders.status, ALLOWED_FROM[to])))
     .returning();
   return order ?? null;
+}
+
+// Kurirnya batal, jadi pesanannya kembali menunggu dikirim. Sengaja tidak masuk daftar di atas: kalau "paid" boleh dicapai dari
+// processing, kabar pembayaran yang datang dua kali akan memundurkan pesanan yang sudah dikemas.
+export async function reopenOrder(tx: Tx, orderId: string) {
+  await tx.update(orders).set({ status: "paid" }).where(and(eq(orders.id, orderId), inArray(orders.status, ["processing", "shipped"])));
 }

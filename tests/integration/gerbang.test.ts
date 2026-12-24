@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { withdrawApprovals } from "@/agent/approvals/decide";
 import type { Mandate } from "@/agent/policy/mandate";
+import { queueEvent } from "@/agent/runtime/events";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
-import { call, freshStore, saveDraft, script, work } from "./agent-helpers";
+import { call, freshStore, readOrderByCode, saveDraft, script, work } from "./agent-helpers";
 
 // Tes terpenting menurut PRD §9.1: tool yang keputusannya "perlu restu" tidak pernah dikerjakan sebelum disetujui.
 // Daftarnya dibaca dari registry, jadi tool baru langsung ikut terjaga. Yang ditambahkan di sini hanya contoh argumennya.
@@ -19,6 +20,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   upsert_draft_order: { items: [{ ...items[0], note: "Giling halus" }], destination },
   apply_discount: { order_code: "KTH-1016", percent: 5 },
   create_payment_link: { order_code: "KTH-1016" },
+  book_courier: { order_code: "KTH-1015" },
   check_payment_status: { order_code: "KTH-1016" },
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
   send_customer_message: { text: "Halo Kak!" },
@@ -28,13 +30,21 @@ const SAMPLE_ARGS: Record<string, object> = {
 const ANSWERS: Record<string, string> = { ask_owner: "Boleh" }; // Yang wajib diisi pemilik sebelum menyetujui.
 const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK" }; // Yang perlu restu di tingkat mana pun.
 
-const { inStore, startRun, readRun, readApprovals, setMandate, decide } = freshStore();
+const { inStore, storeId, startRun, tryToStart, readRun, readApprovals, setMandate, decide } = freshStore();
 const isAutomatic = (tool: Tool, level: string) => ["read", "meta"].includes(tool.risk) || (level === "dampingi" && tool.risk === "external_comm");
 
 // Isian yang akan dikerjakan tetapi tidak terbaca di kartunya. Kode barang tampil sebagai nama barangnya.
 function hiddenFrom(card: object | undefined, value: unknown, field = ""): string[] {
   if (typeof value === "object" && value !== null) return Object.entries(value).flatMap(([key, inner]) => hiddenFrom(card, inner, key));
   return field === "sku" || JSON.stringify(card).includes(String(value)) ? [] : [`${field}: ${value}`];
+}
+
+// Yang tidak tersedia saat membalas pelanggan dicoba di run yang dimulai oleh pembayaran KTH-1015, juga milik Mbak Intan.
+async function startEvent() {
+  const conversationId = await inStore(async (tx) => queueEvent(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, "KTH-1015")).id, trigger: "payment_event" }));
+  const run = await tryToStart(conversationId);
+  if (!run) throw new Error("Run peristiwa tidak dibuat.");
+  return run;
 }
 
 // Satu run yang modelnya hanya memanggil satu tool, untuk pelanggan yang punya draf siap ditagih dan pesanan yang lunas.
@@ -44,7 +54,7 @@ async function runWith(tool: Tool, level: Mandate["autonomy_level"], limits: Par
   const callOut = tool.callOut && vi.spyOn(tool as Required<Tool>, "callOut");
   // Refund dilonggarkan dulu, supaya yang menahannya benar-benar tingkat otonominya.
   await setMandate({ autonomy_level: level, refund: { ...DEFAULT_MANDATE.refund, auto_max_idr: 1_000_000 }, ...limits });
-  const run = await startRun("Halo", "Mbak Intan");
+  const run = tool.scopes.includes("customer") ? await startRun("Halo", "Mbak Intan") : await startEvent();
   const { conversationId = "" } = await readRun(run);
   await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId: conversationId ?? "", name: "Mbak Intan" }));
 

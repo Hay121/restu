@@ -37,7 +37,7 @@ export type ToolCard = Omit<ApprovalCard, "quote">;
 
 type Call<Input, Facts> = { input: Input; facts: Facts; ctx: RunContext };
 
-// Satu tool dikerjakan dalam urutan load, rule, callOut, run. Yang tidak diperlukan tidak ditulis.
+// Satu tool dikerjakan dalam urutan load, lookUp, rule, callOut, run. Yang tidak diperlukan tidak ditulis.
 export type ToolDefinition<Input, Facts, External, Output> = {
   name: string;
   label: string; // Judul di Jejak.
@@ -49,6 +49,8 @@ export type ToolDefinition<Input, Facts, External, Output> = {
   source: "basis data" | "kurir" | "pembayaran" | "pesan"; // Lencana di Jejak: ke mana tool ini bekerja.
   // Fakta dari basis data. Tidak mengubah apa pun.
   load?: (tx: Tx, input: Input, ctx: RunContext) => Promise<Facts>;
+  // Fakta yang baru diketahui sesudah bertanya ke layanan luar, misalnya ongkir hari ini. Juga tidak mengubah apa pun.
+  lookUp?: (call: Call<Input, Facts>) => Promise<Facts>;
   // Invarian dan aturan mandat. Fungsi murni. Tanpa ini yang berlaku hanya cakupan, status, dan tingkat otonomi.
   rule?: (call: Call<Input, Facts>) => Decision;
   // Hanya untuk aksi yang dibatasi sekring: pemakaiannya bila aksi ini jadi dikerjakan.

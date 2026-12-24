@@ -29,6 +29,7 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
     upsert_draft_order: "write_internal",
     apply_discount: "write_internal",
     create_payment_link: "money_in",
+    book_courier: "money_out",
     issue_refund: "money_out",
     send_customer_message: "external_comm",
     ask_owner: "write_internal",

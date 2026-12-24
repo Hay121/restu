@@ -15,6 +15,7 @@ type Order = {
   discountIdr: number;
   shippingCostIdr: number;
   shipping: { address: Address } | null;
+  shipment: { courier: string; service: string; status: string; waybill: string | null; announcedAt: Date | null } | null;
   items: { sku: string; name: string; qty: number; note: string | null; unitPriceIdr: number }[];
 };
 type Customer = { displayName: string; orderCount: number; totalSpentIdr: number };
@@ -45,17 +46,19 @@ export function openingPrompt({ customer, activeOrders, chat, newMessages }: Sit
   };
 }
 
-type Event = { trigger: string; customer: Customer; order: Order; chat: ChatMessage[] };
+// cancelled: kiriman yang batal, bila itulah kejadiannya. Tanpa itu, kejadiannya pembayaran.
+type Event = { customer: Customer; order: Order; chat: ChatMessage[]; cancelled: { note: string; hasLeftStore: boolean } | null };
 
 // Giliran pertama run peristiwa. Kejadiannya ditulis sistem sesudah penyedianya memastikan, jadi tidak dibungkus.
-export function eventPrompt({ trigger, customer, order, chat }: Event) {
+export function eventPrompt({ customer, order, chat, cancelled }: Event) {
   const about = describeCustomer(customer);
   const facts = describeOrder(order);
-  const { event, summary } = describeEvent(trigger, order);
+  const { event, summary } = describeEvent(order, cancelled);
+  const isUntold = order.shipment !== null && order.shipment.announcedAt === null;
   return {
     prompt: [
-      `<pemicu jenis="${trigger}">`,
-      `<kejadian>${event}</kejadian>`,
+      `<pemicu jenis="${cancelled ? "shipment_event" : "payment_event"}">`,
+      `<kejadian>${event}${isUntold ? " Kurirnya sudah dipesan, tetapi pelanggan belum dikabari." : ""}</kejadian>`,
       wrapUntrusted("pelanggan", JSON.stringify(about)),
       wrapUntrusted("pesanan", JSON.stringify(facts)),
       describeChat(chat),
@@ -66,8 +69,11 @@ export function eventPrompt({ trigger, customer, order, chat }: Event) {
   };
 }
 
-function describeEvent(trigger: string, { code, status }: Order) {
-  if (trigger === "shipment_event") return { event: `Kurir membatalkan pengiriman ${code}. Barangnya masih di toko.`, summary: `Kurir membatalkan ${code}` };
+function describeEvent({ code, status }: Order, cancelled: Event["cancelled"]) {
+  if (cancelled) {
+    const whereabouts = cancelled.hasLeftStore ? "Paketnya sempat dibawa kurir." : "Barangnya masih di toko.";
+    return { event: `Kurir batal mengantar ${code}. Keterangan kurirnya: ${cancelled.note}. ${whereabouts}`, summary: `Kurir batal mengantar ${code}` };
+  }
   if (status === "cancelled") return { event: `Pembayaran ${code} baru masuk, padahal pesanannya sudah dibatalkan. Uangnya masih di toko.`, summary: `Pembayaran ${code} masuk sesudah pesanannya dibatalkan` };
   return { event: `Penyedia pembayaran memastikan ${code} sudah lunas.`, summary: `Pembayaran ${code} masuk` };
 }
@@ -90,6 +96,10 @@ const describeOrder = (order: Order) => ({
   total_idr: order.totalIdr,
   ...(order.refund && { refunded_idr: order.refund.amountIdr, refunded_items: order.refund.items }),
   destination: order.shipping?.address ?? null,
+  // Nomor resinya sendiri tidak diberikan: sistem yang menempelkannya di pesan.
+  ...(order.shipment && {
+    shipment: { courier: order.shipment.courier, service: order.shipment.service, status: order.shipment.status, has_waybill: order.shipment.waybill !== null },
+  }),
 });
 
 // Satu pesan selalu satu baris. Tanpa ini, pelanggan bisa menulis baris baru yang diawali "Pemilik toko:".
