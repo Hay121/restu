@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type SubmitEvent } from "react";
-import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, type CardProps } from "./card-frame";
+import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardProps } from "./card-frame";
 import { QuickText } from "./quick-text";
 import { useAction } from "@/ui/use-action";
 
@@ -35,7 +35,7 @@ export function QuestionCard({ onDecide, ...frame }: CardProps) {
       <form id={formId} onSubmit={handleSubmit} className="mt-3">
         <QuickText
           label="Jawabanmu"
-          hint="Dibaca AI untuk membalas pelanggan. Harga tetap dari katalog."
+          hint={`${readerOf(frame.approval)} Harga tetap dari katalog.`}
           options={card.form?.field === "answer" ? card.form.options : []}
           maxLength={500}
           value={answer}

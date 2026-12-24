@@ -1,8 +1,8 @@
 import type { RefObject } from "react";
-import type { ApprovalView } from "@/agent/approvals/read";
 import { StampMark } from "@/ui/stamp-mark";
+import type { CardApproval } from "./card-frame";
 
-type Status = Exclude<ApprovalView["status"], "pending">;
+type Status = Exclude<CardApproval["status"], "pending">;
 
 type Texts = Record<Status, string>;
 const LABEL: Texts = {
@@ -26,9 +26,18 @@ const QUESTION_NEXT: Texts = {
   rejected: "Dilewati. Restu membalas pelanggan tanpa jawabanmu.",
   expired: "Waktu habis sebelum kamu menjawab.",
 };
-const statusOf = ({ status }: ApprovalView) => (status === "pending" ? "cancelled" : status);
+// Di misi tidak ada pelanggan yang sedang menunggu balasan.
+const MISSION_REJECTED = "Ditolak. Restu melanjutkan misimu tanpa aksi ini.";
+const MISSION_SKIPPED = "Dilewati. Restu melanjutkan misimu tanpa jawabanmu.";
+const statusOf = ({ status }: CardApproval) => (status === "pending" ? "cancelled" : status);
 
-type Props = { approval: ApprovalView; ownerName: string; isFresh: boolean; headingRef: RefObject<HTMLHeadingElement | null> };
+function nextOf(approval: CardApproval): string {
+  const status = statusOf(approval);
+  if (status === "rejected" && !approval.customerId) return approval.isQuestion ? MISSION_SKIPPED : MISSION_REJECTED;
+  return (approval.isQuestion ? QUESTION_NEXT : NEXT)[status];
+}
+
+type Props = { approval: CardApproval; ownerName: string; isFresh: boolean; headingRef: RefObject<HTMLHeadingElement | null> };
 
 // Keputusan terakhir, dengan cap pemiliknya. Pertanyaan dan kartu yang tidak sempat diputuskan tidak dicap.
 export function DecidedCard({ approval, ownerName, isFresh, headingRef }: Props) {
@@ -49,7 +58,7 @@ export function DecidedCard({ approval, ownerName, isFresh, headingRef }: Props)
   );
 }
 
-export const EarlierDecisions = ({ approvals }: { approvals: ApprovalView[] }) => (
+export const EarlierDecisions = ({ approvals }: { approvals: CardApproval[] }) => (
   <details className="mt-3 text-sm">
     <summary className="min-h-11 cursor-pointer content-center font-semibold">Diputuskan sebelumnya</summary>
     <ul className="grid gap-3 pb-2">
@@ -65,10 +74,10 @@ export const EarlierDecisions = ({ approvals }: { approvals: ApprovalView[] }) =
   </details>
 );
 
-const Verdict = (approval: ApprovalView) => (
+const Verdict = (approval: CardApproval) => (
   <div className="text-sm text-tinta-2">
     {approval.change && <p className="mt-1">{approval.isQuestion ? `Jawabanmu: ${approval.change}` : `Kamu mengubahnya jadi ${approval.change}.`}</p>}
     {approval.note && <p className="mt-1">Alasanmu: {approval.note}</p>}
-    <p className="mt-1">{approval.outcome?.text ?? (approval.isQuestion ? QUESTION_NEXT : NEXT)[statusOf(approval)]}</p>
+    <p className="mt-1">{approval.outcome?.text ?? nextOf(approval)}</p>
   </div>
 );

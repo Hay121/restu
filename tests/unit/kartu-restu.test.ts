@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { ApprovalView } from "@/agent/approvals/read";
 import type { Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
-import { askingLine, askingSentence } from "@/ui/stage/approval-card";
+import { ApprovalCard, askingLine, askingSentence } from "@/ui/stage/approval-card";
+import type { CardApproval } from "@/ui/stage/card-frame";
+import { DecidedCard } from "@/ui/stage/decided-card";
 import { EditField } from "@/ui/stage/edit-field";
-import { deskMarkup, markupOf, showDesk } from "./stage-view";
+import { QuestionCard } from "@/ui/stage/question-card";
+import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
 const pending: ApprovalView = {
   id: "a1",
@@ -227,4 +230,26 @@ describe("kurir dan alat demo di kartu pesanan", () => {
 it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {
   expect(show([])).toContain("Belum ada yang perlu kamu putuskan. Restu sedang berjaga.");
   expect(showDesk({ conversation: null }, { isLoading: true })).not.toMatch(/belum/i);
+});
+
+describe("kartu dari misi, yang tidak punya pelanggan", () => {
+  const nobody = { customerId: null, customerName: null };
+  const reminder: CardApproval = { ...pending, ...nobody, card: { ...pending.card, title: "Kirim pengingat ke 2 pelanggan", button: "Kirim pengingat", quote: "Tagih semua yang belum bayar", form: null } };
+  const frame = { isFirst: true, source: null, onDecide: async () => null };
+
+  it("menyebut misimu, bukan nama yang kosong", () => {
+    expect(askingLine(reminder)).toBe("Restu minta izin untuk misimu");
+    expect(askingSentence({ ...reminder, isQuestion: true, card: question.card })).toBe("Restu bertanya soal misimu: Boleh dikirim sebagai kado?");
+    const shown = textOf(markupOf(ApprovalCard, { approval: reminder, ...frame }));
+    expect(shown).toContain("Perintahmu: “Tagih semua yang belum bayar”");
+    expect(shown).not.toMatch(/null|undefined/);
+    expect(textOf(markupOf(QuestionCard, { approval: { ...question, ...nobody }, ...frame }))).toContain("Dibaca AI untuk melanjutkan misimu.");
+  });
+
+  it("sesudah ditolak, yang disebut misinya, bukan tawaran ke pelanggan", () => {
+    const show = (change: Partial<ApprovalView>) => textOf(markupOf(DecidedCard, { approval: { ...decided(change), ...nobody }, ownerName: "Rina", isFresh: false, headingRef: { current: null } }));
+    expect(show({ status: "rejected" })).toContain("Ditolak. Restu melanjutkan misimu tanpa aksi ini.");
+    expect(show({ ...question, status: "rejected" })).toContain("Dilewati. Restu melanjutkan misimu tanpa jawabanmu.");
+    expect(show({ status: "approved" })).toContain("Direstui. Restu melanjutkan.");
+  });
 });

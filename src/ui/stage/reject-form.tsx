@@ -8,13 +8,14 @@ const OTHER_REASONS = ["Belum bisa sekarang", "Isinya kurang tepat"];
 
 type Props = {
   isAboutPrice: boolean;
+  reader: string; // Untuk apa alasannya dibaca AI.
   isSending: boolean;
   onReject: (note: string | undefined) => void;
   onCancel: () => void;
 };
 
 // Menolak tidak wajib beralasan.
-export function RejectForm({ isAboutPrice, isSending, onReject, onCancel }: Props) {
+export function RejectForm({ isAboutPrice, reader, isSending, onReject, onCancel }: Props) {
   const [note, setNote] = useState("");
   // Formulirnya lebih tinggi daripada tombol yang digantikannya, jadi di layar pendek tombolnya perlu digulung ke dalam layar.
   const buttons = useRef<HTMLDivElement>(null);
@@ -31,7 +32,7 @@ export function RejectForm({ isAboutPrice, isSending, onReject, onCancel }: Prop
     <form onSubmit={handleSubmit}>
       <QuickText
         label="Alasannya, boleh kosong"
-        hint="Dibaca AI untuk membalas pelanggan. Jangan tulis modal atau margin."
+        hint={`${reader} Jangan tulis modal atau margin.`}
         options={isAboutPrice ? PRICE_REASONS : OTHER_REASONS}
         maxLength={200}
         value={note}

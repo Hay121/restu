@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { StageView } from "@/agent/trace/stage";
 import { ApprovalCard } from "./approval-card";
+import type { CardApproval } from "./card-frame";
 import { DecidedCard, EarlierDecisions } from "./decided-card";
 import { DeskHead } from "./desk-head";
 import { News } from "./news";
@@ -55,7 +56,8 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   return (
     <section aria-label="Meja pemilik" className="flex h-full flex-col overflow-hidden rounded-l border border-garis">
       <DeskHead key={customerId} stage={stage} customerName={customerName} isLoading={isLoading} act={act} />
-      <div ref={panel} className="panel-gulung min-h-0 flex-1 px-4 pb-4" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
+      {/* Tombol kartunya menempel di dasar panel, jadi jarak bawah panelnya ikut ditutup. */}
+      <div ref={panel} className="panel-gulung min-h-0 flex-1 px-4 pb-4 [--dasar-kartu:-1rem]" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
         <div className="mt-3 grid grid-cols-1 gap-3 empty:hidden">
           {pending.map((approval) => {
             const Card = approval.isQuestion ? QuestionCard : ApprovalCard;
@@ -65,7 +67,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
                 approval={approval}
                 isFirst={approval.id === firstPendingId}
                 onDecide={(decision) => decide(approval.id, decision)}
-                onOpenChat={approval.customerId === customerId ? null : () => onOpenChat(approval.customerId)}
+                source={<ChatButton {...approval} openedId={customerId} onOpen={onOpenChat} />}
               />
             );
           })}
@@ -117,5 +119,15 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
         )}
       </div>
     </section>
+  );
+}
+
+// Hanya untuk percakapan yang belum terbuka. Kartu dari misi tidak punya percakapan.
+function ChatButton({ customerId, customerName, openedId, onOpen }: CardApproval & { openedId: string; onOpen: (customerId: string) => void }) {
+  if (!customerId || customerId === openedId) return null;
+  return (
+    <button type="button" onClick={() => onOpen(customerId)} className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4">
+      Buka percakapan {customerName}
+    </button>
   );
 }

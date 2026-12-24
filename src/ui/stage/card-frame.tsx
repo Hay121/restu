@@ -6,12 +6,18 @@ import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalView } from "@/agent/approvals/read";
 import { Problem } from "@/ui/problem";
 
+// Kartu dari misi tidak punya pelanggan: yang memulainya pemilik sendiri.
+export type CardApproval = Omit<ApprovalView, "customerId" | "customerName"> & { customerId: string | null; customerName: string | null };
+
 export type CardProps = {
-  approval: ApprovalView;
+  approval: CardApproval;
   isFirst: boolean;
   onDecide: (decision: OwnerDecision) => Promise<string | null>;
-  onOpenChat: (() => void) | null; // null bila percakapannya sudah terbuka di layar.
+  source: ReactNode; // Jalan ke percakapan atau misi asalnya. null bila sudah terbuka di layar.
 };
+
+// Yang diketik pemilik di kartunya sampai ke model, jadi disebut untuk apa.
+export const readerOf = ({ customerId }: CardApproval) => (customerId ? "Dibaca AI untuk membalas pelanggan." : "Dibaca AI untuk melanjutkan misimu.");
 
 const BUTTON = "min-h-11 cursor-pointer rounded-m px-4 py-2 font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
 export const MAIN_BUTTON = `${BUTTON} bg-tunggu-isi text-tinta`;
@@ -21,7 +27,7 @@ type FrameProps = Omit<CardProps, "onDecide"> & { badge: string; problem: string
 
 // Bagian yang sama di semua Kartu Restu yang menunggu. Atribut name membuat peramban hanya membuka satu kartu: satu
 // layar, satu keputusan.
-export function CardFrame({ approval, isFirst, onOpenChat, badge, problem, actions, children }: FrameProps) {
+export function CardFrame({ approval, isFirst, source, badge, problem, actions, children }: FrameProps) {
   const { card, customerName, minutesLeft, newMessages } = approval;
   return (
     <details name="kartu-restu" open={isFirst} className="group rounded-m border-2 border-tunggu-isi bg-permukaan shadow-kartu">
@@ -33,13 +39,13 @@ export function CardFrame({ approval, isFirst, onOpenChat, badge, problem, actio
           {minutesLeft} menit, lalu batal otomatis
         </span>
         <h3 className="mt-2 text-lg leading-snug font-bold">{card.title}</h3>
-        <span className="text-sm font-semibold underline underline-offset-4 group-open:hidden">Baca permintaan {customerName}</span>
+        <span className="text-sm font-semibold underline underline-offset-4 group-open:hidden">Baca {customerName ? `permintaan ${customerName}` : "permintaannya"}</span>
       </summary>
 
       <div className="px-4">
         {card.quote && (
           <p className="mt-2 line-clamp-4 text-sm wrap-anywhere text-tinta-2">
-            {customerName}: “{card.quote}”
+            {customerName ?? "Perintahmu"}: “{card.quote}”
           </p>
         )}
         {children}
@@ -55,20 +61,16 @@ export function CardFrame({ approval, isFirst, onOpenChat, badge, problem, actio
             <li>Aturan {approval.ruleId}</li>
           </ul>
         </details>
-        {onOpenChat && (
-          <button type="button" onClick={onOpenChat} className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4">
-            Buka percakapan {customerName}
-          </button>
-        )}
+        {source}
       </div>
 
-      {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. Minus empat
-          menutup jarak bawah panelnya. */}
-      <div className="sticky -bottom-4 rounded-b-m border-t border-garis bg-permukaan px-4 py-3">
+      {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. Letak dasarnya
+          ditentukan layar yang memuat kartunya: dasar panel di Panggung Demo, navigasi bawah di konsol. */}
+      <div className="sticky bottom-(--dasar-kartu) rounded-b-m border-t border-garis bg-permukaan px-4 py-3">
         <div role="status">
           {newMessages.length > 0 && (
             <div className="mb-3 rounded-s bg-tunggu-lembut px-3 py-2 text-sm">
-              <p className="font-semibold">{customerName} menulis lagi:</p>
+              <p className="font-semibold">{customerName ?? "Pelanggan"} menulis lagi:</p>
               {newMessages.map((text, index) => (
                 <p key={index} className="wrap-anywhere">
                   “{text}”

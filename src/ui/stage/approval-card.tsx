@@ -2,9 +2,8 @@
 
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
-import type { ApprovalView } from "@/agent/approvals/read";
 import { discountImpact, formatField } from "@/lib/money";
-import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, type CardProps } from "./card-frame";
+import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardApproval, type CardProps } from "./card-frame";
 import { EditField, isWithinLimit } from "./edit-field";
 import { RejectForm } from "./reject-form";
 import { useAction } from "@/ui/use-action";
@@ -12,8 +11,8 @@ import { useAction } from "@/ui/use-action";
 const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 
 // Kalimat untuk bilah di tab lain, lalu yang lengkap untuk pembaca layar.
-export const askingLine = ({ customerName, isQuestion }: ApprovalView) => `Restu ${isQuestion ? "bertanya soal" : "minta izin untuk"} ${customerName}`;
-export const askingSentence = (approval: ApprovalView) =>
+export const askingLine = ({ customerName, isQuestion }: CardApproval) => `Restu ${isQuestion ? "bertanya soal" : "minta izin untuk"} ${customerName ?? "misimu"}`;
+export const askingSentence = (approval: CardApproval) =>
   approval.isQuestion
     ? `${askingLine(approval)}: ${approval.card.title}`
     : `${askingLine(approval)}: ${approval.card.title.charAt(0).toLowerCase()}${approval.card.title.slice(1)}.`;
@@ -41,6 +40,7 @@ export function ApprovalCard({ onDecide, ...frame }: CardProps) {
   const actions = isRejecting ? (
     <RejectForm
       isAboutPrice={form?.field === "percent"}
+      reader={readerOf(frame.approval)}
       isSending={isSending}
       onReject={(note) => run(() => onDecide({ kind: "reject", note }))}
       onCancel={() => {
@@ -83,7 +83,7 @@ export function ApprovalCard({ onDecide, ...frame }: CardProps) {
   );
 }
 
-const Impact = ({ lines }: { lines: ApprovalView["card"]["impact"] }) => (
+const Impact = ({ lines }: { lines: CardApproval["card"]["impact"] }) => (
   <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
     {lines.map(({ label, before, after }) => (
       <div key={label}>
