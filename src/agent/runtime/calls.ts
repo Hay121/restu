@@ -3,7 +3,7 @@ import { withTenant } from "../../db/tenant.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { logError } from "../../lib/logger.ts";
 import { requestApproval } from "../approvals/request.ts";
-import { canonical, isSealed, type Approval } from "../approvals/seal.ts";
+import { canonical, isQuestion, isSealed, type Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { decide } from "../policy/engine.ts";
 import { findTool } from "../tools/registry.ts";
@@ -77,7 +77,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     // Perubahan data dan hasilnya satu transaksi: keduanya tersimpan, atau tidak satu pun.
     await write(lock, async (tx) => {
       const data = await tool.run(tx, { input, facts, external, ctx });
-      const isFirst = await appendStep(tx, lock, resultStep({ ok: true, data, ...(approval?.finalArgs && { note: EDITED }) }));
+      const isFirst = await appendStep(tx, lock, resultStep({ ok: true, data, ...(approval?.status === "edited_approved" && { note: EDITED }) }));
       if (!isFirst) throw new Error("Panggilan ini sudah pernah selesai.");
     });
     return false;
@@ -93,7 +93,8 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
 function refusalOf(approval: Approval): { code: string; message: string } | null {
   if (approval.status === "rejected") {
     const note = approval.decisionNote ? ` Catatannya: ${JSON.stringify(approval.decisionNote)}.` : "";
-    return { code: "REJECTED_BY_OWNER", message: `Pemilik menolak aksi ini.${note} Jangan diulang; tawarkan pilihan lain yang sesuai aturan.` };
+    const answer = isQuestion(approval) ? "Pemilik tidak menjawab pertanyaan ini." : "Pemilik menolak aksi ini.";
+    return { code: "REJECTED_BY_OWNER", message: `${answer}${note} Jangan diulang; tawarkan pilihan lain yang sesuai aturan.` };
   }
   const isApproved = approval.status === "approved" || approval.status === "edited_approved";
   if (isApproved && isSealed(approval)) return null;

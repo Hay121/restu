@@ -3,6 +3,10 @@ import type { approvals } from "../../db/schema.ts";
 import { env } from "../../lib/env.ts";
 
 export type Approval = typeof approvals.$inferSelect;
+
+// Kartu dari ask_owner: yang ditunggu jawabannya, bukan izinnya.
+export const isQuestion = ({ card }: Pick<Approval, "card">) => card.form?.field === "answer";
+
 type Sealed = Pick<Approval, "tenantId" | "runId" | "callId" | "toolName" | "args" | "card" | "status" | "finalArgs">;
 
 // Segel mengikat yang dibaca pemilik, yang ia putuskan, dan yang akan dikerjakan menjadi satu. Rahasianya hanya ada

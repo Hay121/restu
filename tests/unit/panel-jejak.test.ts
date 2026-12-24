@@ -47,7 +47,7 @@ it("menyebut penolakan kebijakan satu kali", () => {
 describe("keputusan pemilik di Jejak", () => {
   const limit = "Di atas batas diskon otomatis 10%.";
   const decision = { kind: "REQUIRE_APPROVAL" as const, ruleId: "MND-DISC", reason: limit };
-  const approval = { status: "pending" as const, time: null, change: null, note: null };
+  const approval = { status: "pending" as const, isQuestion: false, time: null, change: null, note: null };
   const showCard = (change: Partial<NonNullable<ToolEvent["approval"]>>, rest: Partial<ToolEvent> = {}) =>
     show({ decision, state: "done", approval: { ...approval, time: "14.02", ...change }, ...rest });
 
@@ -126,7 +126,7 @@ it("kabar di meja pemilik menyebut jam selesainya", () => {
 });
 
 it("kabar di meja pemilik membedakan yang selesai otomatis dari yang selesai dengan restunya", () => {
-  const approval = { status: "approved" as const, time: "12.00", change: null, note: null };
+  const approval = { status: "approved" as const, isQuestion: false, time: "12.00", change: null, note: null };
   expect(showDesk({ events: [event] })).toContain("Dikerjakan otomatis");
   expect(showDesk({ events: [{ ...event, approval }] })).toContain("Selesai dengan restumu");
   expect(showDesk({ events: [{ ...event, approval: { ...approval, status: "rejected" } }] })).toContain("Dikerjakan otomatis");

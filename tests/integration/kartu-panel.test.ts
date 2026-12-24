@@ -70,6 +70,18 @@ it("keputusan pemilik terlihat di kartu dan di Jejak, dan hasilnya menyusul sesu
   expect(discountIn(view)).toMatchObject({ state: "done", approval: { status: "edited_approved", change: "15%" }, sentence: "Diskon 15% untuk KTH-1016. Total jadi Rp361.250" });
 });
 
+it("pertanyaan ditandai di kartu dan di Jejak, dan jawabannya tampil di keduanya", async () => {
+  const run = await startRun("Bisa jadi kado?");
+  const llm = script({ calls: [call("ask_owner", { question: "Boleh dikirim sebagai kado?" })] }, reply);
+  await work(run, llm);
+  expect(await cards()).toMatchObject([{ isQuestion: true, status: "pending", card: { title: "Boleh dikirim sebagai kado?" } }]);
+  await decide({ kind: "approve", value: "Boleh" });
+  await work(run, llm);
+  expect(await cards()).toMatchObject([{ status: "approved", change: "Boleh", outcome: { isDone: true, text: "Restu sudah membaca jawabanmu." } }]);
+  const [event] = (await stageOf("Sari Wulandari")).runs[0]?.events.filter(({ kind }) => kind === "tool") ?? [];
+  expect(event).toMatchObject({ sentence: "Boleh dikirim sebagai kado?", approval: { isQuestion: true, status: "approved", change: "Boleh" } });
+});
+
 it("catatan penolakan tampil, tanpa hasil karena tidak ada yang dikerjakan", async () => {
   const { resume } = await askForDiscount();
   await decide({ kind: "reject", note: "Harganya sudah pas" });

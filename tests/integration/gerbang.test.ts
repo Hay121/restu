@@ -22,7 +22,10 @@ const SAMPLE_ARGS: Record<string, object> = {
   check_payment_status: { order_code: "KTH-1016" },
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
   send_customer_message: { text: "Halo Kak!" },
+  ask_owner: { question: "Boleh dikirim sebagai kado?", options: ["Boleh", "Belum bisa"] },
 };
+const ANSWERS: Record<string, string> = { ask_owner: "Boleh" }; // Yang wajib diisi pemilik sebelum menyetujui.
+const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK" }; // Yang perlu restu di tingkat mana pun.
 
 const { inStore, startRun, readRun, readApprovals, setMandate, decide } = freshStore();
 const isAutomatic = (tool: Tool, level: string) => ["read", "meta"].includes(tool.risk) || (level === "dampingi" && tool.risk === "external_comm");
@@ -67,10 +70,10 @@ describe.each(["pantau", "dampingi"] as const)("pada tingkat %s", (level) => {
     const { decision, resume, timesDone } = await runWith(tool, level);
     expect(decision).toBe("REQUIRE_APPROVAL");
     const cards = await readApprovals();
-    expect(cards).toMatchObject([{ status: "pending", toolName: tool.name, ruleId: `OTONOMI-${level.toUpperCase()}` }]);
+    expect(cards).toMatchObject([{ status: "pending", toolName: tool.name, ruleId: OWN_RULES[tool.name] ?? `OTONOMI-${level.toUpperCase()}` }]);
     expect(hiddenFrom(cards[0]?.card, SAMPLE_ARGS[tool.name]), "pemilik tidak boleh menyetujui yang tidak ia lihat").toEqual([]);
     expect(timesDone()).toBe(0);
-    await decide({ kind: "approve" });
+    await decide({ kind: "approve", value: ANSWERS[tool.name] });
     await resume();
     expect(timesDone()).toBe(1);
   });

@@ -3,7 +3,7 @@ import { approvals, type agentRuns } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { formatClock } from "../../lib/time.ts";
 import { changeOf } from "../approvals/read.ts";
-import type { Approval } from "../approvals/seal.ts";
+import { isQuestion, type Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { listSteps, modelSteps, resultOf, type Step } from "../runtime/history.ts";
 import { describeCall, findTool, reasonOf } from "../tools/registry.ts";
@@ -70,7 +70,9 @@ function toolEvent(call: ToolCall, steps: Step[], card: Approval | undefined) {
     reason: reasonOf(call.args),
     decision: policy?.type === "policy" ? policy.payload : null,
     // Kartu Restu untuk panggilan ini. Statusnya hanya dibaca dari sini, bukan dari langkahnya.
-    approval: card ? { status: card.status, time: card.decidedAt && formatClock(card.decidedAt), change: changeOf(card), note: card.decisionNote } : null,
+    approval: card
+      ? { status: card.status, isQuestion: isQuestion(card), time: card.decidedAt && formatClock(card.decidedAt), change: changeOf(card), note: card.decisionNote }
+      : null,
     state: !result ? ("running" as const) : result.payload.ok ? ("done" as const) : ("failed" as const),
     problem: result && !result.payload.ok ? result.payload.error : null,
     durationMs: result?.durationMs ?? null,

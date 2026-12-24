@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { z } from "zod";
+import { z } from "zod";
 import { findTool, TOOLS, toolSpecs } from "@/agent/tools/registry";
 
 const specs = toolSpecs("customer");
@@ -24,6 +24,7 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
     create_payment_link: "money_in",
     issue_refund: "money_out",
     send_customer_message: "external_comm",
+    ask_owner: "write_internal",
   });
 });
 
@@ -36,6 +37,15 @@ it.each(specs.map((spec) => [spec.name, spec] as const))("%s menjelaskan kegunaa
   expect(description.length).toBeGreaterThan(40);
   expect(inputSchema).toMatchObject({ type: "object", additionalProperties: false, properties: { reason: { type: "string" } } });
   expect(inputSchema.required).toContain("reason");
+});
+
+// Yang hanya boleh diisi pemilik di kartunya tidak pernah ditawarkan ke model.
+it("isian milik pemilik tidak terlihat oleh model", () => {
+  const ownerOnly = TOOLS.filter(({ ownerInput }) => ownerInput).map(({ name, input, ownerInput }) => {
+    const offered = fieldsOf(z.toJSONSchema(input));
+    return [name, fieldsOf(z.toJSONSchema(ownerInput as z.ZodType)).filter((field) => !offered.includes(field))];
+  });
+  expect(Object.fromEntries(ownerOnly)).toEqual({ issue_refund: ["amount_idr"], ask_owner: ["answer"] });
 });
 
 it.each(["-", "?", "tbt"])("draf menolak %j sebagai nama jalan, supaya agen bertanya dan bukan mengisi seadanya", (street) => {

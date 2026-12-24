@@ -51,6 +51,9 @@ export function refundRule(refund: { amountIdr: number; paidIdr: number }, manda
   return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason };
 }
 
+// Pertanyaan selalu sampai ke pemilik di tingkat mana pun, karena yang dicari memang jawabannya.
+export const questionRule = (): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "TANYA-PEMILIK", reason: "Hanya pemilik yang bisa menjawabnya." });
+
 export function messageRule(
   customer: { isBlocked: boolean; lastMessageAt: Date | null; now: Date },
   mandate: Mandate,

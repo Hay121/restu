@@ -6,7 +6,7 @@ import { formatField } from "../../lib/money.ts";
 import { formatClock } from "../../lib/time.ts";
 import { describeCall, reasonOf } from "../tools/registry.ts";
 import type { ToolResult } from "../tools/tool.ts";
-import type { Approval } from "./seal.ts";
+import { isQuestion, type Approval } from "./seal.ts";
 
 const DECIDED_SHOWN = 5;
 const MINUTE_MS = 60_000;
@@ -24,6 +24,7 @@ export async function listApprovals(tx: Tx, now = new Date()) {
       status: approval.status,
       ...customer,
       card: approval.card,
+      isQuestion: isQuestion(approval),
       reason: reasonOf(approval.args),
       ruleId: approval.ruleId,
       policyReason: approval.policyReason,
@@ -38,7 +39,7 @@ export async function listApprovals(tx: Tx, now = new Date()) {
   );
 }
 
-// Isian yang diubah pemilik, misalnya "15%". null bila disetujui apa adanya.
+// Isian yang diubah pemilik, misalnya "15%", atau jawabannya. null bila disetujui apa adanya.
 export const changeOf = ({ card: { form }, finalArgs }: Pick<Approval, "card" | "finalArgs">) =>
   form && finalArgs ? formatField(form.field, finalArgs[form.field]) : null;
 
@@ -70,9 +71,10 @@ async function readResults(tx: Tx, cards: Approval[]) {
 }
 
 // Yang terjadi sesudah disetujui. null berarti tidak disetujui, atau agennya masih mengerjakannya.
-function outcomeOf({ status, toolName, args, finalArgs }: Approval, result: ToolResult | undefined, isRunOver: boolean) {
+function outcomeOf(approval: Approval, result: ToolResult | undefined, isRunOver: boolean) {
+  const { status, toolName, args, finalArgs } = approval;
   if (status !== "approved" && status !== "edited_approved") return null;
-  if (result?.ok) return { isDone: true, text: describeCall(toolName, finalArgs ?? args, result.data) };
+  if (result?.ok) return { isDone: true, text: isQuestion(approval) ? "Restu sudah membaca jawabanmu." : describeCall(toolName, finalArgs ?? args, result.data) };
   if (result?.error.code === "STALE") return { isDone: false, text: "Keadaannya sudah berubah sejak kartu ini dibuat, jadi tidak dikerjakan." };
   if (result) return { isDone: false, text: "Belum berhasil dikerjakan karena ada gangguan." };
   return isRunOver ? { isDone: false, text: "Tidak dikerjakan, karena Restu dihentikan lebih dulu." } : null;

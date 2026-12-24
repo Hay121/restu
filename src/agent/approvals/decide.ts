@@ -9,9 +9,9 @@ import { sendNotice } from "../runtime/notice.ts";
 import { contextOf, readState } from "../runtime/state.ts";
 import { findTool } from "../tools/registry.ts";
 import type { Tool } from "../tools/tool.ts";
-import { isSealed, sealOf, type Approval } from "./seal.ts";
+import { isQuestion, isSealed, sealOf, type Approval } from "./seal.ts";
 
-// value: isian di kartunya, misalnya persen diskon. Kosong berarti disetujui apa adanya.
+// value: isian di kartunya, misalnya persen diskon. Kosong berarti disetujui apa adanya. Untuk pertanyaan, isinya jawabannya.
 // messagesSeen: banyaknya pesan susulan pelanggan yang sudah tampil saat pemilik menekan tombolnya.
 export type OwnerDecision = { kind: "approve"; value?: unknown; messagesSeen: number } | { kind: "reject"; note?: string };
 type Outcome = Pick<Approval, "status" | "finalArgs"> & { note?: string };
@@ -27,6 +27,7 @@ const VERB: Record<Approval["status"], string> = {
   expired: "Kedaluwarsa",
   cancelled: "Dibatalkan",
 };
+const ANSWER_VERB: Partial<typeof VERB> = { approved: "Dijawab pemilik", rejected: "Tidak dijawab pemilik" };
 
 // Keputusan pemilik. Hanya dipanggil rute yang sudah memeriksa sesinya, tidak pernah oleh tool (INV-09).
 // Aksinya tidak dikerjakan di sini: run-nya dibangunkan, lalu memeriksa ulang keadaan sebelum mengerjakannya.
@@ -46,6 +47,8 @@ export function decideApproval(ref: { tenantId: string; approvalId: string }, de
       throw new BusinessError("NEW_MESSAGE", "Pelanggan baru saja menulis lagi. Baca dulu pesannya, lalu putuskan.");
     }
     const { value } = decision;
+    // Jawaban bukan ubahan atas permintaan aslinya, jadi statusnya tetap disetujui. Tanpa jawaban, pemeriksaannya gagal.
+    if (isQuestion(approval)) return wake(tx, approval, { status: "approved", finalArgs: await checkEdit(tx, approval, tool, value) });
     if (value === undefined || value === formValue(approval)) return wake(tx, approval, { status: "approved", finalArgs: null });
     return wake(tx, approval, { status: "edited_approved", finalArgs: await checkEdit(tx, approval, tool, value) });
   });
@@ -117,6 +120,7 @@ async function expire(tx: Tx, approval: Pending) {
 
 async function record(tx: Tx, approval: Approval, { status, finalArgs, note }: Outcome) {
   const { tenantId, id } = approval;
+  const verb = (isQuestion(approval) && ANSWER_VERB[status]) || VERB[status];
   await tx
     .update(approvals)
     .set({ status, finalArgs, decisionNote: note ?? null, decidedAt: new Date(), seal: sealOf({ ...approval, status, finalArgs }) })
@@ -127,7 +131,7 @@ async function record(tx: Tx, approval: Approval, { status, finalArgs, note }: O
     action: `approval.${status}`,
     entityType: "approval",
     entityId: id,
-    summary: `${VERB[status]}: ${approval.card.title}`,
+    summary: `${verb}: ${approval.card.title}`,
     data: note ? { note } : {},
   });
 }
