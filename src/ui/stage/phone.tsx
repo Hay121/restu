@@ -9,8 +9,9 @@ type Props = {
   storeName: string;
   customerName: string;
   chat: Message[];
+  isTakenOver: boolean;
+  activity: StageView["activity"];
   isLoading: boolean;
-  isWorking: boolean;
   isSlow: boolean;
   problem: string | null;
   sendRef: RefObject<HTMLButtonElement | null>;
@@ -27,7 +28,15 @@ const LOOK: Record<Message["sender"], { name: string; bubble: string }> = {
   system: { name: "Pesan otomatis", bubble: "border border-garis" },
 };
 
-export function Phone({ storeName, customerName, chat, isLoading, isWorking, isSlow, problem, sendRef, draft, onDraft, onSend, isSending }: Props) {
+export function Phone({ storeName, customerName, chat, isTakenOver, activity, isLoading, isSlow, problem, sendRef, draft, onDraft, onSend, isSending }: Props) {
+  const progress = {
+    working: isSlow ? "Masih dikerjakan. Model AI sedang lambat." : "Restu sedang bekerja",
+    stopping: "Restu sedang berhenti",
+    waiting: null,
+    stuck: null,
+    idle: null,
+  }[activity];
+
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (draft.trim() && !isSending) onSend();
@@ -39,7 +48,10 @@ export function Phone({ storeName, customerName, chat, isLoading, isWorking, isS
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-manual-lembut">
           <Store size={20} strokeWidth={1.75} aria-hidden />
         </span>
-        <h2 className="font-semibold">{storeName}</h2>
+        <div>
+          <h2 className="leading-tight font-semibold">{storeName}</h2>
+          <p className="text-xs text-tinta-2">{isTakenOver ? "Dilayani pemilik toko" : "Dilayani Restu, asisten AI"}</p>
+        </div>
       </header>
 
       {/* Dibalik supaya selalu menempel ke pesan terbaru tanpa JavaScript. */}
@@ -53,10 +65,10 @@ export function Phone({ storeName, customerName, chat, isLoading, isWorking, isS
             {chat.map((message) => (
               <Bubble key={message.id} {...message} />
             ))}
-            {isWorking && (
+            {progress && (
               <p className="flex items-center gap-2 text-sm text-tinta-2">
                 <LoaderCircle size={16} strokeWidth={1.75} className="motion-safe:animate-spin" aria-hidden />
-                {isSlow ? "Masih dikerjakan. Model AI sedang lambat." : "Restu sedang bekerja"}
+                {progress}
               </p>
             )}
           </div>

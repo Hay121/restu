@@ -1,10 +1,10 @@
-import { createElement, type ComponentProps } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ApprovalView } from "@/agent/approvals/read";
+import type { Trace } from "@/agent/trace/read";
+import type { StageView } from "@/agent/trace/stage";
 import { askingLine, askingSentence } from "@/ui/stage/approval-card";
-import { Desk } from "@/ui/stage/desk";
 import { EditField } from "@/ui/stage/edit-field";
+import { deskMarkup, markupOf, showDesk } from "./stage-view";
 
 const pending: ApprovalView = {
   id: "a1",
@@ -56,7 +56,7 @@ const question: ApprovalView = {
   ruleId: "TANYA-PEMILIK",
   policyReason: "Hanya pemilik yang bisa menjawabnya.",
 };
-const order: ComponentProps<typeof Desk>["orders"][number] = {
+const order: StageView["orders"][number] = {
   code: "KTH-1015",
   status: "paid",
   items: [{ name: "Cold Brew 1 liter", qty: 2, note: null, totalIdr: 130_000 }],
@@ -70,23 +70,7 @@ const order: ComponentProps<typeof Desk>["orders"][number] = {
 };
 const decided = (change: Partial<ApprovalView>): ApprovalView => ({ ...pending, status: "approved", decidedAt: "14.02", minutesLeft: 0, ...change });
 
-const markup = (approvals: ApprovalView[], change: Partial<ComponentProps<typeof Desk>> = {}) =>
-  renderToStaticMarkup(
-    createElement(Desk, {
-      ownerName: "Rina",
-      customerId: "dimas",
-      customerName: "Dimas Aryo",
-      orders: [],
-      latestRun: undefined,
-      approvals,
-      isLoading: false,
-      isWorking: false,
-      onDecide: async () => null,
-      onOpenChat: () => {},
-      ...change,
-    }),
-  );
-const show = (...input: Parameters<typeof markup>) => markup(...input).replaceAll(/<[^>]+>/g, " ").replaceAll(/\s+/g, " ");
+const show = (approvals: ApprovalView[], change: Partial<StageView> = {}) => showDesk({ approvals, ...change });
 
 describe("kartu yang menunggu", () => {
   it("memuat semua yang perlu dibaca sebelum memutuskan", () => {
@@ -125,7 +109,7 @@ describe("kartu yang menunggu", () => {
   });
 
   it("isian jumlah menyebut batasnya, dan ditandai salah bila di luar batas", () => {
-    const field = (value: number) => renderToStaticMarkup(createElement(EditField, { form: { field: "amount_idr", value: 148_000, max: 148_000 }, value, onChange: () => {} }));
+    const field = (value: number) => markupOf(EditField, { form: { field: "amount_idr", value: 148_000, max: 148_000 }, value, onChange: () => {} });
     expect(field(65_000)).toMatch(/Dikembalikan Rp65\.000.*Paling banyak Rp148\.000/);
     expect(field(65_000)).toContain('value="65000"');
     expect([1, 148_000].map((value) => field(value).includes('aria-invalid="true"'))).toEqual([false, false]);
@@ -145,7 +129,7 @@ describe("kartu yang menunggu", () => {
       expect(shown).toContain(text);
     }
     expect(shown).not.toMatch(/Perlu restu|Setujui|Tolak|Ubah/);
-    expect(markup([question])).toMatch(/<label for="([^"]+)"[^>]*>Jawabanmu<\/label>.*<input id="\1"/);
+    expect(deskMarkup({ approvals: [question] })).toMatch(/<label for="([^"]+)"[^>]*>Jawabanmu<\/label>.*<input id="\1"/);
   });
 
   it("menawarkan membuka percakapannya hanya bila yang terbuka milik pelanggan lain", () => {
@@ -154,14 +138,14 @@ describe("kartu yang menunggu", () => {
   });
 
   it("hanya satu yang terbuka, sisanya tinggal judul", () => {
-    const html = markup([pending, { ...pending, id: "a2", customerName: "Lia Kusuma" }]);
+    const html = deskMarkup({ approvals: [pending, { ...pending, id: "a2", customerName: "Lia Kusuma" }] });
     expect(html.match(/<details[^>]*name="kartu-restu"/g)).toHaveLength(2);
     expect(html.match(/<details[^>]*name="kartu-restu"[^>]*open=""/g)).toHaveLength(1);
   });
 
   it("menggantikan kabar run yang sedang menunggu, supaya hal yang sama tidak ditulis dua kali", () => {
-    const run = { status: "waiting_approval", summary: null, error: null, events: [], finishedAt: null } as unknown as ComponentProps<typeof Desk>["latestRun"];
-    expect(show([pending], { latestRun: run })).not.toMatch(/Dikerjakan otomatis|Sedang dikerjakan/);
+    const run = { status: "waiting_approval", summary: null, error: null, events: [], finishedAt: null } as unknown as Trace;
+    expect(show([pending], { activity: "waiting", runs: [run] })).not.toMatch(/Dikerjakan otomatis|Sedang dikerjakan/);
   });
 });
 
@@ -214,5 +198,5 @@ it("pesanan yang dananya kembali menyebut barang dan jumlahnya", () => {
 
 it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {
   expect(show([])).toContain("Belum ada yang perlu kamu putuskan. Restu sedang berjaga.");
-  expect(show([], { isLoading: true })).not.toContain("Belum");
+  expect(showDesk({ conversation: null }, { isLoading: true })).not.toMatch(/belum/i);
 });

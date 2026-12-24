@@ -1,9 +1,10 @@
 "use client";
 
 import { Hourglass } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalView } from "@/agent/approvals/read";
+import { Problem } from "./problem";
 
 export type CardProps = {
   approval: ApprovalView;
@@ -15,19 +16,6 @@ export type CardProps = {
 const BUTTON = "min-h-11 cursor-pointer rounded-m px-4 py-2 font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
 export const MAIN_BUTTON = `${BUTTON} bg-tunggu-isi text-tinta`;
 export const PLAIN_BUTTON = `${BUTTON} grow border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
-
-// Bila diterima, kartunya diganti kartu yang sudah diputuskan. Bila tidak, sebabnya tampil di atas tombolnya.
-export function useDecision(onDecide: CardProps["onDecide"]) {
-  const [isSending, setSending] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  async function decide(decision: OwnerDecision) {
-    if (isSending) return;
-    setSending(true);
-    setProblem(await onDecide(decision));
-    setSending(false);
-  }
-  return { isSending, problem, setProblem, decide };
-}
 
 type FrameProps = Omit<CardProps, "onDecide"> & { badge: string; problem: string | null; actions: ReactNode; children: ReactNode };
 
@@ -89,11 +77,7 @@ export function CardFrame({ approval, isFirst, onOpenChat, badge, problem, actio
             </div>
           )}
         </div>
-        {problem && (
-          <p role="alert" className="mb-3 text-sm font-semibold text-tolak">
-            {problem}
-          </p>
-        )}
+        <Problem text={problem} />
         {actions}
       </div>
     </details>

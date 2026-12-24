@@ -1,10 +1,11 @@
 "use client";
 
-import { Hourglass } from "lucide-react";
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { SCENARIOS } from "@/domain/demo/scenarios";
-import { askingLine, askingSentence } from "./approval-card";
+import { AgentSwitch, PAUSED_NOTE } from "./agent-switch";
+import { askingSentence } from "./approval-card";
+import { CallBar } from "./call-bar";
 import { Desk } from "./desk";
 import { Phone } from "./phone";
 import { StoreLists } from "./store-lists";
@@ -17,7 +18,8 @@ type Props = {
   storeName: string;
   ownerName: string;
   scenarios: readonly Scenario[];
-  children: React.ReactNode; // Kepala halaman.
+  header: React.ReactNode;
+  children: React.ReactNode; // Pemberitahuan di bawah kepala halaman.
 };
 
 const TABS = { phone: "Pelanggan", desk: "Pemilik", trace: "Jejak" };
@@ -25,17 +27,16 @@ type Tab = keyof typeof TABS;
 const tabs = Object.keys(TABS) as Tab[];
 
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
-export function Stage({ initial, storeName, ownerName, scenarios, children }: Props) {
-  const { stage, problem, sendProblem, isLoading, isSlow, send, decide, open } = useStage(initial);
+export function Stage({ initial, storeName, ownerName, scenarios, header, children }: Props) {
+  const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
   const [draft, setDraft] = useState("");
   const [isSending, setSending] = useState(false);
   const [tab, setTab] = useState<Tab>("phone");
   const sendButton = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
 
-  const { customerId, chat, approvals, orders, runs, contents } = stage;
+  const { customerId, agent, conversation, chat, approvals, awaitingReply, orders, runs, contents } = stage;
   const { customers } = contents;
-  const isWorking = stage.activity === "working";
   const customerName = customers.find((customer) => customer.id === customerId)?.name ?? "";
   const pending = approvals.filter(({ status }) => status === "pending");
 
@@ -74,8 +75,9 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
         storeName={storeName}
         customerName={customerName}
         chat={chat}
+        isTakenOver={conversation?.isTakenOver === true}
+        activity={stage.activity}
         isLoading={isLoading}
-        isWorking={isWorking}
         isSlow={isSlow}
         problem={sendProblem}
         sendRef={sendButton}
@@ -87,15 +89,11 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
     ),
     desk: (
       <Desk
+        stage={stage}
         ownerName={ownerName}
-        customerId={customerId}
         customerName={customerName}
-        approvals={approvals}
-        orders={orders}
-        latestRun={runs[0]}
         isLoading={isLoading}
-        isWorking={isWorking}
-        onDecide={decide}
+        act={act}
         onOpenChat={(id) => {
           open(id);
           openTab("phone");
@@ -109,6 +107,10 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
     <>
       {/* Di layar lebar, kepala dan ketiga panel pas satu layar, jadi semuanya terlihat dalam satu bingkai. */}
       <div className="flex flex-col gap-3 pt-3 lg:h-dvh lg:max-h-240 lg:min-h-160 lg:pb-5">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="grow">{header}</div>
+          <AgentSwitch agent={agent} act={act} className="max-lg:hidden" />
+        </div>
         {children}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <label className="flex max-w-full flex-wrap items-center gap-2 text-sm">
@@ -142,12 +144,18 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
           </div>
         </div>
 
-        {/* Di ponsel, gangguan sambungan, deretan tab, dan satu panel bersama-sama setinggi layar. */}
+        {/* Di ponsel, status agen, deretan tab, dan satu panel bersama-sama setinggi layar. */}
         <div ref={frame} className="flex h-[calc(100dvh-1.25rem)] min-h-120 scroll-mt-2 scroll-mb-3 flex-col gap-3 lg:contents">
           <div className="sticky top-2 z-10 grid gap-2 lg:contents">
+            <AgentSwitch agent={agent} act={act} className="lg:hidden" />
             {problem && (
               <p role="alert" className="rounded-m bg-tolak-lembut px-4 py-2 text-sm font-semibold text-tolak">
                 {problem}
+              </p>
+            )}
+            {agent.isPaused && (
+              <p aria-hidden className="rounded-m bg-manual-lembut px-4 py-2 text-sm font-semibold text-manual">
+                {PAUSED_NOTE}
               </p>
             )}
             <TabBar
@@ -158,26 +166,26 @@ export function Stage({ initial, storeName, ownerName, scenarios, children }: Pr
                 phone: chat.map((message) => message.id),
                 desk: [
                   ...approvals.map((approval) => `${approval.id}-${approval.status}`),
+                  ...awaitingReply.map((customer) => `${customer.customerId}-menunggu`),
                   ...orders.map((order) => `${order.code}-${order.status}`),
                   ...runs.filter((run) => run.finishedAt).map((run) => run.id),
                 ],
                 trace: runs.flatMap((run) => run.events.map((event) => `${run.id}-${event.id}`)),
               }}
             />
-            {/* Di layar lebar kartunya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
+            {/* Di layar lebar semuanya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
             <p role="status" className="sr-only">
-              {pending.map(askingSentence).join(" ")}
+              {[agent.isPaused ? PAUSED_NOTE : "", ...pending.map(askingSentence), ...awaitingReply.map(({ customerName: name }) => `${name} menunggu balasanmu.`)].join(" ")}
             </p>
-            {pending[0] && tab !== "desk" && (
-              <button
-                type="button"
-                onClick={() => openTab("desk")}
-                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-m bg-tunggu-lembut px-3 py-2 text-left text-sm font-semibold text-tunggu lg:hidden"
-              >
-                <Hourglass size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
-                <span className="grow">{pending.length > 1 ? `Restu menunggu ${pending.length} keputusanmu` : askingLine(pending[0])}</span>
-                <span className="underline underline-offset-4">Lihat</span>
-              </button>
+            {tab !== "desk" && (
+              <CallBar
+                pending={pending}
+                awaitingReply={awaitingReply}
+                onAnswer={(id) => {
+                  if (id) open(id);
+                  openTab("desk");
+                }}
+              />
             )}
           </div>
           {/* Panel yang tabnya tertutup tidak tampak tetapi tetap punya ukuran, jadi Jejak tetap mengikuti langkah terbaru. */}

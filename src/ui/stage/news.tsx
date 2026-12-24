@@ -1,0 +1,69 @@
+"use client";
+
+import { Bot, CircleX, Hand, LoaderCircle, Stamp, type LucideIcon } from "lucide-react";
+import { useRef } from "react";
+import type { StageView } from "@/agent/trace/stage";
+import { formatClock } from "@/lib/time";
+import { Problem } from "./problem";
+import { useAction } from "./use-action";
+
+type NewsItem = { icon: LucideIcon; tone: string; title: string; text: string; time?: string };
+
+// Kabar run terakhir di percakapan yang dibuka. "Coba lagi" hanya ada bila agen tidak akan mencobanya sendiri.
+export function News({ stage, onRetry }: { stage: StageView; onRetry: () => Promise<string | null> }) {
+  const { icon: Icon, tone, title, text, time } = newsOf(stage);
+  const { isSending, problem, run } = useAction();
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // Tombolnya hilang begitu agen mulai bekerja, jadi fokusnya dipindahkan ke judul kabarnya.
+  async function retry() {
+    if (await run(onRetry)) heading.current?.focus();
+  }
+
+  return (
+    <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
+      <h3 ref={heading} tabIndex={-1} className={`flex items-center gap-2 font-semibold ${tone}`}>
+        <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden /> {title}
+        {time && <span className="ml-auto text-xs font-normal text-tinta-2">{time}</span>}
+      </h3>
+      <p className="mt-1">{text}</p>
+      {stage.activity === "stuck" && (
+        <>
+          <Problem text={problem} />
+          <button
+            type="button"
+            aria-disabled={isSending}
+            onClick={retry}
+            className="mt-3 min-h-11 w-full cursor-pointer rounded-m border border-garis-kuat px-4 font-semibold hover:bg-manual-lembut aria-disabled:cursor-default aria-disabled:opacity-60"
+          >
+            {isSending ? "Mencoba lagi…" : "Coba lagi"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function newsOf({ runs: [run], activity, chat }: StageView): NewsItem {
+  const calls = run?.events.filter((event) => event.kind === "tool") ?? [];
+  if (!run || activity === "working" || activity === "stopping") {
+    const lastCall = run?.finishedAt ? undefined : calls.at(-1);
+    const text = lastCall?.sentence ?? "Restu membaca pesan pelanggan.";
+    if (activity === "stopping") return { icon: Hand, tone: "text-manual", title: "Sedang berhenti", text: `Tinggal menutup satu langkah: ${text}` };
+    return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text };
+  }
+
+  // Kabar ini ditulis saat agen selesai. Jamnya menunjukkan apa saja yang terjadi sesudahnya, misalnya pembayaran.
+  const time = run.finishedAt ? formatClock(new Date(run.finishedAt)) : undefined;
+  if (run.status === "failed" || run.status === "cancelled") {
+    const isTold = chat.at(-1)?.sender === "system";
+    const text = `Restu berhenti karena ${run.error}.${isTold ? " Pelanggan sudah diberi tahu." : ""}`;
+    if (run.status === "failed") return { icon: CircleX, tone: "text-tinta", title: "Belum berhasil", text, time };
+    return { icon: Hand, tone: "text-manual", title: "Dihentikan", text, time };
+  }
+  const text = run.summary || "Pesan pelanggan sudah ditangani.";
+  if (calls.some(({ approval }) => approval?.status === "approved" || approval?.status === "edited_approved")) {
+    return { icon: Stamp, tone: "text-restu", title: "Selesai dengan restumu", text, time };
+  }
+  return { icon: Bot, tone: "text-agen", title: "Dikerjakan otomatis", text, time };
+}

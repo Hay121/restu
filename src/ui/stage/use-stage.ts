@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { StageView } from "@/agent/trace/stage";
+import type { Act } from "./use-action";
 
 const RETRY_MS = 2_000;
 // Setiap jawaban tanpa kabar baru memakan kira-kira 20 detik. Sesudah 10 menit layar berhenti bertanya, supaya
@@ -12,7 +12,7 @@ const OFFLINE = "Sambungan terputus. Mencoba lagi…";
 const GAVE_UP = "Belum ada kabar dari agen. Muat ulang halamannya untuk mengecek lagi.";
 
 // Belum terbaca: kursor -1 pasti berbeda dari milik server, jadi permintaan pertamanya langsung dijawab.
-const unread = { cursor: -1, activity: "idle" as const, askAgainMs: 0, chat: [], orders: [], runs: [] };
+const unread = { cursor: -1, activity: "idle" as const, askAgainMs: 0, conversation: null, chat: [], orders: [], runs: [] };
 
 // Menjaga isi panggung tetap sama dengan server. Selama agen bekerja, satu permintaan selalu menunggu di
 // /api/sync, dan jawabannya memicu permintaan berikutnya. Selama hanya kartu yang menunggu, layar bertanya sesekali.
@@ -84,16 +84,16 @@ export function useStage(initial: StageView) {
     }
   }
 
-  // Mengembalikan sebabnya bila keputusannya tidak diterima, atau null bila sudah tersimpan.
-  async function decide(approvalId: string, decision: OwnerDecision): Promise<string | null> {
+  // Semua tombol pemilik: keputusan restu, Jeda, Ambil alih, balasan, dan "Coba lagi".
+  const act: Act = async (path, body = {}) => {
     try {
-      show(await post(`/api/approvals/${approvalId}/decide`, { customerId, decision }));
+      show(await post(`/api/${path}`, { customerId, ...body }));
       return null;
     } catch (error) {
-      setStale(true); // Kartunya mungkin sudah berubah di server, misalnya karena pelanggannya menulis lagi.
-      return error instanceof Refusal ? error.message : "Keputusanmu belum terkirim. Periksa sambunganmu, lalu coba lagi.";
+      setStale(true); // Keadaannya mungkin sudah berubah di server, misalnya karena pelanggannya menulis lagi.
+      return error instanceof Refusal ? error.message : "Belum terkirim. Periksa sambunganmu, lalu coba lagi.";
     }
-  }
+  };
 
   const open = (nextId: string) => {
     if (nextId === customerId) return;
@@ -110,7 +110,7 @@ export function useStage(initial: StageView) {
     isLoading: cursor < 0,
     isSlow: quietAnswers > 0,
     send,
-    decide,
+    act,
     open,
   };
 }

@@ -1,9 +1,7 @@
-import { createElement, type ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
-import { Desk } from "@/ui/stage/desk";
 import { TracePanel } from "@/ui/stage/trace-panel";
+import { markupOf, showDesk as showStage, textOf } from "./stage-view";
 
 const event: ToolEvent = {
   kind: "tool", id: "p1", name: "check_shipping_rates", label: "Cek ongkir", source: "kurir", isSimulated: false,
@@ -13,24 +11,10 @@ const run: Trace = {
   id: "r1", goal: "Menjawab pesan Yoga", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
   startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, events: [],
 };
-const textOf = (element: ReactElement) => renderToStaticMarkup(element).replaceAll(/<[^>]+>/g, " ").replaceAll(/\s+/g, " ");
-const showRuns = (runs: Trace[], isLoading = false) => textOf(createElement(TracePanel, { runs, isLoading }));
+const showRuns = (runs: Trace[], isLoading = false) => textOf(markupOf(TracePanel, { runs, isLoading }));
 const show = (change: Partial<ToolEvent>) => showRuns([{ ...run, events: [{ ...event, ...change }] }]);
 const showDesk = (change: Partial<Trace> | null, isLoading = false) =>
-  textOf(
-    createElement(Desk, {
-      ownerName: "Rina",
-      customerId: "yoga",
-      customerName: "Yoga",
-      approvals: [],
-      orders: [],
-      latestRun: change ? { ...run, ...change } : undefined,
-      isWorking: false,
-      isLoading,
-      onDecide: async () => null,
-      onOpenChat: () => {},
-    }),
-  );
+  showStage({ customerId: "yoga", runs: change ? [{ ...run, ...change }] : [] }, { customerName: "Yoga", isLoading });
 
 const failure = (code: string, message: string) => ({ code, message, retryable: false });
 
@@ -121,7 +105,7 @@ it("tidak menampilkan pesan teknis saat isian dari AI salah", () => {
 it("menyebut sebab run yang gagal, dan tidak menyisakan kotak rencana yang kosong", () => {
   const failed = { ...run, status: "failed" as const, error: "jatah AI hari ini sudah habis" };
   expect(showRuns([failed])).toContain("jatah AI hari ini sudah habis");
-  expect(renderToStaticMarkup(createElement(TracePanel, { runs: [failed], isLoading: false }))).not.toContain("Rencana");
+  expect(markupOf(TracePanel, { runs: [failed], isLoading: false })).not.toContain("Rencana");
 });
 
 it("membedakan run lama dari jam mulainya", () => {

@@ -1,0 +1,61 @@
+"use client";
+
+import { User } from "lucide-react";
+import { useId, useState, type SubmitEvent } from "react";
+import { Problem } from "./problem";
+import { useAction } from "./use-action";
+
+const QUOTES_SHOWN = 3; // Selebihnya tetap terbaca di percakapannya.
+
+type Props = { customerName: string; unanswered: string[]; onReply: (text: string) => Promise<string | null> };
+
+// Balasan pemilik sendiri, selama percakapannya ia ambil alih (PRD §7.5, S4).
+export function ReplyCard({ customerName, unanswered, onReply }: Props) {
+  const { isSending, problem, setProblem, run } = useAction();
+  const [text, setText] = useState("");
+  const id = useId();
+
+  async function handleSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    if (!text.trim()) return setProblem("Tulis balasanmu dulu.");
+    if (await run(() => onReply(text))) setText("");
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
+      <h3 className="flex items-center gap-2 font-semibold text-manual">
+        <User size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
+        {unanswered.length > 0 ? `${customerName} menunggu balasanmu` : `Kamu yang melayani ${customerName}`}
+      </h3>
+      {unanswered.slice(-QUOTES_SHOWN).map((message, index) => (
+        <p key={index} className="mt-1 line-clamp-4 text-sm wrap-anywhere">
+          “{message}”
+        </p>
+      ))}
+      <label htmlFor={id} className="mt-3 block text-sm font-semibold">
+        Balasanmu
+      </label>
+      <textarea
+        id={id}
+        rows={2}
+        maxLength={500}
+        value={text}
+        readOnly={isSending}
+        onChange={(event) => {
+          setText(event.target.value);
+          setProblem(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }}
+        className="mt-1 w-full resize-none rounded-m border border-garis-kuat bg-permukaan px-3 py-2"
+      />
+      <Problem text={problem} />
+      <button aria-disabled={isSending} className="mt-1 min-h-11 w-full cursor-pointer rounded-m bg-tinta px-4 font-semibold text-kertas aria-disabled:cursor-default aria-disabled:opacity-60">
+        {isSending ? "Mengirim balasanmu…" : "Kirim balasan"}
+      </button>
+    </form>
+  );
+}

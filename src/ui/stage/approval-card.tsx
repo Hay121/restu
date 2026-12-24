@@ -4,9 +4,10 @@ import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import type { ApprovalView } from "@/agent/approvals/read";
 import { discountImpact, formatField } from "@/lib/money";
-import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, useDecision, type CardProps } from "./card-frame";
+import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, type CardProps } from "./card-frame";
 import { EditField, isWithinLimit } from "./edit-field";
 import { RejectForm } from "./reject-form";
+import { useAction } from "./use-action";
 
 const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 
@@ -21,7 +22,7 @@ export const askingSentence = (approval: ApprovalView) =>
 export function ApprovalCard({ onDecide, ...frame }: CardProps) {
   const { card, reason, policyReason, newMessages } = frame.approval;
   const form = card.form?.field === "answer" ? null : card.form;
-  const { isSending, problem, setProblem, decide } = useDecision(onDecide);
+  const { isSending, problem, setProblem, run } = useAction();
   const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);
   const [isRejecting, setRejecting] = useState(false);
@@ -29,7 +30,7 @@ export function ApprovalCard({ onDecide, ...frame }: CardProps) {
 
   function approve() {
     if (form && !isWithinLimit(form, value)) return setProblem(`Isi antara ${formatField(form.field, 1)} dan ${formatField(form.field, form.max)}.`);
-    decide({ kind: "approve", value: form ? value : undefined, messagesSeen: newMessages.length });
+    run(() => onDecide({ kind: "approve", value: form ? value : undefined, messagesSeen: newMessages.length }));
   }
 
   function change(next: number) {
@@ -41,7 +42,7 @@ export function ApprovalCard({ onDecide, ...frame }: CardProps) {
     <RejectForm
       isAboutPrice={form?.field === "percent"}
       isSending={isSending}
-      onReject={(note) => decide({ kind: "reject", note })}
+      onReject={(note) => run(() => onDecide({ kind: "reject", note }))}
       onCancel={() => {
         setRejecting(false);
         setTurnedBack(true);
