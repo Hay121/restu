@@ -45,6 +45,7 @@ export const upsertDraftOrder = defineTool({
   },
   card: ({ facts: { draft, bill } }) => ({
     title: `Simpan draf pesanan ${formatRupiah(draft.totalIdr)}`,
+    button: "Simpan draf",
     risk: "sedang",
     undo: "Draf bisa diubah lagi sebelum ditagih.",
     impact: [

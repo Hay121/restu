@@ -56,6 +56,7 @@ export type PlanStep = { title: string; status: "pending" | "in_progress" | "don
 // Isi Kartu Restu (PRD §5.6). Disimpan saat agen meminta, jadi yang diputuskan pemilik persis yang ia baca.
 export type ApprovalCard = {
   title: string;
+  button: string; // Tulisan tombol setuju, menyebut hasilnya: "Buat tagihan".
   risk: "sedang" | "tinggi";
   undo: string; // Bisa dibatalkan atau tidak, dan sampai kapan.
   impact: { label: string; before?: string; after: string }[];

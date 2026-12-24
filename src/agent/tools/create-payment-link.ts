@@ -26,6 +26,7 @@ export const createPaymentLink = defineTool({
   rule: ({ facts: order, ctx }) => orderRule({ totalIdr: order.totalIdr, problem: billingProblem(order) }, ctx.mandate),
   card: ({ facts: order }) => ({
     title: `Tagih ${formatRupiah(order.totalIdr)} untuk pesanan ${order.code}`,
+    button: "Buat tagihan",
     risk: "sedang",
     undo: "Bisa dibatalkan sebelum dibayar.",
     impact: [{ label: "Tagihan", after: `${formatRupiah(order.totalIdr)}, termasuk ongkir ${formatRupiah(order.shippingCostIdr)}` }],

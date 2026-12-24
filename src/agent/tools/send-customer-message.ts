@@ -30,7 +30,10 @@ export const sendCustomerMessage = defineTool({
   risk: "external_comm",
   scopes: ["customer", "event"],
   source: "pesan",
-  async load(tx, { payment_link_for: code }, { conversationId, customerId }) {
+  // Isinya diperiksa di sini, sebelum pemilik ditanya. Pesan yang memuat nominal karangan tidak pernah menjadi kartu.
+  async load(tx, { text, payment_link_for: code }, { conversationId, customerId, knownAmounts }) {
+    const problem = outboundProblem(text, knownAmounts);
+    if (problem) throw new BusinessError("MESSAGE_REJECTED", problem);
     const bill = code ? await requireOpenBill(tx, await findCustomerOrder(tx, { code, customerId })) : null;
     const payUrl = bill && new URL(bill.url, env().APP_URL).href; // Tagihan simulasi hanya menyimpan path-nya.
     return { ...(await readRecipient(tx, conversationId)), payUrl };
@@ -38,15 +41,14 @@ export const sendCustomerMessage = defineTool({
   rule: ({ facts: recipient, ctx }) => messageRule({ ...recipient, now: ctx.now }, ctx.mandate),
   card: ({ input, facts }) => ({
     title: "Kirim pesan ke pelanggan",
+    button: "Kirim pesan ini",
     risk: "sedang",
     undo: "Pesan yang sudah terkirim tidak bisa ditarik.",
     impact: [{ label: "Isi pesan", after: textFor(input, facts.payUrl) }],
     evidence: [],
     form: null,
   }),
-  async run(tx, { input, facts: { payUrl }, ctx: { tenantId, runId, conversationId, knownAmounts } }): Promise<MessageResult> {
-    const problem = outboundProblem(input.text, knownAmounts);
-    if (problem) throw new BusinessError("MESSAGE_REJECTED", problem);
+  async run(tx, { input, facts: { payUrl }, ctx: { tenantId, runId, conversationId } }): Promise<MessageResult> {
     const text = textFor(input, payUrl);
     const result = { sent: true, payment_link_attached: payUrl !== null } as const;
     const [latest] = await listLatestMessages(tx, conversationId, 1);

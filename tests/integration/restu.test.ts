@@ -131,6 +131,29 @@ describe("saat agen meminta restu", () => {
   });
 });
 
+describe("pada tingkat Pantau", () => {
+  it("pesan yang disetujui dihitung sebagai balasan, jadi agen tidak diingatkan lagi", async () => {
+    await setMandate({ autonomy_level: "pantau" });
+    const run = await startRun("Halimun ada?");
+    const llm = script({ calls: [send("Ada, Kak.")] });
+    await work(run, llm);
+    expect((await readApprovals())[0]?.card).toMatchObject({ button: "Kirim pesan ini", impact: [{ label: "Isi pesan", after: "Ada, Kak." }] });
+    await decide({ kind: "approve" });
+    await work(run, llm);
+    expect((await readRun(run)).status).toBe("completed");
+    expect((await readChat()).map(({ body }) => body)).toEqual(["Halimun ada?", "Ada, Kak."]);
+    expect(llm.seen).toHaveLength(2);
+  });
+
+  it("pesan yang memuat nominal karangan dikembalikan ke model, bukan ditanyakan ke pemilik", async () => {
+    await setMandate({ autonomy_level: "pantau" });
+    const run = await startRun("Halimun berapa?");
+    await work(run, script({ calls: [send("Rp10.000 saja, Kak.")] }));
+    expect(await resultsOf(run)).toEqual([{ tool: "send_customer_message", code: "MESSAGE_REJECTED" }]);
+    expect(await readApprovals()).toEqual([]);
+  });
+});
+
 describe("sesudah pemilik memutuskan", () => {
   it("disetujui: dikerjakan tepat sekali walau tombolnya ditekan dua kali dan dua pekerja datang", async () => {
     const { run, llm, createLink, newBills } = await askToBill();

@@ -8,6 +8,7 @@ const approval = {
   toolName: "apply_discount",
   args: { reason: "Pelanggan lama.", order_code: "KTH-1016", percent: 20 },
   card: {
+    button: "Beri diskon",
     title: "Beri diskon 20% untuk pesanan KTH-1016",
     risk: "sedang" as const,
     undo: "Bisa dibatalkan sebelum dibayar.",
