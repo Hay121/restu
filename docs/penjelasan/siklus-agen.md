@@ -1,6 +1,6 @@
 # Siklus agen
 
-Berkas: `src/agent/runtime/`, `src/agent/prompts/`. Tes: `tests/integration/agen.test.ts`, `tests/integration/jeda.test.ts`, `tests/integration/coba-lagi.test.ts`, `tests/integration/penyapu.test.ts`, `tests/unit/batas-langkah.test.ts`.
+Berkas: `src/agent/runtime/`, `src/agent/prompts/`. Tes: `tests/integration/agen.test.ts`, `tests/integration/jeda.test.ts`, `tests/integration/serah-terima.test.ts`, `tests/integration/coba-lagi.test.ts`, `tests/integration/penyapu.test.ts`, `tests/unit/batas-langkah.test.ts`.
 
 ## Apa
 
@@ -25,6 +25,8 @@ Fungsi di Vercel hidup paling lama 300 detik dan bisa mati kapan saja. Karena it
 **Satu run, satu pekerja.** Pekerja, yaitu proses server yang mengerjakan run, memegang kunci berisi token acak yang berlaku 90 detik. Setiap penulisan memperpanjangnya dalam transaksi yang sama. Kalau tokennya sudah diganti pekerja lain, seluruh transaksi batal ([ADR 0003](../adr/0003-kunci-run.md)).
 
 **Dihentikan pemilik.** Jeda berlaku untuk seluruh toko, Ambil alih untuk satu percakapan. Agen berhenti di batas langkah berikutnya; langkah yang sedang dikirim ke penyedia tetap diselesaikan. Pesan yang belum terjawab kembali ke antrean, lalu dikerjakan dari awal saat agen dinyalakan lagi, paling banyak tiga kali.
+
+**Kapan sebuah pertanyaan dianggap terjawab** (`questions.ts`). Kalau sesudah membalas agen tidak mencari apa-apa lagi. "Kucek dulu ya" yang disusul pencarian belum menjawab apa pun, jadi pertanyaannya kembali ke antrean bila agen dihentikan sebelum selesai. Balasan pemilik menjawab semua yang sudah tampil di layarnya.
 
 **Kalau gagal.** Run ditutup sebagai `failed` dan tidak dicoba lagi sendiri. Pelanggan menerima satu pesan maaf, kecuali ia diblokir, dilayani pemilik, atau pemilik ingin membaca setiap pesan lebih dulu. Pemilik bisa menekan **Coba lagi**. Kalau pelanggan menulis lagi, pesan lamanya ikut dijawab.
 

@@ -22,6 +22,8 @@ Uang yang sudah dikembalikan dan pesan yang sudah terkirim tidak bisa ditarik. K
 
 Dua *tool* memakai kartu dengan cara lain. `ask_owner` menanyakan sesuatu dan menerima jawaban pemilik. `handover_to_human` menyerahkan percakapan, dan hanya perlu restu pada tingkat Pantau.
 
+Kalimat tetap dari sistem, misalnya "Sebentar ya, Kak", juga menuruti pilihan "Kirim pesan: perlu restu". Kalau pemilik ingin membaca setiap pesan lebih dulu, kabar itu tidak dikirim.
+
 ## Cara uji
 
 `pnpm test:integration restu gerbang rute-keputusan` dan `pnpm test:unit segel kartu-restu`.

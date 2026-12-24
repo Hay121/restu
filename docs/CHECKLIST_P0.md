@@ -65,7 +65,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 ## Keamanan dan keandalan
 
 - [ ] Sesi bertanda tangan; rute tulis mengecek sesi dan asal permintaan
-- [ ] Batas laju: *sandbox*, pesan simulator, misi. Tidak menghalangi juri yang memakai satu jaringan kampus (M5)
+- [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5)
 - [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Sebelum cadangan itu ada, alamat produksi tidak dibagikan ke luar tim
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali
 - [ ] Penyedia nyata yang gagal diganti simulasi berlabel. Sekarang penggantian itu baru terjadi bila kuncinya kosong (M3, `ALLOW_SIM_FALLBACK=true` di Vercel)

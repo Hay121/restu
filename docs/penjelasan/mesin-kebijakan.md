@@ -23,7 +23,9 @@ Yang paling ketat selalu menang. Aturan *tool* didahulukan, berbeda dari PRD §5
 
 Ambangnya diatur pemilik di halaman Batas Kuasa ([batas-kuasa.md](batas-kuasa.md)). Yang perlu restu menjadi Kartu Restu ([restu.md](restu.md)). Isi Batas Kuasa yang rusak menghentikan run, bukan ditebak.
 
-**Keputusan pemilik ikut mengikat.** Kalau pemilik menolak diskon 20% untuk sebuah pesanan, agen tidak bisa memintanya lagi selama isi pesanannya sama. Kalau ia menurunkannya menjadi 15%, agen tidak bisa memberi lebih dari itu tanpa bertanya.
+**Keputusan pemilik ikut mengikat.** Kalau pemilik menolak diskon 20% untuk sebuah pesanan, agen tidak bisa memintanya lagi selama isi pesanannya sama. Kalau ia menurunkannya menjadi 15%, agen tidak bisa memberi lebih dari itu tanpa bertanya, dan 15% itu tetap berlaku untuk barang yang sama walau tagihannya diganti. *Refund* yang pernah ditolak selalu ditanyakan lagi, berapa pun jumlahnya.
+
+Diskon lama yang ikut ke tagihan pengganti ditimbang ulang. Kalau batasnya sudah diturunkan pemilik, tagihannya dibuat tanpa diskon itu dan agen diberi tahu sebabnya.
 
 Dari isi Batas Kuasa, kurir, stok, dan pesan massal sudah tersimpan, tetapi baru dipakai mulai M3. Pelanggan yang menolak dihubungi belum bisa dicatat.
 

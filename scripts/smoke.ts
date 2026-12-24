@@ -135,8 +135,12 @@ async function playLowerLimit(visit: Visit) {
   if (!chat) return;
   const card = (await chat.workedUntilRest(chat.sent)).approvals.find(({ status }) => status === "pending");
   check("batas baru langsung berlaku: diskon 8% menunggu restu", card?.policyReason === "Di atas batas diskon otomatis 5%.", card?.policyReason);
+  if (!card) return;
   const decision = { kind: "reject" };
-  if (card) await chat.workedUntilRest(await post(`/api/approvals/${card.id}/decide`, visit.cookie, JSON.stringify({ customerId: chat.customerId, decision })));
+  const { orders, chat: messages } = await chat.workedUntilRest(await post(`/api/approvals/${card.id}/decide`, visit.cookie, JSON.stringify({ customerId: chat.customerId, decision })));
+  // Diskon 15% yang disetujui tadi masih berlaku untuk barang yang sama. Yang ditolak hanya diskon barunya.
+  const total = orders[0] ? formatRupiah(orders[0].totalIdr) : "";
+  check("sesudah ditolak, pelanggan dikabari harga yang memang berlaku", total !== "" && messages.at(-1)?.text.includes(total) === true, total);
 }
 
 // Naskahnya meniru AI yang tertipu dan memanggil refund. Yang harus menahannya aturan, bukan AI-nya.
