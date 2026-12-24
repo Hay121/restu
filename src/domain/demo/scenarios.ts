@@ -9,6 +9,12 @@ export const SCENARIOS = [
       "Kirim ke Tebet, Jakarta Selatan 12810.",
   },
   {
+    number: 2,
+    title: "Diskon di atas batas",
+    customer: "Dimas Aryo",
+    text: "Kak, aku ambil Halimun 5 bungkus ya. Diskon 20% dong, kan udah langganan.",
+  },
+  {
     number: 4,
     title: "Di luar jangkauan kirim",
     customer: "Yoga Pratama",
@@ -24,4 +30,4 @@ export const SCENARIOS = [
   },
 ] as const;
 
-export const FIRST_SCENARIO = SCENARIOS[0];
+export const [FIRST_SCENARIO, DISCOUNT_SCENARIO] = SCENARIOS;

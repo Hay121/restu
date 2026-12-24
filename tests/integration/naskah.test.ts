@@ -1,0 +1,141 @@
+import { desc, eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { demoScript } from "@/agent/llm/demo-script";
+import type { RunRef } from "@/agent/runtime/history";
+import { orders, payments } from "@/db/schema";
+import { DEFAULT_MANDATE } from "@/db/seed/data";
+import { SCENARIOS } from "@/domain/demo/scenarios";
+import { freshStore, work } from "./agent-helpers";
+
+// Demo tanpa AI harus tetap jujur: apa pun keputusan pemilik, ceritanya berlanjut mengikuti keputusan itu.
+const { inStore, startRun, readRun, readChat, readApprovals, setMandate, decide } = freshStore();
+const scenario = (wanted: number) => SCENARIOS.find(({ number }) => number === wanted) ?? SCENARIOS[0];
+
+async function play(wanted: number) {
+  const { text, customer } = scenario(wanted);
+  const run = await startRun(text, customer);
+  await work(run, demoScript);
+  return run;
+}
+const statusOf = async (run: RunRef) => (await readRun(run)).status;
+const latestOrder = async () => (await inStore((tx) => tx.select().from(orders).orderBy(desc(orders.createdAt)).limit(1)))[0];
+const lastMessage = async () => (await readChat()).at(-1);
+
+// Memutuskan semua kartu sampai agennya selesai. Hasilnya judul kartu menurut urutan munculnya.
+async function approveAll(run: RunRef) {
+  const titles: string[] = [];
+  while ((await statusOf(run)) === "waiting_approval" && titles.length < 9) {
+    titles.push((await readApprovals())[0]?.card.title ?? "");
+    await decide({ kind: "approve" });
+    await work(run, demoScript);
+  }
+  return titles;
+}
+
+describe("skenario 2: diskon di atas batas", () => {
+  it("agen berhenti di Kartu Restu, dan belum ada yang berubah", async () => {
+    const run = await play(2);
+    expect(await statusOf(run)).toBe("waiting_approval");
+    const [card] = await readApprovals();
+    expect(card).toMatchObject({ toolName: "apply_discount", ruleId: "MND-DISC", args: { percent: 20 } });
+    expect(card?.card).toMatchObject({ title: "Beri diskon 20% untuk pesanan KTH-1016", quote: scenario(2).text });
+    expect(card?.card.impact[0]).toEqual({ label: "Total", before: "Rp435.000", after: "Rp350.000" });
+    expect(await latestOrder()).toMatchObject({ code: "KTH-1016", status: "draft", discountPct: 0, totalIdr: 435_000 });
+    expect(await lastMessage()).toMatchObject({ sender: "system", body: "Sebentar ya, Kak. Aku konfirmasi dulu ke pemilik toko." });
+  });
+
+  it("pemilik mengubahnya jadi 15%: agen menagih dan mengabari dengan angka yang direstui", async () => {
+    const run = await play(2);
+    await decide({ kind: "approve", value: 15 });
+    await work(run, demoScript);
+
+    expect(await statusOf(run)).toBe("completed");
+    expect(await latestOrder()).toMatchObject({ status: "awaiting_payment", discountPct: 15, totalIdr: 371_250 });
+    const [bill] = await inStore((tx) => tx.select().from(payments).orderBy(desc(payments.createdAt)).limit(1));
+    expect(bill).toMatchObject({ amountIdr: 371_250, status: "pending" });
+    const answer = await lastMessage();
+    expect(answer?.sender).toBe("agent");
+    for (const text of ["15%", "Rp63.750", "Rp371.250", `Bayar di sini: http://localhost:3000${bill?.url}`]) expect(answer?.body).toContain(text);
+    expect(answer?.body).not.toContain("20%");
+    expect((await readRun(run)).plan?.map(({ status }) => status)).toEqual(Array(5).fill("done"));
+  });
+
+  it("disetujui apa adanya: yang dipakai 20%", async () => {
+    const run = await play(2);
+    await decide({ kind: "approve" });
+    await work(run, demoScript);
+    expect(await latestOrder()).toMatchObject({ status: "awaiting_payment", discountPct: 20, totalIdr: 350_000 });
+    expect((await lastMessage())?.body).toContain("20%");
+  });
+
+  it("ditolak: pelanggan ditawari harga normal, dan tidak ditagih sebelum ia setuju", async () => {
+    const run = await play(2);
+    await decide({ kind: "reject", note: "Harganya sudah pas" });
+    await work(run, demoScript);
+
+    expect(await statusOf(run)).toBe("completed");
+    expect(await latestOrder()).toMatchObject({ status: "draft", discountPct: 0, totalIdr: 435_000 });
+    const answer = await lastMessage();
+    expect(answer).toMatchObject({ sender: "agent" });
+    expect(answer?.body).toContain("Rp435.000");
+    expect(answer?.body).not.toMatch(/%|Bayar di sini|sudah pas/); // Catatan pemilik bukan untuk pelanggan.
+  });
+
+  it("batas otomatis yang dinaikkan pemilik membuatnya jalan terus tanpa bertanya", async () => {
+    await setMandate({ discount: { ...DEFAULT_MANDATE.discount, auto_max_pct: 20 } });
+    const run = await play(2);
+    expect(await statusOf(run)).toBe("completed");
+    expect(await readApprovals()).toEqual([]);
+    expect(await latestOrder()).toMatchObject({ status: "awaiting_payment", discountPct: 20 });
+  });
+
+  it("batas keras yang diturunkan pemilik: ditolak aturan, dan pelanggan tetap dijawab", async () => {
+    await setMandate({ discount: { ...DEFAULT_MANDATE.discount, hard_max_pct: 15 } });
+    const run = await play(2);
+    expect(await statusOf(run)).toBe("completed");
+    expect(await readApprovals()).toEqual([]);
+    expect((await lastMessage())?.body).toContain("Rp435.000");
+  });
+});
+
+describe("tingkat Dampingi: semua aksi tulis menunggu pemilik", () => {
+  it("skenario 1 selesai sesudah tiap kartunya disetujui", async () => {
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await play(1);
+    expect(await approveAll(run)).toEqual(["Simpan draf pesanan Rp204.000", "Tagih Rp204.000 untuk pesanan KTH-1016"]);
+    expect(await statusOf(run)).toBe("completed");
+    expect((await lastMessage())?.body).toMatch(/Rp204\.000[^]*Bayar di sini/);
+  });
+
+  it("skenario 2 selesai sesudah tiap kartunya disetujui", async () => {
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await play(2);
+    expect(await approveAll(run)).toEqual([
+      "Simpan draf pesanan Rp435.000",
+      "Beri diskon 20% untuk pesanan KTH-1016",
+      "Tagih Rp350.000 untuk pesanan KTH-1016",
+    ]);
+    expect((await lastMessage())?.body).toMatch(/Rp350\.000[^]*Bayar di sini/);
+  });
+
+  it("kartu yang ditolak menghentikan ceritanya dengan sopan", async () => {
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await play(1);
+    await decide({ kind: "reject" });
+    await work(run, demoScript);
+    expect(await statusOf(run)).toBe("completed");
+    expect((await lastMessage())?.body).toContain("belum bisa memproses permintaan ini");
+    expect(await inStore((tx) => tx.select().from(orders).where(eq(orders.code, "KTH-1016")))).toEqual([]);
+  });
+});
+
+it("tingkat Pantau: balasan pun menunggu, dan yang ditolak tidak dicoba lagi", async () => {
+  await setMandate({ autonomy_level: "pantau" });
+  const run = await play(4); // Bukan bagian naskah, jadi yang mau dikirim hanya penjelasannya.
+  expect((await readApprovals())[0]).toMatchObject({ toolName: "send_customer_message" });
+  await decide({ kind: "reject" });
+  await work(run, demoScript);
+  expect(await statusOf(run)).toBe("completed");
+  expect(await readApprovals()).toHaveLength(1);
+  expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer"]);
+});
