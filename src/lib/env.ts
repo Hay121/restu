@@ -7,7 +7,11 @@ const wholeNumber = z.coerce.number({ error: "harus angka" }).int("harus bilanga
 const positiveInt = wholeNumber.positive("harus lebih dari 0");
 const secret = text.refine((value) => Buffer.byteLength(value) >= 32, "minimal 32 byte acak");
 // Contoh: model-a, model-b
-const modelList = text.transform((value) => value.split(",").map((id) => id.trim()).filter(Boolean));
+const commaList = text.transform((value) => value.split(",").map((item) => item.trim()).filter(Boolean));
+const courierList = commaList.refine(
+  (codes) => codes.length > 0 && codes.every((code) => /^[a-z0-9_]+$/.test(code)),
+  "tulis kode kurirnya, misalnya jne,sicepat",
+);
 // Contoh: model-a=20, model-b=500
 const requestLimits = text
   .regex(/^[^=,]+=\s*\d+\s*(,[^=,]+=\s*\d+\s*)*$/, { error: "tulis seperti model-a=20,model-b=500", abort: true })
@@ -51,7 +55,7 @@ const variables = z.object({
   LLM_FAKE_TURN_MS: wholeNumber.min(0, "tidak boleh negatif").default(600),
   GOOGLE_GENERATIVE_AI_API_KEY: text.optional(),
   LLM_MODEL_AGENT: text.optional(),
-  LLM_FALLBACK_CHAIN: modelList.default([]),
+  LLM_FALLBACK_CHAIN: commaList.default([]),
   LLM_DAILY_REQUEST_LIMITS: requestLimits.default({}),
   LLM_THINKING_LEVEL: z.enum(["low", "medium", "high"], { error: "pilih low, medium, atau high" }).default("low"),
   LLM_TIMEOUT_SECONDS: positiveInt.default(20),
@@ -60,6 +64,9 @@ const variables = z.object({
   XENDIT_WEBHOOK_TOKEN: text.optional(),
   SHIPPING_PROVIDER: z.enum(["biteship", "mock"], { error: "pilih biteship atau mock" }).default("mock"),
   BITESHIP_API_KEY: text.optional(),
+  BITESHIP_WEBHOOK_SECRET: secret.optional(),
+  BITESHIP_WEBHOOK_HEADER: text.regex(/^[A-Za-z0-9-]+$/, "hanya huruf, angka, dan tanda hubung").default("x-restu-biteship"),
+  SHIPPING_COURIERS: courierList.default(["jne", "sicepat", "jnt", "anteraja"]),
 });
 
 export type Env = z.output<typeof variables>;
@@ -83,7 +90,7 @@ const REAL_PROVIDERS = [
     simulation: null,
   },
   { variable: "PAYMENT_PROVIDER", real: "xendit", keys: ["XENDIT_SECRET_KEY", "XENDIT_WEBHOOK_TOKEN"], simulation: "mock" },
-  { variable: "SHIPPING_PROVIDER", real: "biteship", keys: ["BITESHIP_API_KEY"], simulation: "mock" },
+  { variable: "SHIPPING_PROVIDER", real: "biteship", keys: ["BITESHIP_API_KEY", "BITESHIP_WEBHOOK_SECRET"], simulation: "mock" },
 ];
 
 export function parseEnv(source: Record<string, string | undefined>): { values: Env; warnings: string[] } {

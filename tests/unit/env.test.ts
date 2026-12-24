@@ -72,7 +72,9 @@ describe("penyedia luar", () => {
     ["LLM_MODE", "live", "LLM_MODEL_AGENT"],
     ["LLM_MODE", "live", "LLM_DAILY_REQUEST_LIMITS"],
     ["PAYMENT_PROVIDER", "xendit", "XENDIT_SECRET_KEY"],
+    ["PAYMENT_PROVIDER", "xendit", "XENDIT_WEBHOOK_TOKEN"],
     ["SHIPPING_PROVIDER", "biteship", "BITESHIP_API_KEY"],
+    ["SHIPPING_PROVIDER", "biteship", "BITESHIP_WEBHOOK_SECRET"],
   ])("%s=%s mewajibkan %s", (variable, provider, key) => {
     expect(() => parseEnv({ ...CORE, [variable]: provider })).toThrow(key);
   });
@@ -88,6 +90,34 @@ describe("penyedia luar", () => {
     expect(() => parseEnv({ ...CORE, LLM_MODE: "live", ALLOW_SIM_FALLBACK: "true" })).toThrow(
       "GOOGLE_GENERATIVE_AI_API_KEY",
     );
+  });
+});
+
+describe("Biteship", () => {
+  const ready = { ...CORE, SHIPPING_PROVIDER: "biteship", BITESHIP_API_KEY: "kunci-uji", BITESHIP_WEBHOOK_SECRET: "biteship-".padEnd(32, "x") };
+
+  it("menanyakan kurir reguler di Jawa Barat bila daftarnya tidak diisi", () => {
+    expect(parseEnv(ready).values).toMatchObject({
+      SHIPPING_PROVIDER: "biteship",
+      SHIPPING_COURIERS: ["jne", "sicepat", "jnt", "anteraja"],
+      BITESHIP_WEBHOOK_HEADER: "x-restu-biteship",
+    });
+  });
+
+  it("membaca daftar kurir buatan sendiri", () => {
+    expect(parseEnv({ ...ready, SHIPPING_COURIERS: " jne, dash_express ," }).values.SHIPPING_COURIERS).toEqual(["jne", "dash_express"]);
+  });
+
+  it.each(["JNE", "jne;tiki", "j&t", ","])("menolak daftar kurir yang salah tulis: %s", (couriers) => {
+    expect(() => parseEnv({ ...ready, SHIPPING_COURIERS: couriers })).toThrow("SHIPPING_COURIERS: tulis kode kurirnya");
+  });
+
+  it("menolak nama header yang tidak sah, karena kabarnya tidak akan pernah terbaca", () => {
+    expect(() => parseEnv({ ...ready, BITESHIP_WEBHOOK_HEADER: "kunci restu" })).toThrow("BITESHIP_WEBHOOK_HEADER: hanya huruf");
+  });
+
+  it("menolak rahasia webhook yang mudah ditebak", () => {
+    expect(() => parseEnv({ ...ready, BITESHIP_WEBHOOK_SECRET: "x".repeat(31) })).toThrow("BITESHIP_WEBHOOK_SECRET: minimal 32 byte");
   });
 });
 
