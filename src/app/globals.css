@@ -1,1 +1,83 @@
 @import "tailwindcss";
+
+/* Token desain dari PRD §7.2. Utilitas seperti bg-kertas dan text-tinta-2 berasal dari sini;
+   warna bawaan Tailwind dimatikan supaya tidak ada warna di luar daftar ini. */
+@theme {
+  --color-*: initial;
+  --color-kertas: #faf7f2;
+  --color-permukaan: #ffffff;
+  --color-garis: #e6dfd3;
+  --color-garis-kuat: #8c8475;
+  --color-tinta: #1b2433;
+  --color-tinta-2: #55606f;
+
+  /* Siapa yang memegang kendali (PRD §7.3). Jangan dipakai untuk arti lain. */
+  --color-agen: #2457d6;
+  --color-agen-lembut: #e8effd;
+  --color-tunggu: #9a5b00;
+  --color-tunggu-lembut: #fff3d6;
+  --color-tunggu-isi: #f2a20c;
+  --color-restu: #0b7a5b;
+  --color-restu-lembut: #e3f5ee;
+  --color-tolak: #c0392b;
+  --color-tolak-lembut: #fcebe9;
+  --color-manual: #5b6472;
+  --color-manual-lembut: #eef0f3;
+
+  --color-jejak-latar: #0f1522;
+  --color-jejak-teks: #d7deea;
+  --color-jejak-redup: #8a94a6;
+
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.2;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.2;
+
+  --radius-*: initial;
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+
+  --shadow-*: initial;
+  --shadow-kartu: 0 1px 2px rgb(27 36 51 / 0.06), 0 4px 12px rgb(27 36 51 / 0.06);
+
+  --animate-cap: cap 400ms ease-out 500ms backwards;
+  @keyframes cap {
+    from {
+      opacity: 0;
+      scale: 1.2;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-kertas text-tinta;
+  }
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-tinta);
+    outline-offset: 3px;
+  }
+}

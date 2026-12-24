@@ -34,6 +34,14 @@ Berkas ini dibuat oleh \`pnpm licenses:write\`. Jangan disunting langsung; CI me
 
 ${table(Object.keys(project.dependencies ?? {}))}
 
+## Huruf
+
+Diunduh \`next/font\` saat *build*, jadi tidak tercantum di \`package.json\`. Bagian ini diisi tangan di \`scripts/licenses.ts\`.
+
+| Huruf | Hak cipta | Lisensi |
+|---|---|---|
+| [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) | 2020 The Plus Jakarta Sans Project Authors | OFL-1.1 |
+
 ## Hanya untuk pengembangan dan pengujian
 
 ${table(Object.keys(project.devDependencies ?? {}))}

@@ -15,6 +15,14 @@ Berkas ini dibuat oleh `pnpm licenses:write`. Jangan disunting langsung; CI meno
 | [react-dom](https://www.npmjs.com/package/react-dom) | 19.3.1 | MIT |
 | [zod](https://www.npmjs.com/package/zod) | 4.6.7 | MIT |
 
+## Huruf
+
+Diunduh `next/font` saat *build*, jadi tidak tercantum di `package.json`. Bagian ini diisi tangan di `scripts/licenses.ts`.
+
+| Huruf | Hak cipta | Lisensi |
+|---|---|---|
+| [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) | 2020 The Plus Jakarta Sans Project Authors | OFL-1.1 |
+
 ## Hanya untuk pengembangan dan pengujian
 
 | Pustaka | Versi | Lisensi |
