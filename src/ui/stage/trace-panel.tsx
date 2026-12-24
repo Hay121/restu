@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Check, Circle, CircleDot, Hourglass, ShieldX, type LucideIcon } from "lucide-react";
+import { Bot, Check, Circle, CircleDot, Hourglass, ShieldX, Stamp, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
 import { formatClock, formatDuration } from "@/lib/time";
@@ -103,7 +103,7 @@ function Run({ goal, status, error, plan, events, mandateVersion, startedAt, fin
               {event.text}
             </li>
           ) : (
-            <ToolCard key={event.id} {...event} isTechnical={isTechnical} />
+            <ToolCard key={event.id} {...event} isRunOver={finishedAt !== null} isTechnical={isTechnical} />
           ),
         )}
       </ol>
@@ -134,35 +134,70 @@ function Plan({ steps }: { steps: Trace["plan"] }) {
 }
 
 type Decision = NonNullable<ToolEvent["decision"]>;
+type Approval = NonNullable<ToolEvent["approval"]>;
+type Look = { label: string; icon: LucideIcon; badge: string; rail: string };
 
-const POLICY: Record<Decision["kind"], { label: string; icon: LucideIcon; badge: string; rail: string }> = {
+// Warna, ikon, dan kata untuk siapa yang memegang kendali (PRD §7.3).
+const waiting: Look = { label: "Perlu restu", icon: Hourglass, badge: "bg-tunggu-lembut text-tunggu", rail: "border-tunggu-isi" };
+const blessed: Look = { label: "Direstui", icon: Stamp, badge: "bg-restu-lembut text-restu", rail: "border-restu" };
+const refused = (label: string): Look => ({ label, icon: ShieldX, badge: "bg-tolak-lembut text-tolak", rail: "border-tolak" });
+const undecided = (label: string): Look => ({ label, icon: Hourglass, badge: "bg-manual-lembut text-manual", rail: "border-manual" });
+const LOOK: Record<Decision["kind"] | Approval["status"], Look> = {
   ALLOW: { label: "Otomatis", icon: Bot, badge: "bg-agen-lembut text-agen", rail: "border-agen" },
-  REQUIRE_APPROVAL: { label: "Perlu restu", icon: Hourglass, badge: "bg-tunggu-lembut text-tunggu", rail: "border-tunggu-isi" },
-  DENY: { label: "Dilarang aturan", icon: ShieldX, badge: "bg-tolak-lembut text-tolak", rail: "border-tolak" },
+  REQUIRE_APPROVAL: waiting,
+  DENY: refused("Dilarang aturan"),
+  pending: waiting,
+  approved: blessed,
+  edited_approved: blessed,
+  rejected: refused("Ditolak"),
+  expired: undecided("Kedaluwarsa"),
+  cancelled: undecided("Dibatalkan"),
 };
 
-function ToolCard({ label, sentence, reason, decision, state, problem, source, isSimulated, durationMs, isTechnical, ...raw }: ToolEvent & { isTechnical: boolean }) {
-  const policy = decision && POLICY[decision.kind];
-  const refusal = decision && decision.kind !== "ALLOW" ? decision.reason : null;
+function verdictOf({ status, time, change, note }: Approval): string | null {
+  switch (status) {
+    case "approved":
+      return `Disetujui pemilik pukul ${time}.`;
+    case "edited_approved":
+      return `Disetujui pemilik pukul ${time}, diubah jadi ${change}.`;
+    case "rejected":
+      return `Ditolak pemilik pukul ${time}${note ? `: ${note}` : "."}`;
+    case "expired":
+      return `Tidak dijawab sampai pukul ${time}.`;
+    default:
+      return null;
+  }
+}
+
+type ToolCardProps = ToolEvent & { isRunOver: boolean; isTechnical: boolean };
+
+function ToolCard({ label, sentence, reason, decision, approval, state, problem, source, isSimulated, durationMs, isRunOver, isTechnical, ...raw }: ToolCardProps) {
+  // Larangan aturan berlaku juga atas aksi yang sudah disetujui, jadi lencananya yang menang.
+  const look = decision?.kind === "DENY" ? LOOK.DENY : approval ? LOOK[approval.status] : decision && LOOK[decision.kind];
+  const limit = decision && decision.kind !== "ALLOW" ? decision.reason : null;
+  const verdict = approval && verdictOf(approval);
+  const isApproved = approval?.status === "approved" || approval?.status === "edited_approved";
   // Isian yang salah dijelaskan untuk model, bukan untuk pemilik. Rinciannya tetap ada di tampilan teknis.
   const failure = problem?.code === "INVALID_ARGS" ? "isiannya salah dan dikembalikan ke AI untuk diperbaiki." : problem?.message;
   return (
-    <li className={`min-w-0 border-l-4 pl-3 ${policy?.rail ?? "border-jejak-redup"}`}>
+    <li className={`min-w-0 border-l-4 pl-3 ${look?.rail ?? "border-jejak-redup"}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h4 className="font-semibold">{label}</h4>
-        {policy && (
-          <span className={`inline-flex items-center gap-1 rounded-s px-2 py-0.5 text-xs font-semibold ${policy.badge}`}>
-            <policy.icon size={16} strokeWidth={1.75} aria-hidden /> {policy.label}
+        {look && (
+          <span className={`inline-flex items-center gap-1 rounded-s px-2 py-0.5 text-xs font-semibold ${look.badge}`}>
+            <look.icon size={16} strokeWidth={1.75} aria-hidden /> {look.label}
           </span>
         )}
       </div>
       <p className="mt-0.5">{sentence}</p>
       {reason && <p className="mt-0.5 text-sm text-jejak-redup">{reason}</p>}
-      {refusal && <p className="mt-1 text-sm">{refusal}</p>}
-      {failure && !refusal && <p className="mt-1 text-sm">Tidak berhasil: {failure}</p>}
+      {limit && <p className="mt-1 text-sm">{limit}</p>}
+      {verdict && <p className="mt-1 text-sm">{verdict}</p>}
+      {failure && (!limit || (isApproved && decision?.kind !== "DENY")) && <p className="mt-1 text-sm">Tidak berhasil: {failure}</p>}
       <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-jejak-redup">
         {source && <span>{isSimulated ? `${source}, simulasi` : source}</span>}
-        <span>{state === "running" ? "sedang berjalan" : durationMs !== null && formatDuration(durationMs)}</span>
+        {state !== "running" && durationMs !== null && <span>{formatDuration(durationMs)}</span>}
+        {state === "running" && !isRunOver && <span>{approval?.status === "pending" ? "menunggu pemilik" : "sedang berjalan"}</span>}
       </p>
       {isTechnical && <Technical name={raw.name} ruleId={decision?.ruleId} args={raw.args} result={raw.output ?? problem} />}
     </li>

@@ -1,6 +1,6 @@
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
 import { Desk } from "@/ui/stage/desk";
 import { TracePanel } from "@/ui/stage/trace-panel";
@@ -42,6 +42,59 @@ it("menyebut penolakan kebijakan satu kali", () => {
   const reason = "Pelanggan ini diblokir.";
   const shown = show({ decision: { kind: "DENY", ruleId: "MND-MSG", reason }, problem: failure("POLICY_DENIED", reason) });
   expect(shown.split(reason)).toHaveLength(2);
+});
+
+describe("keputusan pemilik di Jejak", () => {
+  const limit = "Di atas batas diskon otomatis 10%.";
+  const decision = { kind: "REQUIRE_APPROVAL" as const, ruleId: "MND-DISC", reason: limit };
+  const approval = { status: "pending" as const, time: null, change: null, note: null };
+  const showCard = (change: Partial<NonNullable<ToolEvent["approval"]>>, rest: Partial<ToolEvent> = {}) =>
+    show({ decision, state: "done", approval: { ...approval, time: "14.02", ...change }, ...rest });
+
+  it("yang menunggu tidak disebut sedang berjalan", () => {
+    const events = [{ ...event, decision, state: "running" as const, durationMs: null, approval }];
+    const shown = showRuns([{ ...run, status: "waiting_approval", finishedAt: null, events }]);
+    expect(shown).toContain("Perlu restu");
+    expect(shown).toContain(limit);
+    expect(shown).toContain("menunggu pemilik");
+    expect(shown).not.toContain("sedang berjalan");
+  });
+
+  it("yang disetujui menyebut jam dan ubahannya", () => {
+    expect(showCard({ status: "approved" })).toMatch(/Direstui .*Disetujui pemilik pukul 14\.02\./);
+    expect(showCard({ status: "edited_approved", change: "15%" })).toContain("Disetujui pemilik pukul 14.02, diubah jadi 15%.");
+  });
+
+  it("yang ditolak menyebut alasan pemilik, bukan kalimat untuk AI", () => {
+    const problem = failure("REJECTED_BY_OWNER", "Pemilik menolak aksi ini. Jangan diulang.");
+    const shown = showCard({ status: "rejected", note: "Harganya sudah pas" }, { state: "failed", problem });
+    expect(shown).toMatch(/Ditolak .*Ditolak pemilik pukul 14\.02: Harganya sudah pas/);
+    expect(shown).not.toContain("Jangan diulang");
+  });
+
+  it("yang tidak sempat diputuskan tidak disebut sedang berjalan", () => {
+    const events = (status: "expired" | "cancelled") => [{ ...event, decision, state: "running" as const, durationMs: null, approval: { ...approval, status, time: "14.32" } }];
+    const expired = showRuns([{ ...run, status: "cancelled", events: events("expired") }]);
+    expect(expired).toMatch(/Kedaluwarsa .*Tidak dijawab sampai pukul 14\.32\./);
+    expect(expired).not.toContain("berjalan");
+    expect(showRuns([{ ...run, status: "cancelled", events: events("cancelled") }])).toContain("Dibatalkan");
+  });
+
+  it("yang disetujui tetapi keadaannya sudah berubah menyebut sebabnya", () => {
+    expect(showCard({ status: "approved" }, { state: "failed", problem: failure("STALE", "Keadaannya berubah.") })).toContain("Tidak berhasil: Keadaannya berubah.");
+  });
+
+  it("larangan aturan selalu di atas persetujuan pemilik", () => {
+    const shown = showCard({ status: "approved" }, { decision: { kind: "DENY", ruleId: "INV-02", reason: "Melewati batas keras 30%." }, state: "failed" });
+    expect(shown).toContain("Dilarang aturan");
+    expect(shown).toContain("Melewati batas keras 30%.");
+  });
+});
+
+it("panggilan yang belum punya hasil hanya disebut sedang berjalan selama run-nya masih berjalan", () => {
+  const events = [{ ...event, state: "running" as const, durationMs: null }];
+  expect(showRuns([{ ...run, status: "running", finishedAt: null, events }])).toContain("sedang berjalan");
+  expect(showRuns([{ ...run, status: "failed", events }])).not.toContain("sedang berjalan");
 });
 
 it("tidak menampilkan pesan teknis saat isian dari AI salah", () => {
