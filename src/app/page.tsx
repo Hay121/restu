@@ -21,7 +21,7 @@ export default function HomePage() {
         </div>
         <p className="mt-4 text-sm text-tinta-2">
           Tanpa daftar. Kamu mendapat toko contoh sendiri yang nanti terhapus otomatis, jadi jangan masukkan data
-          pribadi asli. Di versi ini agen sudah menerima pesanan dan membuat tagihan; Kartu Restu dan kurir menyusul.
+          pribadi asli. Di versi ini agen sudah menerima pesanan, membuat tagihan, dan meminta restumu; kurir menyusul.
         </p>
       </section>
 

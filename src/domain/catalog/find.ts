@@ -17,7 +17,7 @@ export async function attachProducts<Item extends { sku: string }>(tx: Tx, items
 }
 
 // Baris dikunci berurutan menurut id. Dua transaksi yang mengunci barang yang sama dengan urutan
-// berbeda bisa saling menunggu selamanya; urutan yang tetap mencegahnya.
+// berbeda saling menunggu sampai PostgreSQL membatalkan salah satunya; urutan yang tetap mencegahnya.
 export function lockProducts(tx: Tx, ids: string[]): Promise<Product[]> {
   return tx.select().from(products).where(inArray(products.id, ids)).orderBy(asc(products.id)).for("no key update");
 }
