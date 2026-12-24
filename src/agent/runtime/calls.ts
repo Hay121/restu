@@ -7,7 +7,7 @@ import { canonical, isSealed, type Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { decide } from "../policy/engine.ts";
 import { findTool } from "../tools/registry.ts";
-import type { ToolResult } from "../tools/tool.ts";
+import type { ToolCard, ToolResult } from "../tools/tool.ts";
 import { fingerprint } from "./budget.ts";
 import { appendStep, modelSteps, openCalls, resultOf } from "./history.ts";
 import { LockLostError, write, type RunLock } from "./locks.ts";
@@ -61,8 +61,9 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
 
     if (decision.kind === "REQUIRE_APPROVAL" && !approval) {
       if (!card) throw new Error(`Tool ${tool.name} belum punya Kartu Restu.`);
-      if (wasRejected(state, call)) return fail("REJECTED_BY_OWNER", "Pemilik sudah menolak permintaan yang sama. Jangan diminta lagi.");
-      return await requestApproval(lock, state, { call, decision, card: card({ input, facts, ctx }) });
+      const newCard = card({ input, facts, ctx });
+      if (wasRejected(state, call, newCard)) return fail("REJECTED_BY_OWNER", "Pemilik sudah menolak permintaan yang sama. Jangan diminta lagi.");
+      return await requestApproval(lock, state, { call, decision, card: newCard });
     }
     // Dicatat sebelum dikerjakan. Bila proses mati saat memanggil layanan luar, Jejak tetap menunjukkan niatnya.
     await write(lock, (tx) => appendStep(tx, lock, { type: "policy", ...ref, payload: decision }));
@@ -114,6 +115,8 @@ function whyOutdated({ steps, approvals }: RunState, call: ToolCall): string | n
   return null;
 }
 
-// Permintaan yang persis sama tidak ditanyakan dua kali di satu run, supaya model yang ngotot tidak membanjiri pemilik.
-const wasRejected = ({ approvals }: RunState, call: ToolCall) =>
-  approvals.some(({ status, toolName, args }) => status === "rejected" && fingerprint({ name: toolName, args }) === fingerprint(call));
+// Permintaan yang sama dengan dampak yang sama tidak ditanyakan dua kali di satu run, supaya model yang ngotot tidak
+// membanjiri pemilik. Kalau dampaknya sudah lain, misalnya isi pesanannya berubah, itu permintaan baru.
+const wasRejected = ({ approvals }: RunState, call: ToolCall, { impact }: ToolCard) =>
+  approvals.some(({ status, toolName, args, card }) =>
+    status === "rejected" && fingerprint({ name: toolName, args }) === fingerprint(call) && canonical(card.impact) === canonical(impact));

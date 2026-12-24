@@ -1,5 +1,5 @@
 import { and, asc, count, eq, gt, max, ne, notInArray, sql } from "drizzle-orm";
-import { orderItems, orders, products } from "../../db/schema.ts";
+import { approvals, orderItems, orders, products } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { applyDiscount, formatRupiah } from "../../lib/money.ts";
 import { recordAudit } from "../audit/record.ts";
@@ -33,6 +33,14 @@ export async function weighDiscount(tx: Tx, order: Pick<Order, "id" | "customerI
   );
   const [past] = await tx.select({ times: count(), highestPct: max(orders.discountPct) }).from(orders).where(wasDiscounted);
   return { lines, costIdr: lines.reduce((sum, line) => sum + line.costIdr, 0), past: past ?? { times: 0, highestPct: null } };
+}
+
+// Persen terkecil yang sudah ditolak pemilik untuk pesanan ini. Begitu isinya berubah, boleh ditanyakan lagi.
+export async function findRefusedDiscount(tx: Tx, { code, subtotalIdr }: Pick<Order, "code" | "subtotalIdr">): Promise<number | null> {
+  const isRefusal = and(eq(approvals.toolName, "apply_discount"), eq(approvals.status, "rejected"), sql`${approvals.args} ->> 'order_code' = ${code}`);
+  const refusals = await tx.select({ card: approvals.card }).from(approvals).where(isRefusal);
+  const percents = refusals.flatMap(({ card: { form } }) => (form?.field === "percent" && form.subtotalIdr === subtotalIdr ? [form.value] : []));
+  return percents.length > 0 ? Math.min(...percents) : null;
 }
 
 // Diskonnya ditimpa, bukan ditambah, jadi panggilan yang terulang tidak memotong harga dua kali.

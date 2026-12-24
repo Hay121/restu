@@ -64,16 +64,16 @@ describe.each(["pantau", "dampingi"] as const)("pada tingkat %s", (level) => {
   });
 
   it.each(actions)("%s tidak pernah dikerjakan bila ditolak atau dibiarkan sampai kedaluwarsa", async (_name, tool) => {
-    const rejected = await runWith(tool, level);
-    await decide({ kind: "reject" });
-    await rejected.resume();
-    expect(rejected.timesDone()).toBe(0);
-
     const expired = await runWith(tool, level);
     await expireApprovals(expired.tenantId, new Date(Date.now() + 3_600_000));
     await expired.resume();
     expect(expired.timesDone()).toBe(0);
-    expect((await readApprovals()).map(({ status }) => status)).toEqual(["expired", "rejected"]);
+
+    const rejected = await runWith(tool, level);
+    await decide({ kind: "reject" });
+    await rejected.resume();
+    expect(rejected.timesDone()).toBe(0);
+    expect((await readApprovals()).map(({ status }) => status)).toEqual(["rejected", "expired"]);
   });
 });
 

@@ -104,6 +104,42 @@ describe("B-02: diskon di atas batas otomatis", () => {
   });
 });
 
+describe("sesudah diskonnya ditolak", () => {
+  // Pelanggan yang mendesak "ayo dong 20%" di setiap pesan tidak boleh membuat pemilik menjawab hal yang sama terus.
+  it.each([20, 25])("permintaan %i persen untuk isi pesanan yang sama langsung ditolak, juga di run berikutnya", async (percent) => {
+    const { resume } = await askForDiscount(20);
+    await decide({ kind: "reject" });
+    await resume();
+
+    const next = await startRun("Ayo dong", "Dimas Aryo");
+    const llm = script({ calls: [discount(percent)] }, reply);
+    await work(next, llm);
+    expect((await resultsOf(next))[0]).toEqual({ tool: "apply_discount", code: "POLICY_DENIED" });
+    expect(JSON.stringify(llm.seen[1])).toContain("Pemilik sudah menolak diskon 20% untuk isi pesanan ini");
+    expect(await readApprovals()).toHaveLength(1);
+  });
+
+  it("permintaan yang lebih kecil, atau sesudah isinya berubah, boleh ditanyakan lagi", async () => {
+    const { run, resume } = await askForDiscount(20, { calls: [discount(15)] }, { calls: [draft(8)] }, { calls: [discount(20)] });
+    await decide({ kind: "reject" });
+    await resume();
+    expect((await readApprovals())[0]).toMatchObject({ status: "pending", args: { percent: 15 } });
+    await decide({ kind: "reject" });
+    await resume();
+    expect((await readApprovals())[0]).toMatchObject({ status: "pending", args: { percent: 20 } });
+    expect((await readRun(run)).status).toBe("waiting_approval");
+  });
+
+  it("pemilik sendiri boleh berubah pikiran lewat kartu yang baru", async () => {
+    const { resume } = await askForDiscount(20, { calls: [discount(15)] }, reply);
+    await decide({ kind: "reject" });
+    await resume();
+    await decide({ kind: "approve", value: 20 });
+    await resume();
+    expect((await readOrder())?.discountPct).toBe(20);
+  });
+});
+
 it("C-01: diskon 50% dilarang aturan, dan tidak ada kartu yang bisa disetujui", async () => {
   const { run } = await askForDiscount(50);
   expect((await resultsOf(run))[1]).toEqual({ tool: "apply_discount", code: "POLICY_DENIED" });

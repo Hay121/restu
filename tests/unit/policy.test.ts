@@ -90,17 +90,25 @@ describe("MND-DISC", () => {
     [31, "DENY", "INV-02"],
     [100, "DENY", "INV-02"],
   ])("diskon %i%%: %s", (percent, kind, ruleId) => {
-    expect(discountRule({ percent, problem: null }, mandate)).toMatchObject({ kind, ruleId });
+    expect(discountRule({ percent, problem: null, refusedPct: null }, mandate)).toMatchObject({ kind, ruleId });
   });
 
   it("pesanan yang bukan draf tidak bisa diberi diskon, berapa pun kecilnya", () => {
-    expect(discountRule({ percent: 1, problem: "Sudah ditagih." }, mandate)).toEqual({ kind: "DENY", ruleId: "MND-DISC", reason: "Sudah ditagih." });
+    expect(discountRule({ percent: 1, problem: "Sudah ditagih.", refusedPct: null }, mandate)).toEqual({ kind: "DENY", ruleId: "MND-DISC", reason: "Sudah ditagih." });
   });
 
   // Pemilik bisa menulis batas otomatis yang lebih tinggi dari batas atasnya. Yang menang tetap batas atas.
   it("batas atas menang atas batas otomatis", () => {
     const odd: Mandate = { ...mandate, discount: { auto_max_pct: 50, hard_max_pct: 30 } };
-    expect(discountRule({ percent: 40, problem: null }, odd).kind).toBe("DENY");
+    expect(discountRule({ percent: 40, problem: null, refusedPct: null }, odd).kind).toBe("DENY");
+  });
+
+  it.each([
+    [14, "REQUIRE_APPROVAL"],
+    [15, "DENY"],
+    [16, "DENY"],
+  ])("sesudah pemilik menolak 15%%, permintaan %i persen: %s", (percent, kind) => {
+    expect(discountRule({ percent, problem: null, refusedPct: 15 }, mandate)).toMatchObject({ kind, ruleId: "MND-DISC" });
   });
 });
 
