@@ -1,0 +1,82 @@
+import { desc, eq } from "drizzle-orm";
+import { agentRuns, messages } from "../../db/schema.ts";
+import type { Tx } from "../../db/tenant.ts";
+import { listLatestMessages } from "../../domain/conversations/messages.ts";
+import { findCustomer } from "../../domain/customers/find.ts";
+import { listRecentOrders } from "../../domain/orders/find.ts";
+import { formatClock } from "../../lib/time.ts";
+import { listConversations } from "../runtime/conversations.ts";
+import { collectSecrets } from "../trace/mask.ts";
+import { readTrace, type ToolEvent, type Trace } from "../trace/read.ts";
+
+const MESSAGES_SHOWN = 50;
+const RUNS_SHOWN = 10;
+
+type Conversation = Awaited<ReturnType<typeof listConversations>>[number];
+type Message = Awaited<ReturnType<typeof listLatestMessages>>[number];
+type Step = Pick<ToolEvent, "id" | "label"> & {
+  decision: Pick<NonNullable<ToolEvent["decision"]>, "kind"> | null;
+  approval: Pick<NonNullable<ToolEvent["approval"]>, "status" | "isQuestion"> | null;
+};
+type Entry = { kind: "message"; id: string; sender: Message["sender"]; text: string; time: string } | { kind: "steps"; runId: string; steps: Step[] };
+export type ChatRow = Awaited<ReturnType<typeof listChats>>[number];
+export type ChatView = NonNullable<Awaited<ReturnType<typeof readChat>>>;
+
+// Pelanggan yang tidak akan dijawab Restu sendiri: percakapannya dipegang pemilik, atau Restu gagal menjawabnya.
+export const isLeftToOwner = ({ isTakenOver, unanswered, activity }: Conversation) => (isTakenOver && unanswered.length > 0) || activity === "stuck";
+
+// Semua percakapan dengan pesan terakhirnya. Yang menunggu pemilik di atas, lalu yang terbaru.
+export async function listChats(tx: Tx, now = Date.now()) {
+  const newest = await tx
+    .selectDistinctOn([messages.conversationId], { conversationId: messages.conversationId, sender: messages.sender, text: messages.body, at: messages.createdAt })
+    .from(messages)
+    .orderBy(messages.conversationId, desc(messages.createdAt), desc(messages.id));
+  const chats = (await listConversations(tx, now)).flatMap((chat) => {
+    const latest = newest.find(({ conversationId }) => conversationId === chat.id);
+    return latest ? [{ ...chat, needsYou: chat.activity === "waiting" || isLeftToOwner(chat), latest }] : [];
+  });
+  return chats.sort((a, b) => Number(b.needsYou) - Number(a.needsYou) || b.latest.at.getTime() - a.latest.at.getTime());
+}
+
+// Satu percakapan untuk dibaca pemilik: pesannya, langkah agen di antaranya, dan pesanan pelanggannya. null bila tidak ada
+// di toko ini.
+export async function readChat(tx: Tx, conversationId: string, now = Date.now()) {
+  const chat = (await listConversations(tx, now)).find(({ id }) => id === conversationId);
+  if (!chat) return null;
+  const customer = await findCustomer(tx, chat.customerId);
+  const orders = await listRecentOrders(tx, chat.customerId);
+  const shown = await listLatestMessages(tx, conversationId, MESSAGES_SHOWN);
+  const runs = await tx.select().from(agentRuns).where(eq(agentRuns.conversationId, conversationId)).orderBy(desc(agentRuns.createdAt)).limit(RUNS_SHOWN);
+  const traces = await Promise.all(runs.map((run) => readTrace(tx, run, collectSecrets([customer, orders]))));
+  return {
+    ...chat,
+    customer: { name: customer.displayName, orderCount: customer.orderCount, totalSpentIdr: customer.totalSpentIdr },
+    orders: orders.map(({ code, status, totalIdr }) => ({ code, status, totalIdr })),
+    latestRun: traces[0] ?? null,
+    timeline: timelineOf(shown, traces),
+  };
+}
+
+// Pesan dan langkah agen menurut waktunya. Langkah yang berurutan dari satu run dikumpulkan, karena semuanya menuju
+// Jejak yang sama.
+function timelineOf(shown: Message[], traces: Trace[]): Entry[] {
+  const oldest = shown[0]?.createdAt.toISOString() ?? "";
+  const bubbles = shown.map(({ id, sender, body, createdAt }) => ({ at: createdAt.toISOString(), entry: { kind: "message" as const, id, sender, text: body, time: formatClock(createdAt) } }));
+  const steps = traces.flatMap(({ id: runId, events }) =>
+    events.flatMap((event) => {
+      if (event.kind !== "tool" || event.at < oldest || !isWorthShowing(event)) return [];
+      const { id, at, label, decision, approval } = event;
+      return { at, entry: { kind: "steps" as const, runId, steps: [{ id, label, decision, approval }] } };
+    }),
+  );
+  const timeline: Entry[] = [];
+  for (const { entry } of [...bubbles, ...steps].sort((a, b) => a.at.localeCompare(b.at))) {
+    const previous = timeline.at(-1);
+    if (entry.kind === "steps" && previous?.kind === "steps" && previous.runId === entry.runId) previous.steps.push(...entry.steps);
+    else timeline.push(entry);
+  }
+  return timeline;
+}
+
+// Rencana ada di Jejak, dan pesan yang terkirim sudah tampil sebagai gelembungnya sendiri.
+const isWorthShowing = ({ name, state }: ToolEvent) => name !== "update_plan" && !(name === "send_customer_message" && state === "done");

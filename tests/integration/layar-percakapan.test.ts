@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from "vitest";
+import { listChats, readChat } from "@/agent/console/chats";
+import { LlmUnavailableError } from "@/agent/llm/chain";
+import { release, replyAsOwner, takeOver } from "@/agent/runtime/control";
+import { workOn } from "@/agent/runtime/triggers";
+import { withTenant } from "@/db/tenant";
+import { createSandbox } from "@/domain/demo/sandbox";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
+import { freshStore, work } from "./agent-helpers";
+import { owner } from "./helpers";
+
+const { storeId, inStore, say, startRun, decide } = freshStore();
+const chats = () => inStore((tx) => listChats(tx));
+const open = async (conversationId: string) => {
+  const chat = await inStore((tx) => readChat(tx, conversationId));
+  if (!chat) throw new Error("Percakapan tidak ditemukan.");
+  return chat;
+};
+const answer = async (text: string, name?: string) => {
+  const conversation = { tenantId: storeId(), ...(await say(text, name)) };
+  await workOn(conversation);
+  return conversation;
+};
+
+describe("daftar percakapan", () => {
+  it("kosong sebelum ada yang menulis", async () => {
+    expect(await chats()).toEqual([]);
+  });
+
+  it("yang menunggu pemilik di atas, lalu yang terbaru, dengan pesan terakhirnya", async () => {
+    await answer(DISCOUNT_SCENARIO.text, "Dimas Aryo");
+    await answer(FIRST_SCENARIO.text);
+    const { conversationId } = await say("Halo kak", "Lia Kusuma");
+    await takeOver({ tenantId: storeId(), conversationId });
+    await replyAsOwner({ tenantId: storeId(), conversationId, text: "Halo juga", messagesSeen: 1 });
+
+    expect(await chats()).toMatchObject([
+      { customerName: "Dimas Aryo", activity: "waiting", needsYou: true },
+      { customerName: "Lia Kusuma", isTakenOver: true, needsYou: false, latest: { sender: "owner", text: "Halo juga" } },
+      { customerName: "Sari Wulandari", activity: "idle", needsYou: false, latest: { sender: "agent" } },
+    ]);
+    await say("Masih di sana?", "Lia Kusuma");
+    expect((await chats())[0]).toMatchObject({ customerName: "Lia Kusuma", needsYou: true });
+  });
+});
+
+describe("isi satu percakapan", () => {
+  it("langkah agen tampil di antara pesan yang memicunya dan balasannya", async () => {
+    const { conversationId } = await answer(FIRST_SCENARIO.text);
+    const { timeline, customer, orders } = await open(conversationId);
+    expect(timeline.map(({ kind }) => kind)).toEqual(["message", "steps", "message"]);
+    expect(timeline).toMatchObject([
+      { sender: "customer", text: FIRST_SCENARIO.text },
+      { runId: expect.any(String), steps: expect.arrayContaining([expect.objectContaining({ label: "Cek ongkir", decision: expect.objectContaining({ kind: "ALLOW" }) })]) },
+      { sender: "agent" },
+    ]);
+    // Balasannya sudah tampil sebagai gelembung, dan rencananya ada di Jejak.
+    const steps = timeline.flatMap((entry) => (entry.kind === "steps" ? entry.steps : []));
+    expect(steps.map(({ label }) => label)).not.toEqual(expect.arrayContaining(["Kirim pesan"]));
+    expect(steps.map(({ label }) => label)).not.toEqual(expect.arrayContaining(["Menyusun rencana"]));
+    expect(customer).toMatchObject({ name: "Sari Wulandari" });
+    expect(orders[0]).toMatchObject({ code: "KTH-1016", status: "awaiting_payment" });
+  });
+
+  it("langkah yang menunggu restu tetap di tempatnya sesudah diputuskan", async () => {
+    const conversation = await answer(DISCOUNT_SCENARIO.text, "Dimas Aryo");
+    const lastStep = async () => (await open(conversation.conversationId)).timeline.flatMap((entry) => (entry.kind === "steps" ? entry.steps : [])).at(-1);
+    expect(await lastStep()).toMatchObject({ label: "Beri diskon", approval: { status: "pending" } });
+    await decide({ kind: "approve" });
+    await workOn(conversation);
+    const { timeline, latestRun } = await open(conversation.conversationId);
+    expect(timeline.flatMap((entry) => (entry.kind === "steps" ? entry.steps : []))).toContainEqual(expect.objectContaining({ label: "Beri diskon", approval: expect.objectContaining({ status: "approved" }) }));
+    expect(timeline.at(-1)).toMatchObject({ kind: "message", sender: "agent" });
+    expect(latestRun).toMatchObject({ status: "completed" });
+  });
+
+  it("membawa sebab berhentinya run yang gagal", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await work(await startRun("Halimun ada?"), { generate: () => Promise.reject(new LlmUnavailableError("utama: habis", "out_of_quota")) });
+    const [chat] = await chats();
+    expect(chat).toMatchObject({ activity: "stuck", needsYou: true });
+    expect(await open(chat?.id ?? "")).toMatchObject({ activity: "stuck", latestRun: { status: "failed", error: expect.any(String) } });
+  });
+
+  it("percakapan yang dikembalikan tidak lagi dipegang pemilik", async () => {
+    const conversation = await answer(FIRST_SCENARIO.text);
+    await takeOver(conversation);
+    expect(await open(conversation.conversationId)).toMatchObject({ isTakenOver: true });
+    await release(conversation);
+    expect(await open(conversation.conversationId)).toMatchObject({ isTakenOver: false });
+  });
+
+  it("percakapan toko lain dan id yang tidak ada sama-sama tidak ditemukan", async () => {
+    const { conversationId } = await say("Halo");
+    const other = await createSandbox();
+    try {
+      expect(await withTenant(other.tenantId, (tx) => readChat(tx, conversationId))).toBeNull();
+      expect(await inStore((tx) => readChat(tx, crypto.randomUUID()))).toBeNull();
+    } finally {
+      await owner`delete from tenants where id = ${other.tenantId}`;
+    }
+  });
+});

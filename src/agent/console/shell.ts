@@ -6,6 +6,7 @@ import { listApprovals } from "../approvals/read.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import { listConversations } from "../runtime/conversations.ts";
 import { readCursor } from "../trace/stage.ts";
+import { isLeftToOwner } from "./chats.ts";
 
 const MINUTE_MS = 60_000;
 // Jarak bertanya selama agen tidak bekerja. Tidak pernah berhenti, karena di konsol perubahan juga datang dari luar layar
@@ -27,10 +28,7 @@ export async function readShell(tx: Tx, now = Date.now()) {
     store,
     agent: await readAgent(tx),
     pending: cards.filter(({ status }) => status === "pending").map(({ customerId, customerName, isQuestion, card }) => ({ customerId, customerName, isQuestion, card })),
-    // Pelanggan yang tidak akan dijawab Restu sendiri: percakapannya dipegang pemilik, atau Restu gagal menjawabnya.
-    needsYou: chats
-      .filter(({ isTakenOver, unanswered, activity }) => (isTakenOver && unanswered.length > 0) || activity === "stuck")
-      .map(({ customerName, isTakenOver }) => ({ customerName, isTakenOver })),
+    needsYou: chats.filter(isLeftToOwner).map(({ customerName, isTakenOver }) => ({ customerName, isTakenOver })),
   };
 }
 

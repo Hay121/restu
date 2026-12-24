@@ -1,7 +1,27 @@
+import { ChevronLeft } from "lucide-react";
+import { ConsoleLink } from "./link";
+
+type PageProps = {
+  title: string;
+  back?: { href: string; label: string }; // Dari halaman rincian ke daftarnya.
+  action?: React.ReactNode; // Di seberang tautan kembali.
+  note?: React.ReactNode; // Di bawah judul.
+  children: React.ReactNode;
+};
+
 // Judul dan lebar yang sama untuk semua halaman konsol.
-export const Page = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <main id="isi" tabIndex={-1} className="mx-auto w-full max-w-5xl scroll-mt-20 px-5 pt-5 pb-12 outline-none lg:px-8 lg:pt-7">
+export const Page = ({ title, back, action, note, children }: PageProps) => (
+  <main id="isi" tabIndex={-1} className={`mx-auto w-full max-w-5xl scroll-mt-20 px-5 pb-12 outline-none lg:px-8 ${back ? "pt-2 lg:pt-3" : "pt-5 lg:pt-7"}`}>
+    {back && (
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <ConsoleLink href={back.href} className="-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-tinta-2 underline-offset-4 hover:underline">
+          <ChevronLeft size={20} strokeWidth={1.75} aria-hidden /> {back.label}
+        </ConsoleLink>
+        {action}
+      </div>
+    )}
     <h1 className="text-2xl font-bold">{title}</h1>
+    {note}
     {children}
   </main>
 );
@@ -15,8 +35,8 @@ export const EmptyState = ({ text, children }: { text: string; children?: React.
 );
 
 // Selama halamannya dibaca. Judulnya sudah benar, jadi letak isinya tidak melompat.
-export const PageSkeleton = ({ title }: { title: string }) => (
-  <Page title={title}>
+export const PageSkeleton = ({ title, back }: Pick<PageProps, "title" | "back">) => (
+  <Page title={title} back={back}>
     <p role="status" className="mt-3 text-tinta-2">
       Membuka {title}…
     </p>

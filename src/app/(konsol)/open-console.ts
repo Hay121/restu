@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { z } from "zod";
 import { readShell } from "@/agent/console/shell";
 import { readTenant, type Tx } from "@/db/tenant";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -18,3 +19,6 @@ export async function readPage<T>(read: (tx: Tx) => Promise<T>) {
   const opened = await openConsole();
   return opened && { ...opened.shell, content: await readTenant(opened.tenantId, read) };
 }
+
+// Id di alamat bisa berisi apa saja. Yang bukan UUID ditolak Postgres sebagai galat, bukan dijawab "tidak ada".
+export const isId = (text: string) => z.uuid().safeParse(text).success;
