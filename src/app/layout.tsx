@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { SiteFooter } from "@/ui/site-footer";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
+// Hanya untuk tampilan teknis di Jejak, jadi tidak ikut dimuat lebih dulu di halaman lain.
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Restu, agen AI untuk toko chat", template: "%s | Restu" },
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className={jakarta.variable}>
+    <html lang="id" className={`${jakarta.variable} ${jetbrains.variable}`}>
       <body className="flex min-h-dvh flex-col">
         {children}
         <SiteFooter />

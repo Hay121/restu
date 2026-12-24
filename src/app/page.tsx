@@ -21,11 +21,11 @@ export default function HomePage() {
         </div>
         <p className="mt-4 text-sm text-tinta-2">
           Tanpa daftar. Kamu mendapat toko contoh sendiri yang nanti terhapus otomatis, jadi jangan masukkan data
-          pribadi asli. Versi ini baru berisi tokonya; agennya menyusul.
+          pribadi asli. Di versi ini agen sudah menerima pesanan dan membuat tagihan; Kartu Restu dan kurir menyusul.
         </p>
       </section>
 
-      <section aria-label="Cara Restu bekerja" className="mt-16 grid gap-12 md:mt-24 lg:grid-cols-3 lg:gap-8">
+      <section aria-label="Cara Restu bekerja" className="mt-16 grid grid-cols-1 gap-12 md:mt-24 lg:grid-cols-3 lg:gap-8">
         <Room title="Bekerja mandiri" text="Pesanan biasa selesai tanpa menunggumu, dari ongkir sampai tautan bayar.">
           <CustomerChat />
         </Room>

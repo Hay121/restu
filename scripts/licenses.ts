@@ -41,6 +41,7 @@ Diunduh \`next/font\` saat *build*, jadi tidak tercantum di \`package.json\`. Ba
 | Huruf | Hak cipta | Lisensi |
 |---|---|---|
 | [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) | 2020 The Plus Jakarta Sans Project Authors | OFL-1.1 |
+| [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | 2020 The JetBrains Mono Project Authors | OFL-1.1 |
 
 ## Hanya untuk pengembangan dan pengujian
 
