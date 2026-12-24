@@ -413,8 +413,16 @@ it("hanya pesanan yang jadi yang dihitung sebagai pernah didiskon", async () => 
 it("pesanan yang baru saja ditagih tidak ikut berubah harganya", async () => {
   const [billed] = await inStore((tx) => tx.select().from(orders).where(eq(orders.status, "awaiting_payment")));
   const { tenantId = "", id: orderId = "" } = billed ?? {};
-  await expect(inStore((tx) => setDiscount(tx, { tenantId, orderId, percent: 5, approvalId: null }))).rejects.toMatchObject({ code: "ORDER_CHANGED" });
+  await expect(inStore((tx) => setDiscount(tx, { tenantId, orderId, percent: 5, approvalId: null, now: new Date() }))).rejects.toMatchObject({ code: "ORDER_CHANGED" });
   expect(await inStore((tx) => tx.select().from(orders).where(eq(orders.id, orderId)))).toEqual([billed]);
+});
+
+it("draf yang baru didiskon berlaku lagi dari awal, seperti draf yang baru disimpan", async () => {
+  await askForDiscount(8);
+  const soon = new Date(Date.now() + 60_000);
+  await inStore((tx) => tx.update(orders).set({ expiresAt: soon }).where(eq(orders.code, CODE)));
+  await converse("9% bisa?", { calls: [discount(9)] }, reply);
+  expect((await readOrder())?.expiresAt?.getTime()).toBeGreaterThan(soon.getTime() + 3_600_000);
 });
 
 it("diskon tidak mengubah stok", async () => {

@@ -49,8 +49,8 @@ export const applyDiscount = defineTool({
       form: { field: "percent", value: percent, max: ctx.mandate.discount.hard_max_pct, ...goods },
     };
   },
-  async run(tx, { input: { percent }, facts: { order }, ctx: { tenantId, approvalId } }) {
-    const saved = await setDiscount(tx, { tenantId, orderId: order.id, percent, approvalId });
+  async run(tx, { input: { percent }, facts: { order }, ctx: { tenantId, approvalId, now } }) {
+    const saved = await setDiscount(tx, { tenantId, orderId: order.id, percent, approvalId, now });
     return {
       order_code: saved.code,
       subtotal_idr: saved.subtotalIdr,

@@ -1,7 +1,9 @@
 import { and, asc, count, eq, gt, inArray, max, ne, notInArray, sql } from "drizzle-orm";
 import { approvals, orderItems, orders, products } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { env } from "../../lib/env.ts";
 import { applyDiscount, formatRupiah } from "../../lib/money.ts";
+import { addHours } from "../../lib/time.ts";
 import { recordAudit } from "../audit/record.ts";
 import { BusinessError } from "../errors.ts";
 
@@ -65,15 +67,19 @@ export async function findDiscountRulings(tx: Tx, order: Pick<Order, "code" | "c
   return { approvedPct: highestGiven || null, refusedPct: refused.length > 0 ? Math.min(...refused) : null };
 }
 
+type DiscountRequest = { tenantId: string; orderId: string; percent: number; approvalId: string | null; now: Date };
+
 // Diskonnya ditimpa, bukan ditambah, jadi panggilan yang terulang tidak memotong harga dua kali.
-export async function setDiscount(tx: Tx, request: { tenantId: string; orderId: string; percent: number; approvalId: string | null }) {
-  const { tenantId, orderId, percent, approvalId } = request;
+export async function setDiscount(tx: Tx, { tenantId, orderId, percent, approvalId, now }: DiscountRequest) {
   const isDraft = and(eq(orders.id, orderId), eq(orders.status, "draft"));
   const [draft] = await tx.select().from(orders).where(isDraft).for("no key update");
   if (!draft) throw new BusinessError("ORDER_CHANGED", "Pesanan ini baru saja ditagih atau dibatalkan, jadi diskonnya tidak diberikan.");
 
   const price = { discountPct: percent, ...applyDiscount({ ...draft, discountPct: percent }) };
-  await tx.update(orders).set(price).where(eq(orders.id, orderId));
+  await tx
+    .update(orders)
+    .set({ ...price, expiresAt: addHours(now, env().DRAFT_TTL_HOURS) })
+    .where(eq(orders.id, orderId));
   await recordAudit(tx, {
     tenantId,
     actorType: "agent",

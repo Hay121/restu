@@ -1,5 +1,5 @@
-import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
-import { customers, orderItems, orders, payments } from "../../db/schema.ts";
+import { and, asc, eq, inArray, lte, notExists, sql } from "drizzle-orm";
+import { agentRuns, customers, orderItems, orders, payments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../audit/record.ts";
 import { lockProducts } from "../catalog/find.ts";
@@ -35,12 +35,17 @@ export async function cancelOrder(tx: Tx, { tenantId, orderId, actor, why }: Can
 }
 
 // Draf yang ditinggal pelanggan tidak boleh menahan stok selamanya. Barisnya dikunci saat dibaca: draf yang sedang
-// ditagih atau diperbarui run lain ditunggu dulu, lalu dilewati bila ternyata sudah tidak kedaluwarsa.
+// ditagih atau diperbarui run lain ditunggu dulu, lalu dilewati bila ternyata sudah tidak kedaluwarsa. Draf yang
+// percakapannya masih dikerjakan agen atau menunggu keputusan pemilik belum ditinggal.
 export async function cancelExpiredDrafts(tx: Tx, tenantId: string, now: Date) {
+  const activeRun = tx
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.conversationId, orders.conversationId), inArray(agentRuns.status, ["running", "waiting_approval"])));
   const expired = await tx
     .select({ id: orders.id })
     .from(orders)
-    .where(and(eq(orders.status, "draft"), lte(orders.expiresAt, now)))
+    .where(and(eq(orders.status, "draft"), lte(orders.expiresAt, now), notExists(activeRun)))
     .orderBy(asc(orders.id))
     .for("no key update");
   if (expired.length === 0) return;

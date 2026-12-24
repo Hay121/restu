@@ -80,6 +80,20 @@ describe("tanpa ada yang membuka aplikasinya", () => {
   });
 });
 
+// Kartunya bisa berlaku sampai satu jam, dan yang ditimbang pemilik draf ini.
+it("draf yang kartunya masih menunggu pemilik tidak dianggap ditinggal", async () => {
+  const run = await startRun("Halimun 1, diskon 20% dong", "Dimas Aryo");
+  const draft = call("upsert_draft_order", { items: [{ sku: "KTH-HLM-200", qty: 1 }] });
+  await work(run, script({ calls: [draft] }, { calls: [call("apply_discount", { order_code: "KTH-1016", percent: 20 })] }));
+  await inStore((tx) => tx.update(orders).set({ expiresAt: new Date(Date.now() - 1_000) }).where(eq(orders.status, "draft")));
+  const status = async () => (await inStore((tx) => tx.select().from(orders).where(eq(orders.code, "KTH-1016"))))[0]?.status;
+  await sweep();
+  expect(await status()).toBe("draft");
+  await pauseAgent(storeId()); // Kartunya ditarik, jadi tidak ada lagi yang memerlukan drafnya.
+  await sweep();
+  expect(await status()).toBe("cancelled");
+});
+
 it("yang dijeda pemilik tidak dikerjakan", async () => {
   await backdate((await say("Halo")).conversationId);
   await pauseAgent(storeId());
