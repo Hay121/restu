@@ -2,12 +2,12 @@ import { env } from "../../lib/env.ts";
 import { withFallback } from "../fallback.ts";
 import { mockPayments } from "./mock.ts";
 import type { LinkRequest, PaymentProvider, RefundRequest } from "./provider.ts";
+import { xenditPayments } from "./xendit.ts";
+
+const PROVIDERS: Record<PaymentProvider["name"], PaymentProvider> = { xendit: xenditPayments, mock: mockPayments };
 
 // Nama penyedianya tersimpan bersama tagihannya, jadi tagihan lama selalu ditanyakan ke yang menerbitkannya.
-export function paymentProvider(name: PaymentProvider["name"]): PaymentProvider {
-  if (name === "mock") return mockPayments;
-  throw new Error(`Penyedia pembayaran ${name} baru tersedia mulai M3. Pakai PAYMENT_PROVIDER=mock.`);
-}
+export const paymentProvider = (name: PaymentProvider["name"]) => PROVIDERS[name];
 
 // Tautan yang telanjur dibuat tetapi jawabannya hilang belum pernah dikirim ke siapa pun, jadi apa pun kegagalannya boleh
 // pindah ke simulasi.
