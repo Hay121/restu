@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { shippingQuotes } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { isUuid } from "../../lib/ids.ts";
@@ -11,13 +11,7 @@ const QUOTE_TTL_HOURS = 24;
 
 export type Line = { product: Product; qty: number };
 type Rate = { courier: string; service: string; costIdr: number; eta: string };
-type QuoteRequest = {
-  tenantId: string;
-  provider: "biteship" | "mock";
-  originPostal: string;
-  destPostal: string;
-  weightGram: number;
-};
+type Trip = { provider: "biteship" | "mock"; originPostal: string; destPostal: string; weightGram: number };
 
 export function measureParcel(lines: Line[]) {
   return {
@@ -34,7 +28,23 @@ export function requireDeliverable(lines: Line[], destPostal: string, service?: 
   if (blocked) throw new BusinessError("NOT_DELIVERABLE", describeConstraints(blocked.product));
 }
 
-export async function saveQuotes(tx: Tx, request: QuoteRequest, rates: Rate[], now: Date) {
+// Tarif yang masih berlaku untuk paket yang persis sama, supaya penyedianya tidak ditanya berulang-ulang.
+export function findQuotes(tx: Tx, { provider, originPostal, destPostal, weightGram }: Trip, now: Date) {
+  const { courier, service, expiresAt, createdAt } = shippingQuotes;
+  const isSameTrip = and(
+    eq(shippingQuotes.provider, provider),
+    eq(shippingQuotes.originPostal, originPostal),
+    eq(shippingQuotes.destPostal, destPostal),
+    eq(shippingQuotes.weightGram, weightGram),
+  );
+  return tx
+    .selectDistinctOn([courier, service])
+    .from(shippingQuotes)
+    .where(and(isSameTrip, gt(expiresAt, now)))
+    .orderBy(courier, service, desc(createdAt));
+}
+
+export async function saveQuotes(tx: Tx, request: Trip & { tenantId: string }, rates: Rate[], now: Date) {
   if (rates.length === 0) return [];
   return tx
     .insert(shippingQuotes)

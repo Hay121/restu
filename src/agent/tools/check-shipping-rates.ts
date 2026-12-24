@@ -2,11 +2,16 @@ import { z } from "zod";
 import { attachProducts } from "../../domain/catalog/find.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { allowsService } from "../../domain/shipping/constraints.ts";
-import { measureParcel, requireDeliverable, saveQuotes } from "../../domain/shipping/quotes.ts";
+import { findQuotes, measureParcel, requireDeliverable, saveQuotes, type Line } from "../../domain/shipping/quotes.ts";
 import { getRates } from "../../integrations/shipping/index.ts";
+import { env } from "../../lib/env.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { item, postalCode, reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
+
+// Layanan yang boleh membawa semua barangnya.
+const fitting = <Option extends { service: string }>(options: Option[], lines: Line[]) =>
+  options.filter(({ service }) => lines.every(({ product }) => allowsService(product, service)));
 
 export const checkShippingRates = defineTool({
   name: "check_shipping_rates",
@@ -18,34 +23,30 @@ export const checkShippingRates = defineTool({
   risk: "read",
   scopes: ["customer", "mission"],
   source: "kurir",
-  async load(tx, { items, postal_code }) {
+  async load(tx, { items, postal_code: destPostal }, { originPostal, now }) {
     const lines = await attachProducts(tx, items);
-    requireDeliverable(lines, postal_code);
-    return { lines, destPostal: postal_code, ...measureParcel(lines) };
+    requireDeliverable(lines, destPostal);
+    const { weightGram, valueIdr } = measureParcel(lines);
+    const provider = env().SHIPPING_PROVIDER;
+    const trip = { originPostal, destPostal, weightGram };
+    return { lines, trip, valueIdr, provider, saved: await findQuotes(tx, { provider, ...trip }, now) };
   },
-  callOut: ({ facts: { destPostal, weightGram, valueIdr }, ctx: { originPostal } }) => getRates({ originPostal, destPostal, weightGram, valueIdr }),
-  async run(tx, { facts, external: { provider, rates }, ctx }) {
-    const usable = rates.filter((rate) => facts.lines.every(({ product }) => allowsService(product, rate.service)));
-    if (usable.length === 0) {
+  // Yang disimpan bisa berasal dari paket lain seberat ini, jadi hanya dipakai bila ada yang cocok untuk semua barangnya.
+  async callOut({ facts: { lines, trip, valueIdr, provider, saved } }) {
+    return fitting(saved, lines).length > 0 ? { provider, rates: null } : getRates({ ...trip, valueIdr });
+  },
+  async run(tx, { facts: { lines, trip, saved }, external: { provider, rates }, ctx: { tenantId, now } }) {
+    if (rates && fitting(rates, lines).length === 0) {
       const advice = rates.length > 0 ? " Coba jumlah yang lebih sedikit." : "";
-      throw new BusinessError("NOT_DELIVERABLE", `Tidak ada kurir untuk paket ${facts.weightGram} gram ini ke kode pos ${facts.destPostal}.${advice}`);
+      throw new BusinessError("NOT_DELIVERABLE", `Tidak ada kurir untuk paket ${trip.weightGram} gram ini ke kode pos ${trip.destPostal}.${advice}`);
     }
-    const quotes = await saveQuotes(
-      tx,
-      {
-        tenantId: ctx.tenantId,
-        provider,
-        originPostal: ctx.originPostal,
-        destPostal: facts.destPostal,
-        weightGram: facts.weightGram,
-      },
-      usable,
-      ctx.now,
-    );
+    const quotes = rates ? await saveQuotes(tx, { tenantId, provider, ...trip }, rates, now) : saved;
     return {
       ...(provider === "mock" && { simulated: true }),
-      weight_gram: facts.weightGram,
-      options: quotes.map(({ id, courier, service, costIdr, eta }) => ({ quote_id: id, courier, service, cost_idr: costIdr, eta })),
+      weight_gram: trip.weightGram,
+      options: fitting(quotes, lines)
+        .toSorted((a, b) => a.costIdr - b.costIdr)
+        .map(({ id, courier, service, costIdr, eta }) => ({ quote_id: id, courier, service, cost_idr: costIdr, eta })),
     };
   },
   describe({ postal_code }, output) {
