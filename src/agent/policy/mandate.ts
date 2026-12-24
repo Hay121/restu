@@ -44,3 +44,17 @@ const mandateSchema = z.object({
 export type Mandate = z.output<typeof mandateSchema>;
 
 export const parseMandate = (settings: Record<string, unknown>): Mandate => mandateSchema.parse(settings);
+
+// Yang diatur pemilik di halaman Batas Kuasa. Setiap aksinya wajib disebut: isian yang tertinggal tidak boleh diam-diam
+// melonggarkan pilihan yang lama.
+export const ownerSettingsSchema = z
+  .object({
+    ...mandateSchema.pick({ autonomy_level: true, discount: true, order: true, refund: true }).shape,
+    actions: actionsSchema,
+    approval: z.object({ ttl_minutes: count.min(1) }),
+  })
+  .refine(({ discount }) => discount.auto_max_pct <= discount.hard_max_pct);
+export type OwnerSettings = z.output<typeof ownerSettingsSchema>;
+
+export const ownerSettingsOf = ({ autonomy_level, actions, discount, order, refund, approval }: Mandate): OwnerSettings =>
+  ({ autonomy_level, actions, discount, order, refund, approval });

@@ -1,0 +1,30 @@
+import type { NextRequest } from "next/server";
+import type { z } from "zod";
+import { BusinessError } from "@/domain/errors";
+import { isSameOrigin, refuse } from "@/lib/http";
+import { logError } from "@/lib/logger";
+import { readSession } from "@/lib/session";
+
+// Kerangka semua permintaan yang mengubah toko: asal permintaan, sesi, isian, lalu pekerjaannya. Tokonya selalu dari sesi,
+// jadi data toko lain tidak akan ditemukan. extra: isian dari alamatnya, yang menang atas isian di badannya.
+export async function ownerRequest<Input>(
+  request: NextRequest,
+  schema: z.ZodType<Input>,
+  handle: (tenantId: string, input: Input) => Promise<Response>,
+  extra: Promise<object> | null = null,
+): Promise<Response> {
+  if (!isSameOrigin(request)) return refuse(403, "Asal permintaan ditolak.");
+  const session = await readSession(request);
+  if (!session) return refuse(401, "Toko demomu sudah berakhir. Buat yang baru dari halaman depan.");
+  const input = schema.safeParse({ ...(await request.json().catch(() => null)), ...(await extra) });
+  if (!input.success) return refuse(400, "Permintaannya tidak terbaca. Muat ulang halamannya, lalu coba lagi.");
+
+  const { tenantId } = session;
+  try {
+    return await handle(tenantId, input.data);
+  } catch (error) {
+    if (error instanceof BusinessError) return refuse(error.code === "RATE_LIMITED" ? 429 : 409, error.message);
+    logError("aksi pemilik gagal", { tenantId }, error);
+    return refuse(500, "Belum tersimpan karena ada gangguan. Coba sekali lagi.");
+  }
+}
