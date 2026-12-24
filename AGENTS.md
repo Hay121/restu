@@ -49,8 +49,8 @@ Susunan lengkap ada di PRD §6.3. Folder dibuat saat pertama kali diperlukan.
 | `src/domain` | Aturan toko: pesanan, pembayaran, stok, audit | `db`, `lib`; **tidak boleh** `agent` |
 | `src/integrations` | Penyambung layanan luar, nyata dan simulasi | `lib` |
 | `src/db` | Skema, migrasi, `withTenant`, data demo | `lib` |
-| `src/ui` | Komponen tampilan | `lib`, dan tipe dari `domain` atau `db` |
-| `src/lib` | Alat kecil: konfigurasi, sesi, uang, waktu, batas laju | –, kecuali `ratelimit.ts` yang memakai `db` |
+| `src/ui` | Komponen tampilan | `lib`, dan tipe dari `agent`, `domain`, atau `db` |
+| `src/lib` | Alat kecil: konfigurasi, sesi, log, uang, waktu, batas laju | –, kecuali `ratelimit.ts` yang memakai `db` |
 
 `src/agent/policy` tidak memanggil LLM.
 
@@ -77,14 +77,15 @@ Aturan ini tidak bisa ditawar siapa pun, termasuk pemilik toko. Kalau sebuah tug
 - Mengakses data toko tanpa `withTenant`. ESLint menolak kode `src` di luar `src/db` yang mengimpor `src/db/client.ts`.
 - Memanggil LLM atau layanan luar di dalam `withTenant`. Transaksi harus singkat; yang lama bisa dibatalkan saat koneksinya diganti.
 - Membuat tabel tanpa RLS, `FORCE`, dan hak untuk `restu_app`. Contohnya di `src/db/migrations/0002_pengaman.sql`.
-- Memanggil layanan luar dari tempat selain `src/integrations`.
+- Memanggil layanan luar dari tempat selain `src/integrations`. Pengecualiannya model AI, yang hanya dipanggil dari `src/agent/llm/ai-sdk.ts`.
+- Mencatat galat dengan `console.error`. Pakai `logError` dari `src/lib/logger.ts`, karena galat mentah bisa memuat data pelanggan.
 - Melewati mesin kebijakan atau gerbang restu, walau sementara.
 
-## Menambah *tool* agen (mulai M1)
+## Menambah *tool* agen
 
-1. Berkas baru di `src/agent/tools` berisi skema masukan dan keluaran.
+1. Berkas baru di `src/agent/tools` berisi skema masukannya.
 2. Aturan kebijakannya, beserta tes untuk tiap kemungkinan keputusan.
-3. Label dan deskripsi yang tampil di Jejak.
+3. Deskripsi untuk model, serta label dan kalimat `describe` yang tampil di Jejak.
 4. Catatan di `docs/penjelasan`.
 
 <!-- BEGIN:nextjs-agent-rules -->

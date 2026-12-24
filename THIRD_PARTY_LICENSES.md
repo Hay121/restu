@@ -6,6 +6,8 @@ Berkas ini dibuat oleh `pnpm licenses:write`. Jangan disunting langsung; CI meno
 
 | Pustaka | Versi | Lisensi |
 |---|---|---|
+| [@ai-sdk/google](https://www.npmjs.com/package/@ai-sdk/google) | 4.0.148 | Apache-2.0 |
+| [ai](https://www.npmjs.com/package/ai) | 7.1.18 | Apache-2.0 |
 | [drizzle-orm](https://www.npmjs.com/package/drizzle-orm) | 0.45.4 | Apache-2.0 |
 | [jose](https://www.npmjs.com/package/jose) | 6.3.1 | MIT |
 | [lucide-react](https://www.npmjs.com/package/lucide-react) | 1.95.0 | ISC |
