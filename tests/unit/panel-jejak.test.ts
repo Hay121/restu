@@ -8,7 +8,7 @@ const event: ToolEvent = {
   sentence: "Ongkir ke 60281", reason: "Perlu ongkir.", decision: null, approval: null, state: "failed", problem: null, durationMs: 5, args: {}, output: null,
 };
 const run: Trace = {
-  id: "r1", goal: "Menjawab pesan Yoga", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
+  id: "r1", trigger: "customer_message", goal: "Menjawab pesan Yoga", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
   startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, events: [],
 };
 const showRuns = (runs: Trace[], isLoading = false) => textOf(markupOf(TracePanel, { runs, isLoading }));
@@ -106,6 +106,12 @@ it("menyebut sebab run yang gagal, dan tidak menyisakan kotak rencana yang koson
   const failed = { ...run, status: "failed" as const, error: "jatah AI hari ini sudah habis" };
   expect(showRuns([failed])).toContain("jatah AI hari ini sudah habis");
   expect(markupOf(TracePanel, { runs: [failed], isLoading: false })).not.toContain("Rencana");
+});
+
+it("menyebut pemicu run yang sebenarnya", () => {
+  expect(showRuns([run])).toContain("Pemicu Pesan pelanggan");
+  expect(showRuns([{ ...run, trigger: "owner_mission" }])).toContain("Pemicu Perintahmu");
+  expect(showRuns([{ ...run, trigger: "payment_event" }])).toContain("Pemicu Kabar pembayaran");
 });
 
 it("membedakan run lama dari jam mulainya", () => {

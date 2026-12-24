@@ -7,7 +7,7 @@ import { Phone } from "@/ui/stage/phone";
 import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
 const run = (change: Partial<Trace>): Trace => ({
-  id: "r1", goal: "Menjawab pesan Dimas", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
+  id: "r1", trigger: "customer_message", goal: "Menjawab pesan Dimas", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
   startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, events: [], ...change,
 });
 const toolEvent = (change: Partial<ToolEvent>): ToolEvent => ({

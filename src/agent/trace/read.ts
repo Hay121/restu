@@ -9,18 +9,29 @@ import { listSteps, modelSteps, resultOf, type Step } from "../runtime/history.t
 import { describeCall, findTool, reasonOf } from "../tools/registry.ts";
 import { collectSecrets, maskPrivate } from "./mask.ts";
 
+type Run = typeof agentRuns.$inferSelect;
 export type Trace = Awaited<ReturnType<typeof readTrace>>;
 type NoteEvent = { kind: "note"; id: string; text: string };
 export type ToolEvent = ReturnType<typeof toolEvent>;
 
+// Catatan pertama di Jejak: yang membuat agen mulai bekerja.
+const OPENING: Record<Run["triggerType"], string> = {
+  customer_message: "Pesan pelanggan masuk",
+  owner_mission: "Perintah pemilik masuk",
+  payment_event: "Kabar pembayaran masuk",
+  shipment_event: "Kabar pengiriman masuk",
+  schedule: "Jadwalnya tiba",
+};
+
 // Satu run untuk ditampilkan. Panggilan tool, keputusan kebijakan, dan hasilnya digabung menjadi satu kejadian.
 // knownSecrets: alamat dan nomor pelanggan ini, yang juga bisa sampai ke model lewat pesanan lamanya.
-export async function readTrace(tx: Tx, run: typeof agentRuns.$inferSelect, knownSecrets: string[]) {
+export async function readTrace(tx: Tx, run: Run, knownSecrets: string[]) {
   const steps = await listSteps(tx, run.id);
   const cards = await tx.select().from(approvals).where(eq(approvals.runId, run.id));
   const turns = modelSteps(steps);
   const trace = {
     id: run.id,
+    trigger: run.triggerType,
     goal: run.goal,
     status: run.status,
     plan: run.plan,
@@ -31,16 +42,16 @@ export async function readTrace(tx: Tx, run: typeof agentRuns.$inferSelect, know
     finishedAt: run.finishedAt?.toISOString() ?? null,
     models: [...new Set(turns.map((turn) => turn.payload.model))],
     tokens: turns.reduce((sum, { payload: { usage } }) => sum + usage.inputTokens + usage.outputTokens, 0),
-    events: [...steps.flatMap((step) => eventsOf(step, steps, cards)), ...endingOf(run)],
+    events: [...steps.flatMap((step) => eventsOf(step, steps, cards, run)), ...endingOf(run)],
   };
   return maskPrivate(trace, [...knownSecrets, ...collectSecrets(steps.map((step) => step.payload))]);
 }
 
-function eventsOf(step: Step, steps: Step[], cards: Approval[]): (NoteEvent | ToolEvent)[] {
+function eventsOf(step: Step, steps: Step[], cards: Approval[], { triggerType }: Run): (NoteEvent | ToolEvent)[] {
   const note = (text: string): NoteEvent => ({ kind: "note", id: `${step.seq}`, text });
   switch (step.type) {
     case "user_message": // Isi pesannya sudah tampil di ponsel pelanggan. Di Jejak cukup kejadiannya.
-      return [note(step.payload.summary ?? (step.seq === 1 ? "Pesan pelanggan masuk" : "Pesan susulan masuk"))];
+      return [note(step.payload.summary ?? (step.seq === 1 ? OPENING[triggerType] : "Pesan susulan masuk"))];
     case "system":
       return [note(step.payload.summary)];
     case "model":
