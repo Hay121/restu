@@ -53,7 +53,7 @@ describe("B-02: diskon di atas batas otomatis", () => {
         "Sisa stok sesudah pesanan ini: 18 Kopi Arabika Halimun 200 g",
       ],
       quote: "Halimun 5 ya, diskon dong",
-      form: { field: "percent", value: 20, max: 30, subtotalIdr: 425_000, shippingCostIdr: 0, costIdr: 263_500 },
+      form: { field: "percent", value: 20, max: 30, currentPct: 0, subtotalIdr: 425_000, shippingCostIdr: 0, costIdr: 263_500 },
     });
   });
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { discountProblem, findDiscountRulings, setDiscount, weighDiscount } from "../../domain/orders/discount.ts";
 import { findCustomerOrder } from "../../domain/orders/find.ts";
-import { applyDiscount as priceAfter, formatMargin, formatRupiah } from "../../lib/money.ts";
+import { discountImpact, formatRupiah } from "../../lib/money.ts";
 import { discountRule } from "../policy/rules.ts";
 import { orderCode, reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
@@ -25,22 +25,19 @@ export const applyDiscount = defineTool({
   rule: ({ input: { percent }, facts: { order, rulings }, ctx }) =>
     discountRule({ percent, ...rulings, problem: discountProblem(order) }, ctx.mandate),
   card({ input: { percent }, facts: { order, lines, costIdr, past }, ctx }) {
-    const { subtotalIdr, shippingCostIdr } = order;
-    const after = priceAfter({ subtotalIdr, shippingCostIdr, discountPct: percent });
+    const { subtotalIdr, shippingCostIdr, discountPct: currentPct } = order;
+    const goods = { currentPct, subtotalIdr, shippingCostIdr, costIdr };
     return {
       title: `Beri diskon ${percent}% untuk pesanan ${order.code}`,
       button: "Setujui diskon",
       risk: "sedang",
       undo: "Bisa dibatalkan sebelum dibayar.",
-      impact: [
-        { label: "Total", before: formatRupiah(order.totalIdr), after: formatRupiah(after.totalIdr) },
-        { label: "Margin perkiraan", before: formatMargin({ ...order, costIdr }), after: formatMargin({ subtotalIdr, costIdr, ...after }) },
-      ],
+      impact: discountImpact(goods, percent),
       evidence: [
         past.times > 0 ? `Pernah diberi diskon ${past.times} kali, paling tinggi ${past.highestPct}%` : "Belum pernah diberi diskon",
         `Sisa stok sesudah pesanan ini: ${lines.map(({ left, name }) => `${left} ${name}`).join(", ")}`,
       ],
-      form: { field: "percent", value: percent, max: ctx.mandate.discount.hard_max_pct, subtotalIdr, shippingCostIdr, costIdr },
+      form: { field: "percent", value: percent, max: ctx.mandate.discount.hard_max_pct, ...goods },
     };
   },
   async run(tx, { input: { percent }, facts: { order }, ctx: { tenantId, approvalId } }) {

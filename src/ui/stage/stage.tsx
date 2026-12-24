@@ -1,8 +1,10 @@
 "use client";
 
+import { Hourglass } from "lucide-react";
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { SCENARIOS } from "@/domain/demo/scenarios";
+import { askingLine } from "./approval-card";
 import { Desk } from "./desk";
 import { Phone } from "./phone";
 import { StoreLists } from "./store-lists";
@@ -13,6 +15,7 @@ type Scenario = (typeof SCENARIOS)[number];
 type Props = {
   initial: StageView;
   storeName: string;
+  ownerName: string;
   scenarios: readonly Scenario[];
   children: React.ReactNode; // Kepala halaman.
 };
@@ -22,18 +25,19 @@ type Tab = keyof typeof TABS;
 const tabs = Object.keys(TABS) as Tab[];
 
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
-export function Stage({ initial, storeName, scenarios, children }: Props) {
-  const { stage, problem, sendProblem, isLoading, isSlow, send, open } = useStage(initial);
+export function Stage({ initial, storeName, ownerName, scenarios, children }: Props) {
+  const { stage, problem, sendProblem, isLoading, isSlow, send, decide, open } = useStage(initial);
   const [draft, setDraft] = useState("");
   const [isSending, setSending] = useState(false);
   const [tab, setTab] = useState<Tab>("phone");
   const sendButton = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
 
-  const { customerId, chat, orders, runs, contents } = stage;
+  const { customerId, chat, approvals, orders, runs, contents } = stage;
   const { customers } = contents;
   const isWorking = stage.activity === "working";
   const customerName = customers.find((customer) => customer.id === customerId)?.name ?? "";
+  const asking = approvals.filter(({ status }) => status === "pending").map(askingLine);
 
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
   function prepare({ customer, text }: Scenario) {
@@ -81,7 +85,23 @@ export function Stage({ initial, storeName, scenarios, children }: Props) {
         isSending={isSending}
       />
     ),
-    desk: <Desk customerName={customerName} orders={orders} latestRun={runs[0]} isLoading={isLoading} isWorking={isWorking} />,
+    desk: (
+      <Desk
+        ownerName={ownerName}
+        customerId={customerId}
+        customerName={customerName}
+        approvals={approvals}
+        orders={orders}
+        latestRun={runs[0]}
+        isLoading={isLoading}
+        isWorking={isWorking}
+        onDecide={decide}
+        onOpenChat={(id) => {
+          open(id);
+          openTab("phone");
+        }}
+      />
+    ),
     trace: <TracePanel runs={runs} isLoading={isLoading} />,
   };
 
@@ -136,10 +156,29 @@ export function Stage({ initial, storeName, scenarios, children }: Props) {
               onTab={openTab}
               events={{
                 phone: chat.map((message) => message.id),
-                desk: [...orders.map((order) => `${order.code}-${order.status}`), ...runs.filter((run) => run.finishedAt).map((run) => run.id)],
+                desk: [
+                  ...approvals.map((approval) => `${approval.id}-${approval.status}`),
+                  ...orders.map((order) => `${order.code}-${order.status}`),
+                  ...runs.filter((run) => run.finishedAt).map((run) => run.id),
+                ],
                 trace: runs.flatMap((run) => run.events.map((event) => `${run.id}-${event.id}`)),
               }}
             />
+            {/* Di layar lebar kartunya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
+            <p role="status" className="sr-only">
+              {asking.join(" ")}
+            </p>
+            {asking[0] && tab !== "desk" && (
+              <button
+                type="button"
+                onClick={() => openTab("desk")}
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-m bg-tunggu-lembut px-4 py-2 text-left text-sm font-semibold text-tunggu lg:hidden"
+              >
+                <Hourglass size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
+                <span className="grow">{asking[0]}</span>
+                <span className="underline underline-offset-4">Lihat</span>
+              </button>
+            )}
           </div>
           {/* Panel yang tabnya tertutup tidak tampak tetapi tetap punya ukuran, jadi Jejak tetap mengikuti langkah terbaru. */}
           <div className="relative min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(19rem,1fr)_minmax(17rem,0.9fr)_minmax(22rem,1.3fr)] lg:grid-rows-1 lg:gap-4">

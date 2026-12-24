@@ -37,7 +37,7 @@ export default async function DemoPage() {
   const isScripted = env().LLM_MODE === "fake";
   return (
     <main className="mx-auto w-full max-w-[90rem] px-5 pb-16">
-      <Stage initial={view} storeName={store.name} scenarios={isScripted ? [FIRST_SCENARIO] : SCENARIOS}>
+      <Stage initial={view} storeName={store.name} ownerName={store.ownerName} scenarios={isScripted ? [FIRST_SCENARIO] : SCENARIOS}>
         <header className="flex flex-wrap items-center gap-x-4">
           <Logo />
           <h1 className="border-l border-garis-kuat pl-4 text-lg font-semibold">{store.name}</h1>

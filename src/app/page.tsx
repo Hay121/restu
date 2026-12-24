@@ -73,7 +73,7 @@ function ApprovalSlip() {
       <p className="text-lg font-semibold">Restu minta izin: beri diskon 20% untuk Dimas</p>
       <p className="mt-2 text-tinta-2">Harga barang turun dari Rp425.000 menjadi Rp340.000. Batas otomatismu 10%.</p>
       <div className="absolute right-4 -bottom-3">
-        <StampMark name="Rina" time="14.02 WIB" />
+        <StampMark isApproved name="Rina" time="14.02 WIB" animation="later" />
       </div>
     </div>
   );

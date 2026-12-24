@@ -17,7 +17,20 @@ const textOf = (element: ReactElement) => renderToStaticMarkup(element).replaceA
 const showRuns = (runs: Trace[], isLoading = false) => textOf(createElement(TracePanel, { runs, isLoading }));
 const show = (change: Partial<ToolEvent>) => showRuns([{ ...run, events: [{ ...event, ...change }] }]);
 const showDesk = (change: Partial<Trace> | null, isLoading = false) =>
-  textOf(createElement(Desk, { customerName: "Yoga", orders: [], latestRun: change ? { ...run, ...change } : undefined, isWorking: false, isLoading }));
+  textOf(
+    createElement(Desk, {
+      ownerName: "Rina",
+      customerId: "yoga",
+      customerName: "Yoga",
+      approvals: [],
+      orders: [],
+      latestRun: change ? { ...run, ...change } : undefined,
+      isWorking: false,
+      isLoading,
+      onDecide: async () => null,
+      onOpenChat: () => {},
+    }),
+  );
 
 const failure = (code: string, message: string) => ({ code, message, retryable: false });
 
@@ -59,8 +72,13 @@ it("kabar di meja pemilik menyebut jam selesainya", () => {
   expect(showDesk({ summary: "Pesanan sudah ditagih." })).toContain("12.00");
 });
 
-it("kabar di meja pemilik menonjolkan hal yang menunggu keputusannya", () => {
-  const waiting = { ...event, decision: { kind: "REQUIRE_APPROVAL" as const, ruleId: "MND-ORD", reason: "Nilainya di atas batas." } };
-  expect(showDesk({ events: [waiting] })).toContain("Perlu keputusanmu");
+it("kabar di meja pemilik membedakan yang selesai otomatis dari yang selesai dengan restunya", () => {
+  const approval = { status: "approved" as const, time: "12.00", change: null, note: null };
   expect(showDesk({ events: [event] })).toContain("Dikerjakan otomatis");
+  expect(showDesk({ events: [{ ...event, approval }] })).toContain("Selesai dengan restumu");
+  expect(showDesk({ events: [{ ...event, approval: { ...approval, status: "rejected" } }] })).toContain("Dikerjakan otomatis");
+});
+
+it("run yang dihentikan menyebut sebabnya", () => {
+  expect(showDesk({ status: "cancelled", error: "waktu restu habis" })).toContain("Restu berhenti karena waktu restu habis.");
 });

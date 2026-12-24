@@ -1,0 +1,138 @@
+import { createElement, type ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { ApprovalView } from "@/agent/approvals/read";
+import { Desk } from "@/ui/stage/desk";
+
+const pending: ApprovalView = {
+  id: "a1",
+  status: "pending",
+  customerId: "dimas",
+  customerName: "Dimas Aryo",
+  card: {
+    title: "Beri diskon 20% untuk pesanan KTH-1016",
+    button: "Setujui diskon",
+    risk: "sedang",
+    undo: "Bisa dibatalkan sebelum dibayar.",
+    impact: [{ label: "Total", before: "Rp447.000", after: "Rp362.000" }],
+    evidence: ["Dimas Aryo: 4 pesanan, total belanja Rp918.500"],
+    quote: "Diskon 20% dong",
+    form: { field: "percent", value: 20, max: 30, currentPct: 0, subtotalIdr: 425_000, shippingCostIdr: 22_000, costIdr: 263_500 },
+  },
+  reason: "Pelanggan sudah langganan.",
+  ruleId: "MND-DISC",
+  policyReason: "Di atas batas diskon otomatis 10%.",
+  minutesLeft: 28,
+  newMessages: [],
+  decidedAt: null,
+  change: null,
+  note: null,
+  outcome: null,
+};
+const decided = (change: Partial<ApprovalView>): ApprovalView => ({ ...pending, status: "approved", decidedAt: "14.02", minutesLeft: 0, ...change });
+
+const markup = (approvals: ApprovalView[], change: Partial<ComponentProps<typeof Desk>> = {}) =>
+  renderToStaticMarkup(
+    createElement(Desk, {
+      ownerName: "Rina",
+      customerId: "dimas",
+      customerName: "Dimas Aryo",
+      orders: [],
+      latestRun: undefined,
+      approvals,
+      isLoading: false,
+      isWorking: false,
+      onDecide: async () => null,
+      onOpenChat: () => {},
+      ...change,
+    }),
+  );
+const show = (...input: Parameters<typeof markup>) => markup(...input).replaceAll(/<[^>]+>/g, " ").replaceAll(/\s+/g, " ");
+
+describe("kartu yang menunggu", () => {
+  it("memuat semua yang perlu dibaca sebelum memutuskan", () => {
+    const shown = show([pending]);
+    for (const text of [
+      "Perlu restu",
+      "28 menit, lalu batal otomatis",
+      "Beri diskon 20% untuk pesanan KTH-1016",
+      "Diskon 20% dong",
+      "Rp447.000",
+      "Rp362.000",
+      "Pelanggan sudah langganan.",
+      "Di atas batas diskon otomatis 10%.",
+      "MND-DISC",
+      "4 pesanan, total belanja Rp918.500",
+      "Risiko sedang. Bisa dibatalkan sebelum dibayar.",
+      "Setujui diskon 20%",
+      "Ubah persennya",
+      "Tolak",
+    ]) {
+      expect(shown).toContain(text);
+    }
+  });
+
+  it("menampilkan pesan yang masuk sesudah kartunya dibuat", () => {
+    expect(show([pending])).not.toContain("menulis lagi");
+    const shown = show([{ ...pending, newMessages: ["Eh, tidak jadi deh"] }]);
+    expect(shown).toContain("Dimas Aryo menulis lagi");
+    expect(shown).toContain("Eh, tidak jadi deh");
+  });
+
+  it("tombolnya menyebut hasilnya apa adanya bila tidak ada yang bisa diubah", () => {
+    const card = { ...pending.card, title: "Buat tagihan Rp2.100.000", button: "Buat tagihan", form: null };
+    const shown = show([{ ...pending, card }]);
+    expect(shown).toContain("Buat tagihan Tolak");
+    expect(shown).not.toContain("Ubah");
+  });
+
+  it("menawarkan membuka percakapannya hanya bila yang terbuka milik pelanggan lain", () => {
+    expect(show([pending])).not.toContain("Buka percakapan");
+    expect(show([pending], { customerId: "sari" })).toContain("Buka percakapan Dimas Aryo");
+  });
+
+  it("hanya satu yang terbuka, sisanya tinggal judul", () => {
+    const html = markup([pending, { ...pending, id: "a2", customerName: "Lia Kusuma" }]);
+    expect(html.match(/<details[^>]*name="kartu-restu"/g)).toHaveLength(2);
+    expect(html.match(/<details[^>]*name="kartu-restu"[^>]*open=""/g)).toHaveLength(1);
+  });
+
+  it("menggantikan kabar run yang sedang menunggu, supaya hal yang sama tidak ditulis dua kali", () => {
+    const run = { status: "waiting_approval", summary: null, error: null, events: [], finishedAt: null } as unknown as ComponentProps<typeof Desk>["latestRun"];
+    expect(show([pending], { latestRun: run })).not.toMatch(/Dikerjakan otomatis|Sedang dikerjakan/);
+  });
+});
+
+describe("kartu yang sudah diputuskan", () => {
+  it.each([
+    ["disetujui, belum dikerjakan", decided({}), ["DIRESTUI", "Rina, 14.02", "Direstui. Restu melanjutkan."]],
+    ["diubah lalu disetujui", decided({ status: "edited_approved", change: "15%" }), ["DIRESTUI", "Kamu mengubahnya jadi 15%."]],
+    ["sudah dikerjakan", decided({ outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" } }), ["DIRESTUI", "Total jadi Rp362.000"]],
+    ["ditolak", decided({ status: "rejected", note: "Harganya sudah pas" }), ["DITOLAK", "Restu akan menawarkan pilihan lain", "Harganya sudah pas"]],
+  ])("%s", (_case, approval, texts) => {
+    const shown = show([approval]);
+    for (const text of texts) expect(shown).toContain(text);
+    expect(shown).not.toContain("Perlu restu");
+  });
+
+  it.each([
+    ["kedaluwarsa", "expired", "Waktu habis. Aksi dibatalkan dengan aman."],
+    ["dibatalkan", "cancelled", "Dibatalkan, karena Restu dihentikan lebih dulu."],
+  ] as const)("%s: tidak dicap, karena pemilik tidak memutuskan apa pun", (_case, status, text) => {
+    const shown = show([decided({ status })]);
+    expect(shown).toContain(text);
+    expect(shown).not.toMatch(/DIRESTUI|DITOLAK/);
+  });
+
+  it("yang lama tersimpan di bawahnya, tanpa cap", () => {
+    const shown = show([decided({}), decided({ id: "a0", status: "rejected", card: { ...pending.card, title: "Beri diskon 25% untuk pesanan KTH-1015" } })]);
+    expect(shown).toContain("Diputuskan sebelumnya");
+    expect(shown).toContain("Beri diskon 25% untuk pesanan KTH-1015");
+    expect(shown).not.toContain("DITOLAK");
+  });
+});
+
+it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {
+  expect(show([])).toContain("Belum ada yang perlu kamu putuskan. Restu sedang berjaga.");
+  expect(show([], { isLoading: true })).not.toContain("Belum");
+});

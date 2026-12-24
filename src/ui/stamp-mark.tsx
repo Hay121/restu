@@ -1,8 +1,17 @@
+const ANIMATION = {
+  now: "motion-safe:animate-cap",
+  later: "motion-safe:animate-cap [animation-delay:500ms]",
+  none: "",
+};
+
+type Props = { isApproved: boolean; name: string; time: string; animation: keyof typeof ANIMATION };
+
 // Cap tanda pemilik sudah memutuskan. Motif khas Restu (PRD §7.1).
-export function StampMark({ name, time }: { name: string; time: string }) {
+export function StampMark({ isApproved, name, time, animation }: Props) {
+  const tone = isApproved ? "border-restu text-restu" : "border-tolak text-tolak";
   return (
-    <div className="w-fit -rotate-8 rounded-s border-3 border-double border-restu bg-permukaan/80 px-3 py-1 text-center text-restu motion-safe:animate-cap">
-      <p className="text-xl font-bold tracking-wide">DIRESTUI</p>
+    <div className={`w-fit -rotate-8 rounded-s border-3 border-double bg-permukaan/80 px-3 py-1 text-center ${tone} ${ANIMATION[animation]}`}>
+      <p className="text-xl font-bold tracking-wide">{isApproved ? "DIRESTUI" : "DITOLAK"}</p>
       <p className="text-xs font-semibold">
         {name}, {time}
       </p>

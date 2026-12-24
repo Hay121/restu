@@ -1,28 +1,82 @@
-import { Bot, CircleX, Hand, Hourglass, LoaderCircle, type LucideIcon } from "lucide-react";
+"use client";
+
+import { Bot, CircleX, Hand, LoaderCircle, Stamp, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { StageView } from "@/agent/trace/stage";
 import { formatRupiah } from "@/lib/money";
 import { formatClock } from "@/lib/time";
 import { OrderStatusLabel } from "@/ui/order-status";
+import { ApprovalCard } from "./approval-card";
+import { DecidedCard, EarlierDecisions } from "./decided-card";
 
 type Order = StageView["orders"][number];
 type Run = StageView["runs"][number];
-type Props = { customerName: string; orders: Order[]; latestRun: Run | undefined; isLoading: boolean; isWorking: boolean };
+type Props = {
+  ownerName: string;
+  customerId: string;
+  customerName: string;
+  approvals: StageView["approvals"];
+  orders: Order[];
+  latestRun: Run | undefined;
+  isLoading: boolean;
+  isWorking: boolean;
+  onDecide: (approvalId: string, decision: OwnerDecision) => Promise<string | null>;
+  onOpenChat: (customerId: string) => void;
+};
 
-// Meja pemilik: kabar dari agen, lalu pesanan pelanggan yang sedang dibuka.
-export function Desk({ customerName, orders, latestRun, isLoading, isWorking }: Props) {
+// Meja pemilik: yang harus ia putuskan di seluruh toko, lalu kabar dan pesanan pelanggan yang sedang dibuka.
+export function Desk({ ownerName, customerId, customerName, approvals, orders, latestRun, isLoading, isWorking, onDecide, onOpenChat }: Props) {
+  const pending = approvals.filter(({ status }) => status === "pending");
+  const [lastDecided, ...earlier] = approvals.filter(({ status }) => status !== "pending");
+  // Selama run-nya menunggu, yang tampil kartunya, bukan kabarnya.
+  const hasNews = isWorking || (latestRun !== undefined && latestRun.status !== "waiting_approval");
+
+  const panel = useRef<HTMLDivElement>(null);
+  const firstPendingId = pending[0]?.id;
+  useEffect(() => {
+    if (firstPendingId) panel.current?.scrollTo({ top: 0 });
+  }, [firstPendingId]);
+
+  // Tombol yang baru ditekan hilang bersama kartunya, jadi fokusnya dipindahkan ke kartu yang sudah dicap.
+  const decidedHeading = useRef<HTMLHeadingElement>(null);
+  const [freshId, setFreshId] = useState<string | null>(null);
+  async function decide(approvalId: string, decision: OwnerDecision) {
+    const refusal = await onDecide(approvalId, decision);
+    if (refusal === null) {
+      setFreshId(approvalId);
+      requestAnimationFrame(() => decidedHeading.current?.focus());
+    }
+    return refusal;
+  }
+
   return (
     <section aria-label="Meja pemilik" className="flex h-full flex-col overflow-hidden rounded-l border border-garis">
       <h2 className="px-4 pt-4 text-lg font-bold">Meja pemilik</h2>
-      <div className="panel-gulung min-h-0 flex-1 px-4 pb-4" tabIndex={0} role="group" aria-label="Kabar dan pesanan">
+      <div ref={panel} className="panel-gulung min-h-0 flex-1 px-4 pb-4" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
+        <div className="mt-3 grid grid-cols-1 gap-3 empty:hidden">
+          {pending.map((approval) => (
+            <ApprovalCard
+              key={approval.id}
+              approval={approval}
+              isFirst={approval.id === firstPendingId}
+              onDecide={(decision) => decide(approval.id, decision)}
+              onOpenChat={approval.customerId === customerId ? null : () => onOpenChat(approval.customerId)}
+            />
+          ))}
+        </div>
+        {lastDecided && (
+          <DecidedCard key={lastDecided.id} approval={lastDecided} ownerName={ownerName} isFresh={lastDecided.id === freshId} headingRef={decidedHeading} />
+        )}
         <div aria-live="polite">
-          {latestRun || isWorking ? (
-            <News {...newsOf(latestRun, isWorking)} />
-          ) : (
+          {hasNews && <News {...newsOf(latestRun, isWorking)} />}
+          {!hasNews && approvals.length === 0 && (
             <p className="mt-2 text-tinta-2">
-              {isLoading ? "Membuka data pelanggan…" : "Restu sedang berjaga. Belum ada pesan dari pelanggan ini."}
+              {isLoading ? "Membuka data pelanggan…" : "Belum ada yang perlu kamu putuskan. Restu sedang berjaga."}
             </p>
           )}
         </div>
+        {earlier.length > 0 && <EarlierDecisions approvals={earlier} />}
 
         <h3 className="mt-6 font-bold">Pesanan {customerName}</h3>
         {orders.length === 0 ? (
@@ -65,13 +119,13 @@ function newsOf(run: Run | undefined, isWorking: boolean): NewsItem {
     return { icon: CircleX, tone: "text-tinta", title: "Belum berhasil", text: `Restu berhenti karena ${run.error}. Pelanggan sudah diberi tahu.`, time };
   }
   if (run.status === "cancelled") {
-    return { icon: Hand, tone: "text-manual", title: "Dihentikan", text: "Restu berhenti karena kamu mengambil alih atau menjedanya.", time };
+    return { icon: Hand, tone: "text-manual", title: "Dihentikan", text: `Restu berhenti karena ${run.error}.`, time };
   }
-  const heldBack = calls.map(({ decision }) => decision).find((decision) => decision?.kind === "REQUIRE_APPROVAL");
-  if (heldBack) {
-    return { icon: Hourglass, tone: "text-tunggu", title: "Perlu keputusanmu", text: `${heldBack.reason} Restu belum mengerjakannya.`, time };
+  const text = run.summary || "Pesan pelanggan sudah ditangani.";
+  if (calls.some(({ approval }) => approval?.status === "approved" || approval?.status === "edited_approved")) {
+    return { icon: Stamp, tone: "text-restu", title: "Selesai dengan restumu", text, time };
   }
-  return { icon: Bot, tone: "text-agen", title: "Dikerjakan otomatis", text: run.summary || "Pesan pelanggan sudah ditangani.", time };
+  return { icon: Bot, tone: "text-agen", title: "Dikerjakan otomatis", text, time };
 }
 
 function OrderCard(order: Order) {

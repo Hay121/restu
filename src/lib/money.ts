@@ -21,6 +21,19 @@ export function applyDiscount(order: { subtotalIdr: number; discountPct: number;
   return { discountIdr, totalIdr: order.subtotalIdr - discountIdr + order.shippingCostIdr };
 }
 
+// Dampak diskon untuk Kartu Restu. Penggesernya memakai fungsi yang sama dengan server, jadi pratinjaunya tidak bisa beda.
+export function discountImpact(goods: { currentPct: number; subtotalIdr: number; shippingCostIdr: number; costIdr: number }, percent: number) {
+  const priceAt = (discountPct: number) => {
+    const { discountIdr, totalIdr } = applyDiscount({ ...goods, discountPct });
+    return { total: formatRupiah(totalIdr), margin: formatMargin({ ...goods, discountIdr }) };
+  };
+  const [before, after] = [priceAt(goods.currentPct), priceAt(percent)];
+  return [
+    { label: "Total", before: before.total, after: after.total },
+    { label: "Margin perkiraan", before: before.margin, after: after.margin },
+  ];
+}
+
 // Isian yang bisa diubah pemilik di Kartu Restu, ditulis seperti di tombolnya: "15%" atau "Rp65.000".
 export const formatField = (field: string, value: unknown) =>
   field === "percent" ? `${value}%` : field === "amount_idr" ? formatRupiah(Number(value)) : String(value);

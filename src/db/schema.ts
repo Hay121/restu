@@ -65,7 +65,7 @@ export type ApprovalCard = {
   form: ApprovalForm | null; // Yang boleh diubah pemilik sebelum menyetujui.
 };
 export type ApprovalForm =
-  | { field: "percent"; value: number; max: number; subtotalIdr: number; shippingCostIdr: number; costIdr: number }
+  | { field: "percent"; value: number; max: number; currentPct: number; subtotalIdr: number; shippingCostIdr: number; costIdr: number }
   | { field: "amount_idr"; value: number; max: number }
   | { field: "answer"; options: string[] };
 

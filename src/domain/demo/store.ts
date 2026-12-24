@@ -9,7 +9,7 @@ export type StoreContents = Awaited<ReturnType<typeof readStoreContents>>;
 // Toko pada sesi ini, dan pelanggan yang ditampilkan saat panggung dibuka: yang terakhir menulis, atau pemeran
 // teks cepat pertama. null bila tokonya sudah terhapus.
 export async function openDemoStore(tx: Tx) {
-  const [store] = await tx.select({ name: tenants.name, slug: tenants.slug, expiresAt: tenants.expiresAt }).from(tenants);
+  const [store] = await tx.select({ name: tenants.name, ownerName: tenants.ownerName, slug: tenants.slug, expiresAt: tenants.expiresAt }).from(tenants);
   if (!store) return null;
   const [lastChat] = await tx
     .select({ customerId: conversations.customerId })
