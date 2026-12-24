@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, notInArray, type SQL } from "drizzle-orm";
-import { orderItems, orders } from "../../db/schema.ts";
+import { orderItems, orders, payments, refunds } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { BusinessError } from "../errors.ts";
 
@@ -22,10 +22,16 @@ export const listActiveOrders = (tx: Tx, customerId: string) =>
 
 async function listOrders(tx: Tx, condition: SQL | undefined) {
   const rows = await tx.select().from(orders).where(condition).orderBy(desc(orders.createdAt)).limit(RECENT_ORDERS);
-  const items = await tx
-    .select()
-    .from(orderItems)
-    .where(inArray(orderItems.orderId, rows.map((order) => order.id)))
-    .orderBy(asc(orderItems.name));
-  return rows.map((order) => ({ ...order, items: items.filter((item) => item.orderId === order.id) }));
+  const ids = rows.map((order) => order.id);
+  const items = await tx.select().from(orderItems).where(inArray(orderItems.orderId, ids)).orderBy(asc(orderItems.name));
+  const returned = await tx
+    .select({ orderId: payments.orderId, amountIdr: refunds.amountIdr, items: refunds.items })
+    .from(refunds)
+    .innerJoin(payments, and(eq(payments.tenantId, refunds.tenantId), eq(payments.id, refunds.paymentId)))
+    .where(inArray(payments.orderId, ids));
+  return rows.map((order) => ({
+    ...order,
+    items: items.filter((item) => item.orderId === order.id),
+    refund: returned.find(({ orderId }) => orderId === order.id) ?? null,
+  }));
 }

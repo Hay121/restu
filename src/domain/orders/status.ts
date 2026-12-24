@@ -10,6 +10,7 @@ const ALLOWED_FROM = {
   awaiting_payment: ["draft"],
   paid: ["awaiting_payment"],
   cancelled: ["draft", "awaiting_payment"],
+  refunded: ["paid", "processing", "shipped", "delivered"],
 } satisfies Partial<Record<Status, Status[]>>;
 
 // Memeriksa status lama dan menulis yang baru dalam satu perintah basis data. Bila dua proses datang

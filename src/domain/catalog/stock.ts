@@ -49,10 +49,20 @@ export async function turnReservationIntoSale(tx: Tx, cause: Cause, lines: Stock
   }
 }
 
+// Barang dari pesanan lunas yang batal dikirim.
+export async function returnToStock(tx: Tx, cause: Cause, lines: StockLine[]) {
+  const returned = totalPerProduct(lines);
+  await lockProducts(tx, [...returned.keys()]);
+  for (const [productId, qty] of returned) {
+    await tx.update(products).set({ stock: sql`${products.stock} + ${qty}` }).where(eq(products.id, productId));
+    await recordMovement(tx, cause, { productId, delta: qty, reason: "refund" });
+  }
+}
+
 async function recordMovement(
   tx: Tx,
   { tenantId, orderId, actor }: Cause,
-  movement: { productId: string; delta: number; reason: "reserve" | "release" | "sale" },
+  movement: { productId: string; delta: number; reason: "reserve" | "release" | "sale" | "refund" },
 ) {
   await tx.insert(stockMovements).values({ tenantId, ...movement, refType: "order", refId: orderId, actor });
 }

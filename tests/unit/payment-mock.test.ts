@@ -23,6 +23,14 @@ it("tautannya tidak bisa ditebak dari kunci idempotensi", async () => {
   expect(providerRef).not.toContain("pesanan-1");
 });
 
+it("refund yang diulang dengan kunci yang sama dijawab refund yang sama", async () => {
+  const refund = (idemKey: string) => mockPayments.refund({ providerRef: "mock-1", amountIdr: 65_000, idemKey });
+  const first = await refund("refund:1");
+  expect(first.refundRef).toMatch(/^mock-refund-[0-9a-f]{32}$/);
+  expect(await refund("refund:1")).toEqual(first);
+  expect(await refund("refund:2")).not.toEqual(first);
+});
+
 it.each([
   [{ mock_status: "paid" }, "paid"],
   [{}, "pending"],

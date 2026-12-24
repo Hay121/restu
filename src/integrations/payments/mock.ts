@@ -7,11 +7,16 @@ import type { PaymentProvider } from "./provider.ts";
 export const mockPayments: PaymentProvider = {
   name: "mock",
   async createLink({ idemKey }) {
-    const secretPart = createHmac("sha256", env().SESSION_SECRET).update(`bayar:${idemKey}`).digest("hex").slice(0, 32);
-    const providerRef = `mock-${secretPart}`;
+    const providerRef = `mock-${referenceFor(`bayar:${idemKey}`)}`;
     return { providerRef, url: `/bayar/${providerRef}` };
   },
   async getStatus({ raw }) {
     return raw.mock_status === "paid" ? "paid" : "pending";
   },
+  async refund({ idemKey }) {
+    return { refundRef: `mock-refund-${referenceFor(idemKey)}` };
+  },
 };
+
+// Tetap untuk kunci yang sama, dan tidak bisa ditebak dari kuncinya.
+const referenceFor = (key: string) => createHmac("sha256", env().SESSION_SECRET).update(key).digest("hex").slice(0, 32);

@@ -53,6 +53,7 @@ export type Address = { street: string; city: string; postalCode: string };
 export type OrderShipping = { recipient?: string; address: Address; courier: string; service: string; quoteId?: string };
 export type ProductConstraints = { onlyService?: string; onlyPostalPrefix?: string };
 export type PlanStep = { title: string; status: "pending" | "in_progress" | "done" };
+export type RefundItem = { sku: string; name: string; qty: number };
 // Isi Kartu Restu (PRD §5.6). Disimpan saat agen meminta, jadi yang diputuskan pemilik persis yang ia baca.
 export type ApprovalCard = {
   title: string;
@@ -587,6 +588,8 @@ export const refunds = pgTable(
     id: id(),
     paymentId: uuid("payment_id").notNull(),
     amountIdr: integer("amount_idr").notNull(),
+    // Barang yang dikembalikan dananya. Yang belum dikirim kembali ke stok, jadi tidak ikut dikirim lagi.
+    items: jsonb("items").$type<RefundItem[]>().notNull(),
     reason: text("reason").notNull(),
     providerRef: text("provider_ref").notNull(),
     // Kosong bila jumlahnya di bawah batas otomatis.

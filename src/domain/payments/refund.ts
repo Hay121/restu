@@ -1,0 +1,147 @@
+import { and, count, desc, eq, getTableColumns, sql, sum } from "drizzle-orm";
+import { approvals, customers, orders, payments, refunds } from "../../db/schema.ts";
+import type { Tx } from "../../db/tenant.ts";
+import { applyDiscount, formatRupiah } from "../../lib/money.ts";
+import { recordAudit } from "../audit/record.ts";
+import { returnToStock } from "../catalog/stock.ts";
+import { BusinessError } from "../errors.ts";
+import { listOrderItems } from "../orders/find.ts";
+import { moveOrder } from "../orders/status.ts";
+
+type Order = typeof orders.$inferSelect;
+type Payment = typeof payments.$inferSelect;
+type Goods = { productId: string; sku: string; name: string; qty: number; unitPriceIdr: number };
+type Wanted = { sku: string; qty: number };
+
+export type RefundPlan = {
+  order: Order;
+  payment: Payment;
+  goods: Goods[];
+  amountIdr: number;
+  isWhole: boolean; // Seluruh barangnya, jadi pesanannya ditutup.
+  history: Awaited<ReturnType<typeof readRefundHistory>>;
+};
+
+// Rencana refund, atau problem bila tidak ada pembayaran yang boleh dikembalikan (INV-03).
+export async function planRefund(tx: Tx, request: { customerId: string; code?: string; items?: Wanted[] }): Promise<RefundPlan | { problem: string }> {
+  const { customerId, code, items } = request;
+  const paid = await listPaid(tx, customerId);
+  const open = paid.filter(({ payment }) => payment.refundedIdr === 0);
+  if (!code && open.length > 0) throw new BusinessError("ORDER_CODE_REQUIRED", await askWhichOrder(tx, open));
+
+  // Pesanan orang lain, pesanan karangan, dan pesanan yang belum dibayar dijawab dengan kalimat yang sama (INV-06).
+  const bill = paid.find(({ order }) => order.code === code);
+  if (!bill) return { problem: `Tidak ada pembayaran pelanggan ini${code ? ` untuk ${code}` : ""} yang bisa dikembalikan.` };
+  const { order, payment } = bill;
+  if (payment.refundedIdr > 0) {
+    const problem = `Dana ${order.code} sudah pernah dikembalikan ${formatRupiah(payment.refundedIdr)}. Satu pembayaran hanya bisa dikembalikan satu kali.`;
+    return { problem };
+  }
+
+  const ordered = mergeBySku(await listOrderItems(tx, order.id));
+  const goods = items ? pickGoods(order, ordered, items) : ordered;
+  if (!goods) return { problem: `Refund melebihi jumlah yang dibayar: ${order.code} berisi ${contentsOf(ordered)}.` };
+  const isWhole = countGoods(goods) === countGoods(ordered);
+  return { order, payment, goods, isWhole, amountIdr: isWhole ? payment.amountIdr : priceOf(goods, order), history: await readRefundHistory(tx, order) };
+}
+
+const listPaid = (tx: Tx, customerId: string) =>
+  tx
+    .select({ order: orders, payment: payments })
+    .from(payments)
+    .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
+    .where(and(eq(orders.customerId, customerId), eq(payments.status, "paid")))
+    .orderBy(desc(payments.paidAt));
+
+async function askWhichOrder(tx: Tx, bills: { order: Order; payment: Payment }[]) {
+  const lines: string[] = [];
+  for (const { order, payment } of bills) {
+    const goods = mergeBySku(await listOrderItems(tx, order.id));
+    lines.push(`${order.code}: ${contentsOf(goods)}, dibayar ${formatRupiah(payment.amountIdr)}`);
+  }
+  return `Isi order_code. Kalau pelanggan belum menyebut pesanannya, tanyakan dulu. Yang sudah dibayar:\n${lines.join("\n")}`;
+}
+
+// null bila yang diminta lebih banyak dari isi pesanannya.
+function pickGoods(order: Order, ordered: Goods[], wanted: Wanted[]): Goods[] | null {
+  const goods = mergeBySku(wanted).map(({ sku, qty }) => {
+    const line = ordered.find((other) => other.sku === sku);
+    if (!line) throw new BusinessError("UNKNOWN_ITEM", `${sku} tidak ada di pesanan ${order.code}. Isinya ${contentsOf(ordered)}.`);
+    return { ...line, qty, isTooMany: qty > line.qty };
+  });
+  return goods.some(({ isTooMany }) => isTooMany) ? null : goods;
+}
+
+// Harga barangnya saja, sesudah diskon yang dulu diberikan. Ongkirnya sudah terpakai untuk barang yang lain.
+function priceOf(goods: Goods[], { discountPct }: Order): number {
+  const subtotalIdr = goods.reduce((total, { qty, unitPriceIdr }) => total + qty * unitPriceIdr, 0);
+  return applyDiscount({ subtotalIdr, discountPct, shippingCostIdr: 0 }).totalIdr;
+}
+
+const countGoods = (goods: Goods[]) => goods.reduce((total, { qty }) => total + qty, 0);
+const contentsOf = (goods: Goods[]) => goods.map(({ qty, name, sku }) => `${qty} ${name} (${sku})`).join(", ");
+
+// Satu produk bisa ditulis di dua baris, misalnya digiling dan biji utuh.
+function mergeBySku<Line extends Wanted>(lines: Line[]): Line[] {
+  const merged = new Map<string, Line>();
+  for (const line of lines) merged.set(line.sku, { ...line, qty: line.qty + (merged.get(line.sku)?.qty ?? 0) });
+  return [...merged.values()];
+}
+
+// Yang perlu ditimbang pemilik: refund yang pernah diterima pelanggan ini, dan penolakan untuk pesanan ini.
+async function readRefundHistory(tx: Tx, { customerId, code }: Order) {
+  const [past] = await tx
+    .select({ times: count(), totalIdr: sum(refunds.amountIdr).mapWith(Number) })
+    .from(refunds)
+    .innerJoin(payments, and(eq(payments.tenantId, refunds.tenantId), eq(payments.id, refunds.paymentId)))
+    .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
+    .where(eq(orders.customerId, customerId));
+  const isRefusal = and(eq(approvals.toolName, "issue_refund"), eq(approvals.status, "rejected"), sql`${approvals.args} ->> 'order_code' = ${code}`);
+  return { times: past?.times ?? 0, totalIdr: past?.totalIdr ?? 0, refusals: await tx.$count(approvals, isRefusal) };
+}
+
+type RefundRecord = {
+  paymentId: string;
+  amountIdr: number; // Bisa lebih kecil dari rencananya bila diubah pemilik.
+  goods: Goods[];
+  isWhole: boolean;
+  reason: string;
+  providerRef: string;
+  approvalId: string | null;
+};
+
+// Mencatat dana yang sudah dikembalikan penyedia. Nasib pesanan dan stoknya mengikuti barangnya, bukan nominalnya:
+// pemilik yang mengembalikan sebagian dana untuk seluruh barang tetap menutup pesanannya.
+export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhole, reason, providerRef, approvalId }: RefundRecord) {
+  // Pesanannya dikunci lebih dulu, seperti saat dilunasi, supaya kedua transaksi tidak saling menunggu.
+  const [order] = await tx
+    .select(getTableColumns(orders))
+    .from(orders)
+    .innerJoin(payments, and(eq(payments.tenantId, orders.tenantId), eq(payments.orderId, orders.id)))
+    .where(eq(payments.id, paymentId))
+    .for("no key update", { of: orders });
+  const isOpen = and(eq(payments.id, paymentId), eq(payments.status, "paid"), eq(payments.refundedIdr, 0));
+  const marked = await tx.update(payments).set({ refundedIdr: amountIdr }).where(isOpen).returning({ id: payments.id });
+  if (!order || marked.length === 0) throw new BusinessError("ALREADY_REFUNDED", "Pembayaran ini belum lunas atau baru saja dikembalikan.");
+
+  const { tenantId, id: orderId } = order;
+  const items = goods.map(({ sku, name, qty }) => ({ sku, name, qty }));
+  await tx.insert(refunds).values({ tenantId, paymentId, amountIdr, items, reason, providerRef, approvalId });
+  if (isWhole) await moveOrder(tx, orderId, "refunded");
+  if (isUnsent(order)) await returnToStock(tx, { tenantId, orderId, actor: "agent" }, goods);
+  await tx
+    .update(customers)
+    .set({ totalSpentIdr: sql`${customers.totalSpentIdr} - ${amountIdr}` })
+    .where(eq(customers.id, order.customerId));
+  await recordAudit(tx, {
+    tenantId,
+    actorType: "agent",
+    action: "order.refunded",
+    entityType: "order",
+    entityId: orderId,
+    summary: `Refund ${formatRupiah(amountIdr)} untuk ${order.code}`,
+    data: { refund_idr: amountIdr, approval_id: approvalId },
+  });
+}
+
+export const isUnsent = ({ status }: Pick<Order, "status">) => status === "paid" || status === "processing";
