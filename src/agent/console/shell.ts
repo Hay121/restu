@@ -8,9 +8,9 @@ import { listConversations } from "../runtime/conversations.ts";
 import { readCursor } from "../trace/stage.ts";
 
 const MINUTE_MS = 60_000;
-const CARD_CHECK_MS = 5_000;
-// Di konsol, perubahan juga datang dari luar layar ini: tab lain, pelanggan yang menulis, atau kabar pembayaran.
-const QUIET_CHECK_MS = 15_000;
+// Jarak bertanya selama agen tidak bekerja. Tidak pernah berhenti, karena di konsol perubahan juga datang dari luar layar
+// ini: pelanggan yang menulis, kabar pembayaran, atau tab lain.
+const QUIET_CHECK_MS = 5_000;
 
 export type Shell = NonNullable<Awaited<ReturnType<typeof readShell>>>;
 
@@ -36,7 +36,7 @@ export async function readShell(tx: Tx, now = Date.now()) {
 export async function readPulse(tx: Tx, now = Date.now()) {
   const [store] = await tx.select({ id: tenants.id }).from(tenants);
   if (!store) return null;
-  const { cursor, mark, hasCards } = await readMark(tx, now);
+  const { cursor, mark } = await readMark(tx, now);
   const chats = await listConversations(tx, now);
   const [mission] = await tx
     .select({ id: agentRuns.id })
@@ -47,7 +47,7 @@ export async function readPulse(tx: Tx, now = Date.now()) {
   return {
     cursor,
     mark,
-    askAgainMs: isAgentBusy ? 0 : hasCards ? CARD_CHECK_MS : QUIET_CHECK_MS,
+    askAgainMs: isAgentBusy ? 0 : QUIET_CHECK_MS,
     abandoned: chats.filter(({ isAbandoned }) => isAbandoned).map(({ id }) => id),
   };
 }
@@ -57,7 +57,7 @@ async function readMark(tx: Tx, now: number) {
   const cursor = await readCursor(tx);
   const cards = await tx.select({ expiresAt: approvals.expiresAt }).from(approvals).where(eq(approvals.status, "pending")).orderBy(asc(approvals.expiresAt));
   const minutes = cards.map(({ expiresAt }) => Math.ceil((expiresAt.getTime() - now) / MINUTE_MS));
-  return { cursor, mark: [cursor, ...minutes].join("."), hasCards: cards.length > 0 };
+  return { cursor, mark: [cursor, ...minutes].join(".") };
 }
 
 async function readAgent(tx: Tx) {

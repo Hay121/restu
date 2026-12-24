@@ -1,0 +1,52 @@
+import type { Metadata } from "next";
+import { listCards, listHistory, type HistoryTab } from "@/agent/console/decisions";
+import type { Tx } from "@/db/tenant";
+import { DecisionHistory } from "@/ui/console/decision-history";
+import { DecisionStack } from "@/ui/console/decision-stack";
+import { EmptyState, Page } from "@/ui/console/page";
+import { NothingToDecide } from "@/ui/console/nothing-to-decide";
+import { Tabs } from "@/ui/console/tabs";
+import { NoStore } from "@/ui/no-store";
+import { readPage } from "../open-console";
+
+export const metadata: Metadata = { title: "Restu" };
+
+const EMPTY: Record<HistoryTab, string> = {
+  diputuskan: "Belum ada keputusan. Setiap kartu yang kamu setujui atau tolak tersimpan di sini, lengkap dengan hasilnya.",
+  kedaluwarsa: "Belum ada yang kedaluwarsa. Kartu yang tidak sempat kamu putuskan batal dengan aman, lalu tercatat di sini.",
+};
+
+// Kotak Restu (PRD §7.5 S3).
+export default async function ApprovalsPage({ searchParams }: PageProps<"/restu">) {
+  const { tab: asked } = await searchParams;
+  const tab = asked === "diputuskan" || asked === "kedaluwarsa" ? asked : null;
+  const opened = await readPage((tx) => readTab(tx, tab));
+  if (!opened) return <NoStore />;
+
+  const { store, agent, content } = opened;
+  return (
+    <Page title="Restu">
+      <Tabs
+        label="Saring kartu"
+        tabs={[
+          { href: "/restu", label: "Menunggu", isCurrent: tab === null },
+          { href: "/restu?tab=diputuskan", label: "Diputuskan", isCurrent: tab === "diputuskan" },
+          { href: "/restu?tab=kedaluwarsa", label: "Kedaluwarsa", isCurrent: tab === "kedaluwarsa" },
+        ]}
+      />
+      {content.tab === null ? (
+        <div className="max-w-xl">
+          <DecisionStack cards={content.cards} ownerName={store.ownerName} customerId={store.customerId}>
+            <NothingToDecide isPaused={agent.isPaused} />
+          </DecisionStack>
+        </div>
+      ) : content.decisions.length > 0 ? (
+        <DecisionHistory decisions={content.decisions} ownerName={store.ownerName} />
+      ) : (
+        <EmptyState text={EMPTY[content.tab]} />
+      )}
+    </Page>
+  );
+}
+
+const readTab = async (tx: Tx, tab: HistoryTab | null) => (tab === null ? { tab, cards: await listCards(tx) } : { tab, decisions: await listHistory(tx, tab) });

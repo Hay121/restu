@@ -1,0 +1,34 @@
+import type { Decision } from "@/agent/console/decisions";
+import { isStamped, Verdict } from "@/ui/stage/decided-card";
+import { StampMark } from "@/ui/stamp-mark";
+import { TextLink } from "./link";
+
+// Keputusan yang sudah lewat, seperti tumpukan nota yang sudah dicap: siapa, kapan, lewat apa, dan hasilnya.
+export const DecisionHistory = ({ decisions, ownerName }: { decisions: Decision[]; ownerName: string }) => (
+  <ol className="mt-4 grid gap-3">
+    {decisions.map((decision) => (
+      <li key={decision.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-m border border-garis bg-permukaan px-4 pt-3 pb-1">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 className="font-bold">{decision.title}</h2>
+          <p className="text-sm text-tinta-2">
+            {decision.customerName ?? "Dari misimu"}, {howOf(decision)} {decision.decidedAt}
+          </p>
+          <Verdict {...decision} />
+          <TextLink href={`/jejak/${decision.runId}`}>Lihat langkahnya di Jejak</TextLink>
+        </div>
+        {isStamped(decision) && (
+          <div className="ml-auto pb-3">
+            <StampMark isApproved={decision.status !== "rejected"} name={ownerName} time={decision.time} animation="none" />
+          </div>
+        )}
+      </li>
+    ))}
+  </ol>
+);
+
+function howOf({ status, isQuestion }: Decision): string {
+  if (status === "expired") return "waktunya habis";
+  if (status === "cancelled") return "dibatalkan";
+  if (!isQuestion) return "diputuskan lewat web";
+  return status === "rejected" ? "dilewati lewat web" : "dijawab lewat web";
+}

@@ -60,15 +60,15 @@ describe("kabar perubahan", () => {
     expect(later?.mark).not.toBe(first?.mark);
   });
 
-  it("ditanya terus selama agen bekerja, sesekali selama kartu menunggu, dan jarang selama tenang", async () => {
-    expect(await pulse()).toMatchObject({ askAgainMs: 15_000, abandoned: [] });
+  it("ditanya terus selama agen bekerja, dan sesekali selama tenang atau selama kartu menunggu", async () => {
+    expect(await pulse()).toMatchObject({ askAgainMs: 5_000, abandoned: [] });
     await askDiscount();
     expect(await pulse()).toMatchObject({ askAgainMs: 5_000 });
     await say("Halo");
     expect(await pulse()).toMatchObject({ askAgainMs: 0 });
   });
 
-  it.each([["queued", 0], ["running", 0], ["completed", 15_000]] as const)("misi yang %s", async (status, askAgainMs) => {
+  it.each([["queued", 0], ["running", 0], ["completed", 5_000]] as const)("misi yang %s", async (status, askAgainMs) => {
     await saveMission(status);
     expect(await pulse()).toMatchObject({ askAgainMs });
   });
@@ -92,7 +92,7 @@ describe("GET /api/sync/console", () => {
 
   it("langsung menjawab bila tidak ada yang bekerja, tanpa isi toko", async () => {
     const seen = (await pulse())?.mark ?? "";
-    expect(await (await ask(seen)).json()).toEqual({ mark: seen, askAgainMs: 15_000 });
+    expect(await (await ask(seen)).json()).toEqual({ mark: seen, askAgainMs: 5_000 });
   });
 
   it("menahan jawabannya selama agen bekerja, sampai ada yang berubah", async () => {
@@ -128,6 +128,6 @@ describe("GET /api/sync/console", () => {
   it("tetap menjawab selama agen dijeda", async () => {
     await inStore((tx) => tx.update(tenants).set({ agentPaused: true }));
     await say("Halo");
-    expect(await (await ask("")).json()).toMatchObject({ askAgainMs: 15_000 });
+    expect(await (await ask("")).json()).toMatchObject({ askAgainMs: 5_000 });
   });
 });
