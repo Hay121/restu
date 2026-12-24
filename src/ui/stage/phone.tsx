@@ -3,6 +3,7 @@
 import { LoaderCircle, SendHorizontal, Store } from "lucide-react";
 import type { RefObject, SubmitEvent } from "react";
 import type { StageView } from "@/agent/trace/stage";
+import { LinkedText } from "@/ui/linked-text";
 
 type Message = StageView["chat"][number];
 type Props = {
@@ -122,27 +123,8 @@ function Bubble({ sender, text, time }: Message) {
   return (
     <div className={`w-fit max-w-[88%] rounded-m px-3 py-2 ${bubble}`}>
       <p className={sender === "customer" ? "sr-only" : "text-xs font-semibold"}>{name}</p>
-      <p className="wrap-anywhere whitespace-pre-line text-wrap">{sender === "customer" ? text : withLinks(text)}</p>
+      <p className="wrap-anywhere whitespace-pre-line text-wrap">{sender === "customer" ? text : <LinkedText text={text} />}</p>
       <p className="mt-1 text-right text-xs opacity-80">{time}</p>
     </div>
-  );
-}
-
-// Tautan hanya ditempelkan server, jadi hanya pesan dari toko yang tautannya bisa ditekan.
-function withLinks(text: string) {
-  return text.split(/(https?:\/\/\S+)/).map((part, index) =>
-    index % 2 === 0 ? (
-      part
-    ) : (
-      <a
-        key={index}
-        href={part}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex min-h-11 max-w-full items-center font-semibold text-agen underline underline-offset-4"
-      >
-        <span className="truncate">{part}</span>
-      </a>
-    ),
   );
 }

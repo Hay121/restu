@@ -55,7 +55,7 @@ function eventsOf(step: Step, steps: Step[], cards: Approval[], { triggerType }:
     case "system":
       return [note(step.payload.summary)];
     case "model":
-      return step.payload.toolCalls.map((call) => toolEvent(call, steps, cards.find(({ callId }) => callId === call.id)));
+      return step.payload.toolCalls.map((call) => toolEvent(call, step.createdAt, steps, cards.find(({ callId }) => callId === call.id)));
     default:
       return [];
   }
@@ -64,7 +64,7 @@ function eventsOf(step: Step, steps: Step[], cards: Approval[], { triggerType }:
 const endingOf = ({ resultSummary }: { resultSummary: string | null }): NoteEvent[] =>
   resultSummary ? [{ kind: "note", id: "hasil", text: `Hasil: ${resultSummary}` }] : [];
 
-function toolEvent(call: ToolCall, steps: Step[], card: Approval | undefined) {
+function toolEvent(call: ToolCall, calledAt: Date, steps: Step[], card: Approval | undefined) {
   const tool = findTool(call.name);
   const result = resultOf(steps, call);
   // Panggilan yang dilanjutkan sesudah prosesnya mati diputuskan ulang. Yang berlaku keputusan terakhir.
@@ -73,6 +73,7 @@ function toolEvent(call: ToolCall, steps: Step[], card: Approval | undefined) {
   return {
     kind: "tool" as const,
     id: call.id,
+    at: calledAt.toISOString(),
     name: call.name,
     label: tool?.label ?? call.name,
     source: tool?.source ?? null,

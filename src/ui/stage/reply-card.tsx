@@ -7,10 +7,27 @@ import { useAction } from "@/ui/use-action";
 
 const QUOTES_SHOWN = 3; // Selebihnya tetap terbaca di percakapannya.
 
-type Props = { customerName: string; unanswered: string[]; text: string; onText: (text: string) => void; onReply: (text: string) => Promise<string | null> };
+type FormProps = { label: string; text: string; onText: (text: string) => void; onReply: (text: string) => Promise<string | null> };
 
 // Balasan pemilik sendiri, selama percakapannya ia ambil alih (PRD §7.5, S4).
-export function ReplyCard({ customerName, unanswered, text, onText, onReply }: Props) {
+export const ReplyCard = ({ customerName, unanswered, ...form }: Omit<FormProps, "label"> & { customerName: string; unanswered: string[] }) => (
+  <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
+    <h3 className="flex items-center gap-2 font-semibold text-manual">
+      <User size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
+      {unanswered.length > 0 ? `${customerName} menunggu balasanmu` : `Kamu yang melayani ${customerName}`}
+    </h3>
+    {unanswered.slice(-QUOTES_SHOWN).map((message, index) => (
+      <p key={index} className="mt-1 line-clamp-4 text-sm wrap-anywhere">
+        “{message}”
+      </p>
+    ))}
+    <div className="mt-3">
+      <ReplyForm label="Balasanmu" {...form} />
+    </div>
+  </div>
+);
+
+export function ReplyForm({ label, text, onText, onReply }: FormProps) {
   const { isSending, problem, setProblem, run } = useAction();
   const id = useId();
 
@@ -21,18 +38,9 @@ export function ReplyCard({ customerName, unanswered, text, onText, onReply }: P
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
-      <h3 className="flex items-center gap-2 font-semibold text-manual">
-        <User size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
-        {unanswered.length > 0 ? `${customerName} menunggu balasanmu` : `Kamu yang melayani ${customerName}`}
-      </h3>
-      {unanswered.slice(-QUOTES_SHOWN).map((message, index) => (
-        <p key={index} className="mt-1 line-clamp-4 text-sm wrap-anywhere">
-          “{message}”
-        </p>
-      ))}
-      <label htmlFor={id} className="mt-3 block text-sm font-semibold">
-        Balasanmu
+    <form onSubmit={handleSubmit}>
+      <label htmlFor={id} className="block text-sm font-semibold">
+        {label}
       </label>
       <textarea
         id={id}

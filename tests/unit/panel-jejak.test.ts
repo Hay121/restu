@@ -4,7 +4,7 @@ import { TracePanel } from "@/ui/stage/trace-panel";
 import { markupOf, showDesk as showStage, textOf } from "./stage-view";
 
 const event: ToolEvent = {
-  kind: "tool", id: "p1", name: "check_shipping_rates", label: "Cek ongkir", source: "kurir", isSimulated: false,
+  kind: "tool", id: "p1", at: "2026-12-24T07:00:00.000Z", name: "check_shipping_rates", label: "Cek ongkir", source: "kurir", isSimulated: false,
   sentence: "Ongkir ke 60281", reason: "Perlu ongkir.", decision: null, approval: null, state: "failed", problem: null, durationMs: 5, args: {}, output: null,
 };
 const run: Trace = {

@@ -7,10 +7,11 @@ import { formatClock } from "@/lib/time";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 
+type Props = { stage: Pick<StageView, "runs" | "activity"> & { chat: Pick<StageView["chat"][number], "sender">[] }; onRetry: () => Promise<string | null> };
 type NewsItem = { icon: LucideIcon; tone: string; title: string; text: string; time?: string };
 
 // Kabar run terakhir di percakapan yang dibuka. "Coba lagi" hanya ada bila agen tidak akan mencobanya sendiri.
-export function News({ stage, onRetry }: { stage: StageView; onRetry: () => Promise<string | null> }) {
+export function News({ stage, onRetry }: Props) {
   const { icon: Icon, tone, title, text, time } = newsOf(stage);
   const { isSending, problem, run } = useAction();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -44,7 +45,7 @@ export function News({ stage, onRetry }: { stage: StageView; onRetry: () => Prom
   );
 }
 
-function newsOf({ runs: [run], activity, chat }: StageView): NewsItem {
+function newsOf({ runs: [run], activity, chat }: Props["stage"]): NewsItem {
   const calls = run?.events.filter((event) => event.kind === "tool") ?? [];
   if (!run || activity === "working" || activity === "stopping") {
     const lastCall = run?.finishedAt ? undefined : calls.at(-1);
