@@ -1,6 +1,7 @@
 import { connect, createServer, type AddressInfo, type Socket } from "node:net";
+import { setTimeout as wait } from "node:timers/promises";
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { closePool } from "@/db/client";
 import { withoutTenant } from "@/db/tenant";
 
@@ -18,6 +19,13 @@ const proxy = createServer((client) => {
   }
 });
 const cutSilently = () => sockets.forEach((socket) => socket.unpipe().pause());
+const oneMinuteLater = () => vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+
+const sleep = (seconds: number) => withoutTenant((tx) => tx.execute(sql`select pg_sleep(${seconds})`));
+async function connectionStatus() {
+  const [row] = await withoutTenant((tx) => tx.execute(sql`select 'tersambung' as status`));
+  return row?.status;
+}
 
 // Hanya untuk Postgres lokal atau di CI; koneksi ke Supabase memakai TLS yang tidak bisa lewat perantara ini.
 describe.runIf(isLocal)("koneksi yang ikut beku bersama fungsi Vercel", () => {
@@ -28,20 +36,30 @@ describe.runIf(isLocal)("koneksi yang ikut beku bersama fungsi Vercel", () => {
     viaProxy.port = String((proxy.address() as AddressInfo).port);
     vi.stubEnv("DATABASE_URL", viaProxy.href);
   });
-  afterAll(async () => {
+  afterEach(async () => {
     vi.useRealTimers();
     await closePool();
+  });
+  afterAll(() => {
     sockets.forEach((socket) => socket.destroy());
     proxy.close();
   });
 
   it("diganti baru, jadi permintaan pertama setelah bangun tidak menggantung", async () => {
-    await withoutTenant((tx) => tx.execute(sql`select 1`));
-
+    await connectionStatus();
     cutSilently();
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+    oneMinuteLater();
 
-    const [row] = await withoutTenant((tx) => tx.execute(sql`select 'tersambung' as status`));
-    expect(row).toEqual({ status: "tersambung" });
+    expect(await connectionStatus()).toBe("tersambung");
+  }, 3_000);
+
+  it("diganti baru walau ada transaksi yang tersangkut di koneksi lama", async () => {
+    await Promise.all([sleep(0.05), sleep(0.05), sleep(0.05)]);
+    sleep(0.3).catch(() => {}); // Tersangkut selamanya karena koneksinya diputus sebelum dijawab.
+    await wait(100);
+    cutSilently();
+    oneMinuteLater();
+
+    expect(await connectionStatus()).toBe("tersambung");
   }, 3_000);
 });
