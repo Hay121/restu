@@ -61,7 +61,7 @@ export const followUpPrompt = (newMessages: Message[]) => ({ prompt: wrapUntrust
 
 export const NO_REPLY_PROMPT = {
   prompt:
-    "<sistem>Pelanggan belum menerima balasan apa pun; teks jawabanmu hanya dibaca pemilik. " +
+    "<sistem>Kamu belum membalas pelanggan sejak pesan terakhirnya atau sejak keputusan pemilik; teks jawabanmu hanya dibaca pemilik. " +
     "Kalau perlu dibalas, panggil send_customer_message sekarang. Kalau memang tidak perlu, tulis ulang ringkasanmu.</sistem>",
   summary: "Agen diingatkan karena belum membalas pelanggan",
 };

@@ -59,7 +59,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
 
     if (decision.kind === "REQUIRE_APPROVAL" && !approval) {
       if (!card) throw new Error(`Tool ${tool.name} belum punya Kartu Restu.`);
-      if (wasRefused(state, call)) return fail("REJECTED_BY_OWNER", "Permintaan yang sama sudah diputuskan pemilik. Jangan diminta lagi.");
+      if (wasRejected(state, call)) return fail("REJECTED_BY_OWNER", "Pemilik sudah menolak permintaan yang sama. Jangan diminta lagi.");
       return await requestApproval(lock, state, { call, decision, card: card({ input, facts, ctx }) });
     }
     // Dicatat sebelum dikerjakan. Bila proses mati saat memanggil layanan luar, Jejak tetap menunjukkan niatnya.
@@ -91,9 +91,6 @@ function refusalOf(approval: Approval): { code: string; message: string } | null
     const note = approval.decisionNote ? ` Catatannya: ${JSON.stringify(approval.decisionNote)}.` : "";
     return { code: "REJECTED_BY_OWNER", message: `Pemilik menolak aksi ini.${note} Jangan diulang; tawarkan pilihan lain yang sesuai aturan.` };
   }
-  if (approval.status === "expired") {
-    return { code: "APPROVAL_EXPIRED", message: "Pemilik belum sempat memutuskan, jadi aksi ini batal. Kabari pelanggan dengan sopan dan jangan diulang." };
-  }
   const isApproved = approval.status === "approved" || approval.status === "edited_approved";
   if (isApproved && isSealed(approval)) return null;
   return { code: "NOT_APPROVED", message: "Aksi ini belum disetujui pemilik atau isi kartunya berubah, jadi tidak dikerjakan." };
@@ -115,5 +112,5 @@ function whyOutdated({ steps, approvals }: RunState, call: ToolCall): string | n
 }
 
 // Permintaan yang persis sama tidak ditanyakan dua kali di satu run, supaya model yang ngotot tidak membanjiri pemilik.
-const wasRefused = ({ approvals }: RunState, call: ToolCall) =>
-  approvals.some(({ status, toolName, args }) => (status === "rejected" || status === "expired") && fingerprint({ name: toolName, args }) === fingerprint(call));
+const wasRejected = ({ approvals }: RunState, call: ToolCall) =>
+  approvals.some(({ status, toolName, args }) => status === "rejected" && fingerprint({ name: toolName, args }) === fingerprint(call));

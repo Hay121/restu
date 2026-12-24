@@ -12,7 +12,7 @@ import { mockPayments } from "@/integrations/payments/mock";
 import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
-const { inStore, say, startRun, readRun, resultsOf, readChat, readApprovals, setMandate, decide } = freshStore();
+const { inStore, say, startRun, tryToStart, readRun, resultsOf, readChat, readApprovals, setMandate, decide } = freshStore();
 
 const WAITING = "Sebentar ya, Kak. Aku konfirmasi dulu ke pemilik toko.";
 const HOUR_MS = 3_600_000;
@@ -131,6 +131,52 @@ describe("saat agen meminta restu", () => {
   });
 });
 
+describe("kartu yang lewat waktunya", () => {
+  const later = () => new Date(Date.now() + HOUR_MS);
+
+  it.each([
+    ["ditekan sesudah waktunya habis", () => decide({ kind: "approve" }, later())],
+    ["ditandai penyapu", (run: RunRef) => expireApprovals(run.tenantId, later())],
+  ])("batal dengan aman (%s): pelanggan dikabari, run-nya ditutup, dan model tidak ditanya lagi", async (_case, expire) => {
+    const { run, llm, createLink } = await askToBill();
+    await expireApprovals(run.tenantId); // Belum waktunya, jadi tidak ada yang berubah.
+    expect((await readApprovals())[0]?.status).toBe("pending");
+
+    await expire(run);
+    expect((await readApprovals())[0]?.status).toBe("expired");
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "waktu restu habis", finishedAt: expect.any(Date) });
+    expect((await readChat()).at(-1)).toMatchObject({ sender: "system", body: expect.stringContaining("belum ada yang berubah") });
+    const audit = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "approval.expired")));
+    expect(audit).toMatchObject([{ actorType: "system" }]); // Bukan keputusan pemilik.
+
+    await work(run, llm);
+    expect(llm.seen).toHaveLength(1);
+    expect(createLink).not.toHaveBeenCalled();
+  });
+
+  it("pesan yang datang selama menunggu dijawab run baru", async () => {
+    const { run } = await askToBill();
+    const { conversationId } = await say("Sekalian tambah keripik ya");
+    expect((await tryToStart(conversationId))?.runId).toBe(run.runId); // Masih menunggu, jadi tidak ada run kedua.
+    await expireApprovals(run.tenantId, later());
+    const next = await tryToStart(conversationId);
+    expect(next?.runId).not.toBe(run.runId);
+    expect(JSON.stringify((await readRun(next as RunRef)).steps[0])).toContain("Sekalian tambah keripik ya");
+  });
+
+  // Di Pantau permintaan maaf dari model pun perlu restu, jadi kartunya bisa beranak tanpa henti.
+  it("pada tingkat Pantau selesai begitu saja, tanpa pesan dan tanpa kartu baru", async () => {
+    await setMandate({ autonomy_level: "pantau" });
+    const run = await startRun("Halimun ada?");
+    const llm = script({ calls: [send("Ada, Kak.")] });
+    await work(run, llm);
+    await expireApprovals(run.tenantId, later());
+    await work(run, llm);
+    expect((await readApprovals()).map(({ status }) => status)).toEqual(["expired"]);
+    expect(await readChat()).toHaveLength(1);
+  });
+});
+
 describe("pada tingkat Pantau", () => {
   it("pesan yang disetujui dihitung sebagai balasan, jadi agen tidak diingatkan lagi", async () => {
     await setMandate({ autonomy_level: "pantau" });
@@ -151,6 +197,15 @@ describe("pada tingkat Pantau", () => {
     await work(run, script({ calls: [send("Rp10.000 saja, Kak.")] }));
     expect(await resultsOf(run)).toEqual([{ tool: "send_customer_message", code: "MESSAGE_REJECTED" }]);
     expect(await readApprovals()).toEqual([]);
+  });
+
+  it("run yang gagal tidak mengirim pesan maaf tanpa restu", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await setMandate({ autonomy_level: "pantau" });
+    const run = await startRun("Halo");
+    await work(run, { generate: () => Promise.reject(new Error("rusak")) });
+    expect((await readRun(run)).status).toBe("failed");
+    expect(await readChat()).toHaveLength(1);
   });
 });
 
@@ -219,22 +274,13 @@ describe("sesudah pemilik memutuskan", () => {
     expect((await readRun(run)).status).toBe("waiting_approval");
   });
 
-  it.each([
-    ["ditekan sesudah waktunya habis", (now: Date) => decide({ kind: "approve" }, now)],
-    ["ditandai penyapu", (now: Date, run: RunRef) => expireApprovals(run.tenantId, now)],
-  ])("kedaluwarsa (%s): batal dengan aman dan agen mengabari pelanggan", async (_case, expire) => {
-    const { run, llm, createLink } = await askToBill();
-    await expireApprovals(run.tenantId); // Belum waktunya, jadi tidak ada yang berubah.
-    expect((await readApprovals())[0]?.status).toBe("pending");
-
-    await expire(new Date(Date.now() + HOUR_MS), run);
-    expect((await readApprovals())[0]?.status).toBe("expired");
-    const audit = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "approval.expired")));
-    expect(audit).toMatchObject([{ actorType: "system" }]); // Bukan keputusan pemilik.
+  // Balasan yang dikirim sebelum pemilik memutuskan tidak menyebut keputusannya.
+  it("pelanggan tetap dikabari walau agen sudah menjanjikan jawaban sebelum bertanya ke pemilik", async () => {
+    const { run, llm } = await askToBill({ calls: [send("Siap Kak, kucek dulu ya.")] }, { calls: [bill] }, { text: "Pemilik menolak." }, reply);
+    await decide({ kind: "reject" });
     await work(run, llm);
-    expect(JSON.stringify(llm.seen[1])).toContain("APPROVAL_EXPIRED");
-    expect(createLink).not.toHaveBeenCalled();
-    expect((await readChat()).at(-1)).toMatchObject({ sender: "agent" });
+    expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "agent", "system", "agent"]);
+    expect((await readRun(run)).status).toBe("completed");
   });
 
   // INV-09: keputusan hanya lewat decideApproval. Baris yang diubah langsung tidak punya segel yang benar.

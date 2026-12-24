@@ -1,15 +1,16 @@
 import { eq } from "drizzle-orm";
 import { agentRuns } from "../../db/schema.ts";
-import { withTenant } from "../../db/tenant.ts";
+import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import {
   claimMessages,
   listUnclaimedMessages,
   lockConversation,
   readRecipient,
-  sendAgentMessage,
 } from "../../domain/conversations/messages.ts";
+import type { RunRef } from "./history.ts";
 import { renewLock, type RunLock } from "./locks.ts";
+import { sendNotice } from "./notice.ts";
 
 const APOLOGY = "Maaf Kak, sistem kami sedang terganggu. Kalau ada yang belum terjawab, tulis lagi sebentar lagi, ya.";
 
@@ -28,30 +29,35 @@ export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
     await renewLock(tx, lock);
 
     const unread = await listUnclaimedMessages(tx, conversationId);
-    const { isBlocked, isServedByAgent } = await readRecipient(tx, conversationId);
+    const { isServedByAgent } = await readRecipient(tx, conversationId);
     // Pemilik bisa menjeda atau mengambil alih tepat saat run-nya gagal. Pelanggan lalu dilayani pemilik, bukan sistem.
     const { status, note } = ending.status === "failed" && !isServedByAgent ? STOPPED : ending;
     if (status === "completed" && unread.length > 0) return false;
     if (status === "failed") {
       // Run yang gagal tidak boleh meninggalkan pelanggan tanpa kabar.
       await claimMessages(tx, runId, unread);
-      if (!isBlocked) await sendAgentMessage(tx, { tenantId, conversationId, runId, text: APOLOGY, actor: "system" });
+      await sendNotice(tx, { tenantId, conversationId, runId, text: APOLOGY });
     }
-
-    const outcome = status === "completed" ? { resultSummary: note } : { error: note };
-    await tx
-      .update(agentRuns)
-      .set({ status, finishedAt: new Date(), lockToken: null, lockedUntil: null, ...outcome })
-      .where(eq(agentRuns.id, runId));
-    await recordAudit(tx, {
-      tenantId,
-      actorType: "system",
-      actorId: runId,
-      action: `run.${status}`,
-      entityType: "run",
-      entityId: runId,
-      summary: status === "completed" ? "Run agen selesai" : `Run agen berhenti: ${note}`,
-    });
+    await closeRun(tx, lock, { status, note });
     return true;
+  });
+}
+
+// Hanya menutup baris run-nya. Kapan boleh ditutup ditentukan pemanggilnya: finish untuk run yang sedang dikerjakan,
+// approvals/decide.ts untuk run yang menunggu restu.
+export async function closeRun(tx: Tx, { tenantId, runId }: RunRef, { status, note }: Ending) {
+  const outcome = status === "completed" ? { resultSummary: note } : { error: note };
+  await tx
+    .update(agentRuns)
+    .set({ status, finishedAt: new Date(), lockToken: null, lockedUntil: null, ...outcome })
+    .where(eq(agentRuns.id, runId));
+  await recordAudit(tx, {
+    tenantId,
+    actorType: "system",
+    actorId: runId,
+    action: `run.${status}`,
+    entityType: "run",
+    entityId: runId,
+    summary: status === "completed" ? "Run agen selesai" : `Run agen berhenti: ${note}`,
   });
 }

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { agentRuns, approvals, tenants } from "../../db/schema.ts";
 import { withTenant } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
-import { listLatestMessages, lockConversation, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
+import { listLatestMessages, lockConversation, readRecipient } from "../../domain/conversations/messages.ts";
 import { findCustomer } from "../../domain/customers/find.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { addMinutes } from "../../lib/time.ts";
@@ -11,6 +11,7 @@ import type { ApprovalRequest } from "../policy/decision.ts";
 import { CHAT_LIMIT } from "../prompts/context.ts";
 import { appendStep } from "../runtime/history.ts";
 import { renewLock, type RunLock } from "../runtime/locks.ts";
+import { sendNotice } from "../runtime/notice.ts";
 import type { RunState } from "../runtime/state.ts";
 import type { ToolCard } from "../tools/tool.ts";
 import { sealOf } from "./seal.ts";
@@ -29,7 +30,7 @@ export function requestApproval(lock: RunLock, { conversation, mandate }: RunSta
     await renewLock(tx, lock);
     // Jeda yang datang bersamaan menunggu transaksi ini selesai, lalu melihat run yang harus ia tutup.
     await tx.select({ id: tenants.id }).from(tenants).for("share");
-    const { isBlocked, isServedByAgent } = await readRecipient(tx, conversation.id);
+    const { isServedByAgent } = await readRecipient(tx, conversation.id);
     if (!isServedByAgent) return false;
 
     const customer = await findCustomer(tx, conversation.customerId);
@@ -70,11 +71,7 @@ export function requestApproval(lock: RunLock, { conversation, mandate }: RunSta
       summary: `Minta restu: ${card.title}`,
     });
 
-    // Pada tingkat Pantau tidak ada satu pesan pun yang keluar tanpa restu. Kartu yang beruntun cukup sekali dikabarkan.
-    const isAlreadyTold = chat.at(-1)?.body === WAITING;
-    if (mandate.autonomy_level !== "pantau" && !isBlocked && !isAlreadyTold) {
-      await sendAgentMessage(tx, { tenantId, conversationId: conversation.id, runId, text: WAITING, actor: "system" });
-    }
+    await sendNotice(tx, { tenantId, conversationId: conversation.id, runId, text: WAITING });
     await tx
       .update(agentRuns)
       .set({ status: "waiting_approval", lockToken: null, lockedUntil: null })

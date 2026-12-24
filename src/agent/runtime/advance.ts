@@ -12,7 +12,7 @@ import { handleOpenCalls, isWrite } from "./calls.ts";
 import { finish, STOPPED } from "./finish.ts";
 import { appendStep, historyOf, modelSteps, openCalls, resultOf, sinceQuestion, type RunRef, type Step } from "./history.ts";
 import { acquireLock, extendLock, LockLostError, releaseLock, write, type RunLock } from "./locks.ts";
-import { isStopped, loadState } from "./state.ts";
+import { isStopped, loadState, type RunState } from "./state.ts";
 
 export const BUSY_WAIT_SECONDS = 30;
 const MAX_RETRIES = 2;
@@ -61,11 +61,11 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
     return false;
   }
 
-  // 3. Giliran model tanpa panggilan tool berarti pekerjaannya selesai. Agen yang lupa membalas pelanggan
-  //    diingatkan satu kali untuk tiap pertanyaan; kalau tetap tidak membalas, itu keputusannya.
+  // 3. Giliran model tanpa panggilan tool berarti pekerjaannya selesai. Agen yang lupa membalas pelanggan diingatkan
+  //    satu kali untuk tiap pertanyaan dan tiap keputusan pemilik; kalau tetap tidak membalas, itu keputusannya.
   const last = steps.at(-1);
   if (last?.type === "model") {
-    if (sinceQuestion(steps).some((step) => isReply(step) || step.type === "system")) {
+    if (sinceNews(state).some((step) => isReply(step) || step.type === "system")) {
       return finish(lock, { status: "completed", note: last.payload.text });
     }
     await write(lock, (tx) => appendStep(tx, lock, { type: "system", payload: NO_REPLY_PROMPT }));
@@ -111,6 +111,13 @@ async function askModel(lock: RunLock, worker: Worker, request: LlmRequest, maxR
       await extendLock(lock);
     }
   }
+}
+
+// Langkah sejak kabar terakhir yang perlu disampaikan: pertanyaan pelanggan, atau aksi yang diputuskan pemilik.
+// Balasan "kucek dulu ya" yang dikirim sebelum pemilik memutuskan tidak menjawab apa-apa.
+function sinceNews({ steps, approvals }: RunState): Step[] {
+  const decided = steps.findLastIndex((step) => step.type === "tool_result" && approvals.some(({ callId }) => callId === step.callId));
+  return steps.slice(Math.max(decided, steps.length - sinceQuestion(steps).length));
 }
 
 const isReply = (step: Step) => step.type === "tool_result" && step.toolName === "send_customer_message" && step.payload.ok;

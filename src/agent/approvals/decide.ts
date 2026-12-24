@@ -3,11 +3,16 @@ import { agentRuns, approvals } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { BusinessError } from "../../domain/errors.ts";
+import { closeRun } from "../runtime/finish.ts";
+import { sendNotice } from "../runtime/notice.ts";
 import { findTool } from "../tools/registry.ts";
 import { isSealed, sealOf, type Approval } from "./seal.ts";
 
 export type OwnerDecision = { kind: "approve" } | { kind: "reject"; note?: string };
 type Outcome = Pick<Approval, "status" | "finalArgs"> & { note?: string };
+type Pending = Approval & { conversationId: string };
+
+const EXPIRED = "Maaf Kak, pemilik toko belum sempat menjawab, jadi belum ada yang berubah. Kalau masih mau dilanjutkan, balas saja di sini, ya.";
 
 const VERB: Record<Approval["status"], string> = {
   pending: "Menunggu",
@@ -24,17 +29,16 @@ export function decideApproval(ref: { tenantId: string; approvalId: string }, de
   return withTenant(ref.tenantId, async (tx) => {
     const approval = await takePending(tx, ref.approvalId);
     if (!approval) throw new BusinessError("ALREADY_DECIDED", "Kartu ini sudah diputuskan atau dibatalkan.");
-    if (approval.expiresAt <= now) return settle(tx, approval, { status: "expired", finalArgs: null });
-    if (decision.kind === "reject") return settle(tx, approval, { status: "rejected", finalArgs: null, note: decision.note });
+    if (approval.expiresAt <= now) return expire(tx, approval);
+    if (decision.kind === "reject") return wake(tx, approval, { status: "rejected", finalArgs: null, note: decision.note });
 
     if (!isSealed(approval) || !findTool(approval.toolName)) {
       throw new BusinessError("BROKEN_SEAL", "Isi kartu ini berubah sejak dibuat, jadi tidak bisa disetujui. Tolak saja kartunya.");
     }
-    return settle(tx, approval, { status: "approved", finalArgs: null });
+    return wake(tx, approval, { status: "approved", finalArgs: null });
   });
 }
 
-// Kartu yang lewat waktunya batal dengan aman. Run-nya dibangunkan supaya agen mengabari pelanggan.
 // Satu transaksi untuk tiap kartu, jadi satu kartu yang sedang diputuskan tidak menahan yang lain.
 export async function expireApprovals(tenantId: string, now = new Date()) {
   const due = await withTenant(tenantId, (tx) =>
@@ -47,14 +51,14 @@ export async function expireApprovals(tenantId: string, now = new Date()) {
   for (const { id } of due) {
     await withTenant(tenantId, async (tx) => {
       const approval = await takePending(tx, id);
-      if (approval) await settle(tx, approval, { status: "expired", finalArgs: null });
+      if (approval) await expire(tx, approval);
     });
   }
 }
 
 // Run dikunci lebih dulu, baru kartunya dibaca. Dua keputusan yang datang bersamaan jadi bergantian, dan yang kedua
 // tidak menemukan run yang menunggu lagi.
-async function takePending(tx: Tx, approvalId: string) {
+async function takePending(tx: Tx, approvalId: string): Promise<Pending | null> {
   const [card] = await tx.select({ runId: approvals.runId }).from(approvals).where(eq(approvals.id, approvalId));
   if (!card) return null;
   const waiting = and(eq(agentRuns.id, card.runId), eq(agentRuns.status, "waiting_approval"));
@@ -64,13 +68,29 @@ async function takePending(tx: Tx, approvalId: string) {
   return approval ? { ...approval, conversationId: run.conversationId } : null;
 }
 
-async function settle(tx: Tx, approval: Approval & { conversationId: string }, { status, finalArgs, note }: Outcome) {
-  const { tenantId, id, runId, conversationId } = approval;
+// Pemilik sudah memutuskan. Run-nya dibangunkan, dan pekerjanya yang mengerjakan atau menyampaikan hasilnya.
+async function wake(tx: Tx, approval: Pending, outcome: Outcome) {
+  await record(tx, approval, outcome);
+  await tx.update(agentRuns).set({ status: "running" }).where(eq(agentRuns.id, approval.runId));
+  return { status: outcome.status, conversationId: approval.conversationId };
+}
+
+// Waktunya habis: aksinya batal, pelanggan dikabari dengan kalimat tetap, dan run-nya ditutup tanpa bertanya ke model.
+// Pesan yang datang selama menunggu dijawab run baru.
+async function expire(tx: Tx, approval: Pending) {
+  const { tenantId, runId, conversationId } = approval;
+  await record(tx, approval, { status: "expired", finalArgs: null });
+  await sendNotice(tx, { tenantId, runId, conversationId, text: EXPIRED });
+  await closeRun(tx, approval, { status: "cancelled", note: "waktu restu habis" });
+  return { status: "expired" as const, conversationId };
+}
+
+async function record(tx: Tx, approval: Approval, { status, finalArgs, note }: Outcome) {
+  const { tenantId, id } = approval;
   await tx
     .update(approvals)
     .set({ status, finalArgs, decisionNote: note ?? null, decidedAt: new Date(), seal: sealOf({ ...approval, status, finalArgs }) })
     .where(eq(approvals.id, id));
-  await tx.update(agentRuns).set({ status: "running" }).where(eq(agentRuns.id, runId));
   await recordAudit(tx, {
     tenantId,
     actorType: status === "expired" ? "system" : "owner",
@@ -80,5 +100,4 @@ async function settle(tx: Tx, approval: Approval & { conversationId: string }, {
     summary: `${VERB[status]}: ${approval.card.title}`,
     data: note ? { note } : {},
   });
-  return { status, conversationId };
 }

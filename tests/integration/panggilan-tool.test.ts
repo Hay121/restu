@@ -103,7 +103,7 @@ it("mengingatkan agen yang lupa membalas, sekali untuk tiap pertanyaan", async (
     { calls: [send("Ada, Kak.")] },
   );
   await work(run, llm);
-  for (const turn of [1, 3]) expect(JSON.stringify(llm.seen[turn]?.messages.at(-1))).toContain("Pelanggan belum menerima balasan");
+  for (const turn of [1, 3]) expect(JSON.stringify(llm.seen[turn]?.messages.at(-1))).toContain("Kamu belum membalas pelanggan");
   expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "customer", "agent", "agent"]);
 });
 
