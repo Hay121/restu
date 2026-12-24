@@ -1,4 +1,2 @@
-export type Decision =
-  | { kind: "ALLOW"; ruleId: string }
-  | { kind: "REQUIRE_APPROVAL"; ruleId: string; reason: string }
-  | { kind: "DENY"; ruleId: string; reason: string };
+export type ApprovalRequest = { kind: "REQUIRE_APPROVAL"; ruleId: string; reason: string };
+export type Decision = { kind: "ALLOW"; ruleId: string } | ApprovalRequest | { kind: "DENY"; ruleId: string; reason: string };

@@ -1,6 +1,7 @@
 // Waktu disimpan dalam UTC dan ditampilkan dalam WIB.
 
-const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
 
 const wib = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -26,6 +27,10 @@ export const formatClock = (date: Date) => clock.format(date);
 
 export function addHours(date: Date, hours: number): Date {
   return new Date(date.getTime() + hours * HOUR_MS);
+}
+
+export function addMinutes(date: Date, minutes: number): Date {
+  return new Date(date.getTime() + minutes * MINUTE_MS);
 }
 
 export function hoursSince(date: Date, now: Date): number {
