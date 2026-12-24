@@ -13,6 +13,7 @@ function fieldsOf(schema: unknown): string[] {
 
 it("daftar tool persis seperti yang disetujui: tidak ada yang mengubah kuasa atau memutuskan restu (INV-09)", () => {
   expect(TOOLS.map(({ name }) => name).sort()).toEqual([
+    "apply_discount",
     "check_payment_status",
     "check_shipping_rates",
     "create_payment_link",

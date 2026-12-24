@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ToolSpec } from "../llm/client.ts";
 import type { RunScope } from "../policy/engine.ts";
+import { applyDiscount } from "./apply-discount.ts";
 import { checkPaymentStatus } from "./check-payment-status.ts";
 import { checkShippingRates } from "./check-shipping-rates.ts";
 import { createPaymentLink } from "./create-payment-link.ts";
@@ -17,6 +18,7 @@ export const TOOLS: Tool[] = [
   getCustomerContext,
   checkShippingRates,
   upsertDraftOrder,
+  applyDiscount,
   createPaymentLink,
   checkPaymentStatus,
   sendCustomerMessage,

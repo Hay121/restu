@@ -11,6 +11,10 @@ const noAgent = {
   group: ["**/agent/**"],
   message: "Aturan toko (domain) tidak boleh bergantung pada agen.",
 };
+const noDeciding = {
+  group: ["**/approvals/*"],
+  message: "Tool tidak boleh memutuskan restu (INV-09). Keputusan hanya dari rute milik pemilik.",
+};
 const forbid = (...patterns) => ({ "no-restricted-imports": ["error", { patterns }] });
 
 const eslintConfig = defineConfig([
@@ -19,6 +23,7 @@ const eslintConfig = defineConfig([
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
   { files: ["src/**/*.{ts,tsx}"], ignores: ["src/db/**"], rules: forbid(noDirectDatabase) },
   { files: ["src/domain/**/*.ts"], rules: forbid(noDirectDatabase, noAgent) },
+  { files: ["src/agent/tools/**/*.ts"], rules: forbid(noDirectDatabase, noDeciding) },
   // Galat mentah bisa memuat data pelanggan, jadi hanya logger.ts yang boleh mencatatnya. env.ts hanya menyebut nama variabel.
   { files: ["src/**/*.{ts,tsx}"], ignores: ["src/lib/logger.ts", "src/lib/env.ts"], rules: { "no-console": "error" } },
 ]);

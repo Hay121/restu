@@ -15,6 +15,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   get_customer_context: {},
   check_shipping_rates: { items, postal_code: "16424" },
   upsert_draft_order: { items },
+  apply_discount: { order_code: "KTH-1016", percent: 5 },
   create_payment_link: { order_code: "KTH-1016" },
   check_payment_status: { order_code: "KTH-1016" },
   send_customer_message: { text: "Halo Kak!" },
