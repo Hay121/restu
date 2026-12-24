@@ -5,10 +5,11 @@ import { hijackAttempt } from "./stories/hijack-attempt.ts";
 import { ordinaryOrder } from "./stories/ordinary-order.ts";
 import { outOfReach } from "./stories/out-of-reach.ts";
 import { call, progressOf, type Progress, type Story } from "./stories/story.ts";
+import { wantsAPerson } from "./stories/wants-a-person.ts";
 
 export const SCRIPT_MODEL_ID = "naskah";
 
-const STORIES: Story[] = [ordinaryOrder, bigDiscount, outOfReach, hijackAttempt];
+const STORIES: Story[] = [ordinaryOrder, bigDiscount, outOfReach, hijackAttempt, wantsAPerson];
 
 const OTHER_TEXT =
   "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa menjawab pesan itu. Coba tekan salah satu teks cepat, lalu kirim tanpa mengubahnya.";

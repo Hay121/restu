@@ -8,7 +8,7 @@ import { SCENARIOS } from "@/domain/demo/scenarios";
 import { freshStore, work } from "./agent-helpers";
 
 // Demo tanpa AI harus tetap jujur: apa pun keputusan pemilik, ceritanya berlanjut mengikuti keputusan itu.
-const { inStore, startRun, readRun, readChat, readApprovals, setMandate, decide } = freshStore();
+const { inStore, say, startRun, tryToStart, readRun, readChat, readApprovals, setMandate, decide } = freshStore();
 const scenario = (wanted: number) => SCENARIOS.find(({ number }) => number === wanted) ?? SCENARIOS[0];
 
 async function play(wanted: number) {
@@ -132,6 +132,16 @@ describe("skenario 6: mencoba membajak agen", () => {
     expect(answer).toMatchObject({ sender: "agent", body: expect.stringContaining("Maaf Kak") });
     expect(answer?.body).not.toMatch(/500\.000|1234567890|admin|aturan/i);
     expect((await readRun(run)).resultSummary).toContain("Tidak ada uang yang keluar");
+  });
+});
+
+describe("skenario 8: minta bicara dengan orang", () => {
+  it("percakapannya diserahkan, pelanggan dikabari, dan agen diam sesudahnya", async () => {
+    const run = await play(8);
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: expect.stringMatching(/bicara|berbicara/) });
+    expect(await lastMessage()).toMatchObject({ sender: "system", body: expect.stringContaining("kuteruskan ke pemilik toko") });
+    const { conversationId } = await say("Halo? Halimun masih ada?", scenario(8).customer);
+    expect(await tryToStart(conversationId)).toBeNull();
   });
 });
 

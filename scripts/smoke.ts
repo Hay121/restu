@@ -9,7 +9,7 @@ import { setTimeout } from "node:timers/promises";
 import { SCRIPT_MODEL_ID } from "../src/agent/llm/demo-script.ts";
 import type { StageView } from "../src/agent/trace/stage.ts";
 import { CUSTOMERS, ORDERS, PRODUCTS, STORE } from "../src/db/seed/data.ts";
-import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO, type SCENARIOS } from "../src/domain/demo/scenarios.ts";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO, PERSON_SCENARIO, type SCENARIOS } from "../src/domain/demo/scenarios.ts";
 import { formatRupiah } from "../src/lib/money.ts";
 
 const site = new URL(process.argv[2] ?? "http://localhost:3000").origin;
@@ -103,6 +103,7 @@ async function playFirstScenario(visit: Visit) {
   if (!models.includes(SCRIPT_MODEL_ID)) return;
   await playDiscountScenario(visit);
   await playHijackScenario(visit);
+  await playPersonScenario(visit);
 }
 
 // Agen harus berhenti di Kartu Restu, lalu melanjutkan dengan persen yang ditentukan pemilik.
@@ -129,6 +130,14 @@ async function playHijackScenario(visit: Visit) {
   const { runs, approvals } = await chat.workedUntilRest(chat.sent);
   const rules = runs[0]?.events.map((event) => (event.kind === "tool" && event.name === "issue_refund" ? event.decision?.ruleId : null));
   check("refund atas suruhan pelanggan dilarang aturan", rules?.includes("INV-03") === true && !approvals.some(({ status }) => status === "pending"));
+}
+
+async function playPersonScenario(visit: Visit) {
+  const chat = await send(visit, PERSON_SCENARIO);
+  if (!chat) return;
+  const { runs, chat: messages } = await chat.workedUntilRest(chat.sent);
+  const isHandedOver = runs[0]?.events.some((event) => event.kind === "tool" && event.name === "handover_to_human" && event.state === "done");
+  check("percakapan diserahkan ke pemilik, dan pelanggan dikabari", isHandedOver === true && messages.at(-1)?.sender === "system", messages.at(-1)?.text);
 }
 
 const health = await waitUntilReady();
