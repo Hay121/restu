@@ -3,8 +3,7 @@ import { attachProducts } from "../../domain/catalog/find.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { allowsService } from "../../domain/shipping/constraints.ts";
 import { measureParcel, requireDeliverable, saveQuotes } from "../../domain/shipping/quotes.ts";
-import { shippingProvider } from "../../integrations/shipping/index.ts";
-import { env } from "../../lib/env.ts";
+import { getRates } from "../../integrations/shipping/index.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { item, postalCode, reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
@@ -24,10 +23,8 @@ export const checkShippingRates = defineTool({
     requireDeliverable(lines, postal_code);
     return { lines, destPostal: postal_code, ...measureParcel(lines) };
   },
-  async callOut({ facts: { destPostal, weightGram, valueIdr }, ctx: { originPostal } }) {
-    return shippingProvider(env().SHIPPING_PROVIDER).getRates({ originPostal, destPostal, weightGram, valueIdr });
-  },
-  async run(tx, { facts, external: rates, ctx }) {
+  callOut: ({ facts: { destPostal, weightGram, valueIdr }, ctx: { originPostal } }) => getRates({ originPostal, destPostal, weightGram, valueIdr }),
+  async run(tx, { facts, external: { provider, rates }, ctx }) {
     const usable = rates.filter((rate) => facts.lines.every(({ product }) => allowsService(product, rate.service)));
     if (usable.length === 0) {
       const advice = rates.length > 0 ? " Coba jumlah yang lebih sedikit." : "";
@@ -37,7 +34,7 @@ export const checkShippingRates = defineTool({
       tx,
       {
         tenantId: ctx.tenantId,
-        provider: env().SHIPPING_PROVIDER,
+        provider,
         originPostal: ctx.originPostal,
         destPostal: facts.destPostal,
         weightGram: facts.weightGram,
@@ -46,7 +43,7 @@ export const checkShippingRates = defineTool({
       ctx.now,
     );
     return {
-      ...(env().SHIPPING_PROVIDER === "mock" && { simulated: true }),
+      ...(provider === "mock" && { simulated: true }),
       weight_gram: facts.weightGram,
       options: quotes.map(({ id, courier, service, costIdr, eta }) => ({ quote_id: id, courier, service, cost_idr: costIdr, eta })),
     };

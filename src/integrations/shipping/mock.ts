@@ -1,6 +1,8 @@
 import { referenceFor } from "../simulation.ts";
 import type { Parcel, ParcelState, RateQuote, ShippingProvider } from "./provider.ts";
 
+export const SIMULATED_COURIER = "simulasi";
+
 type Zone = { perKgIdr: number; eta: string };
 
 // Tarif karangan untuk kiriman dari Bogor, menurut awalan kode pos tujuan. Yang dipakai awalan terpanjang.
@@ -44,10 +46,10 @@ export const mockShipping: ShippingProvider = {
 
     const kilograms = Math.max(1, Math.ceil((weightGram - FREE_GRAM) / 1_000));
     const rates: RateQuote[] = [
-      { courier: "simulasi", service: "reguler", costIdr: zone.perKgIdr * kilograms, eta: zone.eta },
+      { courier: SIMULATED_COURIER, service: "reguler", costIdr: zone.perKgIdr * kilograms, eta: zone.eta },
     ];
     if (destPostal.startsWith(INSTANT.postalPrefix) && weightGram <= INSTANT.maxGram) {
-      rates.push({ courier: "simulasi", service: "instan", costIdr: INSTANT.costIdr, eta: INSTANT.eta });
+      rates.push({ courier: SIMULATED_COURIER, service: "instan", costIdr: INSTANT.costIdr, eta: INSTANT.eta });
     }
     return rates;
   },

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { findCustomerOrder, listOrderItems } from "../../domain/orders/find.ts";
 import { billingProblem, createBill } from "../../domain/payments/bill.ts";
-import { paymentProvider } from "../../integrations/payments/index.ts";
+import { createLink } from "../../integrations/payments/index.ts";
 import { env } from "../../lib/env.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { addHours, formatWib } from "../../lib/time.ts";
@@ -40,26 +40,24 @@ export const createPaymentLink = defineTool({
     evidence: [],
     form: null,
   }),
-  async callOut({ facts: order }) {
-    return paymentProvider(env().PAYMENT_PROVIDER).createLink({
+  callOut: ({ facts: order }) =>
+    createLink({
       orderCode: order.code,
       amountIdr: order.totalIdr,
       expiresAt: order.billExpiresAt,
       // Dari pesanannya, bukan dari panggilannya: model yang mencoba lagi mendapat tautan yang sama.
       idemKey: `${order.id}:${order.totalIdr}`,
-    });
-  },
+    }),
   async run(tx, { facts: order, external: link, ctx }) {
     await createBill(tx, {
       tenantId: ctx.tenantId,
       orderId: order.id,
       amountIdr: order.totalIdr,
       expiresAt: order.billExpiresAt,
-      provider: env().PAYMENT_PROVIDER,
       ...link,
     });
     return {
-      ...(env().PAYMENT_PROVIDER === "mock" && { simulated: true }),
+      ...(link.provider === "mock" && { simulated: true }),
       order_code: order.code,
       total_idr: order.totalIdr,
       pay_before: formatWib(order.billExpiresAt),

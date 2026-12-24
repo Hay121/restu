@@ -2,6 +2,7 @@ import { z } from "zod";
 import { withTenant } from "../../db/tenant.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { pauseStore } from "../../domain/store/pause.ts";
+import { ProviderError, type FailureKind } from "../../integrations/errors.ts";
 import { logError } from "../../lib/logger.ts";
 import { withdrawApprovals } from "../approvals/decide.ts";
 import { requestApproval } from "../approvals/request.ts";
@@ -17,6 +18,11 @@ import { LockLostError, write, type RunLock } from "./locks.ts";
 import { isWrite } from "./questions.ts";
 import { contextOf, situationOf, type RunState } from "./state.ts";
 
+const PROVIDER_PROBLEM: Record<FailureKind, { code: string; message: string; retryable: boolean }> = {
+  unavailable: { code: "PROVIDER_UNAVAILABLE", message: "Layanannya sedang tidak bisa dihubungi, jadi belum ada yang dikerjakan. Boleh dicoba sekali lagi. Kalau masih gagal, jelaskan ke pelanggan dan tanya pemilik dengan ask_owner.", retryable: true },
+  rejected: { code: "PROVIDER_REJECTED", message: "Layanannya menolak permintaan ini, jadi belum ada yang dikerjakan. Jangan diulang; tanya pemilik dengan ask_owner.", retryable: false },
+  uncertain: { code: "PROVIDER_UNCERTAIN", message: "Belum pasti apakah permintaan ini sudah dikerjakan, karena jawabannya tidak sampai. Jangan diulang; beri tahu pemilik dengan ask_owner.", retryable: false },
+};
 const EDITED = "Pemilik mengubah isinya sebelum menyetujui. Pakai angka di hasil ini, bukan yang kamu minta.";
 
 // Tool baca dikerjakan bersamaan. Tool tulis satu per putaran, supaya yang berikutnya melihat hasil yang sebelumnya.
@@ -96,6 +102,10 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     if (error instanceof LockLostError) throw error;
     if (error instanceof BusinessError) return fail(approval ? "STALE" : error.code, error.message);
     logError("tool gagal", { tenantId: lock.tenantId, runId: lock.runId, tool: call.name }, error);
+    if (error instanceof ProviderError) {
+      const { code, message, retryable } = PROVIDER_PROBLEM[error.kind];
+      return fail(code, message, retryable);
+    }
     return fail("TOOL_ERROR", "Ada gangguan saat menjalankan tool ini. Boleh dicoba sekali lagi.", true);
   }
 }

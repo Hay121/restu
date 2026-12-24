@@ -3,6 +3,9 @@ import { expect, it, vi } from "vitest";
 import { demoScript } from "@/agent/llm/demo-script";
 import { conversations, customers, orders, tenants } from "@/db/schema";
 import { FIRST_SCENARIO } from "@/domain/demo/scenarios";
+import { ProviderError } from "@/integrations/errors";
+import { mockPayments } from "@/integrations/payments/mock";
+import * as logger from "@/lib/logger";
 import { call, freshStore, script, send, work } from "./agent-helpers";
 
 const { inStore, say, startRun, readRun, resultsOf, readChat } = freshStore();
@@ -25,6 +28,22 @@ it("langkah tulis sesudah langkah tulis yang gagal tidak dikerjakan", async () =
     { tool: "send_customer_message", code: "ok" },
   ]);
   expect((await readChat()).map(({ body }) => body)).toEqual(["Tumbler 1 ya", "Maaf Kak, tumblernya habis."]);
+});
+
+// Model hanya boleh mengulang yang pasti belum dikerjakan.
+it.each([
+  ["unavailable", "PROVIDER_UNAVAILABLE", true],
+  ["rejected", "PROVIDER_REJECTED", false],
+  ["uncertain", "PROVIDER_UNCERTAIN", false],
+] as const)("layanan luar yang gagal (%s) dijelaskan ke model apa adanya", async (kind, code, retryable) => {
+  const logError = vi.spyOn(logger, "logError").mockImplementation(() => {});
+  vi.spyOn(mockPayments, "getStatus").mockRejectedValue(new ProviderError("mock", kind, "UJI"));
+  const run = await startRun("Sudah kubayar, ya", "Lia Kusuma");
+  const llm = script({ calls: [call("check_payment_status", { order_code: "KTH-1011" })] }, { calls: [send("Sebentar ya, Kak.")] });
+  await work(run, llm);
+  const answer = llm.seen[1]?.messages.at(-1);
+  expect(answer?.role === "tool" && answer.results[0]?.output).toMatchObject({ ok: false, error: { code, retryable } });
+  expect(logError).toHaveBeenCalledWith("tool gagal", expect.objectContaining({ tool: "check_payment_status" }), expect.any(ProviderError));
 });
 
 it("argumen salah dan tool karangan dijawab satu hasil per panggilan", async () => {
