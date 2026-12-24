@@ -6,7 +6,7 @@ import { findBillBelievedUnpaid } from "../../domain/payments/bill.ts";
 import { paymentProvider } from "../../integrations/payments/index.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { discountLimits } from "../policy/rules.ts";
-import { destinationLine, goodsLine } from "./card-lines.ts";
+import { courierLine, destinationLine, discountLine, goodsLine } from "./card-lines.ts";
 import { item, postalCode, reason } from "./inputs.ts";
 import { defineTool, type RunContext } from "./tool.ts";
 
@@ -53,6 +53,8 @@ export const upsertDraftOrder = defineTool({
     impact: [
       goodsLine(draft.items),
       ...(request.destination ? [destinationLine(request.destination)] : []),
+      ...(draft.price.shipping ? [courierLine(draft.price.shipping)] : []),
+      ...(draft.price.discountPct > 0 ? [discountLine(draft.price)] : []),
       { label: "Total", after: `${formatRupiah(draft.price.totalIdr)}, ${draft.missing.length > 0 ? "ongkir belum ada" : `termasuk ongkir ${formatRupiah(draft.price.shippingCostIdr)}`}` },
       ...(draft.droppedDiscount ? [{ label: "Diskon", before: `${draft.droppedDiscount.percent}%`, after: `dilepas, karena ${draft.droppedDiscount.why}` }] : []),
       ...(bill ? [{ label: "Tagihan lama", after: `${bill.orderCode} dibatalkan dan diganti draf ini` }] : []),

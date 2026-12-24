@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { listApprovals } from "@/agent/approvals/read";
+import type { LlmRequest } from "@/agent/llm/client";
+import { ALL_AUTO } from "@/agent/policy/mandate";
 import { readStage } from "@/agent/trace/stage";
 import { customers, orders, tenants } from "@/db/schema";
 import { call, freshStore, script, send, work } from "./agent-helpers";
@@ -10,6 +12,13 @@ const { inStore, say, startRun, setMandate, decide } = freshStore();
 const draft = call("upsert_draft_order", { items: [{ sku: "KTH-HLM-200", qty: 5 }] });
 const discount = (percent: number) => call("apply_discount", { order_code: "KTH-1016", percent });
 const reply = { calls: [send("Siap, Kak.")] };
+
+// quote_id yang baru dibaca model dari hasil cek ongkir.
+function quoteOf({ messages }: LlmRequest, service: string) {
+  const last = messages.at(-1);
+  const output = last?.role === "tool" ? (last.results[0]?.output as { data: { options: { quote_id: string; service: string }[] } }) : null;
+  return output?.data.options.find((option) => option.service === service)?.quote_id;
+}
 
 async function askForDiscount(percent = 20, name = "Dimas Aryo") {
   const run = await startRun("Halimun 5 ya, diskon dong", name);
@@ -108,6 +117,27 @@ it("pesan susulan pelanggan ikut tampil di kartunya", async () => {
   await askForDiscount();
   await say("Eh, tidak jadi deh", "Dimas Aryo");
   expect((await cards())[0]?.newMessages).toEqual(["Eh, tidak jadi deh"]);
+});
+
+it("kartu draf dan tagihan menyebut layanan kurir dan diskon yang ikut", async () => {
+  const items = [{ sku: "KTH-HLM-200", qty: 5 }];
+  const destination = { recipient: "Dimas Aryo", street: "Jl. Contoh No. 5", city: "Bogor", postal_code: "16680" };
+  const rates = { calls: [call("check_shipping_rates", { items, postal_code: "16680" })] };
+  const complete = (request: LlmRequest) => ({ calls: [call("upsert_draft_order", { items, destination, shipping_quote_id: quoteOf(request, "instan") })] });
+  const latest = async () => (await cards())[0]?.card.impact;
+
+  await work(await startRun("Halimun 5, kirim instan ya, diskon 10%", "Dimas Aryo"), script(rates, complete, { calls: [discount(10)] }, reply));
+  await setMandate({ actions: { ...ALL_AUTO, upsert_draft_order: "ask", create_payment_link: "ask" } });
+  const lines = [{ label: "Kurir", after: "simulasi instan" }, { label: "Diskon", after: "10% (Rp42.500)" }];
+
+  const draftRun = await startRun("Jadi pesan ya", "Dimas Aryo");
+  const llm = script(rates, complete, { calls: [call("create_payment_link", { order_code: "KTH-1016" })] }, reply);
+  await work(draftRun, llm);
+  expect(await latest()).toEqual(expect.arrayContaining(lines));
+  await decide({ kind: "approve" });
+  await work(draftRun, llm);
+  expect((await cards())[0]?.card.title).toBe("Tagih Rp400.500 untuk pesanan KTH-1016");
+  expect(await latest()).toEqual(expect.arrayContaining(lines));
 });
 
 it("yang menunggu selalu di atas, dari yang paling cepat habis, lalu lima keputusan terakhir", async () => {

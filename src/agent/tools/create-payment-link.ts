@@ -6,7 +6,7 @@ import { env } from "../../lib/env.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { addHours, formatWib } from "../../lib/time.ts";
 import { orderRule } from "../policy/rules.ts";
-import { destinationLine, goodsLine } from "./card-lines.ts";
+import { courierLine, destinationLine, discountLine, goodsLine } from "./card-lines.ts";
 import { orderCode, reason } from "./inputs.ts";
 import { defineTool } from "./tool.ts";
 
@@ -33,8 +33,8 @@ export const createPaymentLink = defineTool({
     undo: "Bisa dibatalkan sebelum dibayar.",
     impact: [
       goodsLine(order.items),
-      ...(order.shipping ? [destinationLine({ recipient: order.shipping.recipient, ...order.shipping.address })] : []),
-      ...(order.discountPct > 0 ? [{ label: "Diskon", after: `${order.discountPct}% (${formatRupiah(order.discountIdr)})` }] : []),
+      ...(order.shipping ? [destinationLine({ recipient: order.shipping.recipient, ...order.shipping.address }), courierLine(order.shipping)] : []),
+      ...(order.discountPct > 0 ? [discountLine(order)] : []),
       { label: "Tagihan", after: `${formatRupiah(order.totalIdr)}, termasuk ongkir ${formatRupiah(order.shippingCostIdr)}` },
     ],
     evidence: [],
