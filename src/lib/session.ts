@@ -1,4 +1,5 @@
 import { jwtVerify, SignJWT } from "jose";
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { env } from "./env.ts";
 
@@ -28,6 +29,9 @@ export async function readSessionToken(token: string | undefined): Promise<Sessi
     return null;
   }
 }
+
+// Untuk rute API. Halaman membacanya lewat cookies() milik Next.js.
+export const readSession = (request: NextRequest) => readSessionToken(request.cookies.get(SESSION_COOKIE)?.value);
 
 export function sessionCookieOptions(expiresAt: Date) {
   return {

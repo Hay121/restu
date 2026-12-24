@@ -1,5 +1,6 @@
 import { canBypassRls } from "@/db/health";
 import { withoutTenant } from "@/db/tenant";
+import { logError } from "@/lib/logger";
 
 // Dipanggil monitor tiap beberapa menit. Tidak memanggil LLM, supaya kuota gratis tidak terpakai.
 export async function GET() {
@@ -7,7 +8,7 @@ export async function GET() {
   try {
     if (await withoutTenant(canBypassRls)) checks.isolation = "gagal";
   } catch (error) {
-    console.error("[health] basis data tidak bisa dihubungi", error);
+    logError("basis data tidak bisa dihubungi", {}, error);
     checks.database = "gagal";
     checks.isolation = "tidak diketahui";
   }

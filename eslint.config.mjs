@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
   { files: ["src/**/*.{ts,tsx}"], ignores: ["src/db/**"], rules: forbid(noDirectDatabase) },
   { files: ["src/domain/**/*.ts"], rules: forbid(noDirectDatabase, noAgent) },
+  // Galat mentah bisa memuat data pelanggan, jadi hanya logger.ts yang boleh mencatatnya. env.ts hanya menyebut nama variabel.
+  { files: ["src/**/*.{ts,tsx}"], ignores: ["src/lib/logger.ts", "src/lib/env.ts"], rules: { "no-console": "error" } },
 ]);
 
 export default eslintConfig;
