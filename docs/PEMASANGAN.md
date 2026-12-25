@@ -102,7 +102,7 @@ Region Singapura, versi pnpm, dan aturan "hanya `main` yang dipasang" sudah diat
 Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1 sampai 8.
 
 1. Masuk ke [aistudio.google.com/apikey](https://aistudio.google.com/apikey) dengan akun Google salah satu anggota, lalu buat kunci. **Jangan menyambungkan akun penagihan**; tier gratis tidak memerlukannya. Google mungkin meminta proyeknya diverifikasi dulu.
-2. Buka [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) dan catat batas permintaan per hari (RPD) untuk `gemini-3.8-flash`, `gemini-helium`, dan `gemini-3.5-flash-lite`. Angkanya berbeda untuk tiap proyek. Jadikan model dengan RPD terbesar sebagai model utama: satu pesan pelanggan memakan 5 sampai 8 permintaan, jadi RPD 20 hanya cukup untuk kira-kira tiga pesan sehari.
+2. Buka [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) dan catat batas permintaan per hari (RPD) untuk `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.8-flash`, dan `gemini-helium`. Angkanya berbeda untuk tiap proyek. Jadikan model dengan RPD terbesar sebagai model utama: satu pesan pelanggan memakan 5 sampai 8 permintaan, jadi RPD 20 hanya cukup untuk kira-kira tiga pesan sehari.
 3. **Coba dulu di laptop.** Isi variabel ini di `.env.local`, jalankan `pnpm dev`, lalu kirim **1. Pesanan biasa** di Panggung Demo.
 
    | Variabel | Nilai |
@@ -110,12 +110,12 @@ Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1 sampai 8
    | `LLM_MODE` | `live` |
    | `GOOGLE_GENERATIVE_AI_API_KEY` | Kunci dari langkah 1 |
    | `LLM_MODEL_AGENT` | Model dengan RPD terbesar: `gemini-3.5-flash-lite` ([ADR 0019](adr/0019-model-utama.md)) |
-   | `LLM_FALLBACK_CHAIN` | Dua model lainnya, dipisah koma |
+   | `LLM_FALLBACK_CHAIN` | `gemini-3.1-flash-lite,gemini-3.8-flash,gemini-helium` |
    | `LLM_MODEL_VISION` | Boleh kosong. Model yang membaca gambar bukti transfer; bawaannya sama dengan model utama |
-   | `LLM_DAILY_REQUEST_LIMITS` | `gemini-3.5-flash-lite=…,gemini-3.8-flash=…,gemini-helium=…` dengan angka dari langkah 2 |
+   | `LLM_DAILY_REQUEST_LIMITS` | `gemini-3.5-flash-lite=…,gemini-3.1-flash-lite=…,gemini-3.8-flash=…,gemini-helium=…` dengan angka dari langkah 2 |
 
    Jangan mengisi batas lebih tinggi dari angka Google. Agen bisa menunggu satu menit sebelum menyerah, dan pelanggan ikut menunggu.
-4. Kalau berhasil, isi variabel yang sama di Vercel, lalu pasang ulang. Laptop dan Vercel memakai jatah yang sama bila kuncinya dari satu proyek Google, sedangkan tiap basis data punya hitungan sendiri. Jadi bagi angkanya, misalnya 50 untuk laptop dan sisanya untuk Vercel.
+4. Kalau berhasil, isi variabel yang sama di Vercel, lalu pasang ulang. Laptop dan Vercel memakai jatah yang sama bila kuncinya dari satu proyek Google, sedangkan tiap basis data punya hitungan sendiri. Jadi bagi angkanya, misalnya 50 untuk laptop dan sisanya untuk Vercel. **Jangan menjalankan `pnpm eval` pada hari situsnya dinilai**: evaluasi di laptop ikut menghabiskan jatah juri.
 5. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Uji ini menjalankan skenario 1 dengan AI sungguhan dan memakan 5 sampai 8 permintaan.
 6. Jangan sebarkan alamat situsnya sebelum bagian 8 selesai. Semua pengunjung memakai jatah yang sama, dan cadangan untuk juri baru berlaku sesudah Kode Juri dipasang.
 
