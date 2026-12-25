@@ -12,8 +12,13 @@ export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-garis text-sm text-tinta-2">
       <div className="mx-auto flex max-w-6xl flex-col gap-x-8 gap-y-2 px-5 py-6 md:flex-row md:items-center md:justify-between">
-        <p>Karya {team && `tim ${team} `}untuk Tech League 2026, GDG on Campus IPB University.</p>
-        <div className="flex flex-wrap gap-x-6 md:ml-auto">
+        <div className="space-y-1">
+          <p>Karya {team && `tim ${team} `}untuk Tech League 2026, GDG on Campus IPB University.</p>
+          <p>
+            Versi {commit}, dibuat {formatWib(builtAt)}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-x-6">
           <StatusBadge />
           {repoUrl && (
             <a className="inline-flex min-h-11 items-center font-semibold text-tinta underline underline-offset-4" href={repoUrl}>
@@ -21,9 +26,6 @@ export function SiteFooter() {
             </a>
           )}
         </div>
-        <p>
-          Versi {commit}, dibuat {formatWib(builtAt)}
-        </p>
       </div>
     </footer>
   );
