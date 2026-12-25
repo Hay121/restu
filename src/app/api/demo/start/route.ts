@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { enterJudgeCode, JUDGE_STORE_ID } from "@/domain/demo/judge";
 import { createSandbox, purgeExpiredSandboxes, storeExists } from "@/domain/demo/sandbox";
 import { env } from "@/lib/env";
-import { anonymousVisitorId, isSameOrigin } from "@/lib/http";
+import { anonymousVisitorId, isSameOrigin, readBody } from "@/lib/http";
 import { logError } from "@/lib/logger";
 import { returnSlot, takeSlot } from "@/lib/ratelimit";
 import { createSessionToken, readSession, SESSION_COOKIE, sessionCookieOptions, type Session } from "@/lib/session";
@@ -11,13 +11,16 @@ import { addHours } from "@/lib/time";
 const HOUR_SECONDS = 3_600;
 const PURGE_PER_VISIT = 5;
 const JUDGE_SESSION_HOURS = 24;
+const MAX_FORM_BYTES = 1_000;
 
 // Dua formulir memakai rute ini: tombol "Coba demo" yang tidak membawa isi, dan kolom Kode Juri.
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return new NextResponse("Asal permintaan ditolak.", { status: 403 });
 
   try {
-    const code = new URLSearchParams(await request.text()).get("kode");
+    const form = await readBody(request, MAX_FORM_BYTES);
+    if (form === null) return new NextResponse("Isian formulirnya terlalu panjang.", { status: 413 });
+    const code = new URLSearchParams(form).get("kode");
     return code === null ? await enterSandbox(request) : await enterJudgeStore(request, code);
   } catch (error) {
     logError("toko demo gagal dibuat", {}, error);

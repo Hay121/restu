@@ -13,6 +13,7 @@ import { POST as takeover } from "@/app/api/conversations/[id]/takeover/route";
 import { POST as payBill } from "@/app/api/demo/simulate/route";
 import { POST as step } from "@/app/api/demo/step/route";
 import { PUT as saveMandate } from "@/app/api/mandate/route";
+import { POST as receiveNews } from "@/app/api/webhooks/[provider]/route";
 import { auditLog, conversations, customers, payments, tenants } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { takeOwnerSlot } from "@/domain/demo/limits";
@@ -89,4 +90,28 @@ it("batasnya per toko per jam", async () => {
   expect(await takeOwnerSlot(first, lastSecond)).toBe("Tombol di toko ini sudah ditekan 2 kali dalam satu jam. Coba lagi di awal jam berikutnya. Jeda dan Ambil alih tetap bisa.");
   expect(await takeOwnerSlot(second, lastSecond)).toBeNull();
   expect(await takeOwnerSlot(first, nextHour)).toBeNull();
+});
+
+describe("webhook dengan badan yang terlalu besar", () => {
+  const TOKEN = "token-webhook-khusus-tes";
+  const news = (bytes: number) => '{"event":"lain"}'.padEnd(bytes);
+  const send = (body: string, token = TOKEN) => {
+    const request = new Request(`${site}/api/webhooks/xendit`, { method: "POST", headers: { "x-callback-token": token }, body });
+    return { request, response: receiveNews(request, { params: Promise.resolve({ provider: "xendit" }) }) };
+  };
+  beforeEach(() => {
+    vi.spyOn(config, "env").mockReturnValue({ ...config.env(), XENDIT_WEBHOOK_TOKEN: TOKEN });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("ditolak, dan yang tepat di batasnya diterima", async () => {
+    expect((await send(news(100_000)).response).status).toBe(200);
+    expect((await send(news(100_001)).response).status).toBe(413);
+  });
+
+  it("tidak dibaca sama sekali bila rahasianya salah", async () => {
+    const { request, response } = send(news(100_001), "salah");
+    expect((await response).status).toBe(401);
+    expect(request.bodyUsed).toBe(false);
+  });
 });

@@ -20,9 +20,9 @@ afterAll(async () => {
   await cleanUp(...created);
 });
 
-type Visitor = { ip?: string; cookie?: string; headers?: Record<string, string> };
+type Visitor = { ip?: string; cookie?: string; headers?: Record<string, string>; body?: string };
 
-async function start({ ip = randomUUID(), cookie, headers }: Visitor = {}) {
+async function start({ ip = randomUUID(), cookie, headers, body }: Visitor = {}) {
   const request = new NextRequest("http://localhost:3000/api/demo/start", {
     method: "POST",
     headers: {
@@ -32,6 +32,7 @@ async function start({ ip = randomUUID(), cookie, headers }: Visitor = {}) {
       ...(cookie && { cookie: `${SESSION_COOKIE}=${cookie}` }),
       ...headers,
     },
+    body,
   });
   const response = await POST(request);
   const tenantId = await tenantIn(response);
@@ -95,6 +96,12 @@ describe("penyalahgunaan", () => {
   ])("menolak permintaan dari %s", async (_, headers) => {
     const { response, tenantId } = await start({ headers });
     expect(response.status).toBe(403);
+    expect(tenantId).toBeUndefined();
+  });
+
+  it("menolak formulir yang isinya terlalu besar", async () => {
+    const { response, tenantId } = await start({ body: `kode=${"x".repeat(1_000)}` });
+    expect(response.status).toBe(413);
     expect(tenantId).toBeUndefined();
   });
 

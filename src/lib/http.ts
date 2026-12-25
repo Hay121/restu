@@ -18,6 +18,25 @@ export function isSameSecret(given: string | null, expected: string | undefined)
 // Rute yang hanya boleh dipanggil penjadwal membawa rahasia bersama.
 export const isFromScheduler = (request: Request) => isSameSecret(request.headers.get("authorization"), `Bearer ${env().INTERNAL_CRON_SECRET}`);
 
+// Isi permintaan sebagai teks, atau null bila lebih besar dari batasnya. Yang dihitung yang benar-benar dibaca, jadi ukuran
+// palsu di header Content-Length tidak menolong pengirimnya.
+export async function readBody(request: Request, maxBytes: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 // Jawaban galat untuk rute yang dipanggil JavaScript. Isinya kalimat yang langsung ditampilkan ke pengunjung.
 export const refuse = (status: number, error: string) => Response.json({ error }, { status });
 

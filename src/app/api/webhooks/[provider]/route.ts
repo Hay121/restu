@@ -4,9 +4,12 @@ import { workOnAll } from "@/agent/runtime/triggers";
 import { withTenant } from "@/db/tenant";
 import { saveEvent } from "@/domain/events/inbox";
 import { biteshipWebhook, xenditWebhook, type WebhookReader } from "@/integrations/webhook";
-import { refuse } from "@/lib/http";
+import { readBody, refuse } from "@/lib/http";
+import { logError } from "@/lib/logger";
 
 export const maxDuration = 300;
+
+const MAX_BYTES = 100_000; // Kabar yang sebenarnya hanya beberapa ribu.
 
 const READERS = new Map<string, WebhookReader>([xenditWebhook, biteshipWebhook].map((reader) => [reader.provider, reader]));
 
@@ -17,7 +20,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
   if (!reader) return refuse(404, "Penyedia ini tidak dikenal.");
   if (!reader.isGenuine(request.headers)) return refuse(401, "Rahasia webhook tidak cocok.");
 
-  const news = reader.read(await request.text(), request.headers);
+  const body = await readBody(request, MAX_BYTES);
+  if (body === null) {
+    logError("kabar terlalu besar", { provider: reader.provider }, new Error(`lebih dari ${MAX_BYTES} byte`));
+    return refuse(413, "Kabarnya terlalu besar.");
+  }
+  const news = reader.read(body, request.headers);
   if (!news) return Response.json({ status: "dilewati" });
   const event = { provider: reader.provider, ...news };
   const tenantId = await findStoreOf(event);

@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { anonymousVisitorId, isFromScheduler, isSameOrigin, isSameSecret } from "@/lib/http";
+import { describe, expect, it } from "vitest";
+import { anonymousVisitorId, isFromScheduler, isSameOrigin, isSameSecret, readBody } from "@/lib/http";
 
 const requestFrom = (origin?: string) =>
   new Request("http://localhost:3000/", { headers: { host: "localhost:3000", ...(origin && { origin }) } });
@@ -38,4 +38,34 @@ it("pengunjung dikenali dari alamat IP pertama, tanpa menyimpan alamatnya", () =
   expect(visitor("203.0.113.7, 10.0.0.1")).toBe(visitor("203.0.113.7, 10.0.0.2"));
   expect(visitor("203.0.113.7, 10.0.0.1")).not.toBe(visitor("203.0.113.8, 10.0.0.1"));
   expect(visitor("203.0.113.7")).not.toContain("203.0.113.7");
+});
+
+describe("isi permintaan", () => {
+  const post = (body: BodyInit) => new Request("http://localhost:3000/", { method: "POST", body, duplex: "half" } as RequestInit);
+
+  it.each([
+    ["kosong", "", 5, ""],
+    ["tepat di batasnya", "12345", 5, "12345"],
+    ["lebih satu", "123456", 5, null],
+    ["dihitung dalam byte, bukan huruf", "ééé", 5, null],
+    ["huruf yang tidak terpotong", "é", 5, "é"],
+  ])("%s", async (_, body, limit, expected) => {
+    expect(await readBody(post(body), limit)).toBe(expected);
+  });
+
+  it("kiriman tanpa akhir diputus begitu batasnya lewat", async () => {
+    let sent = 0, isCancelled = false;
+    const endless = new ReadableStream({
+      pull(controller) {
+        sent += 1;
+        controller.enqueue(new Uint8Array(1_000));
+      },
+      cancel() {
+        isCancelled = true;
+      },
+    });
+    expect(await readBody(post(endless), 10_000)).toBeNull();
+    expect(isCancelled).toBe(true);
+    expect(sent).toBeLessThan(20);
+  });
 });
