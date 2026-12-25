@@ -49,6 +49,12 @@ describe("bentuk permintaan", () => {
     expect(sent[0]?.headers).not.toHaveProperty("content-type");
   });
 
+  it("tanpa header kunci bila kuncinya ditaruh di alamat", async () => {
+    const sent = answerWith([200, { status: "ada" }]);
+    await callService({ ...service, authorization: undefined }, read);
+    expect(sent[0]?.headers).toEqual({ accept: "application/json" });
+  });
+
   it("tidak mengirim apa pun bila kuncinya belum diisi", async () => {
     const sent = answerWith();
     await expect(callService({ ...service, readKey: () => undefined }, read)).rejects.toEqual(failure("unavailable", "NO_KEY"));
@@ -102,9 +108,11 @@ describe("arti kegagalan", () => {
     await expect(send("once")).rejects.toEqual(failure("rejected", "TIDAK_DIDUKUNG"));
   });
 
-  it("success: false tetap kegagalan walau statusnya 200", async () => {
+  it("success: false dan ok: false tetap kegagalan walau statusnya 200", async () => {
     answerWith([200, { success: false, code: 40002026, status: "ada" }]);
     await expect(send("once")).rejects.toEqual(failure("rejected", "40002026"));
+    answerWith([200, { ok: false, error_code: 400, status: "ada" }]);
+    await expect(send("once")).rejects.toEqual(failure("rejected", "400"));
     answerWith([200, { success: true, code: 20001007, status: "ada" }]);
     expect(await send("once")).toEqual({ status: "ada" });
   });

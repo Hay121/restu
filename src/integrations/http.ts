@@ -6,7 +6,7 @@ export type Service = {
   name: string;
   baseUrl: string;
   readKey: () => string | undefined;
-  authorization: (key: string) => string;
+  authorization?: (key: string) => string; // Tidak diisi bila kuncinya bagian dari alamat, seperti di Telegram.
   // Kode galat yang artinya tidak terbaca dari status HTTP-nya.
   meanings: Record<string, FailureKind>;
 };
@@ -36,11 +36,12 @@ const NEVER_SENT = ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "UND_ERR_CONNECT_T
 // Kunci ditolak, saldo kurang, tidak berhak, atau terlalu sering. Yang salah bukan isi permintaannya.
 const NOT_SERVED = [401, 402, 403, 429];
 
-// Xendit menulis error_code, Biteship menulis code. Kalimat galatnya sengaja tidak dibaca: isinya bisa memuat alamat pelanggan.
+// Xendit dan Telegram menulis error_code, Biteship menulis code. Kalimat galatnya sengaja tidak dibaca: isinya bisa memuat
+// alamat pelanggan.
 const errorCode = z.union([z.string().regex(/^\w{1,60}$/), z.number()]).transform(String).optional().catch(undefined);
-const refusal = z.object({ success: z.unknown().optional(), error_code: errorCode, code: errorCode });
+const refusal = z.object({ success: z.unknown().optional(), ok: z.unknown().optional(), error_code: errorCode, code: errorCode });
 
-// Satu-satunya jalan ke Xendit dan Biteship. Setiap kegagalan keluar sebagai ProviderError yang hanya memuat kodenya.
+// Satu-satunya jalan ke Xendit, Biteship, dan Telegram. Setiap kegagalan keluar sebagai ProviderError yang hanya memuat kodenya.
 export async function callService<Answer>(service: Service, call: Call<Answer>): Promise<Answer> {
   const pauses = call.effect === "once" ? [] : RETRY_PAUSES_MS;
   let unsure: ProviderError | undefined;
@@ -71,7 +72,12 @@ async function callOnce<Answer>(service: Service, { method, path, effect, header
   try {
     const response = await fetch(`${service.baseUrl}${path}`, {
       method,
-      headers: { accept: "application/json", authorization: service.authorization(key), ...(body && { "content-type": "application/json" }), ...headers },
+      headers: {
+        accept: "application/json",
+        ...(service.authorization && { authorization: service.authorization(key) }),
+        ...(body && { "content-type": "application/json" }),
+        ...headers,
+      },
       body: body && JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -85,7 +91,8 @@ async function callOnce<Answer>(service: Service, { method, path, effect, header
 
   const refused = refusal.safeParse(reply).data;
   const code = refused?.error_code ?? refused?.code ?? `HTTP_${status}`;
-  const isRefused = status >= 400 || refused?.success === false; // Biteship tidak menjanjikan status HTTP untuk tiap galatnya.
+  // Biteship dan Telegram menandai kegagalan di isinya, dan tidak menjanjikan status HTTP untuk tiap galatnya.
+  const isRefused = status >= 400 || refused?.success === false || refused?.ok === false;
   if (isRefused && !expected.includes(code)) {
     const kind = NOT_SERVED.includes(status) ? "unavailable" : status >= 500 ? unanswered : "rejected";
     return fail(service.meanings[code] ?? kind, code, status === 429 || status >= 500);
