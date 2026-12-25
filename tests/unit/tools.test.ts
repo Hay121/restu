@@ -39,6 +39,7 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
     book_courier: "money_out",
     issue_refund: "money_out",
     query_orders: "read",
+    send_bulk_messages: "external_comm",
     send_customer_message: "external_comm",
     ask_owner: "write_internal",
     handover_to_human: "external_comm",

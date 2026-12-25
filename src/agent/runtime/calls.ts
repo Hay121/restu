@@ -23,7 +23,7 @@ const PROVIDER_PROBLEM: Record<FailureKind, { code: string; message: string; ret
   rejected: { code: "PROVIDER_REJECTED", message: "Layanannya menolak permintaan ini, jadi belum ada yang dikerjakan. Jangan diulang; tanya pemilik dengan ask_owner.", retryable: false },
   uncertain: { code: "PROVIDER_UNCERTAIN", message: "Belum pasti apakah permintaan ini sudah dikerjakan, karena jawabannya tidak sampai. Jangan diulang; beri tahu pemilik dengan ask_owner.", retryable: false },
 };
-const EDITED = "Pemilik mengubah isinya sebelum menyetujui. Pakai angka di hasil ini, bukan yang kamu minta.";
+const EDITED = "Pemilik mengubah isinya sebelum menyetujui. Yang berlaku hasil ini, bukan yang kamu minta.";
 
 // Tool baca dikerjakan bersamaan. Tool tulis satu per putaran, supaya yang berikutnya melihat hasil yang sebelumnya.
 // true berarti run ini sekarang menunggu restu, jadi pekerjanya berhenti dulu.

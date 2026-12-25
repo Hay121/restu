@@ -69,7 +69,7 @@ const recipientOf = ({ recipients }: MessagesForm, { order_code: code }: BulkMes
 type ItemProps = { item: Item; recipient: Recipient; onChange: (next: Partial<Item>) => void };
 
 // autoFocus: tombol yang ditekan hilang, jadi fokusnya pindah ke yang menggantikannya.
-function MessageItem({ item, recipient: { customerName, orderCode, about, reminded }, onChange }: ItemProps) {
+function MessageItem({ item, recipient: { customerName, orderCode, about, lastContact }, onChange }: ItemProps) {
   const [isEditing, setEditing] = useState(false);
   const [hasReturned, setReturned] = useState(false);
 
@@ -95,7 +95,7 @@ function MessageItem({ item, recipient: { customerName, orderCode, about, remind
     <li className="rounded-m border border-garis px-3 pt-3">
       <h4 className="font-semibold">{customerName}</h4>
       <p className="text-sm text-tinta-2">{about}</p>
-      {reminded && <p className="text-sm font-semibold text-tunggu">{reminded}</p>}
+      {lastContact && <p className="text-sm font-semibold text-tunggu">{lastContact}</p>}
       {isEditing ? (
         <textarea
           aria-label={`Pesan untuk ${customerName}`}

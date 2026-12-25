@@ -252,15 +252,15 @@ describe("kartu dari misi, yang tidak punya pelanggan", () => {
       { order_code: "KTH-1014", text: "Halo Kak Fajar, masih jadi pesan?", payment_link: false },
     ];
     const recipients = [
-      { orderCode: "KTH-1012", customerName: "Bu Ratna", about: "KTH-1012, 1 Set Seduh V60, Rp211.000, 30 jam lalu", reminded: null },
-      { orderCode: "KTH-1014", customerName: "Fajar Nugroho", about: "KTH-1014, 1 Tumbler, Rp130.000, 26 jam lalu", reminded: "Sudah diingatkan 3 jam lalu" },
+      { orderCode: "KTH-1012", customerName: "Bu Ratna", about: "KTH-1012, 1 Set Seduh V60, Rp211.000, 30 jam lalu", lastContact: null },
+      { orderCode: "KTH-1014", customerName: "Fajar Nugroho", about: "KTH-1014, 1 Tumbler, Rp130.000, 26 jam lalu", lastContact: "Terakhir dihubungi 3 jam lalu" },
     ];
     const card = { ...reminder.card, title: "Kirim 2 pesan ke pelanggan", button: "Kirim", impact: [], form: { field: "messages" as const, value, recipients } };
     const html = markupOf(PendingCard, { approval: { ...reminder, card }, ...frame });
     const shown = textOf(html);
     for (const { text } of value) expect(shown).toContain(text);
     for (const { customerName, about } of recipients) expect(shown).toContain(`${customerName} ${about}`);
-    expect(shown).toContain("Sudah diingatkan 3 jam lalu");
+    expect(shown).toContain("Terakhir dihubungi 3 jam lalu");
     expect(shown.match(/Tautan bayar KTH-\d+ ditempelkan/g)).toEqual(["Tautan bayar KTH-1012 ditempelkan"]);
     expect(shown).toContain("Kirim 2 pesan Tolak semuanya");
     expect(shown).not.toMatch(/null|undefined|Ubah/);

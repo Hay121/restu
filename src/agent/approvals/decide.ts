@@ -1,5 +1,5 @@
 import { and, asc, eq, lte, ne, or } from "drizzle-orm";
-import { agentRuns, approvals, conversations, tenants } from "../../db/schema.ts";
+import { agentRuns, approvals, conversations, tenants, type BulkMessage } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { listUnclaimedMessages, requeueMessages } from "../../domain/conversations/queue.ts";
@@ -10,9 +10,9 @@ import { sendNotice } from "../runtime/notice.ts";
 import { contextOf, readState, readStopReason } from "../runtime/state.ts";
 import { findTool } from "../tools/registry.ts";
 import type { Tool } from "../tools/tool.ts";
-import { isQuestion, isSealed, sealOf, type Approval } from "./seal.ts";
+import { canonical, isQuestion, isSealed, sealOf, type Approval } from "./seal.ts";
 
-// value: isian di kartunya, misalnya persen diskon. Kosong berarti disetujui apa adanya. Untuk pertanyaan, isinya jawabannya.
+// value: isian di kartunya, misalnya persen diskon atau daftar pesannya. Kosong berarti disetujui apa adanya. Untuk pertanyaan, isinya jawabannya.
 // messagesSeen: banyaknya pesan susulan pelanggan yang sudah tampil saat pemilik menekan tombolnya.
 export type OwnerDecision = { kind: "approve"; value?: unknown; messagesSeen: number } | { kind: "reject"; note?: string };
 type Outcome = Pick<Approval, "status" | "finalArgs"> & { note?: string };
@@ -54,7 +54,7 @@ export function decideApproval(ref: { tenantId: string; approvalId: string }, de
     const { value } = decision;
     // Jawaban bukan ubahan atas permintaan aslinya, jadi statusnya tetap disetujui. Tanpa jawaban, pemeriksaannya gagal.
     if (isQuestion(approval)) return wake(tx, approval, { status: "approved", finalArgs: await checkEdit(tx, approval, tool, value) });
-    if (value === undefined || value === formValue(approval)) return wake(tx, approval, { status: "approved", finalArgs: null });
+    if (value === undefined || canonical(value) === canonical(formValue(approval))) return wake(tx, approval, { status: "approved", finalArgs: null });
     return wake(tx, approval, { status: "edited_approved", finalArgs: await checkEdit(tx, approval, tool, value) });
   });
 }
@@ -68,13 +68,20 @@ async function checkEdit(tx: Tx, approval: Approval, tool: Tool, value: unknown)
   if (!form) throw new BusinessError("INVALID_EDIT", "Kartu ini hanya bisa disetujui atau ditolak.");
   const finalArgs = { ...approval.args, [form.field]: value };
   const parsed = (tool.ownerInput ?? tool.input).safeParse(finalArgs);
-  if (!parsed.success) throw new BusinessError("INVALID_EDIT", "Isiannya belum benar. Periksa lagi, lalu coba sekali lagi.");
+  const isUnread = form.field === "messages" && parsed.success && addsRecipient(form.value, parsed.data[form.field]);
+  if (!parsed.success || isUnread) throw new BusinessError("INVALID_EDIT", "Isiannya belum benar. Periksa lagi, lalu coba sekali lagi.");
 
   const ctx = contextOf(await readState(tx, approval.runId), approval.id);
   const facts = await tool.load?.(tx, parsed.data, ctx);
   const decision = tool.rule?.({ input: parsed.data, facts, ctx });
   if (decision?.kind === "DENY") throw new BusinessError("POLICY_DENIED", decision.reason);
   return parsed.data;
+}
+
+// Pesan boleh disunting atau dibuang, tetapi penerimanya tetap yang tertulis di kartu, masing-masing satu kali (INV-08).
+function addsRecipient(asked: BulkMessage[], kept: BulkMessage[]): boolean {
+  const codes = kept.map(({ order_code: code }) => code);
+  return new Set(codes).size < codes.length || codes.some((code) => !asked.some((message) => message.order_code === code));
 }
 
 // Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, atau percakapannya diambil alih pemilik.

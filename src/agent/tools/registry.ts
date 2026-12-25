@@ -12,6 +12,7 @@ import { handoverToHuman } from "./handover-to-human.ts";
 import { issueRefund } from "./issue-refund.ts";
 import { queryOrders } from "./query-orders.ts";
 import { searchProducts } from "./search-products.ts";
+import { sendBulkMessages } from "./send-bulk-messages.ts";
 import { sendCustomerMessage } from "./send-customer-message.ts";
 import type { Tool } from "./tool.ts";
 import { updatePlan } from "./update-plan.ts";
@@ -29,6 +30,7 @@ export const TOOLS: Tool[] = [
   bookCourier,
   issueRefund,
   queryOrders,
+  sendBulkMessages,
   sendCustomerMessage,
   askOwner,
   handoverToHuman,

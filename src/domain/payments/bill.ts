@@ -1,6 +1,7 @@
 import { and, desc, eq, getTableColumns, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { customers, orderItems, orders, payments, type shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { env } from "../../lib/env.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { recordAudit } from "../audit/record.ts";
 import { turnReservationIntoSale } from "../catalog/stock.ts";
@@ -108,6 +109,9 @@ export async function requireOpenBill(tx: Tx, order: Pick<Order, "id" | "code">)
   }
   return { ...payment, url: payment.url };
 }
+
+// Baris penutup pesan yang meminta pembayaran. Tagihan simulasi hanya menyimpan path-nya.
+export const payLine = (url: string) => `Bayar di sini: ${new URL(url, env().APP_URL).href}`;
 
 // Tagihan yang masih dikira agen belum lunas: memang belum, atau sudah dibayar tanpa sepengetahuannya.
 // believedUnpaid berisi kode pesanan yang terakhir kali dibaca agen sebagai belum dibayar. Yang sudah lunas didahulukan.

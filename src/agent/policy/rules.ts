@@ -1,6 +1,7 @@
 import type { DiscountRulings } from "../../domain/orders/discount.ts";
 import type { DiscountLimits } from "../../domain/orders/draft.ts";
 import { formatRupiah } from "../../lib/money.ts";
+import { checkBreaker } from "./breaker.ts";
 import type { Decision } from "./decision.ts";
 import { standingRule } from "./engine.ts";
 import type { Mandate } from "./mandate.ts";
@@ -86,6 +87,15 @@ export function courierRule({ costIdr, paidIdr, cancelledTimes, hasLeftStore }: 
 
 // Pertanyaan selalu sampai ke pemilik di tingkat mana pun, karena yang dicari memang jawabannya.
 export const questionRule = (): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "TANYA-PEMILIK", reason: "Hanya pemilik yang bisa menjawabnya." });
+
+// recipientsToday: yang sudah dikirimi hari ini ditambah yang diminta sekarang. Sekringnya diperiksa di sini, karena mesin
+// kebijakan hanya memeriksa sekring untuk aksi yang berjalan otomatis.
+export const bulkRule = (recipientsToday: number, mandate: Mandate): Decision =>
+  checkBreaker({ fuse: "bulk_recipients_per_day", total: recipientsToday }, mandate) ?? {
+    kind: "REQUIRE_APPROVAL",
+    ruleId: "MND-BULK",
+    reason: "Pesan yang dimulai toko selalu perlu restu.",
+  };
 
 // Boleh tidaknya sebuah pesan keluar tanpa dibaca pemilik dulu. Berlaku juga untuk kalimat tetap dari sistem.
 export const mayMessage = (mandate: Mandate) => standingRule({ name: "send_customer_message", risk: "external_comm" }, mandate) === null;

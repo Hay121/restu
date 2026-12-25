@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, ne, type SQL } from "drizzle-orm";
-import { agentRuns, agentSteps, approvals, conversations, customers } from "../../db/schema.ts";
+import { agentRuns, agentSteps, approvals, conversations, customers, type BulkMessage } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { listUnclaimedMessages } from "../../domain/conversations/queue.ts";
 import { formatField } from "../../lib/money.ts";
@@ -40,8 +40,14 @@ export async function listApprovals(tx: Tx, now = new Date()) {
 }
 
 // Isian yang diubah pemilik, misalnya "15%", atau jawabannya. null bila disetujui apa adanya.
-export const changeOf = ({ card: { form }, finalArgs }: Pick<Approval, "card" | "finalArgs">) =>
-  form && finalArgs ? formatField(form.field, finalArgs[form.field]) : null;
+export function changeOf({ card: { form }, finalArgs }: Pick<Approval, "card" | "finalArgs">): string | null {
+  if (!form || !finalArgs) return null;
+  if (form.field !== "messages") return formatField(form.field, finalArgs[form.field]);
+  const kept = finalArgs.messages as BulkMessage[];
+  const isRewritten = kept.some(({ order_code: code, text }) => form.value.find((asked) => asked.order_code === code)?.text !== text);
+  const amount = kept.length < form.value.length ? `hanya ${kept.length} dari ${form.value.length} pesan` : `${kept.length} pesan`;
+  return isRewritten ? `${amount}, dengan kalimat yang kamu sunting` : amount;
+}
 
 // Kartu dari misi tidak punya percakapan dan pelanggan.
 const readCards = (tx: Tx, condition: SQL, order: SQL) =>

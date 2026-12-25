@@ -25,15 +25,16 @@ const SAMPLE_ARGS: Record<string, object> = {
   check_payment_status: { order_code: "KTH-1016" },
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
   query_orders: { status: ["awaiting_payment"], older_than_hours: 24 },
+  send_bulk_messages: { messages: [{ order_code: "KTH-1012", text: "Halo Bu Ratna, pesanannya masih jadi?", payment_link: true }] },
   send_customer_message: { text: "Halo Kak!" },
   ask_owner: { question: "Boleh dikirim sebagai kado?", options: ["Boleh", "Belum bisa"] },
   handover_to_human: {},
 };
 const ANSWERS: Record<string, string> = { ask_owner: "Boleh" }; // Yang wajib diisi pemilik sebelum menyetujui.
-const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK" }; // Yang perlu restu di tingkat mana pun.
+const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK", send_bulk_messages: "MND-BULK" }; // Yang perlu restu di tingkat mana pun.
 
 const { inStore, storeId, startRun, tryToStart, readRun, readApprovals, setMandate, decide } = freshStore();
-const isAutomatic = (tool: Tool, level: string) => ["read", "meta"].includes(tool.risk) || (level === "dampingi" && tool.risk === "external_comm");
+const isAutomatic = ({ name, risk }: Tool, level: string) => !OWN_RULES[name] && (["read", "meta"].includes(risk) || (level === "dampingi" && risk === "external_comm"));
 
 // Isian yang akan dikerjakan tetapi tidak terbaca di kartunya. Kode barang tampil sebagai nama barangnya.
 function hiddenFrom(card: object | undefined, value: unknown, field = ""): string[] {

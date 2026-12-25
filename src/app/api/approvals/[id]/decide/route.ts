@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { decideApproval } from "@/agent/approvals/decide";
+import { bulkMessage, MAX_MESSAGES } from "@/agent/tools/send-bulk-messages";
 import { ownerAction } from "@/app/api/owner-action";
 
 export const maxDuration = 300;
@@ -11,7 +12,7 @@ const schema = z.object({
   decision: z.discriminatedUnion("kind", [
     z.object({
       kind: z.literal("approve"),
-      value: z.union([z.number(), z.string().max(500)]).optional(),
+      value: z.union([z.number(), z.string().max(500), z.array(bulkMessage).max(MAX_MESSAGES)]).optional(),
       messagesSeen: z.number().int().min(0),
     }),
     z.object({ kind: z.literal("reject"), note: z.string().trim().max(200).optional() }),

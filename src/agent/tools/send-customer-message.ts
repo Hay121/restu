@@ -2,10 +2,9 @@ import { z } from "zod";
 import { listLatestMessages, readLastActivity, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { findOrder } from "../../domain/orders/find.ts";
-import { requireOpenBill } from "../../domain/payments/bill.ts";
+import { payLine, requireOpenBill } from "../../domain/payments/bill.ts";
 import { markAnnounced, requireShipment, trackingLine } from "../../domain/shipping/shipment.ts";
 import { countMessages } from "../../domain/store/usage.ts";
-import { env } from "../../lib/env.ts";
 import { outboundProblem } from "../guards/outbound.ts";
 import { messageRule } from "../policy/rules.ts";
 import { orderCode, reason } from "./inputs.ts";
@@ -16,7 +15,7 @@ export type MessageResult = { sent: true; payment_link_attached: boolean; tracki
 
 type Attachments = { payUrl: string | null; shipment: Parameters<typeof trackingLine>[0] | null };
 const textFor = ({ text }: { text: string }, { payUrl, shipment }: Attachments) =>
-  [text, ...(shipment ? [trackingLine(shipment)] : []), ...(payUrl ? [`Bayar di sini: ${payUrl}`] : [])].join("\n\n");
+  [text, ...(shipment ? [trackingLine(shipment)] : []), ...(payUrl ? [payLine(payUrl)] : [])].join("\n\n");
 
 export const sendCustomerMessage = defineTool({
   name: "send_customer_message",
@@ -41,8 +40,7 @@ export const sendCustomerMessage = defineTool({
   async load(tx, { text, payment_link_for: billed, tracking_for: shipped }, ctx) {
     const problem = outboundProblem(text, ctx.knownFigures);
     if (problem) throw new BusinessError("MESSAGE_REJECTED", problem);
-    const bill = billed ? await requireOpenBill(tx, await findOrder(tx, billed, reachOf(ctx))) : null;
-    const payUrl = bill && new URL(bill.url, env().APP_URL).href; // Tagihan simulasi hanya menyimpan path-nya.
+    const payUrl = billed ? (await requireOpenBill(tx, await findOrder(tx, billed, reachOf(ctx)))).url : null;
     const shipment = shipped ? await requireShipment(tx, await findOrder(tx, shipped, reachOf(ctx))) : null;
     const { conversationId } = servedBy(ctx);
     const { isBlocked } = await readRecipient(tx, conversationId);

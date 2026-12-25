@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ORDER_STATUSES } from "../../db/schema.ts";
+import { contactProblem, readContacts } from "../../domain/orders/contacts.ts";
 import { searchOrders, type OrderStatus } from "../../domain/orders/list.ts";
 import { addHours, hoursSince } from "../../lib/time.ts";
 import { reason } from "./inputs.ts";
@@ -18,18 +19,25 @@ const STATUS_TEXT: Record<OrderStatus, string> = {
   refunded: "dananya dikembalikan",
 };
 
-export type FoundOrders = {
-  orders: { order_code: string; customer: string; status: OrderStatus; goods: string; total_idr: number; created_hours_ago: number }[];
-  matched: number;
-  remaining: number;
+type FoundOrder = {
+  order_code: string;
+  customer: string;
+  status: OrderStatus;
+  goods: string;
+  total_idr: number;
+  created_hours_ago: number;
+  last_messaged_hours_ago?: number;
+  cannot_message?: string;
 };
+export type FoundOrders = { orders: FoundOrder[]; matched: number; remaining: number };
 
 export const queryOrders = defineTool({
   name: "query_orders",
   label: "Kueri pesanan",
   description:
     `Mencari pesanan di seluruh toko, dari yang paling lama. Paling banyak ${SHOWN} sekali panggil; remaining berisi jumlah yang belum tampil, dan bisa diambil dengan skip. ` +
-    "Status awaiting_payment berarti belum tercatat lunas di toko, jadi pastikan dengan check_payment_status sebelum menagih.",
+    "Status awaiting_payment berarti belum tercatat lunas di toko, jadi pastikan dengan check_payment_status sebelum menagih. " +
+    "last_messaged_hours_ago: kapan toko terakhir menghubungi pemesannya soal pesanan itu. cannot_message: sebab ia tidak boleh dihubungi.",
   input: z.object({
     reason,
     status: z.array(z.enum(ORDER_STATUSES)).min(1).max(ORDER_STATUSES.length).optional().describe("Kosongkan untuk semua status."),
@@ -43,15 +51,22 @@ export const queryOrders = defineTool({
   async run(tx, { input: { status, older_than_hours: hours, customer_name: customerName, skip = 0 }, ctx: { now } }): Promise<FoundOrders> {
     const createdBefore = hours === undefined ? undefined : addHours(now, -hours);
     const { matched, orders } = await searchOrders(tx, { statuses: status, createdBefore, customerName, skip, limit: SHOWN });
+    const contacts = await readContacts(tx, orders.map(({ code }) => code));
     return {
-      orders: orders.map((order) => ({
-        order_code: order.code,
-        customer: order.customerName,
-        status: order.status,
-        goods: order.goods,
-        total_idr: order.totalIdr,
-        created_hours_ago: hoursSince(order.createdAt, now),
-      })),
+      orders: orders.map((order) => {
+        const contact = contacts.get(order.code);
+        const problem = contact && contactProblem(contact);
+        return {
+          order_code: order.code,
+          customer: order.customerName,
+          status: order.status,
+          goods: order.goods,
+          total_idr: order.totalIdr,
+          created_hours_ago: hoursSince(order.createdAt, now),
+          ...(contact?.lastMessagedAt && { last_messaged_hours_ago: hoursSince(contact.lastMessagedAt, now) }),
+          ...(problem && { cannot_message: problem }),
+        };
+      }),
       matched,
       remaining: Math.max(0, matched - skip - orders.length),
     };
