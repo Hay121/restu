@@ -44,6 +44,7 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
     cancel_order: "write_internal",
     confirm_payment_manually: "money_in",
     query_orders: "read",
+    get_sales_summary: "read",
     create_document: "write_internal",
     send_bulk_messages: "external_comm",
     send_customer_message: "external_comm",

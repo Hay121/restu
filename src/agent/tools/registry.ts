@@ -11,6 +11,7 @@ import { confirmPaymentManually } from "./confirm-payment-manually.ts";
 import { createDocument } from "./create-document.ts";
 import { createPaymentLink } from "./create-payment-link.ts";
 import { getCustomerContext } from "./get-customer-context.ts";
+import { getSalesSummary } from "./get-sales-summary.ts";
 import { handoverToHuman } from "./handover-to-human.ts";
 import { issueRefund } from "./issue-refund.ts";
 import { queryOrders } from "./query-orders.ts";
@@ -41,6 +42,7 @@ export const TOOLS: Tool[] = [
   issueRefund,
   cancelOrder,
   queryOrders,
+  getSalesSummary,
   createDocument,
   sendBulkMessages,
   sendCustomerMessage,

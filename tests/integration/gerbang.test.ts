@@ -30,6 +30,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
   cancel_order: { order_code: "KTH-1016" },
   query_orders: { status: ["awaiting_payment"], older_than_hours: 24 },
+  get_sales_summary: { from_date: "2026-12-24" },
   create_document: { kind: "receipt", order_code: "KTH-1015" },
   send_bulk_messages: { messages: [{ order_code: "KTH-1012", text: "Halo Bu Ratna, pesanannya masih jadi?", payment_link: true }] },
   send_customer_message: { text: "Halo Kak!" },

@@ -1,12 +1,14 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { customers, orders } from "@/db/schema";
+import { queueEvent } from "@/agent/runtime/events";
+import { startMission } from "@/agent/runtime/missions";
+import { auditLog, customers, files, orders } from "@/db/schema";
 import { dayRange, describeRange, readSales, salesToCsv } from "@/domain/store/sales";
 import { readToday } from "@/domain/store/today";
-import { freshStore } from "./agent-helpers";
+import { call, freshStore, readOrderByCode, script, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
-const { storeId, inStore } = freshStore();
+const { storeId, inStore, readRun, readApprovals, setMandate, decide, tryToStart } = freshStore();
 
 // Pukul 10.00 WIB. Semua pembayaran di toko contoh dianggap lebih lama, lalu tiga di antaranya dipindahkan ke sekitar
 // tengah malam WIB, saat tanggal di UTC masih kemarin.
@@ -109,5 +111,82 @@ describe("berkas CSV", () => {
     const lines = linesOf(salesToCsv(await sales({ from: "2026-05-01", to: "2026-05-01" })));
     expect(lines).toHaveLength(2);
     expect(lines[1]).toEqual(["Jumlah", "0 pesanan", "", "", "0", "0", "0", "0", "0", "0"]);
+  });
+});
+
+describe("agen merekap penjualan", () => {
+  const outputsOf = async (run: Parameters<typeof readRun>[0]) =>
+    (await readRun(run)).steps.flatMap((step) => (step.type === "tool_result" ? [step.payload.ok ? step.payload.data : step.payload.error] : []));
+  async function mission(...calls: ReturnType<typeof call>[]) {
+    const run = await startMission(storeId(), "Rekap penjualannya.");
+    await work(run, script(...calls.map((one) => ({ calls: [one] })), { text: "Laporan." }));
+    return run;
+  }
+  const reports = () => inStore((tx) => tx.select().from(files).where(eq(files.kind, "report")));
+  const DAYS = { from_date: "2026-06-09", to_date: "2026-06-10" };
+
+  it("ringkasannya dihitung server dari catatan toko", async () => {
+    expect(await outputsOf(await mission(call("get_sales_summary", DAYS)))).toEqual([
+      {
+        ...DAYS,
+        paid_orders: 3,
+        income_idr: 691_500,
+        received_idr: 756_500,
+        refunded_idr: 65_000,
+        discount_idr: 25_500,
+        shipping_idr: 38_000,
+        best_sellers: [{ name: "Kopi Arabika Halimun 200 g", qty: 5 }, { name: "Cold Brew 1 liter", qty: 2 }, { name: "Set seduh manual pemula", qty: 1 }],
+      },
+    ]);
+  });
+
+  it("berkasnya berisi angka yang sama, tersimpan sebagai milik misi itu, dan dicatat", async () => {
+    const run = await mission(call("create_document", { kind: "sales_report", ...DAYS }));
+    expect(await outputsOf(run)).toEqual([{ file_name: "rekap-penjualan-2026-06-09-sampai-2026-06-10.csv", ...DAYS, paid_orders: 3, income_idr: 691_500 }]);
+    const [file, ...others] = await reports();
+    expect(others).toEqual([]);
+    expect(file).toMatchObject({ name: "rekap-penjualan-2026-06-09-sampai-2026-06-10.csv", mime: "text/csv; charset=utf-8", runId: run.runId, orderId: null });
+    expect(file?.content.toString("utf8")).toBe(salesToCsv(await sales({ from: "2026-06-09", to: "2026-06-10" })));
+    expect(await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "report.created")))).toMatchObject([
+      { actorType: "agent", actorId: run.runId, entityType: "run", entityId: run.runId, summary: "Rekap penjualan 9 Jun 2026 sampai 10 Jun 2026 dibuat" },
+    ]);
+  });
+
+  it("tanpa tanggal: rekap hari ini, dengan tanggalnya di nama berkas", async () => {
+    const run = await mission(call("create_document", { kind: "sales_report" }));
+    const { startedAt } = await readRun(run);
+    const today = dayRange(undefined, undefined, startedAt ?? NOW).to;
+    expect(await outputsOf(run)).toMatchObject([{ file_name: `rekap-penjualan-${today}.csv`, from_date: today, to_date: today }]);
+  });
+
+  it("rentang yang salah ditolak dengan sebabnya, tanpa berkas", async () => {
+    const [problem] = await outputsOf(await mission(call("create_document", { kind: "sales_report", from_date: "2026-06-10", to_date: "2026-06-09" })));
+    expect(problem).toMatchObject({ code: "BAD_RANGE" });
+    expect(await reports()).toEqual([]);
+  });
+
+  it("kuitansi tanpa kode pesanan ditolak, bukan ditebak", async () => {
+    expect(await outputsOf(await mission(call("create_document", { kind: "receipt" })))).toMatchObject([{ code: "NO_ORDER_CODE" }]);
+  });
+
+  it("run yang mengurus satu pesanan tidak bisa membuat rekap seluruh toko (INV-06)", async () => {
+    const run = await tryToStart(await inStore(async (tx) => queueEvent(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, "KTH-1015")).id, trigger: "payment_event" })));
+    if (!run) throw new Error("Run peristiwa tidak dibuat.");
+    await work(run, script({ calls: [call("create_document", { kind: "sales_report" }), call("get_sales_summary")] }));
+    expect(await outputsOf(run)).toEqual(expect.arrayContaining([expect.objectContaining({ code: "OWNER_ONLY" }), expect.objectContaining({ code: "POLICY_DENIED" })]));
+    expect(await reports()).toEqual([]);
+  });
+
+  // Angkanya boleh berubah selama kartunya menunggu. Yang disetujui pemilik adalah rentang harinya.
+  it("di tingkat Dampingi pemilik ditanya dulu, dan pembayaran yang masuk sesudahnya tetap ikut", async () => {
+    await setMandate({ autonomy_level: "dampingi" });
+    const ask = call("create_document", { kind: "sales_report", from_date: "2026-06-10", to_date: "2026-06-10" });
+    const run = await mission(ask);
+    expect((await readApprovals())[0]).toMatchObject({ status: "pending", card: { title: "Buat rekap penjualan 10 Jun 2026", evidence: ["Saat ini 2 pesanan, omzet Rp322.500"] } });
+    expect(await reports()).toEqual([]);
+    await payAt("KTH-1010", "2026-06-10T02:30:00Z");
+    await decide({ kind: "approve" });
+    await work(run, script({ text: "Laporan." }));
+    expect(await outputsOf(run)).toMatchObject([{ paid_orders: 3, income_idr: 691_500 }]);
   });
 });

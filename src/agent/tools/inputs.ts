@@ -12,3 +12,9 @@ export const item = z.object({
   sku: z.string().min(1).max(40).describe("SKU dari hasil search_products."),
   qty: z.number().int().min(1).max(99),
 });
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
+export const days = {
+  from_date: day.describe("Hari pertama menurut WIB, misalnya 2026-12-24. Tanpa tanggal berarti hari ini."),
+  to_date: day.describe("Hari terakhir menurut WIB, ikut dihitung."),
+};
