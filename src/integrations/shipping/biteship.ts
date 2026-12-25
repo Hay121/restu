@@ -148,6 +148,7 @@ const UNITS: Record<string, string> = { days: "hari", hours: "jam" };
 
 function toQuote({ courier_code, courier_service_code, type, price, shipment_duration_range: range, shipment_duration_unit: unit }: z.output<typeof rateAnswer>): RateQuote {
   const unitName = UNITS[unit ?? ""];
-  const eta = range && unitName ? `${range.replaceAll(" ", "")} ${unitName}` : "belum diketahui"; // "1 - 2" dan "days" menjadi "1-2 hari".
+  const span = [...new Set(range?.replaceAll(" ", "").split("-"))].join("-"); // "1 - 2" menjadi "1-2", dan "1 - 1" menjadi "1".
+  const eta = span && unitName ? `${span} ${unitName}` : "belum diketahui";
   return { courier: courier_code, service: type ?? courier_service_code, costIdr: Math.ceil(price), eta };
 }

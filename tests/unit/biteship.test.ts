@@ -61,6 +61,11 @@ describe("menanyakan ongkir", () => {
     expect(await biteshipShipping.getRates(request)).toEqual([]);
   });
 
+  it("perkiraan yang awal dan akhirnya sama ditulis satu angka", async () => {
+    expect(await ratesFrom({ ...rate, shipment_duration_range: "1 - 1" })).toMatchObject([{ eta: "1 hari" }]);
+    expect(await ratesFrom({ ...rate, shipment_duration_range: "1 - 11" })).toMatchObject([{ eta: "1-11 hari" }]);
+  });
+
   // Status HTTP untuk kode-kode ini tidak selalu menunjukkan bahwa yang bermasalah akunnya.
   it.each([
     [400, 40000001],
