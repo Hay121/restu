@@ -47,6 +47,7 @@ const variables = z.object({
   DEMO_SANDBOX_TTL_HOURS: positiveInt.default(24),
   DEMO_SANDBOX_PER_IP_PER_HOUR: positiveInt.default(5),
   DEMO_JUDGE_CODE: text.min(10, "minimal 10 karakter, supaya tidak mudah ditebak").optional(),
+  TEAM_NAME: text.max(60, "maksimal 60 huruf").optional(),
   DEMO_VIDEO_URL: text.startsWith("https://", "harus alamat lengkap yang diawali https://").optional(),
   SIM_MESSAGES_PER_MINUTE: positiveInt.default(10),
   MISSIONS_PER_MINUTE: positiveInt.default(5),

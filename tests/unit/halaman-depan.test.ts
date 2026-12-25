@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
 import PostponedPage from "@/app/tertunda/page";
+import { SiteFooter } from "@/ui/site-footer";
 import { markupOf, textOf } from "./stage-view";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -23,6 +24,14 @@ describe("kolom Kode Juri di halaman depan", () => {
     vi.stubEnv("HAS_JUDGE_CODE", "");
     expect(markupOf(HomePage, {})).not.toContain("kode");
   });
+});
+
+it.each([
+  ["Tiga Cangkir", "Karya tim Tiga Cangkir untuk Tech League 2026"],
+  ["", "Karya untuk Tech League 2026"],
+])("nama tim di footer: %o", (name, sentence) => {
+  vi.stubEnv("TEAM_NAME", name);
+  expect(textOf(markupOf(SiteFooter, {}))).toContain(sentence);
 });
 
 describe("halaman /tertunda", () => {

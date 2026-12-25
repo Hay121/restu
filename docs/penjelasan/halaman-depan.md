@@ -32,6 +32,6 @@ Jalankan `pnpm build`, `pnpm start`, lalu `pnpm smoke` di terminal lain. Uji asa
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Bagaimana kami tahu ini bukan data tempelan?** Di Panggung Demo, umur pesanan dihitung dari saat tokomu dibuat, dan kode tokonya berbeda untuk tiap pengunjung. Mengubah satu baris di basis data mengubah isinya. Tiga contoh di halaman depan memang ditulis tetap di kode.
-- **Apakah semua janji di halaman depan sudah jalan?** Belum. Membalas pelanggan, membuat tagihan, dan menunggu restu untuk diskon besar atau pengembalian uang sudah jalan. Pemesanan kurir menyusul di M3, dan halamannya mengatakan begitu.
+- **Apakah semua janji di halaman depan sudah jalan?** Ya, dengan pembayaran dan kurir simulasi. Uji asap mencoba di aplikasi yang berjalan: agen membalas, membuat tagihan, dan berhenti di Kartu Restu untuk diskon besar. Pemesanan kurir dan pengembalian uang diuji di `tests/integration/kurir.test.ts` dan `refund.test.ts`. Xendit dan Biteship yang asli belum pernah dicoba.
 - **Kenapa video dari Google Drive tidak diputar di halaman?** Cara menyematkannya tidak ada di dokumentasi resmi Google, dan sebagian orang melaporkan sematannya ditolak. Tautannya dibuka di Drive.
 - **Apa arti lencana di *footer*?** Keadaan layanan saat ini, dari [`/api/health`](status-layanan.md). Lencananya bertanya sesudah halaman tampil, jadi halaman depan tidak menunggunya.

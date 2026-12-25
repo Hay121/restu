@@ -8,10 +8,11 @@ const repoUrl = process.env.REPO_URL;
 
 // Versi di sini harus sama dengan commit di GitHub: bukti situs ini dibuat dari kode yang dikumpulkan.
 export function SiteFooter() {
+  const team = process.env.TEAM_NAME;
   return (
     <footer className="mt-auto border-t border-garis text-sm text-tinta-2">
       <div className="mx-auto flex max-w-6xl flex-col gap-x-8 gap-y-2 px-5 py-6 md:flex-row md:items-center md:justify-between">
-        <p>Karya untuk Tech League 2026, GDG on Campus IPB University.</p>
+        <p>Karya {team && `tim ${team} `}untuk Tech League 2026, GDG on Campus IPB University.</p>
         <div className="flex flex-wrap gap-x-6 md:ml-auto">
           <StatusBadge />
           {repoUrl && (

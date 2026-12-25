@@ -171,6 +171,11 @@ describe("Kode Juri", () => {
     expect(() => parseEnv({ ...CORE, DEMO_JUDGE_CODE: "juri-2027" })).toThrow("DEMO_JUDGE_CODE: minimal 10 karakter");
   });
 
+  it("nama tim boleh kosong, dan yang terlalu panjang ditolak", () => {
+    expect(parseEnv(CORE).values.TEAM_NAME).toBeUndefined();
+    expect(() => parseEnv({ ...CORE, TEAM_NAME: "x".repeat(61) })).toThrow("TEAM_NAME: maksimal 60 huruf");
+  });
+
   it("alamat video demo boleh kosong, tetapi harus https", () => {
     expect(parseEnv(CORE).values.DEMO_VIDEO_URL).toBeUndefined();
     expect(parseEnv({ ...CORE, DEMO_VIDEO_URL: "https://youtu.be/a1B2c3D4e5_" }).values.DEMO_VIDEO_URL).toBe("https://youtu.be/a1B2c3D4e5_");

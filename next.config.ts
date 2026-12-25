@@ -4,13 +4,14 @@ import { securityHeaders } from "./src/lib/security-headers.ts";
 
 // Diisi Vercel saat build. Di komputer sendiri ketiganya kosong.
 const { VERCEL_GIT_COMMIT_SHA: commit, VERCEL_GIT_REPO_OWNER: owner, VERCEL_GIT_REPO_SLUG: repo } = process.env;
-const video = readDemoVideo(process.env.DEMO_VIDEO_URL);
+const video = readDemoVideo(process.env.DEMO_VIDEO_URL?.trim());
 
 const nextConfig: NextConfig = {
   env: {
     BUILD_COMMIT: commit?.slice(0, 7) ?? "lokal",
     BUILD_TIME: new Date().toISOString(),
     REPO_URL: owner && repo ? `https://github.com/${owner}/${repo}` : "",
+    TEAM_NAME: process.env.TEAM_NAME?.trim() ?? "",
     DEMO_VIDEO_URL: video?.url ?? "",
     // Hanya tandanya. Kodenya sendiri rahasia dan tidak boleh ikut tertanam.
     HAS_JUDGE_CODE: process.env.DEMO_JUDGE_CODE ? "1" : "",

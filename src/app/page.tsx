@@ -25,8 +25,8 @@ export default function HomePage() {
             <StartDemoButton />
           </div>
           <p className="mt-4 text-sm text-tinta-2">
-            Tanpa daftar. Kamu mendapat toko contoh sendiri yang nanti terhapus otomatis, jadi jangan masukkan data
-            pribadi asli. Di versi ini agen sudah menerima pesanan, membuat tagihan, dan meminta restumu; kurir menyusul.
+            Tanpa daftar. Kamu mendapat toko contoh sendiri, yang nanti terhapus otomatis. Jangan masukkan data pribadi
+            asli.
           </p>
           {process.env.HAS_JUDGE_CODE && (
             <details className="mt-2 text-sm">
