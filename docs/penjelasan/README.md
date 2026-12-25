@@ -33,7 +33,7 @@ Dua istilah dipakai di semua halaman:
 
 | Topik | Halaman |
 |---|---|
-| Fondasi | [Konfigurasi](konfigurasi.md), [Isolasi antartoko](isolasi-tenant.md), [Sesi dan toko demo](sesi-sandbox.md), [Keamanan web](keamanan-web.md) |
+| Fondasi | [Konfigurasi](konfigurasi.md), [Isolasi antartoko](isolasi-tenant.md), [Sesi dan toko demo](sesi-sandbox.md), [Ketahanan demo](ketahanan-demo.md), [Keamanan web](keamanan-web.md) |
 | Inti agen | [Siklus agen](siklus-agen.md), [Mesin kebijakan](mesin-kebijakan.md), [Gerbang restu](restu.md), [Batas Kuasa dan sekring](batas-kuasa.md), [*Tool* agen](tool-agen.md), [Lapisan LLM](lapisan-llm.md) |
 | Pekerjaan agen | [Pembayaran masuk sampai paket tiba](pengiriman.md), [Misi pemilik](misi.md), [Evaluasi agen](evaluasi.md) |
 | Aturan toko | [Pesanan, ongkir, dan stok](pesanan-dan-stok.md), [Tagihan dan pembayaran](pembayaran.md) |
