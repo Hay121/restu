@@ -65,14 +65,14 @@ describe("menautkan lewat /start", () => {
   it("kode dari Pengaturan menautkan akunnya, dan kartu yang sedang menunggu langsung dikirim", async () => {
     await askOwner(store);
     const rina = newAccount();
-    await write(`/start ${(await createLinkCode(storeId())).code}`, rina);
+    await write(`/start ${await createLinkCode(storeId())}`, rina);
     expect(await inStore(readLinkedAccount)).toMatchObject(rina);
     const [{ name = "" } = {}] = await inStore((tx) => tx.select({ name: tenants.name }).from(tenants));
     expect(said(rina)).toEqual([expect.stringContaining(`menerima Kartu Restu dari ${name}`), expect.stringContaining("Boleh dibungkus kado?")]);
   });
 
   it("tetap tertaut walau balasannya gagal terkirim", async () => {
-    const { code } = await createLinkCode(storeId());
+    const code = await createLinkCode(storeId());
     telegram.onCall(() => refuse(400));
     await write(`/start ${code}`, newAccount());
     expect(await inStore(readLinkedAccount)).not.toBeNull();
@@ -92,7 +92,7 @@ describe("menautkan lewat /start", () => {
   });
 
   it("kode yang ditulis di grup tidak menautkan apa pun, dan tidak dibalas", async () => {
-    await write(`/start ${(await createLinkCode(storeId())).code}`, newAccount(), "group");
+    await write(`/start ${await createLinkCode(storeId())}`, newAccount(), "group");
     expect(await inStore(readLinkedAccount)).toBeNull();
     expect(telegram.calls).toEqual([]);
   });

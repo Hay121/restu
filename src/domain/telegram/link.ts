@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNotNull, sql, type SQL } from "drizzle-orm";
-import { telegramLinks, tenants } from "../../db/schema.ts";
+import { and, desc, eq, gt, isNotNull, sql, type SQL } from "drizzle-orm";
+import { approvals, telegramCards, telegramLinks, tenants } from "../../db/schema.ts";
 import { withoutTenant, withTenant, type Tx } from "../../db/tenant.ts";
 import { addMinutes } from "../../lib/time.ts";
 import { recordAudit } from "../audit/record.ts";
@@ -19,7 +19,7 @@ const event = (tenantId: string, action: "code_created" | "linked" | "unlinked",
 
 // Kode sekali pakai untuk menautkan satu akun. Kode sebelumnya batal, sedangkan akun yang sudah tertaut tetap berlaku
 // sampai kode barunya dibuka.
-export function createLinkCode(tenantId: string, now = new Date()) {
+export function createLinkCode(tenantId: string, now = new Date()): Promise<string> {
   const code = randomBytes(16).toString("base64url");
   const pending = { codeHash: hashOf(code), codeExpiresAt: addMinutes(now, CODE_MINUTES) };
   return withTenant(tenantId, async (tx) => {
@@ -29,7 +29,7 @@ export function createLinkCode(tenantId: string, now = new Date()) {
     }
     await tx.insert(telegramLinks).values({ tenantId, ...pending }).onConflictDoUpdate({ target: telegramLinks.tenantId, set: pending });
     await recordAudit(tx, event(tenantId, "code_created", "Kode tautan Telegram dibuat"));
-    return { code, expiresAt: pending.codeExpiresAt };
+    return code;
   });
 }
 
@@ -62,6 +62,17 @@ export async function readLinkedAccount(tx: Tx) {
   const { chatId, userId, displayName: name, linkedAt } = telegramLinks;
   const [link] = await tx.select({ chatId, userId, name, linkedAt }).from(telegramLinks).where(isNotNull(chatId));
   return (link as (TelegramAccount & { linkedAt: Date }) | undefined) ?? null; // Terisi semua atau kosong semua (telegram_links_account_whole).
+}
+
+export type LinkStatus = Awaited<ReturnType<typeof readLinkStatus>>;
+
+// Untuk halaman Pengaturan. isFailing: kartu terakhir ditolak Telegram, misalnya karena botnya diblokir.
+export async function readLinkStatus(tx: Tx) {
+  const account = await readLinkedAccount(tx);
+  if (!account) return null;
+  const isSameCard = and(eq(approvals.tenantId, telegramCards.tenantId), eq(approvals.id, telegramCards.approvalId));
+  const [lastCard] = await tx.select({ state: telegramCards.state }).from(telegramCards).innerJoin(approvals, isSameCard).orderBy(desc(approvals.createdAt)).limit(1);
+  return { name: account.name, linkedAt: account.linkedAt, isFailing: lastCard?.state === "failed" };
 }
 
 // Toko pemilik kartu pada satu pesan. null bila tautannya sudah diganti, dilepas, atau tokonya sudah dikembalikan ke awal.

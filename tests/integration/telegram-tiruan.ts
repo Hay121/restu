@@ -64,7 +64,7 @@ export function newAccount(name = "Rina Safitri") {
 }
 
 export async function linkAccount(tenantId: string, account = newAccount()) {
-  await redeemLinkCode((await createLinkCode(tenantId)).code, account);
+  await redeemLinkCode(await createLinkCode(tenantId), account);
   return account;
 }
 

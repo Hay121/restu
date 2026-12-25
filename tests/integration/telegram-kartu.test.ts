@@ -180,7 +180,7 @@ describe("tautan yang berubah selagi kartunya sedang dikirim", () => {
     const bayu = newAccount("Bayu");
     telegram.onCall(async () => {
       telegram.onCall(() => {});
-      await redeemLinkCode((await createLinkCode(storeId())).code, bayu);
+      await redeemLinkCode(await createLinkCode(storeId()), bayu);
     });
     await sync();
     expect(telegram.messages).toHaveLength(2);

@@ -14,7 +14,7 @@ const store = freshStore();
 const newId = () => 5_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
 const accountOf = (name: string, id = newId()) => ({ chatId: id, userId: id, name });
 const linkedTo = (tenantId = store.storeId()) => withTenant(tenantId, readLinkedAccount);
-const createCode = async (now?: Date) => (await createLinkCode(store.storeId(), now)).code;
+const createCode = (now?: Date) => createLinkCode(store.storeId(), now);
 const readEvents = () =>
   store.inStore((tx) =>
     tx
@@ -98,7 +98,7 @@ it("satu akun boleh memegang beberapa toko, dan tiap pesan menunjuk tokonya send
   const rina = accountOf("Rina");
   const other = await createSandbox();
   await redeemLinkCode(await createCode(), rina);
-  await redeemLinkCode((await createLinkCode(other.tenantId)).code, rina);
+  await redeemLinkCode(await createLinkCode(other.tenantId), rina);
   expect([await linkedTo(), await linkedTo(other.tenantId)]).toEqual([expect.objectContaining(rina), expect.objectContaining(rina)]);
   await sendCardTo(rina.chatId);
   expect(await findStoreOfMessage({ chatId: rina.chatId, messageId: 71 })).toBe(store.storeId());
