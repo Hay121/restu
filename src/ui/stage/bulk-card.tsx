@@ -1,27 +1,38 @@
 "use client";
 
 import { useState } from "react";
+import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalForm, BulkMessage, Recipient } from "@/db/schema";
 import { formatField } from "@/lib/money";
 import { useAction } from "@/ui/use-action";
+import { forgetDraft, useDraft } from "@/ui/use-draft";
 import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardProps } from "./card-frame";
 import { RejectForm } from "./reject-form";
 
 type MessagesForm = Extract<ApprovalForm, { field: "messages" }>;
 type Item = BulkMessage & { isDropped: boolean };
+type Changes = Record<string, Partial<Item>>; // Kuncinya kode pesanan.
 
 // Restu berkelompok (PRD §5.6): satu kartu untuk banyak pesan. Tiap pesan bisa disunting atau dibuang sebelum disetujui.
 export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: MessagesForm }) {
-  const { card, reason, policyReason, newMessages } = frame.approval;
+  const { id, card, reason, policyReason, newMessages } = frame.approval;
   const { isSending, problem, setProblem, run } = useAction();
-  const [items, setItems] = useState<Item[]>(() => form.value.map((message) => ({ ...message, isDropped: false })));
+  // Yang diubah pemilik disimpan seperti ketikan lain, supaya tidak hilang bila layarnya termuat ulang.
+  const changesKey = `${id}-pesan`;
+  const [saved, save] = useDraft(changesKey);
+  const changes: Changes = saved ? JSON.parse(saved) : {};
+  const items: Item[] = form.value.map((message) => ({ ...message, isDropped: false, ...changes[message.order_code] }));
   const [isRejecting, setRejecting] = useState(false);
   const [hasTurnedBack, setTurnedBack] = useState(false);
   const kept = items.filter(({ isDropped }) => !isDropped);
 
   function change(code: string, next: Partial<Item>) {
-    setItems((current) => current.map((item) => (item.order_code === code ? { ...item, ...next } : item)));
+    save(JSON.stringify({ ...changes, [code]: { ...changes[code], ...next } }));
     setProblem(null);
+  }
+
+  async function decide(decision: OwnerDecision) {
+    if (await run(() => onDecide(decision))) [id, changesKey].forEach(forgetDraft);
   }
 
   function approve() {
@@ -29,7 +40,7 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
     const empty = kept.find(({ text }) => !text.trim());
     if (empty) return setProblem(`Pesan untuk ${recipientOf(form, empty)?.customerName} masih kosong. Tulis isinya, atau pilih Jangan kirim.`);
     const value = kept.map(({ order_code, text, payment_link }) => ({ order_code, text: text.trim(), payment_link }));
-    run(() => onDecide({ kind: "approve", value, messagesSeen: newMessages.length }));
+    void decide({ kind: "approve", value, messagesSeen: newMessages.length });
   }
 
   const actions = isRejecting ? (
@@ -37,7 +48,8 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
       isAboutPrice={false}
       reader={readerOf(frame.approval)}
       isSending={isSending}
-      onReject={(note) => run(() => onDecide({ kind: "reject", note }))}
+      draftKey={id}
+      onReject={(note) => decide({ kind: "reject", note })}
       onCancel={() => {
         setRejecting(false);
         setTurnedBack(true);
@@ -73,24 +85,21 @@ const recipientOf = ({ recipients }: MessagesForm, { order_code: code }: BulkMes
 
 type ItemProps = { item: Item; recipient: Recipient; onChange: (next: Partial<Item>) => void };
 
-// autoFocus: tombol yang ditekan hilang, jadi fokusnya pindah ke yang menggantikannya.
 function MessageItem({ item, recipient: { customerName, orderCode, about, lastContact }, onChange }: ItemProps) {
   const [isEditing, setEditing] = useState(false);
-  const [hasReturned, setReturned] = useState(false);
+  // Tombol yang ditekan hilang, jadi fokusnya pindah ke yang menggantikannya. Tidak saat suntingan lama dimuat lagi.
+  const [isPressed, setPressed] = useState(false);
+
+  function drop(isDropped: boolean) {
+    setPressed(true);
+    onChange({ isDropped });
+  }
 
   if (item.isDropped) {
     return (
       <li className="flex flex-wrap items-center justify-between gap-x-3 rounded-m border border-dashed border-garis-kuat px-3 py-1 text-sm">
         <span>{customerName} tidak dikirimi.</span>
-        <button
-          type="button"
-          autoFocus
-          onClick={() => {
-            onChange({ isDropped: false });
-            setReturned(true);
-          }}
-          className={SMALL_BUTTON}
-        >
+        <button type="button" autoFocus={isPressed} onClick={() => drop(false)} className={SMALL_BUTTON}>
           Kirimi lagi
         </button>
       </li>
@@ -119,7 +128,7 @@ function MessageItem({ item, recipient: { customerName, orderCode, about, lastCo
         <button type="button" aria-label={`${isEditing ? "Selesai menyunting" : "Sunting"} pesan untuk ${customerName}`} onClick={() => setEditing(!isEditing)} className={SMALL_BUTTON}>
           {isEditing ? "Selesai menyunting" : "Sunting"}
         </button>
-        <button type="button" autoFocus={hasReturned} aria-label={`Jangan kirim ke ${customerName}`} onClick={() => onChange({ isDropped: true })} className={SMALL_BUTTON}>
+        <button type="button" autoFocus={isPressed} aria-label={`Jangan kirim ke ${customerName}`} onClick={() => drop(true)} className={SMALL_BUTTON}>
           Jangan kirim
         </button>
       </div>

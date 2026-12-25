@@ -5,11 +5,12 @@ import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { ChatFooter } from "@/ui/console/chat-actions";
 import { MissionDesk } from "@/ui/console/mission-desk";
 import { useOwnerAct } from "@/ui/console/use-owner-act";
+import { BulkCard } from "@/ui/stage/bulk-card";
 import type { CardApproval } from "@/ui/stage/card-frame";
 import { QuestionCard } from "@/ui/stage/question-card";
 import { RejectForm } from "@/ui/stage/reject-form";
 import { useDraft } from "@/ui/use-draft";
-import { markupOf } from "./stage-view";
+import { markupOf, textOf } from "./stage-view";
 
 // Layarnya tidak pernah selesai dimuat ulang, seperti saat penyegarannya gagal.
 vi.mock("@/ui/console/use-refresh", () => ({ useRefresh: () => () => new Promise<void>(() => {}) }));
@@ -67,17 +68,35 @@ describe("tiap isian pemilik menyimpan ketikannya", () => {
     minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
     card: { title: "Bisa pakai pita merah?", button: "Kirim jawaban", risk: "sedang", undo: "", impact: [], evidence: [], quote: null, form: { field: "answer", options: [] } },
   };
+  const recipient = (orderCode: string, customerName: string) => ({ orderCode, customerName, about: "Belum dibayar", lastContact: null, totalIdr: 0, status: "awaiting_payment" as const });
+  const bulkForm = {
+    field: "messages" as const,
+    value: [{ order_code: "KTH-1012", text: "Halo Bu Ratna", payment_link: true }, { order_code: "KTH-1014", text: "Halo Kak Fajar", payment_link: true }],
+    recipients: [recipient("KTH-1012", "Bu Ratna"), recipient("KTH-1014", "Fajar Nugroho")],
+  };
+  const bulk = { form: bulkForm, approval: { ...question, isQuestion: false, card: { ...question.card, button: "Kirim", form: bulkForm } }, isFirst: true, onDecide: async () => null, source: null };
   const never = async () => null;
 
   it.each<[string, string, () => string]>([
     ["balasan", "percakapan-1", () => markupOf(ChatFooter, { chat, isPaused: false })],
     ["perintah misi", "toko-1", () => markupOf(MissionDesk, { customerId: "dimas", storeSlug: "toko-1", templates: MISSION_TEMPLATES, isBusy: false, children: null })],
     ["jawaban kartu", "kartu-1", () => markupOf(QuestionCard, { approval: question, isFirst: true, onDecide: never, source: null })],
+    ["suntingan pesan massal", "kartu-1-pesan", () => markupOf(BulkCard, bulk)],
     ["alasan menolak", "kartu-1", () => markupOf(RejectForm, { draftKey: "kartu-1", isAboutPrice: false, reader: "", isSending: false, onReject: never, onCancel: () => {} })],
   ])("%s", (_name, key, render) => {
     vi.mocked(useDraft).mockClear();
     render();
     expect(vi.mocked(useDraft).mock.calls).toEqual([[key]]);
+  });
+
+  it("suntingan pesan massal yang tersimpan tampil lagi, tanpa merebut fokus", () => {
+    const saved = JSON.stringify({ "KTH-1012": { isDropped: true }, "KTH-1014": { text: "Halo Fajar, masih jadi?" } });
+    vi.mocked(useDraft).mockReturnValueOnce([saved, () => {}]);
+    const html = markupOf(BulkCard, bulk);
+    expect(textOf(html)).toMatch(/Bu Ratna tidak dikirimi\. .*Kirimi lagi .*Halo Fajar, masih jadi\?/);
+    expect(textOf(html)).not.toMatch(/Halo Bu Ratna|Halo Kak Fajar/);
+    expect(textOf(html)).toContain("Kirim 1 pesan");
+    expect(html).not.toContain("autofocus");
   });
 });
 
