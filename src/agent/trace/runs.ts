@@ -7,7 +7,7 @@ import type { Activity } from "../runtime/conversations.ts";
 import { collectSecrets, maskPrivate } from "./mask.ts";
 import { readTrace } from "./read.ts";
 
-export const RUNS_SHOWN = 50;
+const RUNS_SHOWN = 50;
 
 export type ActiveRun = Awaited<ReturnType<typeof listActiveRuns>>[number];
 export type RunRow = Awaited<ReturnType<typeof listRuns>>[number];
