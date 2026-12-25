@@ -39,7 +39,7 @@ Bahan untuk Surat Pernyataan Orisinalitas dan *pitch deck* (PRD §11.5). Ditulis
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Meninjau seluruh kode M4 dan M5 dengan beberapa agen AI, menguji tesnya dengan mutasi, lalu membetulkan 50 temuan | _diisi tim setelah membaca dan menggabungkan_ |
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Menjalankan evaluasi pertama dengan Gemini asli, lalu membetulkan dua kekeliruan agen yang ditemukannya | _diisi tim setelah membaca dan menggabungkan_ |
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis skrip pemasangan ke Supabase, Vercel, dan Telegram yang dijalankan anggota tim, memperketat uji papan ketik, serta membetulkan balasan yang meminta pembayaran tanpa menyebut totalnya | _diisi tim setelah membaca dan menggabungkan_ |
-| 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Mencoba Xendit mode uji dari laptop dengan kunci milik tim (tagihan, pembayaran, *refund*), lalu mencatat jawabannya di ADR 0007 | _diisi tim setelah membaca dan menggabungkan_ |
+| 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Mencoba Xendit dan Biteship mode uji dari laptop dengan kunci milik tim, membetulkan penyambung Biteship yang jawaban aslinya berbeda dari dokumentasinya, lalu mencatat hasilnya di ADR 0007 | _diisi tim setelah membaca dan menggabungkan_ |
 
 **Diisi tim:** alat AI lain yang dipakai, misalnya untuk menyusun PRD, proposal, poster, atau video.
 

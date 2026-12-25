@@ -38,7 +38,7 @@ Sepuluh langkah, kira-kira lima menit, di laptop atau ponsel. Tidak perlu masuk 
 |---|---|
 | Harga, stok, total, aturan, restu, dan catatan audit | Selalu dihitung dan disimpan sungguhan di basis data |
 | Balasan dan langkah agen | Dari AI. Kalau di atas Panggung tertulis **Sedang tanpa AI**, langkahnya dari naskah, dan hanya teks di Panduan yang dikenali |
-| Pembayaran dan kurir | Simulasi, dan selalu diberi tanda. Penyambung Xendit sudah dicoba ke mode ujinya dari laptop. Penyambung Biteship sudah ditulis, tetapi belum pernah dicoba ke layanan aslinya |
+| Pembayaran dan kurir | Simulasi, dan selalu diberi tanda. Penyambung Xendit dan Biteship sudah dicoba ke mode ujinya dari laptop |
 | Pelanggan, pemilik, dan alamat | Karangan |
 
 ## Kalau ada yang berbeda

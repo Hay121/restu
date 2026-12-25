@@ -32,7 +32,7 @@ PRD §6.7 mengizinkan simulasi berlabel untuk metode bayar yang tidak mendukung 
 |---|---|---|
 | Membuat tautan | Tidak ada, dan tidak ada cara mencari tagihan menurut rujukannya | Dikirim lagi. Paling buruk ada tagihan yang tautannya tidak dipegang siapa pun, lalu kedaluwarsa sendiri |
 | *Refund* | Tidak ada | **Tidak pernah dikirim lagi.** [Daftar *refund*](https://docs.xendit.co/apidocs/list-refunds-for-a-payment.md) pembayaran itu dibaca. Bila tidak ditemukan, keadaannya tetap belum pasti dan pemilik yang harus memeriksa di dasbor Xendit |
-| Memesan kurir | [`reference_id` harus unik](https://biteship.com/id/docs/api/orders/create) | Dikirim lagi. Kode 40002060 berarti pemesanannya sudah ada, dan itulah yang dipakai |
+| Memesan kurir | [`reference_id` harus unik](https://biteship.com/id/docs/api/orders/create) | Dikirim lagi. Kode 40002060 berarti pemesanannya sudah ada, dan itulah yang dipakai. Bila nomornya tidak disebut, keadaannya belum pasti dan pemilik yang mencarinya di dasbor Biteship |
 | Menutup tagihan, membatalkan kurir | Ditolak bila statusnya sudah lain | Statusnya ditanyakan, baru disimpulkan |
 
 ### 4. *Webhook* hanya pemicu
@@ -53,11 +53,11 @@ Pengunjung demo bisa menerbitkan tagihan dan memesan kurir. Karena itu aplikasin
 
 ## Menunggu tim
 
-**Penyedia mana yang dipakai di situs yang dibuka juri?** Pembayarannya harus simulasi: tombol **Pelanggan membayar** hanya melunasi tagihan simulasi, dan tagihan uji Xendit hanya bisa dilunasi lewat API-nya. Untuk kurir, simulasi disarankan sampai pemesanan Biteship pernah dicoba sampai resinya keluar. Akibatnya, layanan luar yang asli (PRD §10.3 M3) ditunjukkan terpisah, misalnya di video.
+**Penyedia mana yang dipakai di situs yang dibuka juri?** Pembayarannya harus simulasi: tombol **Pelanggan membayar** hanya melunasi tagihan simulasi, dan tagihan uji Xendit hanya bisa dilunasi lewat API-nya. Untuk kurir, Biteship mode uji sudah terbukti sampai resinya keluar, tetapi simulasi tetap disarankan: tombol demo yang membuat paketnya sampai hanya bekerja untuk kurir simulasi. Akibatnya, layanan luar yang asli (PRD §10.3 M3) ditunjukkan terpisah, misalnya di video.
 
 ## Yang sudah terjawab
 
-Dicoba ke Xendit mode uji pada 25 Desember 2026, lewat kode yang dipakai aplikasi.
+Dicoba ke Xendit dan Biteship mode uji pada 25 Desember 2026, lewat kode yang dipakai aplikasi.
 
 | Pertanyaan | Jawabannya |
 |---|---|
@@ -66,14 +66,18 @@ Dicoba ke Xendit mode uji pada 25 Desember 2026, lewat kode yang dipakai aplikas
 | Apakah *refund* jalan di mode uji? | Ya, untuk QRIS. Jawaban pertamanya `PENDING`, lalu `SUCCEEDED` beberapa detik kemudian. Yang melebihi sisanya ditolak dengan `REFUND_AMOUNT_EXCEEDED` |
 | Apakah *refund* dengan rujukan yang sama dikenali? | **Tidak.** Dua permintaan yang sama persis menghasilkan dua *refund*. Jadi larangan mengirim ulang di bagian 3 memang diperlukan |
 | Apakah tagihan dengan rujukan yang sama ditolak? | Tidak. Terbentuk tagihan kedua |
+| Kapan resi Biteship keluar? | Langsung saat kurirnya dipesan, untuk JNE di mode uji |
+| Apakah pemesanan kurir yang sama dikenali? | Ya, ditolak dengan kode 40002060. Tetapi nomor pemesanan yang lama **tidak disebut**, padahal dokumentasinya menjanjikannya |
+| Apa jawaban untuk pembatalan kurir yang kedua? | Ditolak **tanpa kode galat**. Restu menanyakan statusnya, dan yang sudah batal tetap terbaca batal |
+| Apakah kurir yang tidak tersedia menggagalkan semua tarif? | Tidak. Dari empat kurir yang diminta, hanya JNE yang dijawab, tanpa galat. Sebab tiga lainnya tidak muncul belum diketahui |
+| Apakah kunci yang salah membuat aplikasinya pindah ke simulasi? | Ya, untuk keduanya. Pesanannya tetap selesai dengan tagihan dan kurir berlabel simulasi |
 
 ## Yang belum diketahui
 
-Dokumentasinya tidak menjawab hal-hal ini. Yang bertanda ✓ ikut terjawab oleh `pnpm providers:try` ([PEMASANGAN.md](../PEMASANGAN.md) bagian 6).
+Dokumentasinya tidak menjawab hal-hal ini.
 
 | Pertanyaan | Kenapa penting |
 |---|---|
-| ✓ Apakah satu kurir yang belum aktif menggagalkan semua tarif? | Bila ya, muncul kode 40001070. Aktifkan kurirnya atau keluarkan dari `SHIPPING_COURIERS` |
 | Bisakah sesi yang sudah ditutup punya pembayaran yang berhasil? | Misalnya pelanggan membayar tepat saat tagihannya habis. Restu menanyakan pembayarannya, jadi uangnya tetap tercatat, apa pun jawabannya |
 | Apakah mengecek ongkir di mode uji berbayar? | PRD menyebut berbayar. [Halaman mode uji](https://biteship.com/id/docs/sandbox) kini menyebut tidak dihitung ke kuota bulanan, dan halaman biayanya tidak bisa dibuka |
 | Apakah kunci asli Xendit selalu diawali `xnd_production_`? | Hanya awalan itu yang ditolak, dan ia tidak ditemukan di halaman yang dibaca |
