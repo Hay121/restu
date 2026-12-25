@@ -1,19 +1,21 @@
 import { asc, desc, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { demoScript } from "@/agent/llm/demo-script";
 import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import type { RunRef } from "@/agent/runtime/history";
 import { receiveEvent } from "@/agent/runtime/inbox";
 import { startMission } from "@/agent/runtime/missions";
+import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
-import { conversations, customers, messages, orders, payments, refunds, shipments, type BulkMessage } from "@/db/schema";
+import { conversations, customers, messages, orders, payments, refunds, scheduledJobs, shipments, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
 import { cancelOrder } from "@/domain/orders/cancel";
 import { moveSimulatedParcel } from "@/domain/shipping/simulate";
 import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
-import { freshStore, work } from "./agent-helpers";
+import { formatWib } from "@/lib/time";
+import { freshStore, readOrderByCode, work } from "./agent-helpers";
 
 // Demo tanpa AI harus tetap jujur: apa pun keputusan pemilik, ceritanya berlanjut mengikuti keputusan itu.
 const { inStore, storeId, say, startRun, tryToStart, readRun, readChat, readApprovals, setMandate, decide, pay } = freshStore();
@@ -355,11 +357,15 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
       return rows.map(({ body }) => body);
     });
   const NOTHING = "Tidak ada yang perlu ditagih.";
+  const nextCheck = async () => {
+    const [job] = await inStore((tx) => tx.select().from(scheduledJobs));
+    return `Pembayarannya kuperiksa lagi ${job ? formatWib(job.runAt) : "(tidak dijadwalkan)"}`;
+  };
 
   it("yang ternyata sudah membayar tidak ikut ditagih, dan sisanya menunggu di satu kartu", async () => {
     const run = await command();
     expect(await statusOf(run)).toBe("waiting_approval");
-    expect(await planOf(run)).toEqual(["done", "done", "done", "in_progress", "pending", "pending"]);
+    expect(await planOf(run)).toEqual(["done", "done", "done", "in_progress", "pending", "pending", "pending"]);
     const cards = await readApprovals();
     expect(cards).toHaveLength(1);
     const { messages: asked } = cards[0]?.args as { messages: BulkMessage[] };
@@ -374,9 +380,9 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
     const run = await command();
     expect(await answer(run, { kind: "approve" })).toMatchObject({
       status: "completed",
-      resultSummary: "Pengingat bayar terkirim ke Bu Ratna (KTH-1012) dan Fajar Nugroho (KTH-1014). Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar.",
+      resultSummary: `Pengingat bayar terkirim ke Bu Ratna (KTH-1012) dan Fajar Nugroho (KTH-1014). ${await nextCheck()}. Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar.`,
     });
-    expect(await planOf(run)).toEqual(["done", "done", "done", "done", "done", "done"]);
+    expect(await planOf(run)).toEqual(["done", "done", "done", "done", "done", "done", "done"]);
     for (const name of ["Bu Ratna", "Fajar Nugroho"]) expect(await messagesTo(name)).toEqual([expect.stringContaining("Bayar di sini: http")]);
   });
 
@@ -385,7 +391,7 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
     const { messages: asked } = (await readApprovals())[0]?.args as { messages: BulkMessage[] };
     const { resultSummary } = await answer(run, { kind: "approve", value: asked.slice(0, 1) });
     expect(resultSummary).toBe(
-      "Pengingat bayar terkirim ke Bu Ratna (KTH-1012). Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar dan Fajar Nugroho (KTH-1014) kamu keluarkan dari daftar.",
+      `Pengingat bayar terkirim ke Bu Ratna (KTH-1012). ${await nextCheck()}. Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar dan Fajar Nugroho (KTH-1014) kamu keluarkan dari daftar.`,
     );
     expect(await messagesTo("Fajar Nugroho")).toEqual([]);
   });
@@ -394,7 +400,7 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
     const run = await command();
     const { resultSummary } = await answer(run, { kind: "reject" });
     expect(resultSummary).toMatch(/^Pengingatnya tidak kukirim, sesuai keputusanmu\. Yang belum dibayar: Bu Ratna \(KTH-1012\) Rp[\d.]+ dan Fajar Nugroho \(KTH-1014\) Rp[\d.]+\. /);
-    expect(await planOf(run)).toEqual(["done", "done", "done", "done", "skipped", "done"]);
+    expect(await planOf(run)).toEqual(["done", "done", "done", "done", "skipped", "skipped", "done"]);
     expect(await inStore((tx) => tx.$count(messages))).toBe(0);
   });
 
@@ -406,8 +412,8 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
   });
 
   it.each([
-    ["tidak ada yang selama itu", "72 jam", `${NOTHING} Tidak ada pesanan yang belum dibayar lebih dari 72 jam.`, ["done", "skipped", "skipped", "skipped", "skipped", "done"]],
-    ["satu-satunya yang cocok sudah membayar", "48 jam", `${NOTHING} Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar.`, ["done", "done", "skipped", "skipped", "skipped", "done"]],
+    ["tidak ada yang selama itu", "72 jam", `${NOTHING} Tidak ada pesanan yang belum dibayar lebih dari 72 jam.`, ["done", "skipped", "skipped", "skipped", "skipped", "skipped", "done"]],
+    ["satu-satunya yang cocok sudah membayar", "48 jam", `${NOTHING} Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar.`, ["done", "done", "skipped", "skipped", "skipped", "skipped", "done"]],
   ])("%s: berhenti tanpa meminta restu", async (_case, hours, resultSummary, steps) => {
     const run = await command(BILL.replace("24 jam", hours));
     expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary });
@@ -425,7 +431,7 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
     const run = await command();
     const { resultSummary } = await answer(run, { kind: "approve" });
     expect(resultSummary).toBe(
-      "Pengingat bayar terkirim ke Bu Ratna (KTH-1012). Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar dan Fajar Nugroho (KTH-1014) pembayarannya belum bisa dipastikan.",
+      `Pengingat bayar terkirim ke Bu Ratna (KTH-1012). ${await nextCheck()}. Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar dan Fajar Nugroho (KTH-1014) pembayarannya belum bisa dipastikan.`,
     );
   });
 
@@ -437,6 +443,40 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
       resultSummary: `${NOTHING} Yang dilewati: Bu Ratna (KTH-1012) baru saja dihubungi dan Fajar Nugroho (KTH-1014) baru saja dihubungi.`,
     });
     expect(await messagesTo("Bu Ratna")).toHaveLength(1);
+  });
+
+  describe("besoknya, waktu tindak lanjutnya tiba", () => {
+    const comeBack = async (code: string) => {
+      const [conversationId = ""] = await simulateStep(storeId(), { orderCode: code, step: "follow_up" });
+      const run = await tryToStart(conversationId);
+      if (!run) throw new Error("Run tidak dibuat.");
+      await work(run, demoScript);
+      return run;
+    };
+    beforeEach(async () => void (await answer(await command(), { kind: "approve" })));
+
+    it("yang belum juga membayar diingatkan sekali lagi, sesudah direstui", async () => {
+      const run = await comeBack("KTH-1014");
+      expect(await statusOf(run)).toBe("waiting_approval"); // Fajar belum pernah menulis.
+      expect(await messagesTo("Fajar Nugroho")).toHaveLength(1);
+      expect(await answer(run, { kind: "approve" })).toMatchObject({ status: "completed", resultSummary: "KTH-1014 masih belum dibayar. Pemesannya sudah kuingatkan sekali lagi." });
+      expect((await messagesTo("Fajar Nugroho")).at(-1)).toMatch(/Pesanan KTH-1014 masih kami simpan, totalnya Rp141\.000\.[^]*Bayar di sini: http/);
+    });
+
+    it("yang diam-diam sudah membayar tidak diingatkan, dan pesanannya langsung diurus", async () => {
+      const paidAlready = { raw: { mock_status: "paid" } };
+      await inStore(async (tx) => tx.update(payments).set(paidAlready).where(eq(payments.orderId, (await readOrderByCode(tx, "KTH-1014")).id)));
+      const run = await comeBack("KTH-1014");
+      expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "KTH-1014 tidak perlu ditagih lagi." });
+      expect(await messagesTo("Fajar Nugroho")).toHaveLength(1);
+      expect(await inStore(async (tx) => (await readOrderByCode(tx, "KTH-1014")).status)).toBe("paid");
+    });
+
+    it("ditolak: pelanggannya tidak dikirimi apa pun lagi", async () => {
+      const run = await comeBack("KTH-1012");
+      expect(await answer(run, { kind: "reject" })).toMatchObject({ status: "completed", resultSummary: "Balasannya tidak dikirim karena tidak disetujui." });
+      expect(await messagesTo("Bu Ratna")).toHaveLength(1);
+    });
   });
 
   it("pesanan yang ternyata lunas langsung diurus, walau kartunya masih menunggu pemilik", async () => {

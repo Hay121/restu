@@ -13,7 +13,8 @@ const CHECK = "Pastikan pembayarannya satu per satu";
 const COMPOSE = "Susun pengingatnya";
 const ASK = "Minta restu untuk mengirim";
 const SEND = "Kirim pengingatnya";
-const STEPS = [SEARCH, CHECK, COMPOSE, ASK, SEND, "Laporkan hasilnya"];
+const RECHECK = "Jadwalkan pemeriksaan ulang";
+const STEPS = [SEARCH, CHECK, COMPOSE, ASK, SEND, RECHECK, "Laporkan hasilnya"];
 const REMIND_AFTER_HOURS = 24;
 
 // Skenario 5: menagih semua yang belum dibayar lebih dari sekian jam. Yang ternyata sudah membayar tidak ditagih, dan
@@ -43,12 +44,21 @@ export function billUnpaid({ last, all, failed, isRejected, isPlanDone }: Progre
     return { calls: [plan(STEPS, 3), call("send_bulk_messages", `${unpaid.length} pesanan sudah dipastikan belum dibayar.`, { messages })] };
   }
 
+  const reminded = outcome?.sent ?? [];
+  const scheduled = all<{ due_at: string }>("schedule_followup");
+  if (reminded.length > 0 && scheduled.length === 0 && !failed.includes("schedule_followup")) {
+    const again = { hours: REMIND_AFTER_HOURS, note: "Pengingat bayar sudah dikirim lewat misi tagih. Periksa apakah sudah dibayar." };
+    const recheck = ({ order_code }: { order_code: string }) => call("schedule_followup", "Supaya yang belum juga membayar tidak terlupa.", { order_code, ...again });
+    return { calls: [plan(STEPS, STEPS.indexOf(RECHECK)), ...reminded.map(recheck)] };
+  }
+
   if (!isPlanDone) {
-    const unneeded = found.orders.length === 0 ? [CHECK, COMPOSE, ASK, SEND] : unpaid.length === 0 ? [COMPOSE, ASK, SEND] : outcome ? [] : [SEND];
+    const unsent = found.orders.length === 0 ? [CHECK, COMPOSE, ASK, SEND] : unpaid.length === 0 ? [COMPOSE, ASK, SEND] : outcome ? [] : [SEND];
+    const unneeded = scheduled.length > 0 ? unsent : [...unsent, RECHECK];
     return { calls: [plan(STEPS, STEPS.length, { skipped: unneeded })] };
   }
   const skipped = [...untouchable, ...wanted.flatMap((order) => reasonAfterCheck(order, stateOf(order)))];
-  return { text: reportOf({ found, hours, unpaid, skipped, outcome, isRejected: isRejected("send_bulk_messages") }) };
+  return { text: reportOf({ found, hours, unpaid, skipped, outcome, isRejected: isRejected("send_bulk_messages"), checkedAgainAt: scheduled[0]?.due_at }) };
 }
 
 function reasonToSkip(order: Order): Reasons | null {
@@ -69,15 +79,16 @@ function reasonAfterCheck(order: Order, state: PaymentStatus["payment"] | undefi
   return [{ order, reason: (state && CHECKED[state]) ?? "pembayarannya belum bisa dipastikan" }];
 }
 
-type Report = { found: FoundOrders; hours: number; unpaid: Order[]; skipped: Reasons; outcome: BulkResult | undefined; isRejected: boolean };
+type Report = { found: FoundOrders; hours: number; unpaid: Order[]; skipped: Reasons; outcome: BulkResult | undefined; isRejected: boolean; checkedAgainAt: string | undefined };
 
-function reportOf({ found, hours, unpaid, skipped, outcome, isRejected }: Report): string {
+function reportOf({ found, hours, unpaid, skipped, outcome, isRejected, checkedAgainAt }: Report): string {
   const unsent = outcome?.skipped.map(({ customer, order_code: code, reason }) => `${customer} (${code}) ${reason}`) ?? [];
   const mentioned = [...(outcome?.sent ?? []), ...(outcome?.skipped ?? [])].map(({ order_code: code }) => code);
   const removed = outcome ? unpaid.filter(({ order_code: code }) => !mentioned.includes(code)) : [];
   const passed = [...skipped.map(({ order, reason }) => `${nameOf(order)} ${reason}`), ...unsent, ...removed.map((order) => `${nameOf(order)} kamu keluarkan dari daftar`)];
   return [
     headline(),
+    ...(checkedAgainAt ? [`Pembayarannya kuperiksa lagi ${checkedAgainAt}.`] : []),
     ...(passed.length > 0 ? [`Yang dilewati: ${list(passed)}.`] : []),
     ...(found.remaining > 0 ? [`Masih ada ${found.remaining} pesanan lain yang belum kuperiksa.`] : []),
   ].join(" ");
