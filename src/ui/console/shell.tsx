@@ -19,7 +19,7 @@ export function ConsoleShell({ shell, children }: { shell: Shell; children: Reac
   );
   return (
     <div id="konsol" className="grow wrap-break-word [--dasar-lekat:calc(64px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:[--dasar-lekat:0rem]">
-      <a href="#isi" className="sr-only z-30 rounded-m bg-tinta px-4 py-3 font-semibold text-kertas focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+      <a href="#isi" className="sr-only z-30 rounded-m bg-tinta font-semibold text-kertas focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3">
         Langsung ke isi halaman
       </a>
       <div className="panel-gulung sticky top-0 flex h-dvh flex-col gap-4 border-r border-garis px-3 pt-3 pb-5 max-lg:hidden">
