@@ -62,7 +62,7 @@ export function latestStep(calls: ToolEvent[]): ToolEvent | undefined {
 }
 
 // Yang kalimatnya di STEP baru benar sesudah aturannya memutuskan.
-const NEEDS_DECISION = ["apply_discount", "issue_refund", "send_bulk_messages", "confirm_payment_manually", "book_courier", "cancel_order", "adjust_stock"];
+const NEEDS_DECISION = ["create_payment_link", "apply_discount", "issue_refund", "send_bulk_messages", "confirm_payment_manually", "book_courier", "cancel_order", "adjust_stock"];
 export const isApproved = (approval: ToolEvent["approval"]) => approval?.status === "approved" || approval?.status === "edited_approved";
 
 function describeStep({ name, sentence, decision, approval, isSimulated, state, problem }: ToolEvent): string {

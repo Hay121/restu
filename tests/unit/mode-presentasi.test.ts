@@ -82,6 +82,10 @@ describe("teks penjelas", () => {
     expect(caption([call("apply_discount", change)])).toBe(expected);
   });
 
+  it("tidak mengaku menagih sebelum aturannya memutuskan", () => {
+    expect(caption([call("create_payment_link", { state: "running", sentence: "Tagihan KTH-1016" })])).toBe("Tagihan KTH-1016: aturannya diperiksa dulu.");
+  });
+
   it.each<[string, Trace["events"], string]>([
     ["direstui, tetapi gagal", [call("issue_refund", { ...card("approved"), ...failed("PROVIDER_REJECTED") })], "Selesai, tetapi aksi yang direstui pemilik belum berhasil."],
     ["direstui, tetapi jawabannya hilang", [call("issue_refund", { ...card("approved"), ...failed("PROVIDER_UNCERTAIN") })], "Selesai, tetapi hasil aksi yang direstui pemilik belum pasti."],

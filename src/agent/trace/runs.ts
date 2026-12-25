@@ -13,7 +13,7 @@ export type ActiveRun = Awaited<ReturnType<typeof listActiveRuns>>[number];
 export type RunRow = Awaited<ReturnType<typeof listRuns>>[number];
 export type OpenedTrace = NonNullable<Awaited<ReturnType<typeof openTrace>>>;
 
-// Run yang sedang dikerjakan agen, dengan langkah terakhirnya. Yang menunggu restu sudah tampil sebagai kartu, dan peristiwa
+// Run yang sedang dikerjakan agen, dengan langkahnya yang sedang atau terakhir dikerjakan. Yang menunggu restu sudah tampil sebagai kartu, dan peristiwa
 // yang antre belum dikerjakan siapa pun.
 export async function listActiveRuns(tx: Tx) {
   const runs = await tx.select().from(agentRuns).where(eq(agentRuns.status, "running")).orderBy(asc(agentRuns.startedAt));
@@ -21,7 +21,8 @@ export async function listActiveRuns(tx: Tx) {
     runs.map(async (run) => {
       const { id, goal, events } = await readTrace(tx, run, []);
       const calls = events.filter((event) => event.kind === "tool");
-      return { id, goal, startedAt: run.startedAt, lastStep: calls.findLast(({ problem }) => problem?.code !== "SKIPPED")?.sentence ?? null };
+      const latest = calls.find(({ state }) => state === "running") ?? calls.findLast(({ problem }) => problem?.code !== "SKIPPED");
+      return { id, goal, startedAt: run.startedAt, lastStep: latest?.sentence ?? null };
     }),
   );
 }

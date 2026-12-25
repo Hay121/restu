@@ -35,5 +35,5 @@ export function RecordingNote({ models, recordedAt }: Pick<Recording<unknown>, "
 function Reason() {
   const reason = useSearchParams().get("sebab");
   if (!isKnown(reason)) return null;
-  return <>{TOUR_REASONS[reason]} Pesan baru di toko demo belum dijawab. </>;
+  return <>{TOUR_REASONS[reason]} Pesan baru di toko demo mungkin belum dijawab. </>;
 }

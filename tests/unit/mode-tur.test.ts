@@ -83,11 +83,11 @@ describe("yang dikatakan tentang tayangannya", () => {
 
   it.each([
     ["sebab=jatah", "Kuota langsung hari ini habis."],
-    ["sebab=gangguan", "AI-nya sedang tidak menjawab."],
+    ["sebab=gangguan", "AI-nya tadi gagal menjawab."],
   ])("menjelaskan sebab pengunjung diarahkan ke sini: %s", (query, sentence) => {
     expect(describeNote(["gemini-contoh"])).not.toContain(sentence);
     address.query = query;
-    expect(describeNote(["gemini-contoh"])).toContain(`${sentence} Pesan baru di toko demo belum dijawab.`);
+    expect(describeNote(["gemini-contoh"])).toContain(`${sentence} Pesan baru di toko demo mungkin belum dijawab.`);
   });
 
   it("sebab yang tidak dikenal diabaikan", () => {

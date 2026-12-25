@@ -59,7 +59,7 @@ export type GuideStep = { number: number; title: string; hint: string; customer?
 
 // Panduan tiga menit di Panggung (PRD §7.9): yang dicoba, dan yang patut dilihat. Kapan tiap langkahnya tercentang ada di guide.ts.
 export const GUIDE: GuideStep[] = [
-  { ...FIRST_SCENARIO, hint: "Kirim teksnya sebagai Sari. Restu mengecek stok dan ongkir, lalu mengirim tautan bayar tanpa bertanya." },
+  { ...FIRST_SCENARIO, hint: "Kirim teksnya sebagai Sari. Restu mengecek stok dan ongkir, lalu mengirim tautan bayar. Selama masih dalam Batas Kuasa, pemilik tidak ditanya." },
   { ...DISCOUNT_SCENARIO, hint: "Kalau diskonnya di atas batas otomatis, Restu berhenti dan minta izin. Putuskan di Meja pemilik, misalnya ubah jadi 15%." },
   { number: 3, title: "Bayar sampai kurir", customer: FIRST_SCENARIO.customer, hint: "Sesudah langkah 1, tekan “Pelanggan membayar” di pesanan Sari. Restu memesan kurir, lalu mengirim nomor resinya." },
   { ...REACH_SCENARIO, hint: "Cold brew tidak bisa dikirim ke Surabaya. Restu menawarkan gantinya, bukan membuat pesanan yang mustahil." },
