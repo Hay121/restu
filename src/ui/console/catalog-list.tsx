@@ -20,7 +20,7 @@ const Shelf = ({ title, products }: { title: string; products: CatalogItem[] }) 
       <ul className="mt-2 divide-y divide-garis rounded-m border border-garis bg-permukaan">
         {products.map((product) => (
           <li key={product.sku} className="flex flex-wrap items-baseline gap-x-4 px-4 py-3 @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_6rem_6rem_5rem]">
-            <span className="min-w-0 flex-1 basis-40 font-semibold">{product.name}</span>
+            <span className="min-w-0 flex-1 basis-40 font-semibold text-pretty">{product.name}</span>
             <span className="text-right tabular-nums">{formatRupiah(product.priceIdr)}</span>
             <Stock {...product} />
             {product.level === "low" && (
