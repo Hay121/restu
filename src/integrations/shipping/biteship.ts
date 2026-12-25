@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { env } from "../../lib/env.ts";
+import { ProviderError } from "../errors.ts";
 import { callService, type Service } from "../http.ts";
 import type { ParcelState, RateQuote, ShippingProvider } from "./provider.ts";
 
@@ -24,6 +25,7 @@ const UNKNOWN_POSTAL_CODE = "40001001";
 const NO_COURIER = "40001010";
 const ALREADY_BOOKED = "40002060";
 const NOT_CANCELLABLE = "40002053";
+const NO_CODE = "HTTP_400"; // Pembatalan kedua ditolak tanpa kode, berbeda dari dokumentasinya.
 
 // Semua status pesanan Biteship. Keterangannya dibaca pemilik, karena beberapa keadaan yang berbeda punya status toko yang sama.
 const STATES = {
@@ -57,7 +59,11 @@ const orderAnswer = z.object({
   courier: z.object({ waybill_id: z.string().nullish() }).nullish(),
 });
 const bookedAnswer = z.object({ id: z.string().min(1), courier: orderAnswer.shape.courier });
-const duplicateAnswer = z.object({ details: z.object({ order_id: z.string().min(1), waybill_id: z.string().nullish() }) });
+// Dokumentasinya menjanjikan details, tetapi jawaban aslinya pada 25 Desember 2026 tidak memuatnya.
+const duplicateAnswer = z.object({
+  code: z.coerce.string().pipe(z.literal(ALREADY_BOOKED)),
+  details: z.object({ order_id: z.string().min(1), waybill_id: z.string().nullish() }).nullish(),
+});
 
 export const biteshipShipping: ShippingProvider = {
   name: "biteship",
@@ -103,8 +109,10 @@ export const biteshipShipping: ShippingProvider = {
       answer: z.union([bookedAnswer, duplicateAnswer]),
       expected: [ALREADY_BOOKED],
     });
-    if ("details" in answer) return { providerRef: answer.details.order_id, waybill: answer.details.waybill_id || null };
-    return { providerRef: answer.id, waybill: answer.courier?.waybill_id || null };
+    if ("id" in answer) return { providerRef: answer.id, waybill: answer.courier?.waybill_id || null };
+    // Kurirnya sudah dipesan, tetapi nomornya tidak diketahui. Pemilik yang mencarinya di dasbor Biteship.
+    if (!answer.details) throw new ProviderError(biteship.name, "uncertain", ALREADY_BOOKED);
+    return { providerRef: answer.details.order_id, waybill: answer.details.waybill_id || null };
   },
 
   async getStatus({ providerRef }) {
@@ -113,18 +121,20 @@ export const biteshipShipping: ShippingProvider = {
   },
 
   async cancel({ providerRef }) {
-    const { success } = await callService(biteship, {
+    const { success, code } = await callService(biteship, {
       method: "POST",
       path: `${orderPath(providerRef)}/cancel`,
       effect: "repeatable",
       body: { cancellation_reason_code: "others", cancellation_reason: "Dibatalkan toko" },
-      answer: z.object({ success: z.boolean() }),
-      expected: [NOT_CANCELLABLE],
+      answer: z.object({ success: z.boolean(), code: z.unknown().optional() }),
+      expected: [NOT_CANCELLABLE, NO_CODE],
     });
     if (success) return "cancelled";
     // Ditolak karena sudah berstatus lain. Bisa jadi sudah dijemput, bisa jadi memang sudah batal.
     const { status } = STATES[(await readOrder(providerRef)).status];
-    return status === "cancelled" ? "cancelled" : "too_late";
+    if (status === "cancelled") return "cancelled";
+    if (status === "booked" && code === undefined) throw new ProviderError(biteship.name, "unavailable", "STILL_BOOKED");
+    return "too_late";
   },
 };
 

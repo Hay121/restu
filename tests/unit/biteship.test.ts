@@ -140,6 +140,13 @@ describe("memesan kurir", () => {
     expect(sent[1]).toEqual(sent[0]);
   });
 
+  // Dokumentasinya menjanjikan nomor pemesanan yang lama, tetapi jawaban aslinya pada 25 Desember 2026 tidak memuatnya.
+  it("pemesanan yang sudah ada tetapi tidak disebut nomornya tetap belum pasti, dan tidak dipesan lagi", async () => {
+    const sent = answerWith(timeout(), refusal(40002060));
+    await expect(biteshipShipping.book(request)).rejects.toEqual(failure("uncertain", "40002060"));
+    expect(sent).toHaveLength(2);
+  });
+
   // Kalau disebut belum dikerjakan, simulasi menggantikannya padahal kurir aslinya mungkin sudah berangkat.
   it("tetap belum pasti bila tidak pernah terjawab", async () => {
     answerWith(timeout(), networkError("ECONNREFUSED"), networkError("ECONNREFUSED"));
@@ -240,6 +247,17 @@ describe("membatalkan kurir", () => {
   it("yang ternyata sudah batal tidak disebut terlambat", async () => {
     answerWith(timeout(), tooLate, state("cancelled"));
     expect(await biteshipShipping.cancel(parcel)).toBe("cancelled");
+  });
+
+  // Begitulah jawaban aslinya untuk pembatalan kedua: ditolak tanpa kode.
+  it("penolakan tanpa kode diperiksa statusnya dulu", async () => {
+    const withoutCode: Reply = [400, { success: false, error: "Cannot cancel order because order is on process of canceling" }];
+    answerWith(timeout(), withoutCode, state("cancelled"));
+    expect(await biteshipShipping.cancel(parcel)).toBe("cancelled");
+    answerWith(withoutCode, state("picked"));
+    expect(await biteshipShipping.cancel(parcel)).toBe("too_late");
+    answerWith(withoutCode, state("confirmed"));
+    await expect(biteshipShipping.cancel(parcel)).rejects.toEqual(failure("unavailable", "STILL_BOOKED"));
   });
 
   it("belum pasti bila tidak terjawab", async () => {
