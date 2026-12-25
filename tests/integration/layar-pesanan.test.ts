@@ -111,12 +111,16 @@ describe("rincian pesanan", () => {
     const [conversationId = ""] = await simulateStep(storeId(), { orderCode: "KTH-1010", step: "cancelled" });
     expect((await open("KTH-1010")).shipment).toMatchObject({ status: "cancelled", note: "Dibatalkan kurir" });
     await workOn({ tenantId: storeId(), conversationId });
+    await decide({ kind: "approve" }); // Paketnya sudah meninggalkan toko, jadi gantinya menunggu restu.
+    await workOn({ tenantId: storeId(), conversationId });
     const { timeline } = await open("KTH-1010");
     expect(timeline.map(({ text, actor }) => [text, actor])).toEqual([
       ["Pesanan dibuat", null],
       ["Pembayaran Rp369.000 diterima", null],
       [expect.stringMatching(/^Paket diserahkan ke kurir, resi SIM-/), null],
       ["Kiriman KTH-1010 dibatalkan kurir", "system"],
+      ["Minta restu: Pesan kurir untuk pesanan KTH-1010", "agent"],
+      ["Disetujui pemilik: Pesan kurir untuk pesanan KTH-1010", "owner"],
       [expect.stringMatching(/^Kurir simulasi \w+ dipesan untuk KTH-1010/), "agent"],
     ]);
   });

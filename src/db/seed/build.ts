@@ -9,6 +9,7 @@ type OrderItemRow = typeof table.orderItems.$inferInsert;
 type PaymentRow = typeof table.payments.$inferInsert;
 type ShipmentRow = typeof table.shipments.$inferInsert;
 type MovementRow = typeof table.stockMovements.$inferInsert;
+type TrackingEntry = table.TrackingEntry;
 
 // expiresAt kosong berarti tokonya tidak dihapus sendiri. Hanya toko juri yang boleh begitu.
 export type SeedOptions = { tenantId: string; now: Date; kind?: (typeof table.TENANT_KINDS)[number]; expiresAt: Date | null; invoiceTtlHours: number };
@@ -91,6 +92,9 @@ export function buildDemoStore({ tenantId, now, kind = "sandbox", expiresAt, inv
     });
 
     if (seed.status === "shipped" || seed.status === "delivered") {
+      const isDelivered = seed.status === "delivered";
+      const pickedUp: TrackingEntry = { status: "in_transit", note: "Sedang diantar kurir", at: addHours(createdAt, 5).toISOString() };
+      const received: TrackingEntry = { status: "delivered", note: "Sudah diterima", at: addHours(createdAt, 30).toISOString() };
       shipments.push({
         tenantId,
         orderId,
@@ -100,7 +104,9 @@ export function buildDemoStore({ tenantId, now, kind = "sandbox", expiresAt, inv
         service: seed.service,
         waybill: `SIM-${randomInt(10_000_000, 100_000_000)}`,
         costIdr: shippingCostIdr,
-        status: seed.status === "delivered" ? "delivered" : "in_transit",
+        status: isDelivered ? "delivered" : "in_transit",
+        tracking: isDelivered ? [pickedUp, received] : [pickedUp],
+        raw: { mock_status: isDelivered ? "delivered" : "in_transit" },
         createdAt: addHours(createdAt, 2),
       });
     }

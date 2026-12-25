@@ -16,6 +16,7 @@ import { searchProducts } from "./search-products.ts";
 import { sendBulkMessages } from "./send-bulk-messages.ts";
 import { sendCustomerMessage } from "./send-customer-message.ts";
 import type { Tool } from "./tool.ts";
+import { trackShipment } from "./track-shipment.ts";
 import { updatePlan } from "./update-plan.ts";
 import { upsertDraftOrder } from "./upsert-draft-order.ts";
 
@@ -29,6 +30,7 @@ export const TOOLS: Tool[] = [
   createPaymentLink,
   checkPaymentStatus,
   bookCourier,
+  trackShipment,
   issueRefund,
   cancelOrder,
   queryOrders,
