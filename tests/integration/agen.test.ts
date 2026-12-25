@@ -225,6 +225,7 @@ describe("run yang gagal", () => {
 
   // Yang hilang hanya ringkasan untuk pemilik. Naskahnya mengirim tautan di giliran ke-4 dan merapikan rencana di giliran ke-5.
   it.each([5, 6])("tidak meminta maaf ke pelanggan yang sudah memegang tautan bayar (model gagal di giliran ke-%i)", async (deadTurn) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const run = await startRun(FIRST_SCENARIO.text);
     const generate = vi.fn((request: LlmRequest) =>
       turnsIn(request) + 1 < deadTurn ? demoScript.generate(request) : Promise.reject(new LlmUnavailableError("utama: 429", "busy")),
@@ -233,6 +234,8 @@ describe("run yang gagal", () => {
     expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: expect.stringContaining("tidak sempat ditulis") });
     expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "agent"]);
     expect(generate).toHaveBeenCalledTimes(deadTurn); // Tidak menunggu model yang penuh hanya demi ringkasan.
+    const logged = JSON.stringify(log.mock.calls); // Tanpa ini, sebab kegagalannya tidak ada di mana pun.
+    for (const part of ["ringkasan run tidak tertulis", run.runId, "utama: 429"]) expect(logged).toContain(part);
   });
 
   it.each([

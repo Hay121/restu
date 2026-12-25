@@ -90,8 +90,9 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
   try {
     turn = await askModel(lock, worker, request, isServed ? 0 : MAX_RETRIES);
   } catch (error) {
-    if (isServed && error instanceof LlmUnavailableError) return finish(lock, withoutSummary);
-    throw error;
+    if (!isServed || !(error instanceof LlmUnavailableError)) throw error;
+    logError("ringkasan run tidak tertulis", { tenantId: lock.tenantId, runId: lock.runId }, error);
+    return finish(lock, withoutSummary);
   }
   const { raw, ...payload } = turn;
   await write(lock, (tx) => appendStep(tx, lock, { type: "model", payload, providerRaw: raw, durationMs: Date.now() - startedAt }));
