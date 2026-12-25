@@ -38,6 +38,14 @@ const shortDay = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "shor
 // Tanggalnya saja, misalnya 5 Jan 2027.
 export const formatDate = (date: Date) => day.format(date);
 
+// Tanggal dan jam yang ringkas, misalnya 24 Des 09.12.
+export const formatStamp = (date: Date) => `${shortDay.format(date)} ${formatClock(date)}`;
+
+// Bentuk yang dikenali lembar hitung dan isian tanggal: 2026-12-24 09:12:05, atau tanggalnya saja.
+const sheetTime = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Jakarta" });
+export const formatSheetTime = (date: Date) => sheetTime.format(date);
+export const formatIsoDate = (date: Date) => formatSheetTime(date).slice(0, 10);
+
 // Untuk daftar yang rapat: jam bila terjadi hari ini, tanggal bila lebih lama.
 export const formatMoment = (date: Date, now: Date) => (date >= startOfDay(now) ? formatClock(date) : shortDay.format(date));
 
@@ -54,6 +62,9 @@ export function startOfDay(now: Date): Date {
   const offsetMs = 7 * HOUR_MS, dayMs = 24 * HOUR_MS;
   return new Date(Math.floor((now.getTime() + offsetMs) / dayMs) * dayMs - offsetMs);
 }
+
+// Awal sebuah tanggal menurut WIB. date: 2026-12-24.
+export const startOfDate = (date: string) => new Date(`${date}T00:00:00+07:00`);
 
 export function hoursSince(date: Date, now: Date): number {
   return Math.floor((now.getTime() - date.getTime()) / HOUR_MS);
