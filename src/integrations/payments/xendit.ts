@@ -3,7 +3,7 @@ import { z } from "zod";
 import { env } from "../../lib/env.ts";
 import { ProviderError } from "../errors.ts";
 import { callService, type Service } from "../http.ts";
-import type { PaymentProvider } from "./provider.ts";
+import type { PaymentProvider, PaymentState } from "./provider.ts";
 
 // Memakai Payment Session, pengganti Invoice yang sudah disebut lama oleh Xendit (docs/adr/0007-penyedia-luar.md).
 const xendit: Service = {
@@ -30,14 +30,14 @@ const xendit: Service = {
 const V3 = { "api-version": "2024-11-11" };
 
 const SESSION_STATES = { ACTIVE: "pending", COMPLETED: "paid", EXPIRED: "expired", CANCELED: "expired" } as const;
+const PAYMENT_STATES = { SUCCEEDED: "paid", PENDING: "pending", AUTHORIZED: "pending", FAILED: "expired", CANCELED: "expired", EXPIRED: "expired" } as const;
 const REFUND_STATES = { PENDING: "pending", SUCCEEDED: "succeeded", FAILED: "failed" } as const;
 
 const sessionAnswer = z.object({
   status: z.enum(["ACTIVE", "COMPLETED", "EXPIRED", "CANCELED"]),
   payment_id: z.string().nullish(), // Terisi sesudah dibayar.
 });
-// Yang dibayar tepat saat kedaluwarsa sesinya tetap EXPIRED, tetapi pembayarannya ada dan uangnya sudah diterima.
-const stateOf = ({ status, payment_id }: z.output<typeof sessionAnswer>) => (payment_id && status !== "ACTIVE" ? "paid" : SESSION_STATES[status]);
+const paymentAnswer = z.object({ status: z.enum(["AUTHORIZED", "CANCELED", "SUCCEEDED", "FAILED", "EXPIRED", "PENDING"]) });
 const linkAnswer = z.object({ payment_session_id: z.string().min(1), payment_link_url: z.url({ protocol: /^https$/ }) });
 const refundAnswer = z.object({ refund_id: z.string().min(1), reference_id: z.string(), status: z.enum(["PENDING", "SUCCEEDED", "FAILED"]) });
 const refusedWith = <Code extends string>(code: Code) => z.object({ error_code: z.literal(code) });
@@ -79,7 +79,7 @@ export const xenditPayments: PaymentProvider = {
   },
 
   async getStatus({ providerRef }) {
-    return stateOf(await readSession(providerRef));
+    return readState(await readSession(providerRef));
   },
 
   async close({ providerRef }) {
@@ -91,7 +91,7 @@ export const xenditPayments: PaymentProvider = {
       expected: ["INVALID_SESSION_STATUS"],
     });
     // Hanya sesi yang masih terbuka yang bisa dibatalkan. Bila ditolak, tanyakan sudah jadi apa.
-    const state = stateOf("status" in answer ? answer : await readSession(providerRef));
+    const state = await readState("status" in answer ? answer : await readSession(providerRef));
     if (state === "pending") throw new ProviderError(xendit.name, "unavailable", "STILL_OPEN");
     return state === "paid" ? "paid" : "closed";
   },
@@ -128,6 +128,16 @@ export const xenditPayments: PaymentProvider = {
 
 const sessionPath = (providerRef: string) => `/sessions/${encodeURIComponent(providerRef)}`;
 const readSession = (providerRef: string) => callService(xendit, { method: "GET", path: sessionPath(providerRef), effect: "read", answer: sessionAnswer });
+
+// Sesi yang tertutup tepat saat pembelinya membayar tidak dijelaskan di dokumentasi Xendit. Adanya payment_id belum
+// membuktikan uangnya masuk (INV-05), jadi yang ditanya pembayarannya sendiri.
+async function readState({ status, payment_id: paymentId }: z.output<typeof sessionAnswer>): Promise<PaymentState> {
+  const state = SESSION_STATES[status];
+  if (state !== "expired" || !paymentId) return state;
+  const path = `/v3/payments/${encodeURIComponent(paymentId)}`;
+  const payment = await callService(xendit, { method: "GET", path, effect: "read", headers: V3, answer: paymentAnswer });
+  return PAYMENT_STATES[payment.status];
+}
 
 const resultOf = ({ refund_id, status }: z.output<typeof refundAnswer>) => ({ refundRef: refund_id, status: REFUND_STATES[status] });
 

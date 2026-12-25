@@ -106,12 +106,35 @@ describe("menanyakan status", () => {
     expect(sent).toEqual([{ method: "GET", url: `https://api.xendit.co/sessions/${bill.providerRef}`, headers: { accept: "application/json", authorization }, body: undefined }]);
   });
 
-  // Dibayar tepat saat kedaluwarsa: sesinya tetap EXPIRED, tetapi uangnya sudah diterima.
-  it.each(["EXPIRED", "CANCELED"])("sesi %s yang punya pembayaran dianggap lunas", async (status) => {
-    answerWith(session(status, "py-1"));
-    expect(await xenditPayments.getStatus(bill)).toBe("paid");
-    answerWith([409, { error_code: "INVALID_SESSION_STATUS" }], session(status, "py-1"));
-    expect(await xenditPayments.close(bill)).toBe("paid");
+  // Sesi yang tertutup tetapi punya payment_id tidak dijelaskan di dokumentasinya. Nomornya belum membuktikan uangnya masuk
+  // (INV-05), jadi yang ditanya pembayarannya sendiri.
+  describe.each(["EXPIRED", "CANCELED"])("sesi %s yang punya pembayaran", (closed) => {
+    it.each([
+      ["SUCCEEDED", "paid"],
+      ["PENDING", "pending"],
+      ["AUTHORIZED", "pending"],
+      ["FAILED", "expired"],
+      ["CANCELED", "expired"],
+      ["EXPIRED", "expired"],
+    ])("pembayarannya %s: %s", async (status, state) => {
+      const sent = answerWith(session(closed, "py-1/2"), [200, { payment_id: "py-1/2", status }]);
+      expect(await xenditPayments.getStatus(bill)).toBe(state);
+      expect(sent[1]).toMatchObject({ method: "GET", url: "https://api.xendit.co/v3/payments/py-1%2F2", headers: { "api-version": "2024-11-11" } });
+    });
+
+    it("ditutup: yang sudah masuk disebut lunas, yang belum pasti tidak disebut tertutup", async () => {
+      const refused: Reply = [409, { error_code: "INVALID_SESSION_STATUS" }];
+      answerWith(refused, session(closed, "py-1"), [200, { status: "SUCCEEDED" }]);
+      expect(await xenditPayments.close(bill)).toBe("paid");
+      answerWith(refused, session(closed, "py-1"), [200, { status: "PENDING" }]);
+      await expect(xenditPayments.close(bill)).rejects.toEqual(failure("unavailable", "STILL_OPEN"));
+    });
+  });
+
+  it.each(["ACTIVE", "COMPLETED"])("sesi %s sudah jelas, jadi pembayarannya tidak ditanyakan lagi", async (status) => {
+    const sent = answerWith(session(status, "py-1"));
+    await xenditPayments.getStatus(bill);
+    expect(sent).toHaveLength(1);
   });
 
   it("status yang tidak dikenal tidak ditebak", async () => {
