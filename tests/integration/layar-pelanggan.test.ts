@@ -1,17 +1,31 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
-import { customers } from "@/db/schema";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { listConversations } from "@/agent/runtime/conversations";
+import { workOn } from "@/agent/runtime/triggers";
+import { POST as block } from "@/app/api/customers/block/route";
+import { POST as unblock } from "@/app/api/customers/unblock/route";
+import { agentRuns, customers } from "@/db/schema";
+import { readAuditQuery } from "@/domain/audit/filter";
+import { listAudit } from "@/domain/audit/list";
 import { listCustomers, readCustomer } from "@/domain/customers/list";
 import { cancelOrder } from "@/domain/orders/cancel";
+import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
 import { createSandbox } from "@/domain/demo/sandbox";
+import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore, readOrderByCode } from "./agent-helpers";
 import { owner } from "./helpers";
+
+// after() hanya ada di dalam server Next.js. Di sini yang diperiksa pekerjaan apa yang dijadwalkan.
+const scheduled = vi.hoisted(() => vi.fn());
+vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
 
 const { storeId, inStore, say } = freshStore();
 let dimas = "";
 const idOf = async (name: string) => (await inStore((tx) => tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, name))))[0]?.id ?? "";
 beforeEach(async () => {
+  scheduled.mockReset();
   dimas = await idOf("Dimas Aryo");
 });
 const profile = (id = dimas) => inStore((tx) => readCustomer(tx, id));
@@ -63,5 +77,58 @@ describe("profil pelanggan", () => {
     const [stranger] = await owner`select id from customers where tenant_id = ${other.tenantId} limit 1`;
     expect(await profile(stranger?.id)).toBeNull();
     await owner`delete from tenants where id = ${other.tenantId}`;
+  });
+});
+
+describe("blokir dan buka blokir", () => {
+  const site = "http://localhost:3000";
+  async function press(route: typeof block, { customerId = dimas, origin = site, isSignedIn = true } = {}) {
+    const session = await createSessionToken({ tenantId: storeId(), expiresAt: new Date(Date.now() + 60_000) });
+    const headers = { host: "localhost:3000", origin, "content-type": "application/json", ...(isSignedIn && { cookie: `${SESSION_COOKIE}=${session}` }) };
+    return route(new NextRequest(`${site}/api/uji`, { method: "POST", headers, body: JSON.stringify({ customerId }) }));
+  }
+  const auditOf = async (aksi: string) => (await inStore((tx) => listAudit(tx, readAuditQuery({ aksi })))).entries;
+
+  it("masuk audit atas nama pemilik, dan hanya sekali walau tombolnya ditekan dua kali", async () => {
+    expect((await press(block)).status).toBe(200);
+    expect((await press(block)).status).toBe(200);
+    expect(await profile()).toMatchObject({ isBlocked: true });
+    expect(await auditOf("customer.blocked")).toMatchObject([{ actor: "owner", label: "Pelanggan diblokir", entityType: "customer", entityId: dimas, customerName: "Dimas Aryo", summary: "Pemilik memblokir Dimas Aryo" }]);
+    expect((await press(unblock)).status).toBe(200);
+    expect(await profile()).toMatchObject({ isBlocked: false });
+    expect(await auditOf("customer.unblocked")).toMatchObject([{ actor: "owner", label: "Blokir pelanggan dibuka", summary: "Pemilik membuka blokir Dimas Aryo" }]);
+    expect((await inStore(listCustomers)).rows.filter(({ isBlocked }) => isBlocked)).toEqual([]);
+  });
+
+  it("selama diblokir pesannya tidak dikerjakan Restu, dan sesudah dibuka langsung dikerjakan", async () => {
+    await press(block);
+    const { conversationId } = await say(DISCOUNT_SCENARIO.text, "Dimas Aryo");
+    await workOn({ tenantId: storeId(), conversationId });
+    const runs = () => inStore((tx) => tx.select({ status: agentRuns.status }).from(agentRuns));
+    expect(await runs()).toEqual([]);
+    expect(await inStore(listConversations)).toMatchObject([{ customerName: "Dimas Aryo", isBlocked: true, activity: "idle" }]);
+    expect(scheduled).not.toHaveBeenCalled();
+
+    await press(unblock);
+    expect(scheduled).toHaveBeenCalledOnce();
+    await scheduled.mock.calls[0]?.[0]();
+    expect(await runs()).toEqual([{ status: "waiting_approval" }]);
+  });
+
+  it("membuka blokir tidak membangunkan percakapan pelanggan lain", async () => {
+    await say("Halo", "Sari Wulandari");
+    await press(block);
+    await press(unblock);
+    expect(scheduled).not.toHaveBeenCalled();
+  });
+
+  it("menolak yang tanpa sesi, dari situs lain, dan pelanggan toko lain", async () => {
+    for (const route of [block, unblock]) {
+      expect((await press(route, { isSignedIn: false })).status).toBe(401);
+      expect((await press(route, { origin: "https://lain.example" })).status).toBe(403);
+      expect((await press(route, { customerId: randomUUID() })).status).toBe(404);
+    }
+    expect((await press(block, { customerId: "bukan-uuid" })).status).toBe(400);
+    expect(await profile()).toMatchObject({ isBlocked: false });
   });
 });

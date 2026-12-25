@@ -17,7 +17,7 @@ const toolEvent = (change: Partial<ToolEvent>): ToolEvent => ({
   decision: null, approval: null, state: "running", problem: null, durationMs: null, args: {}, output: null, ...change,
 });
 const paused = { isPaused: true, blownBecause: null, level: "mandat" } as const;
-const conversation = (change: Partial<NonNullable<StageView["conversation"]>>) => ({ id: "c1", isTakenOver: false, unanswered: [], openTask: null, ...change });
+const conversation = (change: Partial<NonNullable<StageView["conversation"]>>) => ({ id: "c1", isBlocked: false, isTakenOver: false, unanswered: [], openTask: null, ...change });
 
 describe("status agen", () => {
   const show = (agent: StageView["agent"]) => textOf(markupOf(AgentSwitch, { agent, act: async () => null, className: "" }));
@@ -57,6 +57,8 @@ describe("siapa yang memegang percakapan", () => {
     ["dijeda selagi bekerja", { activity: "stopping", agent: paused }, "Restu sedang berhenti"],
     ["diambil alih", { conversation: conversation({ isTakenOver: true }) }, "kamu yang melayani"],
     ["diambil alih selagi dijeda", { conversation: conversation({ isTakenOver: true }), agent: paused }, "kamu yang melayani"],
+    ["diblokir", { conversation: conversation({ isBlocked: true }) }, "kamu blokir, jadi Restu tidak membalas"],
+    ["diblokir selagi kartunya menunggu", { conversation: conversation({ isBlocked: true }), activity: "waiting" }, "menunggu keputusanmu"],
     ["belum pernah menulis", { conversation: null }, "belum pernah menulis"],
   ])("%s", (_case, change, text) => {
     expect(showDesk(change)).toContain(`Dimas Aryo: ${text}`);

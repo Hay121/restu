@@ -3,6 +3,7 @@ import { recordAudit } from "../../domain/audit/record.ts";
 import { lockConversation, readRecipient, sendOwnerMessage } from "../../domain/conversations/messages.ts";
 import { listUnansweredMessages, requeueMessages } from "../../domain/conversations/queue.ts";
 import { transferConversation } from "../../domain/conversations/transfer.ts";
+import { setBlocked } from "../../domain/customers/block.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { pauseStore, resumeStore } from "../../domain/store/pause.ts";
 import { withdrawApprovals } from "../approvals/decide.ts";
@@ -25,6 +26,16 @@ export function resumeAgent(tenantId: string): Promise<string[]> {
   return withTenant(tenantId, async (tx) => {
     await resumeStore(tx, tenantId);
     return (await listConversations(tx)).filter(({ activity }) => activity === "working").map(({ id }) => id);
+  });
+}
+
+export const blockCustomer = (tenantId: string, customerId: string) => withTenant(tenantId, (tx) => setBlocked(tx, { tenantId, customerId }, true));
+
+// Mengembalikan percakapannya bila ada pesan yang menunggu selama ia diblokir.
+export function unblockCustomer(tenantId: string, customerId: string): Promise<string[]> {
+  return withTenant(tenantId, async (tx) => {
+    await setBlocked(tx, { tenantId, customerId }, false);
+    return (await listConversations(tx)).filter((chat) => chat.customerId === customerId && chat.activity === "working").map(({ id }) => id);
   });
 }
 

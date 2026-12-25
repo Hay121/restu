@@ -43,5 +43,6 @@ function holderOf({ agent, conversation, activity }: StageView): string {
   if (activity === "stopping") return "Restu sedang berhenti";
   if (conversation.isTakenOver) return "kamu yang melayani";
   if (agent.isPaused) return "Restu dijeda";
+  if (conversation.isBlocked && activity === "idle") return "kamu blokir, jadi Restu tidak membalas";
   return { working: "Restu sedang bekerja", waiting: "menunggu keputusanmu", stuck: "belum selesai", idle: "ditangani Restu" }[activity];
 }

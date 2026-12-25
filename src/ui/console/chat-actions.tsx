@@ -9,7 +9,7 @@ import { useAction } from "@/ui/use-action";
 import { useDraft } from "@/ui/use-draft";
 import { useOwnerAct } from "./use-owner-act";
 
-type Chat = Pick<ChatView, "id" | "customerId" | "customerName" | "isTakenOver" | "unanswered" | "activity" | "openTask">;
+type Chat = Pick<ChatView, "id" | "customerId" | "customerName" | "isBlocked" | "isTakenOver" | "unanswered" | "activity" | "openTask">;
 
 // Memindahkan percakapan antara Restu dan pemilik.
 export function HolderButton({ chat: { id, customerId, isTakenOver } }: { chat: Chat }) {
@@ -42,7 +42,7 @@ export function ChatNews({ chat }: { chat: Pick<ChatView, "id" | "customerId" | 
 
 // Kaki percakapan: kotak balasan selama pemilik yang melayani, atau keterangan siapa yang membalas.
 export function ChatFooter({ chat, isPaused }: { chat: Chat; isPaused: boolean }) {
-  const { id, customerId, customerName, isTakenOver, unanswered, activity, openTask } = chat;
+  const { id, customerId, customerName, isBlocked, isTakenOver, unanswered, activity, openTask } = chat;
   const act = useOwnerAct(customerId);
   const [text, setText] = useDraft(id);
   if (isTakenOver) {
@@ -55,6 +55,11 @@ export function ChatFooter({ chat, isPaused }: { chat: Chat; isPaused: boolean }
     );
   }
   if (activity === "waiting") return <p className="text-sm text-tinta-2">Restu melanjutkan sesudah kamu memutuskan kartunya.</p>;
-  const situation = isPaused ? "Restu sedang dijeda, jadi belum ada yang membalas." : activity === "stuck" ? "Restu berhenti sebelum selesai." : "Restu yang membalas di sini.";
-  return <p className="text-sm text-tinta-2">{situation} Ambil alih kalau kamu mau membalas sendiri.</p>;
+  return <p className="text-sm text-tinta-2">{situationOf({ isBlocked, isPaused, activity })} Ambil alih kalau kamu mau membalas sendiri.</p>;
+}
+
+function situationOf({ isBlocked, isPaused, activity }: Pick<Chat, "isBlocked" | "activity"> & { isPaused: boolean }): string {
+  if (isBlocked) return "Kamu memblokir pelanggan ini, jadi Restu tidak membalas.";
+  if (isPaused) return "Restu sedang dijeda, jadi belum ada yang membalas.";
+  return activity === "stuck" ? "Restu berhenti sebelum selesai." : "Restu yang membalas di sini.";
 }

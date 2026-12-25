@@ -4,6 +4,7 @@ import type { Activity } from "@/domain/audit/latest";
 export function placeOf({ entityType, entityId, orderCode, action }: Pick<Activity, "entityType" | "entityId" | "orderCode" | "action">): string | null {
   if (orderCode) return `/pesanan/${orderCode}`;
   if (entityType === "conversation") return `/percakapan/${entityId}`;
+  if (entityType === "customer") return `/pelanggan/${entityId}`;
   if (entityType === "run") return `/jejak/${entityId}`;
   if (entityType === "mandate") return "/batas-kuasa";
   if (entityType !== "approval") return null;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { readCustomer } from "@/domain/customers/list";
+import { BlockButton } from "@/ui/console/block-button";
 import { BlockedMark } from "@/ui/console/blocked-mark";
 import { CustomerNote } from "@/ui/console/customer-note";
 import { TextLink } from "@/ui/console/link";
@@ -22,7 +23,7 @@ export default async function CustomerPage({ params }: PageProps<"/pelanggan/[id
 
   const { name, isBlocked, conversationId, orders } = customer;
   return (
-    <Page title={name} back={{ href: "/pelanggan", label: "Pelanggan" }} note={isBlocked && <BlockedMark />}>
+    <Page title={name} back={{ href: "/pelanggan", label: "Pelanggan" }} action={<BlockButton customer={customer} />} note={isBlocked && <BlockedMark />}>
       <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-8 @2xl:grid-cols-[21rem_minmax(0,1fr)] @2xl:items-start">
         <div>
           <CustomerNote customer={customer} />

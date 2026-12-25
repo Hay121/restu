@@ -61,7 +61,7 @@ export async function readStage(tx: Tx, customerId: string) {
       customerId,
       agent: await readAgent(tx),
       // Percakapan yang dibuka. null bila pelanggannya belum pernah menulis.
-      conversation: opened ? { id: opened.id, isTakenOver: opened.isTakenOver, unanswered: opened.unanswered, openTask: opened.openTask } : null,
+      conversation: opened ? { id: opened.id, isBlocked: opened.isBlocked, isTakenOver: opened.isTakenOver, unanswered: opened.unanswered, openTask: opened.openTask } : null,
       activity: opened?.activity ?? "idle",
       isMissionActive: mission !== null,
       // Pelanggan yang percakapannya sudah di tangan pemilik dan masih menunggu balasannya, di seluruh toko.

@@ -13,6 +13,8 @@ export const AUDIT_ACTIONS = {
   "conversation.taken_over": "Percakapan diambil alih",
   "conversation.released": "Percakapan dikembalikan",
   "conversation.retried": "Diminta coba lagi",
+  "customer.blocked": "Pelanggan diblokir",
+  "customer.unblocked": "Blokir pelanggan dibuka",
   "approval.requested": "Restu diminta",
   "approval.approved": "Disetujui",
   "approval.edited_approved": "Disetujui dengan perubahan",

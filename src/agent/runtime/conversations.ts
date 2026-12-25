@@ -52,6 +52,7 @@ export async function listConversations(tx: Tx, now = Date.now()) {
       id,
       customerId,
       customerName,
+      isBlocked,
       isTakenOver,
       unanswered: unanswered.map(({ body }) => body),
       activity,

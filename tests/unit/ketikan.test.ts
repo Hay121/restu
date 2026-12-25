@@ -62,7 +62,7 @@ describe("ketikan yang belum terkirim", () => {
 
 // Kuncinya id yang ditulisi, supaya ketikan satu toko tidak muncul di toko lain.
 describe("tiap isian pemilik menyimpan ketikannya", () => {
-  const chat = { id: "percakapan-1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: true, unanswered: [], activity: "idle" as const, openTask: null };
+  const chat = { id: "percakapan-1", customerId: "dimas", customerName: "Dimas Aryo", isBlocked: false, isTakenOver: true, unanswered: [], activity: "idle" as const, openTask: null };
   const question: CardApproval = {
     id: "kartu-1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: true, reason: null, ruleId: "TANYA", policyReason: "Hanya kamu yang tahu.",
     minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,

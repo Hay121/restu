@@ -41,5 +41,7 @@ function sentenceOf({ action, actor, customerName, summary }: Activity): string 
   if (action === "conversation.released") return `Kamu mengembalikan percakapan ${customerName} ke Restu`;
   if (action === "conversation.handed_over") return `Restu menyerahkan percakapan ${customerName} ke kamu`;
   if (action === "conversation.retried") return `Kamu meminta Restu mencoba lagi untuk ${customerName}`;
+  if (action === "customer.blocked") return `Kamu memblokir ${customerName}`;
+  if (action === "customer.unblocked") return `Kamu membuka blokir ${customerName}`;
   return summary;
 }

@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const row: ChatRow = {
-  id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle", openTask: null, stuckRunId: null, isAbandoned: false, needsYou: false,
+  id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isBlocked: false, isTakenOver: false, unanswered: [], activity: "idle", openTask: null, stuckRunId: null, isAbandoned: false, needsYou: false,
   latest: { conversationId: "c1", sender: "agent", text: "Siap, Kak.", at: new Date("2026-12-25T07:01:00Z") },
 };
 
@@ -26,6 +26,8 @@ describe("daftar percakapan", () => {
     ["diambil alih", { isTakenOver: true }, false, "Kamu yang melayani"],
     ["berhenti sebelum selesai", { activity: "stuck", needsYou: true }, false, "Belum selesai"],
     ["agen dijeda", {}, true, "Restu dijeda"],
+    ["diblokir", { isBlocked: true }, true, "Diblokir"],
+    ["diblokir tetapi diambil alih", { isBlocked: true, isTakenOver: true }, false, "Kamu yang melayani"],
   ])("%s", (_case, change, isPaused, label) => {
     expect(textOf(list(change, isPaused))).toContain(label);
   });
@@ -88,7 +90,7 @@ describe("pesanan pelanggannya", () => {
 });
 
 describe("kaki percakapan", () => {
-  const chat = { id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle" as const, openTask: null, newsRun: null, timeline: [] };
+  const chat = { id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isBlocked: false, isTakenOver: false, unanswered: [], activity: "idle" as const, openTask: null, newsRun: null, timeline: [] };
   const footer = (change: Partial<typeof chat> | object = {}, isPaused = false) => textOf(markupOf(ChatFooter, { chat: { ...chat, ...change }, isPaused }));
 
   it("selama dipegang pemilik ada kotak balasan, tanpa itu ada keterangan siapa yang membalas", () => {
@@ -98,6 +100,7 @@ describe("kaki percakapan", () => {
     expect(footer()).toContain("Restu yang membalas di sini. Ambil alih kalau kamu mau membalas sendiri.");
     expect(footer({ activity: "waiting" })).toContain("Restu melanjutkan sesudah kamu memutuskan kartunya.");
     expect(footer({}, true)).toContain("Restu sedang dijeda, jadi belum ada yang membalas. Ambil alih kalau kamu mau membalas sendiri.");
+    expect(footer({ isBlocked: true })).toContain("Kamu memblokir pelanggan ini, jadi Restu tidak membalas. Ambil alih kalau kamu mau membalas sendiri.");
   });
 
   it("yang berhenti sebelum selesai menyebut sebabnya dan bisa dicoba lagi", () => {

@@ -9,7 +9,7 @@ export const calmStage: StageView = {
   cursor: 0,
   customerId: "dimas",
   agent: { isPaused: false, blownBecause: null, level: "mandat" },
-  conversation: { id: "c1", isTakenOver: false, unanswered: [], openTask: null },
+  conversation: { id: "c1", isBlocked: false, isTakenOver: false, unanswered: [], openTask: null },
   activity: "idle",
   isMissionActive: false,
   awaitingReply: [],

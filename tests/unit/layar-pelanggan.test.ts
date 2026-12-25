@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { Activity } from "@/domain/audit/latest";
 import type { CustomerProfile, CustomerRow } from "@/domain/customers/list";
+import { ActivityList } from "@/ui/console/activity-list";
+import { BlockButton } from "@/ui/console/block-button";
 import { CustomerList } from "@/ui/console/customer-list";
 import { CustomerNote } from "@/ui/console/customer-note";
 import { OrderRows } from "@/ui/console/order-rows";
 import { markupOf, textOf } from "./stage-view";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 
@@ -39,5 +44,21 @@ describe("profil pelanggan", () => {
     const orders = [{ code: "KTH-1010", status: "shipped" as const, totalIdr: 369_000, createdAt: new Date("2026-12-22T19:02:00Z"), customerName: "Dimas Aryo", goods: "2 Halimun" }];
     expect(textOf(markupOf(OrderRows, { orders, now }))).toContain("KTH-1010 Dimas Aryo");
     expect(textOf(markupOf(OrderRows, { orders, now, isOneCustomer: true }))).toMatch(/KTH-1010 Rp369\.000 2 Halimun/);
+  });
+});
+
+describe("blokir", () => {
+  const button = (isBlocked: boolean) => textOf(markupOf(BlockButton, { customer: { id: "dimas", name: "Dimas Aryo", isBlocked } })).trim();
+
+  it("menyebut akibatnya sebelum dilakukan", () => {
+    expect(button(false)).toMatch(/^Blokir pelanggan Blokir Dimas Aryo\? Restu tidak akan membalas atau mengiriminya pesan lagi, .*Pesannya tetap masuk, dan kamu tetap bisa membalasnya sendiri\. Blokir Batal$/);
+    expect(button(true)).toMatch(/^Buka blokir Buka blokir Dimas Aryo\? Restu melayaninya lagi seperti biasa\. Pesan yang belum terjawab langsung dikerjakan, sesuai Batas Kuasa\. Buka blokir Batal$/);
+  });
+
+  it.each([["customer.blocked", "Kamu memblokir Dimas Aryo"], ["customer.unblocked", "Kamu membuka blokir Dimas Aryo"]])("tercatat di Aktivitas terbaru: %s", (action, text) => {
+    const row: Activity = { id: 1, actor: "owner", isApproved: false, action, entityType: "customer", entityId: "dimas", orderCode: null, customerName: "Dimas Aryo", summary: "Pemilik memblokir Dimas Aryo", createdAt: now };
+    const html = markupOf(ActivityList, { rows: [row], now });
+    expect(textOf(html)).toContain(`${text} Kamu, 14.02`);
+    expect(html).toContain('href="/pelanggan/dimas"');
   });
 });
