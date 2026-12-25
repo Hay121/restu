@@ -35,5 +35,5 @@ Semuanya 61 percobaan, dan 59 lulus saat dimainkan. Laporan yang keliru di baris
 ## Yang perlu diketahui
 
 - **Gerbang rilis PRD §9.4 belum terpenuhi.** Syaratnya tiga putaran penuh, sekitar 500 sampai 750 permintaan, jadi perlu lebih dari satu hari jatah.
-- Agennya biasanya menjawab satu giliran dalam 2 sampai 5 detik. Kalau model utamanya penuh, cadangannya yang menjawab.
+- **Kecepatannya naik turun di sisi Google.** Pesanan biasa (enam giliran) pernah selesai dalam 11 detik dan pernah 35 detik, pada malam yang sama dan dengan ukuran permintaan yang sama. Kalau model utamanya penuh, cadangannya yang menjawab.
 - Kalau batas di AI Studio berubah, cukup ubah variabelnya. Kodenya tidak perlu disentuh.
