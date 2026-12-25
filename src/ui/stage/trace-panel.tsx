@@ -17,11 +17,11 @@ export function TracePanel({ runs, isLoading }: { runs: Trace[]; isLoading: bool
       aria-label="Jejak"
       className="flex h-full flex-col overflow-hidden rounded-l bg-jejak-latar text-jejak-teks **:focus-visible:outline-jejak-teks"
     >
-      <div className="px-4 pt-2">
+      <div className="px-4 pt-2 @max-3xs:px-2">
         <TraceHead isTechnical={isTechnical} onTechnical={setTechnical} />
       </div>
 
-      <div ref={panel} className="panel-gulung relative min-h-0 flex-1 px-4 pb-4" tabIndex={0} role="group" aria-label="Langkah agen">
+      <div ref={panel} className="panel-gulung relative min-h-0 flex-1 px-4 pb-4 @max-3xs:px-2" tabIndex={0} role="group" aria-label="Langkah agen">
         {latest ? (
           <Run {...latest} isTechnical={isTechnical} />
         ) : (

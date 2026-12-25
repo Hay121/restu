@@ -3,7 +3,12 @@ import { formatRoughly } from "@/lib/time";
 
 const MINUTE_MS = 60_000;
 const NOTHING = "belum ada";
-const VALUE = "py-1 pl-4 text-right font-semibold whitespace-nowrap tabular-nums";
+const COLUMNS = { today: "Hari ini", week: "7 hari" };
+
+// Di tempat yang sempit, angkanya turun ke bawah namanya dan menyebut kolomnya sendiri. Perannya ditulis lagi, seperti di
+// AuditTable.
+const VALUE =
+  "py-1 pl-4 text-right font-semibold whitespace-nowrap tabular-nums @max-xs:block @max-xs:p-0 @max-xs:text-left @max-xs:whitespace-normal @max-xs:before:font-normal @max-xs:before:text-tinta-2 @max-xs:before:content-[attr(data-kolom)]";
 
 // Dasbor Dampak (PRD §7.5 S2). Perkiraan waktunya tidak pernah tampil tanpa anggapan menitnya (PRD §12.1).
 export function ImpactNote({ impact: { orders, steps, savedMinutes, decided, medianMs, held } }: { impact: Impact }) {
@@ -13,16 +18,16 @@ export function ImpactNote({ impact: { orders, steps, savedMinutes, decided, med
   }
   return (
     <div className="mt-2 rounded-m border border-garis bg-permukaan px-4 py-3">
-      <table className="w-full">
+      <table role="table" className="w-full @max-xs:block">
         <caption className="sr-only">Dampak Restu hari ini dan 7 hari terakhir</caption>
-        <thead>
-          <tr className="text-right text-sm text-tinta-2">
-            <td />
-            <th scope="col" className="pl-4 font-normal">Hari ini</th>
-            <th scope="col" className="pl-4 font-normal">7 hari</th>
+        <thead role="rowgroup" className="@max-xs:sr-only">
+          <tr role="row" className="text-right text-sm text-tinta-2">
+            <td role="cell" />
+            <th role="columnheader" scope="col" className="pl-4 font-normal">{COLUMNS.today}</th>
+            <th role="columnheader" scope="col" className="pl-4 font-normal">{COLUMNS.week}</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup" className="@max-xs:block">
           <Row label="Pesanan selesai tanpa kamu" values={orders} show={({ total, alone }) => (total > 0 ? `${alone} dari ${total}` : NOTHING)} />
           <Row label="Perkiraan waktu yang dihemat" values={savedMinutes} show={(minutes) => (minutes > 0 ? formatRoughly(minutes * MINUTE_MS) : NOTHING)} />
           <Row label="Restu yang kamu putuskan" values={decided} show={String} />
@@ -35,7 +40,7 @@ export function ImpactNote({ impact: { orders, steps, savedMinutes, decided, med
           <p>Dari mana perkiraan 7 harinya:</p>
           <dl className="mt-1 grid gap-0.5">
             {done.map(({ label, minutes, week }) => (
-              <div key={label} className="flex justify-between gap-3">
+              <div key={label} className="flex justify-between gap-x-3 @max-xs:flex-wrap">
                 <dt>{label}</dt>
                 <dd className="shrink-0 tabular-nums">
                   {week} × {minutes} menit
@@ -51,9 +56,9 @@ export function ImpactNote({ impact: { orders, steps, savedMinutes, decided, med
 }
 
 const Row = <T,>({ label, values, show }: { label: string; values: Both<T>; show: (value: T) => string }) => (
-  <tr className="align-baseline">
-    <th scope="row" className="py-1 text-left font-normal">{label}</th>
-    <td className={VALUE}>{show(values.today)}</td>
-    <td className={VALUE}>{show(values.week)}</td>
+  <tr role="row" className="align-baseline @max-xs:block @max-xs:py-1">
+    <th role="rowheader" scope="row" className="py-1 text-left font-normal @max-xs:block @max-xs:p-0">{label}</th>
+    <td role="cell" data-kolom={`${COLUMNS.today}: `} className={VALUE}>{show(values.today)}</td>
+    <td role="cell" data-kolom={`${COLUMNS.week}: `} className={VALUE}>{show(values.week)}</td>
   </tr>
 );

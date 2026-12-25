@@ -16,10 +16,10 @@ export function CallBar({ pending: [approval, ...otherApprovals], awaitingReply:
     <button
       type="button"
       onClick={() => onAnswer(approval ? null : (customer?.customerId ?? null))}
-      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-m px-3 py-2 text-left text-sm font-semibold lg:hidden ${approval ? "bg-tunggu-lembut text-tunggu" : "bg-manual-lembut text-manual"}`}
+      className={`flex min-h-11 cursor-pointer flex-wrap items-center gap-2 rounded-m px-3 py-2 text-left text-sm font-semibold lg:hidden ${approval ? "bg-tunggu-lembut text-tunggu" : "bg-manual-lembut text-manual"}`}
     >
       <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
-      <span className="grow">
+      <span className="min-w-0 grow basis-24">
         {approval
           ? otherApprovals.length > 0
             ? `Restu menunggu ${otherApprovals.length + 1} keputusanmu`

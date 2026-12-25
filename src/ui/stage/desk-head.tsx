@@ -14,7 +14,7 @@ export function DeskHead({ stage, customerName, isLoading, act }: Props) {
     ? { label: "Kembalikan ke Restu", busy: "Mengembalikan…", path: "release" }
     : { label: "Ambil alih", busy: "Mengambil alih…", path: "takeover" };
   return (
-    <div className="border-b border-garis px-4 py-2">
+    <div className="border-b border-garis px-4 py-2 @max-3xs:px-2">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
         <h2 className="text-lg leading-tight font-bold">Meja pemilik</h2>
         {conversation && (

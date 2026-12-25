@@ -27,10 +27,11 @@ export function StagePanels({ stage, panels, tab, onTab, countsFrom, caption, on
   const { agent, chat, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   return (
-    // Di ponsel, status agen, deretan tab, dan satu panel bersama-sama setinggi layar.
-    <div ref={frameRef} className="flex h-[calc(100dvh-1.25rem)] min-h-120 scroll-mt-2 scroll-mb-3 flex-col gap-3 lg:contents">
+    // Di ponsel, status agen, deretan tab, dan satu panel bersama-sama setinggi layar. Tinggi terkecilnya 480 px, dan bertambah
+    // lebih cepat daripada hurufnya, supaya isi panelnya tetap kebagian tempat saat hurufnya dibesarkan. Teks penjelas menambah tingginya.
+    <div ref={frameRef} className={`@container flex h-[calc(100dvh-1.25rem)] ${caption === null ? "min-h-[calc(60rem-480px)]" : "min-h-[calc(75rem-640px)]"} scroll-mt-2 scroll-mb-3 flex-col gap-3 wrap-break-word lg:contents`}>
       {/* Alasnya menutup isi panel yang lewat di belakangnya saat halaman digulir. Lebarnya pas dengan jarak garis fokus. */}
-      <div className="sticky top-1.5 z-10 grid gap-2 bg-kertas ring-6 ring-kertas lg:contents">
+      <div className="sticky top-1.5 z-10 grid grid-cols-1 gap-2 bg-kertas ring-6 ring-kertas @max-3xs:static lg:contents">
         {children}
         {agent.isPaused && caption === null && (
           <p aria-hidden className={`rounded-m px-4 py-2 text-sm font-semibold ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>

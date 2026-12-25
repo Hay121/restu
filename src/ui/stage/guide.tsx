@@ -29,9 +29,9 @@ export function Guide({ steps, done, onPick, isPresenting = false }: Props) {
 
   return (
     <section aria-label="Panduan tiga menit" className="flex min-w-0 grow basis-md flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex min-w-0 gap-2 max-sm:w-full">
+      <div className="flex min-w-0 flex-wrap gap-2 max-sm:w-full">
         {step && (
-          <button type="button" onClick={() => pick(step)} className={`${BUTTON} min-w-0 bg-tinta text-left text-kertas max-sm:grow`}>
+          <button type="button" onClick={() => pick(step)} className={`${BUTTON} min-w-0 bg-tinta text-left text-kertas max-sm:grow max-sm:basis-28`}>
             {step.number}. {step.title}
           </button>
         )}
@@ -63,10 +63,10 @@ export function Guide({ steps, done, onPick, isPresenting = false }: Props) {
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto max-h-[calc(100dvh-2.5rem)] w-2xl max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-l bg-permukaan p-5 text-tinta shadow-kartu backdrop:bg-tinta/50"
+        className="@container m-auto max-h-[calc(100dvh-2.5rem)] w-2xl max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-l bg-permukaan p-5 wrap-break-word text-tinta shadow-kartu backdrop:bg-tinta/50"
       >
         {/* Tetap terlihat selama daftarnya digulung, karena ponsel tidak punya tombol Escape. */}
-        <div className="sticky top-0 -m-5 mb-0 flex items-start justify-between gap-3 bg-permukaan p-5 pb-2">
+        <div className="sticky top-0 -m-5 mb-0 flex items-start justify-between gap-3 bg-permukaan p-5 pb-2 @max-3xs:px-2">
           <div>
             <h2 id={titleId} className="text-lg font-bold">
               Panduan tiga menit
@@ -107,7 +107,7 @@ function Row({ step: { number, title, hint, text, customer }, isDone, onPick }: 
         </h3>
         <p className="text-sm text-tinta-2">{hint}</p>
       </div>
-      <button type="button" onClick={onPick} className={`${PLAIN} max-sm:ml-10`}>
+      <button type="button" onClick={onPick} className={`${PLAIN} max-sm:ml-10 @max-3xs:ml-0 @max-3xs:px-2`}>
         {!text ? "Buka pesanannya" : customer ? "Isi teksnya" : "Isi perintahnya"} <span className="sr-only">untuk langkah {number}</span>
       </button>
     </li>

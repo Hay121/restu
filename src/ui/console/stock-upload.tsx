@@ -13,7 +13,7 @@ type Props = {
   command: string; // Perintah misi yang memakai berkasnya.
 };
 
-const BUTTON = "inline-flex min-h-11 items-center gap-2 rounded-m px-4 py-2 font-semibold";
+const BUTTON = "inline-flex min-h-11 items-center gap-2 rounded-m px-4 py-2 font-semibold @max-3xs:px-2";
 
 // Unggahan CSV stok (PRD §7.5 S9). Di sini berkasnya baru disimpan. Yang mengubah stoknya misi, sesudah kartunya direstui.
 export function StockUpload({ storeSlug, command }: Props) {
@@ -34,7 +34,7 @@ export function StockUpload({ storeSlug, command }: Props) {
   }
 
   return (
-    <section id="perbarui-stok" className="mt-8 rounded-m border border-garis bg-permukaan p-4">
+    <section id="perbarui-stok" className="mt-8 rounded-m border border-garis bg-permukaan p-4 @max-3xs:px-2">
       <h2 className="text-lg font-bold">Perbarui stok dari berkas</h2>
       <p className="mt-1 max-w-xl text-tinta-2">
         Unggah CSV dengan kolom sku dan stok. Tulis semua barang yang ada di rak, termasuk yang sudah dipesan. Stoknya baru berubah sesudah kamu merestuinya.

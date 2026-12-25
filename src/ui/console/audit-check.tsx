@@ -39,7 +39,7 @@ export function AuditCheck() {
           type="button"
           aria-disabled={isSending}
           onClick={() => run(verify)}
-          className="min-h-11 cursor-pointer rounded-m bg-tinta px-5 font-semibold text-kertas aria-disabled:cursor-default aria-disabled:opacity-60"
+          className="min-h-11 cursor-pointer rounded-m bg-tinta px-4 font-semibold text-kertas aria-disabled:cursor-default aria-disabled:opacity-60"
         >
           {isSending ? "Memeriksa…" : "Verifikasi rantai"}
         </button>

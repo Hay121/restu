@@ -37,7 +37,7 @@ export function CardFrame({ approval, isFirst, source, badge, problem, actions, 
   }, [isFirst]);
   return (
     <details ref={frame} name="kartu-restu" open={isFirst} className="group rounded-m border-2 border-tunggu-isi bg-permukaan shadow-kartu">
-      <summary className="cursor-pointer list-none p-4 group-open:pb-0 [&::-webkit-details-marker]:hidden">
+      <summary className="cursor-pointer list-none p-4 group-open:pb-0 @max-3xs:px-2 [&::-webkit-details-marker]:hidden">
         <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
           <span className="inline-flex items-center gap-1 rounded-s bg-tunggu-lembut px-2 py-0.5 font-semibold text-tunggu">
             <Hourglass size={16} strokeWidth={1.75} aria-hidden /> {badge}
@@ -48,7 +48,7 @@ export function CardFrame({ approval, isFirst, source, badge, problem, actions, 
         <span className="text-sm font-semibold underline underline-offset-4 group-open:hidden">Baca {customerName ? `permintaan ${customerName}` : "permintaannya"}</span>
       </summary>
 
-      <div className="px-4">
+      <div className="px-4 @max-3xs:px-2">
         {card.quote && (
           <p className="mt-2 line-clamp-4 text-sm wrap-anywhere text-tinta-2">
             {customerName ?? "Perintahmu"}: “{card.quote}”
@@ -72,7 +72,7 @@ export function CardFrame({ approval, isFirst, source, badge, problem, actions, 
 
       {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. Letak dasarnya
           ditentukan layar yang memuat kartunya: dasar panel di Panggung Demo, navigasi bawah di konsol. */}
-      <div className="sticky bottom-(--dasar-lekat) rounded-b-m border-t border-garis bg-permukaan px-4 py-3">
+      <div className="sticky bottom-(--dasar-lekat) rounded-b-m border-t border-garis bg-permukaan px-4 py-3 @max-3xs:px-2">
         <div role="status">
           {newMessages.length > 0 && (
             <div className="mb-3 rounded-s bg-tunggu-lembut px-3 py-2 text-sm">

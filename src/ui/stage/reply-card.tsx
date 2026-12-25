@@ -13,7 +13,7 @@ type FormProps = { label: string; text: string; onText: (text: string) => void; 
 // Balasan pemilik sendiri, selama percakapannya ia ambil alih (PRD §7.5, S4).
 type CardProps = Omit<FormProps, "label"> & { customerName: string; unanswered: string[]; openTask: string | null };
 export const ReplyCard = ({ customerName, unanswered, openTask, ...form }: CardProps) => (
-  <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
+  <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu @max-3xs:p-2">
     <h3 className="flex items-center gap-2 font-semibold text-manual">
       <User size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
       {unanswered.length > 0 ? `${customerName} menunggu balasanmu` : `Kamu yang melayani ${customerName}`}

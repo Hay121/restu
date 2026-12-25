@@ -33,7 +33,7 @@ export function DemoVideo({ url, siteName, player }: Video) {
     );
   }
   return (
-    <a href={url} onClick={play} className={`group flex flex-col items-center justify-center px-4 text-center text-jejak-teks ${FRAME}`}>
+    <a href={url} onClick={play} className={`group flex flex-col items-center justify-center p-4 text-center text-jejak-teks ${FRAME}`}>
       <span className="grid size-16 place-items-center rounded-full bg-kertas text-tinta motion-safe:transition-transform motion-safe:group-hover:scale-105">
         <Play size={28} fill="currentColor" strokeWidth={1.75} aria-hidden className="ml-1" />
       </span>

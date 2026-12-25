@@ -38,7 +38,7 @@ export default async function PayPage({ params }: PageProps<"/bayar/[ref]">) {
 }
 
 const Row = ({ name, value }: { name: string; value: string }) => (
-  <div className="flex justify-between gap-4 px-4 py-3">
+  <div className="flex flex-wrap justify-between gap-x-4 px-4 py-3">
     <dt className="text-tinta-2">{name}</dt>
     <dd className="font-semibold tabular-nums">{value}</dd>
   </div>

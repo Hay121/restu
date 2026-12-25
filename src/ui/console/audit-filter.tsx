@@ -17,7 +17,7 @@ export function AuditFilter({ query: { actor, action, from, until }, actions }: 
   return (
     // Kuncinya membuat isian lama ikut terhapus saat saringannya dihapus.
     <div key={[actor, action, from, until].join()} className="mt-4">
-      <Form action="/audit" prefetch={false} className="grid grid-cols-2 items-end gap-3 @3xl:grid-cols-[1fr_1.4fr_1fr_1fr_auto]">
+      <Form action="/audit" prefetch={false} className="grid grid-cols-2 items-end gap-3 @max-3xs:grid-cols-1 @3xl:grid-cols-[1fr_1.4fr_1fr_1fr_auto]">
         <Select name="pelaku" label="Pelaku" every="Semua pelaku" value={actor} choices={ACTORS} />
         <Select name="aksi" label="Aksi" every="Semua aksi" value={action} choices={actions.map((known) => ({ value: known.action, label: known.label }))} />
         <Day name="dari" label="Dari tanggal" value={from} />

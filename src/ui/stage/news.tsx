@@ -24,8 +24,8 @@ export function News({ onRetry, ...subject }: Props) {
   }
 
   return (
-    <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
-      <h3 ref={heading} tabIndex={-1} className={`flex items-center gap-2 font-semibold ${tone}`}>
+    <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu @max-3xs:p-2">
+      <h3 ref={heading} tabIndex={-1} className={`flex flex-wrap items-center gap-2 font-semibold ${tone}`}>
         <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden /> {title}
         {time && <span className="ml-auto text-xs font-normal text-tinta-2">{time}</span>}
       </h3>

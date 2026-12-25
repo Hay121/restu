@@ -11,7 +11,7 @@ import { StartDemoButton } from "@/ui/start-demo-button";
 export default function HomePage() {
   const video = readDemoVideo(process.env.DEMO_VIDEO_URL);
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 pt-4 pb-16">
+    <main className="@container mx-auto w-full max-w-6xl px-5 pt-4 pb-16">
       <Logo />
       <Suspense>
         <LandingCaption />
@@ -19,7 +19,7 @@ export default function HomePage() {
 
       <section className={`mt-8 grid max-w-2xl items-start gap-12 md:mt-16 ${video ? "xl:max-w-none xl:grid-cols-[1fr_30rem]" : ""}`}>
         <div>
-          <h1 className="text-2xl font-bold md:text-3xl">
+          <h1 className="text-2xl font-bold @max-3xs:text-xl md:text-3xl">
             Agen AI yang mengurus pesanan toko chat, dan selalu minta restu untuk keputusan penting
           </h1>
           <p className="mt-4 text-lg text-tinta-2">
@@ -106,7 +106,7 @@ function Trail() {
     ["14.02", "Balasan terkirim ke Dimas"],
   ];
   return (
-    <ol className="grow space-y-2 rounded-s bg-jejak-latar p-4 font-mono text-sm text-jejak-teks">
+    <ol className="grow space-y-2 rounded-s bg-jejak-latar p-4 @max-3xs:p-2 font-mono text-sm text-jejak-teks">
       {steps.map(([time, text]) => (
         <li key={text} className="flex gap-3">
           <span className="text-jejak-redup">{time}</span>

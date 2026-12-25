@@ -10,7 +10,8 @@ const ENTITY: Record<string, string> = { approval: "Kotak Restu", run: "Jejak", 
 
 // Di layar sempit tiap baris tabel ditata menjadi satu butir daftar. Perannya ditulis lagi, karena sebagian peramban
 // berhenti menganggapnya tabel begitu tampilannya diganti.
-const ROW = "group relative grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 px-4 py-3 [grid-template-areas:'aksi_tentang_tentang''isi_isi_isi''pelaku_nomor_waktu'] @3xl:table-row";
+const ROW =
+  "group relative grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 px-4 py-3 [grid-template-areas:'aksi_tentang_tentang''isi_isi_isi''pelaku_nomor_waktu'] @max-3xs:grid-cols-1 @max-3xs:[grid-template-areas:'aksi''tentang''isi''pelaku''nomor''waktu'] @3xl:table-row";
 const CELL = "@3xl:table-cell @3xl:px-3 @3xl:py-2.5 @3xl:align-top";
 
 export const AuditTable = ({ entries }: { entries: AuditEntry[] }) => (
@@ -62,7 +63,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
       <td role="cell" className={`font-semibold [grid-area:aksi] ${CELL}`}>
         {label}
       </td>
-      <td role="cell" className={`max-w-40 text-right [grid-area:tentang] @3xl:w-36 @3xl:text-left ${CELL}`}>
+      <td role="cell" className={`max-w-40 text-right [grid-area:tentang] @max-3xs:text-left @3xl:w-36 @3xl:text-left ${CELL}`}>
         <Subject {...entry} />
       </td>
       <td role="cell" className={`[grid-area:isi] ${CELL}`}>

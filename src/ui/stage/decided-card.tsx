@@ -16,7 +16,7 @@ export function DecidedCard({ approval, ownerName, isFresh }: Props) {
     if (isFresh && document.activeElement === document.body) heading.current?.focus();
   }, [isFresh]);
   return (
-    <div className={`mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu ${hasStamp ? "mb-6 pb-0" : ""}`}>
+    <div className={`mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu @max-3xs:px-2 ${hasStamp ? "mb-6 pb-0" : ""}`}>
       <h3 ref={heading} tabIndex={-1} className="font-bold">
         {approval.card.title}
       </h3>
