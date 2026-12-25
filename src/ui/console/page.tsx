@@ -27,6 +27,14 @@ export const Page = ({ title, back, action, note, children }: PageProps) => (
   </main>
 );
 
+// Satu bagian halaman dengan judulnya. order: kelas urutannya, bila di ponsel letaknya lain.
+export const Section = ({ title, order = "", children }: { title: string; order?: string; children: React.ReactNode }) => (
+  <section className={`min-w-0 ${order}`}>
+    <h2 className="text-lg font-bold">{title}</h2>
+    {children}
+  </section>
+);
+
 // Keadaan kosong: apa artinya, dan apa yang bisa dilakukan berikutnya.
 export const EmptyState = ({ text, children }: { text: string; children?: React.ReactNode }) => (
   <div className="mt-4 rounded-m border border-dashed border-garis-kuat px-4 py-5">

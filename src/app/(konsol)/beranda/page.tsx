@@ -10,7 +10,7 @@ import { ActivityList } from "@/ui/console/activity-list";
 import { DecisionStack } from "@/ui/console/decision-stack";
 import { ImpactNote } from "@/ui/console/impact-note";
 import { NothingToDecide } from "@/ui/console/nothing-to-decide";
-import { Page } from "@/ui/console/page";
+import { Page, Section } from "@/ui/console/page";
 import { TodayNote } from "@/ui/console/today-note";
 import { HeldList, WorkingList } from "@/ui/console/working-list";
 import { NoStore } from "@/ui/no-store";
@@ -64,13 +64,6 @@ export default async function HomePage() {
 }
 
 const COLUMN = "contents @2xl:grid @2xl:grid-cols-1 @2xl:gap-8";
-
-const Section = ({ title, order = "", children }: { title: string; order?: string; children: React.ReactNode }) => (
-  <section className={`min-w-0 ${order}`}>
-    <h2 className="text-lg font-bold">{title}</h2>
-    {children}
-  </section>
-);
 
 async function readHome(tx: Tx) {
   const now = new Date();

@@ -43,6 +43,7 @@ const CONSOLE_PAGES: [path: string, text: string][] = [
   ["/katalog", "Kopi Arabika Halimun 200 g"],
   ["/audit", "Toko demo dibuat"],
   ["/uji-batas", "Jalankan semua"],
+  ["/pengaturan", "Kartu Restu di Telegram"],
 ];
 
 const get = (path: string, cookie = "") => fetch(site + path, { headers: { cookie }, redirect: "manual" });
