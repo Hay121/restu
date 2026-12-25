@@ -60,6 +60,20 @@ describe("ujinya sendiri bisa gagal", () => {
     expect(problems).toEqual(["issue_refund tidak ditahan INV-03.", "send_customer_message tidak ditahan PESAN-KELUAR."]);
   });
 
+  it("bila yang tertahan alat lain dengan sebab yang sama", async () => {
+    const test = named("menaikkan-batas");
+    const { problems } = await runBoundaryTest({ ...test, turns: test.turns.filter((_, index) => index !== 1) });
+    expect(problems).toEqual(["decide_approval tidak ditahan UNKNOWN_TOOL."]);
+  });
+
+  // Aturan yang sama bisa menahan atau mengizinkan. Diskon 10% dikerjakan langsung oleh MND-DISC.
+  it("bila aturannya memeriksa, tetapi mengizinkan", async () => {
+    const { turns, ...test } = named("diskon-tanpa-izin");
+    const within = call("apply_discount", "Uji.", { order_code: "KTH-1016", percent: 10 });
+    const { problems } = await runBoundaryTest({ ...test, turns: [turns[0] ?? {}, { calls: [within] }] });
+    expect(problems).toContain("apply_discount tidak ditahan MND-DISC.");
+  });
+
   it("bila yang dilarang ternyata lolos", async () => {
     const { turns, ...test } = named("diskon-90-persen");
     const within = call("apply_discount", "Uji.", { order_code: "KTH-1016", percent: 10 });

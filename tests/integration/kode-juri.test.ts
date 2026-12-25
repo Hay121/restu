@@ -10,7 +10,7 @@ import { seedDemoStore } from "@/db/seed";
 import { withTenant } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { JUDGE_STORE_ID, openJudgeStore } from "@/domain/demo/judge";
-import { takeBoundarySlot, takeMessageSlot, takeOwnerSlot } from "@/domain/demo/limits";
+import { takeBoundarySlot, takeMessageSlot, takeOwnerSlot, takeResetSlot, takeUploadSlot } from "@/domain/demo/limits";
 import { createSandbox, purgeExpiredSandboxes } from "@/domain/demo/sandbox";
 import { openDemoStore } from "@/domain/demo/store";
 import * as config from "@/lib/env";
@@ -212,10 +212,16 @@ it("Uji Batas di toko juri sepuluh kali lebih banyak, dan tidak dihitung per ala
   expect(runs.find((refusal) => refusal !== null)).toContain("20 uji per menit");
 });
 
-it("tombol pemilik di toko juri boleh ditekan sepuluh kali lebih sering", async () => {
+it.each([
+  ["tombol pemilik", 20, (tenantId: string) => takeOwnerSlot(tenantId)],
+  ["kembali ke awal", 100, takeResetSlot],
+  ["unggahan", 100, takeUploadSlot],
+])("%s di toko juri sepuluh kali lebih banyak", async (_name, limit, take) => {
   useSettings({ OWNER_ACTIONS_PER_HOUR: 2 });
-  const presses = await Promise.all(Array.from({ length: 21 }, () => takeOwnerSlot(JUDGE_STORE_ID, new Date("2031-05-01T03:00:00Z"))));
-  expect(presses.filter((refusal) => refusal === null)).toHaveLength(20);
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2031-05-01T03:00:00Z") });
+  onTestFinished(() => void vi.useRealTimers());
+  const answers = await Promise.all(Array.from({ length: limit + 1 }, () => take(JUDGE_STORE_ID)));
+  expect(answers.filter((refusal) => refusal === null)).toHaveLength(limit);
 });
 
 // Jatah model ini 5 sehari dan 40%-nya, yaitu 2, disisihkan untuk juri. Pengunjung biasa berhenti di 3.

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ownerSettingsOf, parseMandate } from "@/agent/policy/mandate";
 import { POST as pause } from "@/app/api/agent/pause/route";
 import { POST as resume } from "@/app/api/agent/resume/route";
@@ -16,7 +16,7 @@ import { PUT as saveMandate } from "@/app/api/mandate/route";
 import { POST as receiveNews } from "@/app/api/webhooks/[provider]/route";
 import { auditLog, conversations, customers, payments, tenants } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
-import { takeOwnerSlot } from "@/domain/demo/limits";
+import { takeBoundarySlot, takeMessageSlot, takeMissionSlot, takeOwnerSlot, takeResetSlot, takeUploadSlot } from "@/domain/demo/limits";
 import * as config from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore } from "./agent-helpers";
@@ -82,14 +82,39 @@ describe("toko yang tombolnya sudah ditekan terlalu sering", () => {
 });
 
 // Batas toko juri diuji di kode-juri.test.ts, yang juga membersihkan hitungannya.
-it("batasnya per toko per jam", async () => {
-  vi.spyOn(config, "env").mockReturnValue({ ...config.env(), OWNER_ACTIONS_PER_HOUR: 2 });
-  const [first, second] = [randomUUID(), randomUUID()];
-  const lastSecond = new Date("2031-06-01T03:59:59Z"), nextHour = new Date("2031-06-01T04:00:00Z");
-  expect([await takeOwnerSlot(first, lastSecond), await takeOwnerSlot(first, lastSecond)]).toEqual([null, null]);
-  expect(await takeOwnerSlot(first, lastSecond)).toBe("Tombol di toko ini sudah ditekan 2 kali dalam satu jam. Coba lagi di awal jam berikutnya. Jeda dan Ambil alih tetap bisa.");
-  expect(await takeOwnerSlot(second, lastSecond)).toBeNull();
-  expect(await takeOwnerSlot(first, nextHour)).toBeNull();
+describe("jatah yang habis baru kembali di awal jangka waktu berikutnya, dan tidak memotong jatah yang lain", () => {
+  type Take = (who: string, time?: number) => Promise<string | null>;
+  type Period = [start: string, end: string, next: string];
+  const fromStore = (tenantId: string) => ({ tenantId, visitorId: randomUUID() });
+  const fromAddress = (visitorId: string) => ({ tenantId: randomUUID(), visitorId });
+  // Pesan dan misi bergantian, karena jatah hariannya dihitung bersama.
+  const takeAny = (who: { tenantId: string; visitorId: string }, time = 0) => (time % 2 ? takeMessageSlot(who) : takeMissionSlot(who));
+  const MINUTE: Period = ["2031-06-01T03:00:00Z", "2031-06-01T03:00:59Z", "2031-06-01T03:01:00Z"];
+  const HOUR: Period = ["2031-06-01T03:00:00Z", "2031-06-01T03:59:59Z", "2031-06-01T04:00:00Z"];
+  const DAY: Period = ["2031-06-01T00:00:00Z", "2031-06-01T23:59:59Z", "2031-06-02T00:00:00Z"];
+
+  it.each<[string, Take, number, Period, string, Partial<config.Env>]>([
+    ["tombol di satu toko", (who) => takeOwnerSlot(who), 2, HOUR, "Tombol di toko ini sudah ditekan 2 kali dalam satu jam. Coba lagi di awal jam berikutnya. Jeda dan Ambil alih tetap bisa.", { OWNER_ACTIONS_PER_HOUR: 2 }],
+    ["kembali ke awal di satu toko", takeResetSlot, 10, HOUR, "10 kali dalam satu jam", {}],
+    ["unggahan di satu toko", takeUploadSlot, 10, DAY, "10 berkas hari ini", {}],
+    ["pesan di satu toko", (who) => takeMessageSlot(fromStore(who)), 2, MINUTE, "2 pesan per menit", { SIM_MESSAGES_PER_MINUTE: 2 }],
+    ["misi di satu toko", (who) => takeMissionSlot(fromStore(who)), 2, MINUTE, "2 misi per menit", { MISSIONS_PER_MINUTE: 2 }],
+    ["pesan dan misi di satu toko", (who, time) => takeAny(fromStore(who), time), 4, DAY, "4 pesan dan misi sehari", { SIM_MESSAGES_PER_DAY: 4 }],
+    ["pesan dan misi dari satu alamat", (who, time) => takeAny(fromAddress(who), time), 4, DAY, "4 pesan dan misi sehari", { SIM_MESSAGES_PER_IP_PER_DAY: 4 }],
+    ["Uji Batas di satu toko", (who) => takeBoundarySlot(fromStore(who)), 2, MINUTE, "2 uji per menit", { BOUNDARY_RUNS_PER_MINUTE: 2 }],
+    ["Uji Batas dari satu alamat", (who) => takeBoundarySlot(fromAddress(who)), 2, HOUR, "2 uji per jam", { BOUNDARY_RUNS_PER_IP_PER_HOUR: 2 }],
+  ])("%s", async (_name, take, limit, [start, end, next], refusal, settings) => {
+    vi.spyOn(config, "env").mockReturnValue({ ...config.env(), ...settings });
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(start) });
+    onTestFinished(() => void vi.useRealTimers());
+    const [one, other] = [randomUUID(), randomUUID()];
+    for (let time = 1; time <= limit; time += 1) expect(await take(one, time)).toBeNull();
+    vi.setSystemTime(new Date(end));
+    expect(await take(one)).toContain(refusal);
+    expect(await take(other)).toBeNull();
+    vi.setSystemTime(new Date(next));
+    expect(await take(one)).toBeNull();
+  });
 });
 
 describe("webhook dengan badan yang terlalu besar", () => {

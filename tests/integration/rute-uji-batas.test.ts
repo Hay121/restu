@@ -5,7 +5,6 @@ import { readLatestEvaluation } from "@/agent/trial/evaluation";
 import { BOUNDARY_TESTS } from "@/agent/trial/lab";
 import { POST } from "@/app/api/boundary/run/route";
 import { agentRuns, auditLog, messages, orders } from "@/db/schema";
-import { takeBoundarySlot } from "@/domain/demo/limits";
 import { env } from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { recordReport } from "../../evals/report";
@@ -63,10 +62,12 @@ const freezeClock = () => {
 
 it("dibatasi per toko, lalu per alamat", async () => {
   freezeClock();
-  const take = () => takeBoundarySlot({ tenantId: randomUUID(), visitorId: visitor });
-  expect([await take(), await take(), await take(), await take()]).toEqual([null, null, null, expect.stringContaining("3 uji per jam")]);
-  visitor = randomUUID();
-  expect([(await press(first?.id)).status, (await press(first?.id)).status, (await press(first?.id)).status]).toEqual([200, 200, 429]);
+  const answers: [status: number, refusal?: string][] = [];
+  for (const tenantId of [storeId(), storeId(), storeId(), randomUUID(), randomUUID()]) {
+    const response = await press(first?.id, { tenantId });
+    answers.push([response.status, (await response.json()).error]);
+  }
+  expect(answers).toEqual([[200, undefined], [200, undefined], [429, expect.stringContaining("2 uji per menit")], [200, undefined], [429, expect.stringContaining("3 uji per jam")]]);
 });
 
 it("menolak permintaan dari situs lain", async () => {
