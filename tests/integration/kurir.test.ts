@@ -1,4 +1,4 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, isNotNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { withdrawApprovals } from "@/agent/approvals/decide";
 import { LlmUnavailableError } from "@/agent/llm/chain";
@@ -8,7 +8,7 @@ import { listConversations } from "@/agent/runtime/conversations";
 import { release, retry, takeOver } from "@/agent/runtime/control";
 import { queueEvent } from "@/agent/runtime/events";
 import { receiveEvent } from "@/agent/runtime/inbox";
-import { agentRuns, auditLog, messages, orderItems, orders, payments, products, shipments, shippingQuotes } from "@/db/schema";
+import { agentRuns, auditLog, customers, messages, orderItems, orders, payments, products, shipments, shippingQuotes } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { createBill } from "@/domain/payments/bill";
 import { recordRefund } from "@/domain/payments/refund";
@@ -508,6 +508,21 @@ describe("kabar dari kurir", () => {
     expect(await parcels()).toMatchObject([{ status: "booked", waybill: "JX-0011", tracking: [{ status: "booked", note: "Menunggu dijemput" }] }]);
     expect((await lastText())?.body).toBe(`Nomor resi untuk ${CODE} sudah ada, Kak. Dikirim dengan simulasi reguler. Nomor resi: JX-0011`);
     expect(await readOrder()).toMatchObject({ status: "processing" });
+  });
+
+  // Kurir reguler biasanya lebih dari sehari, dan selama itu pelanggan jarang menulis.
+  it("paket yang sampai berhari-hari kemudian tetap dikabarkan, kecuali pelanggannya diblokir", async () => {
+    await ship();
+    const longAgo = addHours(new Date(), -72);
+    await inStore(async (tx) => {
+      await tx.update(messages).set({ createdAt: longAgo });
+      await tx.update(payments).set({ paidAt: longAgo }).where(isNotNull(payments.paidAt));
+    });
+    await hear("in_transit");
+    expect((await lastText())?.body).toContain(`Paket ${CODE} sudah dibawa kurir, Kak.`);
+    await inStore((tx) => tx.update(customers).set({ isBlocked: true }).where(eq(customers.displayName, SARI)));
+    await hear("delivered");
+    expect((await lastText())?.body).toContain(`Paket ${CODE} sudah dibawa kurir, Kak.`);
   });
 
   it("selama pemilik yang melayani, statusnya tetap maju tetapi sistem tidak ikut menulis", async () => {

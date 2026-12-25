@@ -1,25 +1,24 @@
 import { mandates, type orders, type shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
-import { listLatestMessages, readLastActivity, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
+import { listLatestMessages, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
 import { trackingLine } from "../../domain/shipping/shipment.ts";
 import { parseMandate } from "../policy/mandate.ts";
-import { mayMessage, messageRule } from "../policy/rules.ts";
+import { mayMessage } from "../policy/rules.ts";
 
 type Notice = { tenantId: string; conversationId: string; runId: string | null; text: string };
 type Order = Pick<typeof orders.$inferSelect, "code" | "status"> & { refund: { status: string } | null };
 type Shipment = Pick<typeof shipments.$inferSelect, "courier" | "service" | "waybill">;
 
-// Kabar dari sistem dengan kalimat yang tetap, bukan kata-kata model. Tidak dikirim bila percakapannya sedang dilayani
-// pemilik, dan bila pesan agen pun harus dibaca pemilik lebih dulu: tidak ada yang keluar tanpa restu. false berarti tidak
-// dikirim.
+// Kabar dari sistem dengan kalimat yang tetap, bukan kata-kata model. Tidak dikirim bila pelanggannya diblokir, bila
+// percakapannya sedang dilayani pemilik, dan bila pesan agen pun harus dibaca pemilik lebih dulu. false berarti tidak dikirim.
+// Batas 24 jam (MND-MSG) tidak berlaku di sini: isinya kelanjutan pesanan yang sudah dibayar, dan paket biasanya sampai
+// berhari-hari sesudah pelanggannya terakhir menulis.
 export async function sendNotice(tx: Tx, notice: Notice): Promise<boolean> {
   const { conversationId, text } = notice;
   const { isBlocked, isServedByAgent } = await readRecipient(tx, conversationId);
   const [saved] = await tx.select().from(mandates);
   if (!saved) throw new Error("Batas Kuasa toko tidak ditemukan.");
-  const mandate = parseMandate(saved.settings);
-  const rule = messageRule({ isBlocked, lastActiveAt: await readLastActivity(tx, conversationId), now: new Date() }, mandate);
-  if (!isServedByAgent || !mayMessage(mandate) || rule.kind !== "ALLOW") return false;
+  if (isBlocked || !isServedByAgent || !mayMessage(parseMandate(saved.settings))) return false;
 
   const [latest] = await listLatestMessages(tx, conversationId, 1);
   if (latest?.body === text) return true; // Kalimat yang sama sudah menjadi yang terakhir dibaca pelanggan.
