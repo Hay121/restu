@@ -1,5 +1,5 @@
 import { asc, desc, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { withdrawApprovals } from "@/agent/approvals/decide";
 import { LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
@@ -15,7 +15,9 @@ import { recordRefund } from "@/domain/payments/refund";
 import { planShipment } from "@/domain/shipping/shipment";
 import { moveSimulatedParcel } from "@/domain/shipping/simulate";
 import { ProviderError } from "@/integrations/errors";
+import { biteshipShipping } from "@/integrations/shipping/biteship";
 import { mockShipping } from "@/integrations/shipping/mock";
+import { env } from "@/lib/env";
 import { addHours } from "@/lib/time";
 import { call, freshStore, readOrderByCode, saveDraft, script, send, work } from "./agent-helpers";
 
@@ -291,6 +293,63 @@ describe("agennya selesai, tetapi kurirnya belum dipesan", () => {
     await ship(script({ calls: [send("Pembayarannya sudah kami terima, Kak.")] }));
     await setOrder({ status: "refunded" });
     expect(await situation()).toMatchObject({ activity: "idle" });
+  });
+});
+
+describe("kurir asli yang jawabannya hilang", () => {
+  const lost = (kind: "uncertain" | "unavailable") => new ProviderError("biteship", kind, "UJI");
+  beforeEach(() => {
+    const config = env();
+    config.ALLOW_SIM_FALLBACK = true;
+    return () => void (config.ALLOW_SIM_FALLBACK = false);
+  });
+  // Pesanan yang sama, tetapi layanannya dulu ditawarkan Biteship.
+  const orderFromBiteship = async (beforePaying?: () => void) => {
+    await orderAndPay(beforePaying);
+    const { shipping } = await readOrder();
+    if (!shipping) throw new Error("Pesanannya tanpa alamat.");
+    await setOrder({ shipping: { ...shipping, courier: "jne", service: "reg" } });
+    return start();
+  };
+  const twice = () => script(book(), book(), { calls: [send("Kucek dulu ya, Kak.")] });
+
+  it("tidak pernah diganti simulasi di percobaan berikutnya: yang asli mungkin sudah berangkat", async () => {
+    const simulated = vi.spyOn(mockShipping, "book");
+    const real = vi.spyOn(biteshipShipping, "book").mockRejectedValueOnce(lost("uncertain")).mockRejectedValue(lost("unavailable"));
+    const run = await orderFromBiteship();
+    await work(run, twice());
+    expect((await resultsOf(run)).slice(0, 2).map(({ code }) => code)).toEqual(["PROVIDER_UNCERTAIN", "PROVIDER_UNAVAILABLE"]);
+    expect(real).toHaveBeenCalledTimes(2);
+    expect(simulated).not.toHaveBeenCalled();
+    expect(await parcels()).toEqual([]);
+  });
+
+  it("dicoba lagi di penyedia yang sama dengan kunci yang sama", async () => {
+    const real = vi.spyOn(biteshipShipping, "book").mockRejectedValueOnce(lost("uncertain")).mockResolvedValue({ providerRef: `bts-${storeId()}`, waybill: "JX-0011" });
+    await work(await orderFromBiteship(), twice());
+    expect(await parcels()).toMatchObject([{ provider: "biteship", providerRef: `bts-${storeId()}`, status: "booked" }]);
+    const { id } = await readOrder();
+    expect(real.mock.calls.map(([{ idemKey }]) => idemKey)).toEqual([`${id}:1`, `${id}:1`]);
+  });
+
+  it("tarif yang perlu ditanyakan lagi pun tidak dipindahkan ke simulasi", async () => {
+    const simulated = vi.spyOn(mockShipping, "book");
+    vi.spyOn(biteshipShipping, "book").mockRejectedValueOnce(lost("uncertain"));
+    const ask = vi.spyOn(biteshipShipping, "getRates").mockResolvedValueOnce([{ courier: "jne", service: "reg", costIdr: 22_000, eta: "2-4 hari" }]).mockRejectedValue(lost("unavailable"));
+    onTestFinished(() => void vi.useRealTimers());
+    const run = await orderFromBiteship(() => vi.useFakeTimers({ now: addHours(new Date(), 30), toFake: ["Date"] }));
+    await work(run, twice());
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect((await resultsOf(run)).slice(0, 2).map(({ code }) => code)).toEqual(["PROVIDER_UNCERTAIN", "PROVIDER_UNAVAILABLE"]);
+    expect(simulated).not.toHaveBeenCalled();
+  });
+
+  it("yang sejak awal pasti belum dikerjakan tetap boleh diganti simulasi berlabel", async () => {
+    vi.spyOn(biteshipShipping, "book").mockRejectedValue(lost("unavailable"));
+    const run = await orderFromBiteship();
+    await work(run, script(book(), tell()));
+    expect(await outputOf(run, "book_courier")).toMatchObject({ ok: true, data: { simulated: true } });
+    expect(await parcels()).toMatchObject([{ provider: "mock", status: "booked" }]);
   });
 });
 

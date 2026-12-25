@@ -62,6 +62,7 @@ export async function planShipment(tx: Tx, { id, code }: Pick<Order, "id" | "cod
   };
   return {
     order: { ...order, shipping },
+    paymentId: payment.id,
     paidAt: payment.paidAt,
     goods,
     parcel,

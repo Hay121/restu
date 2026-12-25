@@ -10,7 +10,7 @@ import { shippingProvider } from "../../integrations/shipping/index.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { formatAge } from "../../lib/time.ts";
 import { refundRule } from "../policy/rules.ts";
-import { once } from "../runtime/once.ts";
+import { once, refundKey } from "../runtime/once.ts";
 import { goodsLine } from "./card-lines.ts";
 import { item, orderCode, reason } from "./inputs.ts";
 import { defineTool, reachOf } from "./tool.ts";
@@ -71,7 +71,7 @@ export const issueRefund = defineTool({
     const { payment } = plan;
     const provider = paymentProvider(payment.provider);
     // Satu refund untuk satu pembayaran, jadi percobaan ulang tidak pernah mengirim uang dua kali.
-    const request = { providerRef: payment.providerRef, amountIdr: input.amount_idr ?? plan.amountIdr, idemKey: `refund:${payment.id}` };
+    const request = { providerRef: payment.providerRef, amountIdr: input.amount_idr ?? plan.amountIdr, idemKey: refundKey(payment.id) };
     const send = async () => {
       const sent = await provider.refund(request);
       if (sent.status === "failed") throw new ProviderError(provider.name, "rejected", "REFUND_FAILED");

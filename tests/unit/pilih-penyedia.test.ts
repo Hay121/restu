@@ -68,20 +68,23 @@ describe("kurir", () => {
   it("kurir dipesan di penyedia yang memberi tarifnya", async () => {
     const real = answerWith([200, { success: true, id: "kiriman-1", courier: null }]);
     expect([providerOf("jne"), providerOf(SIMULATED_COURIER)]).toEqual(["biteship", "mock"]);
-    expect(await bookCourier("biteship", booking)).toEqual({ provider: "biteship", providerRef: "kiriman-1", waybill: null });
+    expect(await bookCourier("biteship", booking, { mayReplace: true })).toEqual({ provider: "biteship", providerRef: "kiriman-1", waybill: null });
     expect(real).toHaveLength(1);
 
     const simulated = answerWith();
-    expect(await bookCourier("mock", { ...booking, courier: SIMULATED_COURIER })).toMatchObject({ provider: "mock" });
+    expect(await bookCourier("mock", { ...booking, courier: SIMULATED_COURIER }, { mayReplace: true })).toMatchObject({ provider: "mock" });
     expect(simulated).toEqual([]);
   });
 
   it("kurir simulasi menggantikan yang pasti belum dipesan, tidak pernah yang belum pasti", async () => {
     answerWith([402, { success: false, code: 40200000 }]);
-    expect(await bookCourier("biteship", booking)).toMatchObject({ provider: "mock" });
+    expect(await bookCourier("biteship", booking, { mayReplace: true })).toMatchObject({ provider: "mock" });
+    // Percobaan sebelumnya tidak terjawab, jadi kurir aslinya mungkin sudah berangkat.
+    answerWith([402, { success: false, code: 40200000 }]);
+    await expect(bookCourier("biteship", booking, { mayReplace: false })).rejects.toMatchObject({ kind: "unavailable" });
 
     answerWith(timeout(), timeout(), timeout());
-    await expect(bookCourier("biteship", booking)).rejects.toMatchObject({ kind: "uncertain" });
+    await expect(bookCourier("biteship", booking, { mayReplace: true })).rejects.toMatchObject({ kind: "uncertain" });
   });
 
   describe("harga lama yang ditanyakan lagi sebelum memesan", () => {
@@ -90,14 +93,16 @@ describe("kurir", () => {
 
     it("yang dipakai harga untuk layanan yang sama, dari penyedia yang sama", async () => {
       answerWith([200, { success: true, pricing }]);
-      expect(await getPriceAgain(chosen, trip)).toEqual({ provider: "biteship", costIdr: 15_000 });
+      expect(await getPriceAgain(chosen, trip, { mayReplace: true })).toEqual({ provider: "biteship", costIdr: 15_000 });
       answerWith([200, { success: true, pricing }]);
-      expect(await getPriceAgain({ ...chosen, service: "yes" }, trip)).toEqual({ provider: "biteship", costIdr: null });
+      expect(await getPriceAgain({ ...chosen, service: "yes" }, trip, { mayReplace: true })).toEqual({ provider: "biteship", costIdr: null });
     });
 
     it("bila Biteship mati, harganya dianggap tetap karena pemesanannya juga simulasi", async () => {
       answerWith(timeout(), timeout(), timeout());
-      expect(await getPriceAgain(chosen, trip)).toEqual({ provider: "mock", costIdr: 12_000 });
+      expect(await getPriceAgain(chosen, trip, { mayReplace: true })).toEqual({ provider: "mock", costIdr: 12_000 });
+      answerWith(timeout(), timeout(), timeout());
+      await expect(getPriceAgain(chosen, trip, { mayReplace: false })).rejects.toMatchObject({ kind: "unavailable" });
     });
   });
 });

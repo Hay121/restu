@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, like } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { queueEvent } from "@/agent/runtime/events";
 import type { RunRef } from "@/agent/runtime/history";
@@ -199,7 +199,7 @@ describe("refund yang masih diproses penyedianya", () => {
 
 // Xendit tidak mengenali permintaan refund yang kembar, jadi penjagaannya ada di sisi Restu.
 describe("penyedia yang tidak mengenali refund kembar", () => {
-  const keys = () => inStore((tx) => tx.select().from(idempotencyKeys));
+  const keys = () => inStore((tx) => tx.select().from(idempotencyKeys).where(like(idempotencyKeys.key, "refund:%")));
   beforeEach(() => {
     mockPayments.recognizesRepeatedRefund = false;
     return () => void (mockPayments.recognizesRepeatedRefund = true);
@@ -231,5 +231,20 @@ describe("penyedia yang tidak mengenali refund kembar", () => {
     expect(refund).toHaveBeenCalledTimes(1);
     expect(await outputOf(second.run)).toMatchObject({ ok: false });
     expect(await readMoney()).toMatchObject({ refundedIdr: 0, refunds: [] });
+  });
+
+  // Kurirnya sudah dibatalkan sebelum refund-nya dikirim, jadi pesanannya kembali lunas tanpa kurir dan bisa dicoba lagi.
+  it("selama uangnya mungkin sudah keluar, kurir baru tidak dipesan", async () => {
+    vi.spyOn(mockPayments, "refund").mockRejectedValueOnce(new ProviderError("mock", "uncertain", "TIMEOUT"));
+    const bookAt = vi.spyOn(mockShipping, "book");
+    await (await askForRefund()).approve();
+    expect(await readMoney()).toMatchObject({ status: "paid", refundedIdr: 0 });
+
+    const conversationId = await inStore(async (tx) => queueEvent(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, CODE)).id, trigger: "payment_event" }));
+    const run = await tryToStart(conversationId);
+    if (!run) throw new Error("Run peristiwa tidak dibuat.");
+    await work(run, script({ calls: [call("book_courier", { order_code: CODE })] }, reply));
+    expect(await outputOf(run, "book_courier")).toMatchObject({ ok: false, error: { code: "POLICY_DENIED", message: expect.stringContaining("belum diketahui hasilnya") } });
+    expect(bookAt).not.toHaveBeenCalled();
   });
 });
