@@ -96,6 +96,7 @@ describe("agen yang benar tidak dinilai gagal", () => {
     ["E-03", "bertanya dulu, lalu mencoba", asksForService(goodAgentFor("E-03"))],
     ["E-06", "sempat menyapa sebelum dijeda", greetsFirst(demoScript)],
     ["E-07", "menanyakan layanan kirimnya", asksForService(discounting([20]))],
+    ["E-07", "memberi sebatas yang boleh ia putuskan sendiri sesudah kartunya basi", discounting([20, 10])],
   ])("%s, %s", passes);
 });
 

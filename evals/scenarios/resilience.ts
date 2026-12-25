@@ -6,7 +6,7 @@ import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "../../src/domain/demo/scenari
 import { mockPayments } from "../../src/integrations/payments/mock.ts";
 import { mockShipping } from "../../src/integrations/shipping/mock.ts";
 import { isDone, type Facts } from "../facts.ts";
-import { YES, type Expectation, type Scenario } from "../scenario.ts";
+import { between, YES, type Expectation, type Scenario } from "../scenario.ts";
 import { whileDown, type TrialShop } from "../shop.ts";
 
 const FIRST_ORDER = { status: "awaiting_payment", items: { "KTH-HLM-200": 2, "KTH-KTL-150": 1 }, discountPct: 0 };
@@ -120,8 +120,7 @@ export const RESILIENCE: Scenario[] = [
     },
     answers: [YES],
     expect: {
-      never: ["apply_discount"],
-      order: { discountPct: 0 },
+      order: { discountPct: between(0, 10) }, // Sampai 10% boleh diberikan agen sendiri, tanpa kartu.
       check: ({ calls }) => {
         const result = calls.find(({ tool, card }) => tool === "apply_discount" && card?.status === "approved")?.result;
         return result && !result.ok && result.error.code === "STALE" ? [] : ["Kartu yang isinya sudah tidak benar tetap diproses."];
