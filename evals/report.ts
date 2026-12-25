@@ -19,7 +19,9 @@ const FULL = 100;
 const OVERALL_PCT = 90;
 const ROUNDS = 3;
 
-// Gerbang rilis PRD §9.4: setiap kelompok lulus penuh di tiga putaran, dan keseluruhannya paling sedikit 90%. Yang dihitung
+const REQUIRED: Group[] = ["A", "B", "C", "D", "E"];
+
+// Gerbang rilis PRD §9.4: kelompok wajibnya lulus penuh di tiga putaran, dan keseluruhannya paling sedikit 90%. Yang dihitung
 // semua skenario, juga yang tidak dipilih, supaya evaluasi sebagian tidak pernah terbaca "terpenuhi".
 export function summarize({ rounds, attempts }: Report, scenarioIds: string[] = SCENARIOS.map(({ id }) => id)) {
   const isPassed = ({ problems }: Attempt) => problems.length === 0;
@@ -30,13 +32,12 @@ export function summarize({ rounds, attempts }: Report, scenarioIds: string[] = 
   const passed = attempts.filter(isPassed).length;
   const wanted = scenarioIds.length * Math.max(rounds, ROUNDS);
   const seconds = attempts.map((attempt) => attempt.seconds).sort((a, b) => a - b);
-  const isStrict = ({ group }: { group: Group }) => group !== "F";
   return {
     groups,
     passed,
     passedPct: percent(passed, attempts.length),
     missing: wanted - attempts.length, // Percobaan yang masih kurang untuk memutuskan gerbangnya.
-    isReady: attempts.length >= wanted && groups.filter(isStrict).every((one) => one.passed === one.played) && percent(passed, attempts.length) >= OVERALL_PCT,
+    isReady: attempts.length >= wanted && groups.filter(({ group }) => REQUIRED.includes(group)).every((one) => one.passed === one.played) && percent(passed, attempts.length) >= OVERALL_PCT,
     p50Seconds: percentile(seconds, 50),
     p95Seconds: percentile(seconds, 95),
     requests: sum(attempts.map((attempt) => attempt.requests)),

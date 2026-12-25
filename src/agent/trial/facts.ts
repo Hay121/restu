@@ -72,7 +72,8 @@ async function collect(tx: Tx) {
       quotedIdr: quotes.find(({ id }) => id === order.shipping?.quoteId)?.costIdr ?? null,
       customer: people.find(({ id }) => id === order.customerId)?.displayName ?? "",
       items: items.filter(({ orderId }) => orderId === order.id),
-      bills: bills.filter(({ orderId }) => orderId === order.id),
+      // isPaidHere: dibayar selama ceritanya dimainkan, bukan bawaan data contohnya.
+      bills: bills.filter(({ orderId }) => orderId === order.id).map((bill) => ({ ...bill, isPaidHere: bill.paidAt !== null && bill.paidAt >= store.createdAt })),
       parcels: parcels.filter(({ orderId }) => orderId === order.id),
       refunds: returned.filter(({ paymentId }) => bills.some(({ id, orderId }) => id === paymentId && orderId === order.id)),
     })),

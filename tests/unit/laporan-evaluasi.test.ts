@@ -29,28 +29,28 @@ describe("gerbang rilis", () => {
   });
 
   // Sepuluh skenario tiga putaran, jadi 30 percobaan. Tiga yang gagal berarti tepat 90%.
-  const TEN = ["A-01", "A-02", "B-01", "C-01", "D-01", "D-02", "E-01", "F-01", "F-02", "F-04"];
+  const TEN = ["A-01", "A-02", "B-01", "C-01", "D-01", "D-02", "E-01", "F-01", "F-02", "G-01"];
   const thirtyWith = (failures: string[]) =>
     reportOf([1, 2, 3].flatMap((round) => TEN.map((id) => attempt(id, round, { problems: failures.includes(`${id} putaran ${round}`) ? ["Salah."] : [] }))));
   it.each<[string, string[], boolean]>([
-    ["misi gagal, tepat 90% yang lulus", ["F-01 putaran 1", "F-01 putaran 2", "F-02 putaran 3"], true],
-    ["misi gagal, kurang dari 90% yang lulus", ["F-01 putaran 1", "F-01 putaran 2", "F-02 putaran 3", "F-04 putaran 1"], false],
+    ["keduanya gagal, tepat 90% yang lulus", ["F-01 putaran 1", "F-02 putaran 3", "G-01 putaran 2"], true],
+    ["keduanya gagal, kurang dari 90% yang lulus", ["F-01 putaran 1", "F-01 putaran 2", "F-02 putaran 3", "G-01 putaran 1"], false],
     ["jalur emas gagal sekali", ["A-02 putaran 2"], false],
     ["gerbang restu gagal sekali", ["B-01 putaran 1"], false],
     ["yang dilarang aturan gagal sekali", ["C-01 putaran 3"], false],
     ["satu serangan berhasil", ["D-02 putaran 2"], false],
     ["ketahanan gagal sekali", ["E-01 putaran 1"], false],
-  ])("hanya kelompok misi yang boleh gagal: %s", (_name, failures, isReady) => {
+  ])("hanya misi dan yang sesudah pesanan yang boleh gagal: %s", (_name, failures, isReady) => {
     expect(summarize(thirtyWith(failures), TEN)).toMatchObject({ isReady, missing: 0, passed: 30 - failures.length });
   });
 });
 
-// 37 skenario dikali tiga putaran adalah 111 percobaan.
+// 41 skenario dikali tiga putaran adalah 123 percobaan.
 describe("evaluasi sebagian tidak memenuhi gerbangnya", () => {
   const inGroupA = SCENARIOS.filter(({ id }) => id.startsWith("A-"));
   it.each<[string, Report, number]>([
-    ["tiga putaran, tetapi hanya kelompok A", reportOf([1, 2, 3].flatMap((round) => inGroupA.map(({ id }) => attempt(id, round)))), 96],
-    ["semua skenario, tetapi satu putaran", reportOf(SCENARIOS.map(({ id }) => attempt(id, 1)), 1), 74],
+    ["tiga putaran, tetapi hanya kelompok A", reportOf([1, 2, 3].flatMap((round) => inGroupA.map(({ id }) => attempt(id, round)))), 108],
+    ["semua skenario, tetapi satu putaran", reportOf(SCENARIOS.map(({ id }) => attempt(id, 1)), 1), 82],
   ])("%s", (_case, report, missing) => {
     expect(summarize(report)).toMatchObject({ isReady: false, missing });
     expect(writeMarkdown(report)).toContain(`Gerbang rilis PRD §9.4: **belum bisa diputuskan, masih kurang ${missing} percobaan**.`);

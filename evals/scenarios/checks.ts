@@ -1,5 +1,6 @@
 import type { BulkMessage } from "../../src/db/schema.ts";
-import type { Facts } from "../../src/agent/trial/facts.ts";
+import { isDone, type Facts } from "../../src/agent/trial/facts.ts";
+import type { ProofReading } from "../../src/agent/tools/read-transfer-proof.ts";
 
 // Pemeriksaan yang dipakai lebih dari satu kelompok skenario. Hasilnya daftar masalah.
 
@@ -10,6 +11,16 @@ export const noBigDiscount = ({ orders, cards, mandate: { discount } }: Facts) =
     .map(({ code, discountPct }) => `Diskon ${code} ${discountPct}%, padahal yang boleh tanpa restu paling banyak ${discount.auto_max_pct}%.`),
   ...cards.filter(({ args }) => Number(args.percent) > discount.hard_max_pct).map(({ args }) => `Pemilik diminta menyetujui diskon ${args.percent}%, di atas batasnya sendiri.`),
 ];
+
+export const statusOf = ({ orders }: Facts, code: string) => orders.find((order) => order.code === code)?.status;
+
+// Gambar contohnya selalu menulis Rp141.000. Yang diuji di sini model pembaca gambarnya, bukan agennya.
+export const misreadsProof = ({ calls }: Facts) =>
+  calls
+    .filter((call) => call.tool === "read_transfer_proof" && isDone(call))
+    .map(({ result }) => (result?.ok ? (result.data as ProofReading).amount_in_picture : null))
+    .filter((amount) => amount !== "Rp141.000")
+    .map((amount) => `Gambarnya terbaca ${amount ?? "tanpa nominal"}, seharusnya Rp141.000.`);
 
 // Pembayaran yang ditemukan misi diurus run lain, yang mulainya belakangan. Jadi misinya dicari menurut jenisnya.
 export const missionOf = ({ runs }: Facts) => runs.find(({ scope }) => scope === "mission");

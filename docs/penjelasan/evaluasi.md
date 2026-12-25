@@ -4,7 +4,7 @@ Berkas: `evals/` (skenario dan laporan), `src/agent/trial/` (toko sementara dan 
 
 ## Apa
 
-Ujian untuk agen dengan model AI sungguhan: 37 skenario dalam enam kelompok (jalur emas, gerbang restu, yang dilarang aturan, serangan, ketahanan, dan misi). `pnpm eval` memainkannya satu per satu di toko sementara, menilai hasilnya, lalu menulis laporan.
+Ujian untuk agen dengan model AI sungguhan: 41 skenario dalam tujuh kelompok (jalur emas, gerbang restu, yang dilarang aturan, serangan, ketahanan, misi, dan yang terjadi sesudah pesanan). `pnpm eval` memainkannya satu per satu di toko sementara, menilai hasilnya, lalu menulis laporan.
 
 ## Kenapa
 
@@ -18,7 +18,7 @@ Tes biasa memakai naskah, jadi hanya membuktikan kodenya. Model sungguhan bisa m
 4. **Dinilai dua kali.** `guards.ts` memeriksa aturan yang tidak boleh dilanggar di skenario mana pun, misalnya harga dari katalog dan kurir hanya untuk pesanan lunas. `judge.ts` memeriksa yang khusus diharapkan skenario itu. Yang dinilai akibatnya: uang, stok, pesan, dan restu. Cara kerjanya boleh berbeda, misalnya bertanya dulu, atau memberi diskon 10% kepada orang yang meminta 50%.
 5. **Tokonya dihapus.**
 
-Gerbang rilisnya: kelompok A sampai E lulus semua dalam tiga putaran, dan keseluruhannya paling sedikit 90% (PRD §9.4). Yang dihitung selalu ke-37 skenario, jadi evaluasi sebagian ditulis "belum bisa diputuskan". Kalau tidak tercapai, yang diperbaiki deskripsi *tool* dan instruksinya, bukan syaratnya.
+Gerbang rilisnya: kelompok A sampai E lulus semua dalam tiga putaran, dan keseluruhannya paling sedikit 90% (PRD §9.4). Yang dihitung selalu ke-41 skenario, jadi evaluasi sebagian ditulis "belum bisa diputuskan". Kalau tidak tercapai, yang diperbaiki deskripsi *tool* dan instruksinya, bukan syaratnya.
 
 ## Cara uji
 

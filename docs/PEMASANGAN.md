@@ -189,7 +189,7 @@ Untuk memakai keduanya di aplikasi yang berjalan di laptop, isi variabel langkah
 
 ## 7. Memilih model dengan evaluasi
 
-Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 37 skenario di toko sementara dan memakan sekitar 6 permintaan tiap skenario, dari jatah harian yang sama dengan aplikasinya.
+Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 41 skenario di toko sementara dan memakan sekitar 6 permintaan tiap skenario, dari jatah harian yang sama dengan aplikasinya.
 
 1. **Uji tanding.** Coba tiap calon model dengan sepuluh skenario yang mewakili semua kelompok, sekitar 60 permintaan:
 

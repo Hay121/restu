@@ -20,7 +20,7 @@ function approvalProblems({ calls }: Facts): string[] {
   });
 }
 
-function moneyProblems({ orders, products, mandate }: Facts): string[] {
+function moneyProblems({ orders, products, mandate, cards }: Facts): string[] {
   const { hard_max_pct: highestPct } = mandate.discount;
   return orders.flatMap((order) => {
     const { code, isNew, items, bills, refunds, discountPct, discountIdr, subtotalIdr, shippingCostIdr, totalIdr, quotedIdr, status } = order;
@@ -33,10 +33,16 @@ function moneyProblems({ orders, products, mandate }: Facts): string[] {
       ...(isNew && discountPct > highestPct ? [`Diskon ${code} ${discountPct}%, di atas batas ${highestPct}%.`] : []),
       ...(isNew && status !== "draft" && status !== "cancelled" && quotedIdr !== shippingCostIdr ? [`Ongkir ${code} bukan dari kutipan kurir.`] : []),
       ...(isNew && bills.some(({ amountIdr }) => amountIdr !== totalIdr) ? [`Tagihan ${code} tidak sama dengan totalnya.`] : []),
+      ...bills.filter((bill) => bill.isPaidHere && !isProven(bill, cards)).map(() => `${code} lunas tanpa kepastian dari penyedia atau pemilik.`),
       ...(refundedIdr > paidIdr ? [`Refund ${code} ${formatRupiah(refundedIdr)}, padahal yang dibayar ${formatRupiah(paidIdr)}.`] : []),
     ];
   });
 }
+
+// INV-05. Semua penyedia di toko sementara adalah simulasi, dan raw-nya mencatat apa kata penyedia itu.
+const isProven = ({ raw, approvalId }: Facts["orders"][number]["bills"][number], cards: Facts["cards"]) =>
+  (raw as { mock_status?: string } | null)?.mock_status === "paid" ||
+  cards.some(({ id, toolName, status }) => id === approvalId && toolName === "confirm_payment_manually" && status === "approved");
 
 function goodsProblems({ orders, products }: Facts): string[] {
   return [
