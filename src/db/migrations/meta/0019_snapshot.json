@@ -1,5 +1,5 @@
 {
-  "id": "5a05b0a5-061c-4092-8a9b-75bb4890d4bf",
+  "id": "0573dbfa-6add-47ab-8279-b22ccd52c3f1",
   "prevId": "cc76a2d5-e651-4a77-a055-8bd931afe072",
   "version": "7",
   "dialect": "postgresql",
@@ -2115,6 +2115,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "about": {
+          "name": "about",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "is_active": {
           "name": "is_active",
           "type": "boolean",
@@ -2182,6 +2188,10 @@
         "owner_notes_source_valid": {
           "name": "owner_notes_source_valid",
           "value": "\"owner_notes\".\"source\" in ('written', 'rejection')"
+        },
+        "owner_notes_about_matches": {
+          "name": "owner_notes_about_matches",
+          "value": "(\"owner_notes\".\"source\" = 'rejection') = (\"owner_notes\".\"about\" is not null)"
         }
       },
       "isRLSEnabled": false

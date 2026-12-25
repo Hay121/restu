@@ -217,7 +217,7 @@ describe("susunan basis data", () => {
   it("Catatan Pemilik hanya bisa dinonaktifkan, dan hitungan kepercayaan tidak bisa dipindah ke pola lain atau dihapus", async () => {
     const run = (statement: string) => withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
     const refused = [
-      ...["text", "source", "created_by", "created_at"].map((column) => `update owner_notes set ${column} = ${column}`),
+      ...["text", "source", "about", "created_by", "created_at"].map((column) => `update owner_notes set ${column} = ${column}`),
       "update trust_stats set pattern_key = pattern_key",
       "delete from owner_notes",
       "delete from trust_stats",
@@ -243,6 +243,14 @@ describe("susunan basis data", () => {
   it.each([["kosong", ""], ["lebih dari 200 huruf", "a".repeat(201)]])("menolak Catatan Pemilik yang %s", async (_case, text) => {
     const attempt = withTenant(a.id, (tx) => tx.insert(ownerNotes).values({ tenantId: a.id, text, source: "written", createdBy: "owner" }));
     await expect(attempt).rejects.toMatchObject({ cause: { constraint_name: "owner_notes_text_valid" } });
+  });
+
+  it.each([
+    ["alasan penolakan tanpa menyebut aksi yang ditolak", { source: "rejection" as const, about: null }],
+    ["catatan biasa yang mengaku alasan penolakan", { source: "written" as const, about: "Beri diskon" }],
+  ])("menolak %s", async (_case, change) => {
+    const attempt = withTenant(a.id, (tx) => tx.insert(ownerNotes).values({ tenantId: a.id, text: "Stok menipis", createdBy: "owner", ...change }));
+    await expect(attempt).rejects.toMatchObject({ cause: { constraint_name: "owner_notes_about_matches" } });
   });
 
   it("refund dan kabar penyedia yang sudah tercatat hanya bisa diperbarui keadaannya", async () => {

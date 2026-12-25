@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
 // Satu-satunya jalan menulis dan menghapusnya, selain alasan penolakan yang disimpan pemilik di kartunya. Dijawab daftar terbaru.
 export const POST = (request: NextRequest) =>
   ownerRequest(request, z.object({ text: z.string().trim().min(1).max(NOTE_LENGTH) }), (tenantId, { text }) =>
-    change(tenantId, (tx) => addNote(tx, { tenantId, text, source: "written" })),
+    change(tenantId, (tx) => addNote(tx, { tenantId, text, about: null })),
   );
 
 export const DELETE = (request: NextRequest) =>

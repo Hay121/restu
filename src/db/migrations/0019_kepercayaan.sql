@@ -3,12 +3,14 @@ CREATE TABLE "owner_notes" (
 	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"text" text NOT NULL,
 	"source" text NOT NULL,
+	"about" text,
 	"is_active" boolean DEFAULT true NOT NULL,
 	"created_by" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "owner_notes_tenant_id_id_pk" PRIMARY KEY("tenant_id","id"),
 	CONSTRAINT "owner_notes_text_valid" CHECK (length("owner_notes"."text") between 1 and 200),
-	CONSTRAINT "owner_notes_source_valid" CHECK ("owner_notes"."source" in ('written', 'rejection'))
+	CONSTRAINT "owner_notes_source_valid" CHECK ("owner_notes"."source" in ('written', 'rejection')),
+	CONSTRAINT "owner_notes_about_matches" CHECK (("owner_notes"."source" = 'rejection') = ("owner_notes"."about" is not null))
 );
 --> statement-breakpoint
 ALTER TABLE "owner_notes" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

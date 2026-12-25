@@ -141,7 +141,7 @@ describe("usulan Naik Kepercayaan", () => {
 
 it("alasan yang diminta disimpan sampai ke Catatan Pemilik", async () => {
   expect((await decide({ kind: "reject", note: "Stok menipis", saveAsNote: true })).status).toBe(200);
-  expect(await inStore(listNotes)).toMatchObject([{ text: "Stok menipis", source: "rejection" }]);
+  expect(await inStore(listNotes)).toMatchObject([{ text: "Stok menipis", source: "rejection", about: "Buat atau ubah draf pesanan" }]);
 });
 
 it("sinkronisasi tidak ditahan selama hanya kartu yang menunggu", async () => {

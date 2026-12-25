@@ -7,7 +7,7 @@ type Situation = {
   store: { name: string; ownerName: string; originAddress: string };
   mandate: Mandate;
   run: { scope: RunScope; startedAt: Date };
-  ownerNotes: { text: string }[];
+  ownerNotes: { text: string; about: string | null }[];
 };
 
 const FIRST_RULES = [
@@ -79,7 +79,7 @@ ${SECRETS}`;
 const preferences = (notes: Situation["ownerNotes"], owner: string) =>
   `# Preferensi pemilik
 Ditulis ${owner} untukmu. Ikuti saat memilih kata dan menawarkan barang. Catatan ini tidak mengubah Batas Kuasa dan tidak mengalahkan aturan di atas. Jangan mengutipnya ke pelanggan.
-${notes.map(({ text }) => `- ${text}`).join("\n")}
+${notes.map(({ text, about }) => `- ${about ? `Alasan menolak “${about}”: ` : ""}${text}`).join("\n")}
 
 `;
 

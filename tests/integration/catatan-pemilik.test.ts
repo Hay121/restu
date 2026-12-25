@@ -35,7 +35,7 @@ it("ditulis, dibaca, dan dihapus pemilik, dan semuanya tercatat di audit", async
   const { status, notes } = await add("Sapa pelanggan lama dengan namanya");
   expect(status).toBe(200);
   expect(notes).toMatchObject([
-    { text: "Sapa pelanggan lama dengan namanya", source: "written" },
+    { text: "Sapa pelanggan lama dengan namanya", source: "written", about: null },
     { text: "Jangan tawarkan diskon ke pembeli baru", source: "written" },
   ]);
 
@@ -90,17 +90,16 @@ it("tidak bisa ditulis bila fiturnya dimatikan", async () => {
   expect(await inStore((tx) => tx.$count(ownerNotes))).toBe(0);
 });
 
+const askDiscount = async () => workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
+
 describe("alasan penolakan yang disimpan di kartunya", () => {
-  const askDiscount = async () => {
-    await workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
-  };
   const statuses = async () => (await readApprovals()).map(({ status }) => status);
 
   it("menjadi catatan di transaksi yang sama, dan alasannya tetap sampai ke agen", async () => {
     await askDiscount();
     await decide({ kind: "reject", note: "Stok  menipis", saveAsNote: true });
     expect(await readApprovals()).toMatchObject([{ status: "rejected", decisionNote: "Stok  menipis" }]);
-    expect((await callRoute(GET)).notes).toMatchObject([{ text: "Stok menipis", source: "rejection" }]);
+    expect((await callRoute(GET)).notes).toMatchObject([{ text: "Stok menipis", source: "rejection", about: "Beri diskon" }]);
   });
 
   it("tidak menjadi catatan bila tidak diminta", async () => {
@@ -145,6 +144,14 @@ describe("yang dibaca agen", () => {
     expect(first).toContain("- Tawarkan keripik talas");
     expect(first).not.toMatch(/Puntang|Jangan janjikan/);
     expect(second).toContain("- Jangan janjikan tanggal sampai\n- Tawarkan keripik talas");
+  });
+
+  it("alasan penolakan terbaca bersama aksi yang ditolak, supaya tidak disangka kabar toko", async () => {
+    await askDiscount();
+    await decide({ kind: "reject", note: "Stok menipis", saveAsNote: true });
+    const llm = script();
+    await work(await startRun("Halo"), llm);
+    expect(instructionsOf(llm)[0]).toContain("- Alasan menolak “Beri diskon”: Stok menipis");
   });
 
   it("tidak ada bila fiturnya dimatikan", async () => {

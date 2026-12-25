@@ -770,6 +770,7 @@ export const ownerNotes = pgTable(
     id: id(),
     text: text("text").notNull(),
     source: text("source", { enum: NOTE_SOURCES }).notNull(), // Ditulis langsung, atau dari alasan penolakan yang ia simpan.
+    about: text("about"), // Untuk alasan penolakan: aksi yang ditolak, misalnya "Beri diskon".
     isActive: boolean("is_active").notNull().default(true),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
@@ -778,6 +779,7 @@ export const ownerNotes = pgTable(
     primaryKey({ columns: [t.tenantId, t.id] }),
     check("owner_notes_text_valid", sql`length(${t.text}) between 1 and 200`),
     check("owner_notes_source_valid", oneOf(t.source, NOTE_SOURCES)),
+    check("owner_notes_about_matches", sql`(${t.source} = 'rejection') = (${t.about} is not null)`),
     onlyCurrentTenant(t.tenantId),
   ],
 );

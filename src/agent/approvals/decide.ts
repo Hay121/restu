@@ -173,7 +173,10 @@ async function wake(tx: Tx, approval: Pending, outcome: Outcome & { status: Verd
 // diberi tahu, supaya ia tidak mengira catatannya sudah ada.
 async function reject(tx: Tx, approval: Pending, { note, saveAsNote }: Rejection, via: Channel) {
   const decided = await wake(tx, approval, { status: "rejected", finalArgs: null, note, via });
-  if (note && saveAsNote && env().FEATURE_TRUST) await addNote(tx, { tenantId: approval.tenantId, text: note, source: "rejection" });
+  if (note && saveAsNote && env().FEATURE_TRUST) {
+    const { tenantId, toolName } = approval;
+    await addNote(tx, { tenantId, text: note, about: findTool(toolName)?.label ?? toolName });
+  }
   return decided;
 }
 

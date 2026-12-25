@@ -8,28 +8,29 @@ export const MAX_NOTES = 20;
 export const NOTE_LENGTH = 200;
 
 export type OwnerNote = Awaited<ReturnType<typeof listNotes>>[number];
-type NewNote = Pick<typeof ownerNotes.$inferInsert, "tenantId" | "text" | "source">;
+type NewNote = { tenantId: string; text: string; about: string | null }; // about: aksi yang ditolak, atau null bila ditulis langsung.
 
 // Catatan Pemilik yang masih berlaku, terbaru di atas.
 export const listNotes = (tx: Tx) =>
   tx
-    .select({ id: ownerNotes.id, text: ownerNotes.text, source: ownerNotes.source })
+    .select({ id: ownerNotes.id, text: ownerNotes.text, source: ownerNotes.source, about: ownerNotes.about })
     .from(ownerNotes)
     .where(eq(ownerNotes.isActive, true))
     .orderBy(desc(ownerNotes.createdAt));
 
 // Hanya dipanggil rute yang sudah memeriksa sesi pemiliknya, tidak pernah oleh tool (INV-09).
-export async function addNote(tx: Tx, { tenantId, source, ...note }: NewNote): Promise<void> {
+export async function addNote(tx: Tx, { tenantId, about, ...note }: NewNote): Promise<void> {
   const text = note.text.replace(/\s+/g, " ").trim(); // Satu baris, jadi tidak bisa membuka bagian baru di instruksi model.
   // Tokonya dikunci, supaya dua catatan yang datang bersamaan tidak melewati jatahnya.
   await tx.select({ id: tenants.id }).from(tenants).for("no key update");
   const notes = await listNotes(tx);
-  if (notes.some((old) => old.text === text)) return;
+  if (notes.some((old) => old.text === text && old.about === about)) return;
   if (notes.length >= MAX_NOTES) {
-    const wayOut = source === "rejection" ? ", atau tolak tanpa menyimpan alasannya" : "";
+    const wayOut = about ? ", atau tolak tanpa menyimpan alasannya" : "";
     throw new BusinessError("NOTES_FULL", `Catatan Pemilik sudah penuh, ${MAX_NOTES} catatan. Hapus satu dulu di halaman Batas Kuasa${wayOut}.`);
   }
-  const [saved] = await tx.insert(ownerNotes).values({ tenantId, text, source, createdBy: "owner" }).returning({ id: ownerNotes.id });
+  const source = about ? "rejection" : "written";
+  const [saved] = await tx.insert(ownerNotes).values({ tenantId, text, source, about, createdBy: "owner" }).returning({ id: ownerNotes.id });
   await recordAudit(tx, {
     tenantId,
     actorType: "owner",
@@ -37,7 +38,7 @@ export async function addNote(tx: Tx, { tenantId, source, ...note }: NewNote): P
     entityType: "owner_note",
     entityId: saved?.id ?? "",
     summary: `Catatan Pemilik ditambah: ${text}`,
-    data: { source },
+    data: { source, about },
   });
 }
 
