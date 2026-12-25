@@ -34,7 +34,7 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
     >
       <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 lg:col-start-2">
-          <DecisionStack key={id} cards={cards} ownerName={store.ownerName} customerId={customerId} openedConversationId={id}>
+          <DecisionStack key={id} cards={cards} ownerName={store.ownerName} customerId={customerId} isAtOrigin>
             {null}
           </DecisionStack>
           {isPressing && <ChatNews chat={chat} />}

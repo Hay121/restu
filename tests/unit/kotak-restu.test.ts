@@ -15,7 +15,11 @@ const pending: ConsoleCard = {
   policyReason: "Di atas batas diskon otomatis 10%.", minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null, runId: "r1", conversationId: "c1",
 };
 const fromMission = { customerId: null, customerName: null, conversationId: null };
-const stack = (cards: ConsoleCard[], change: { limit?: number; openedConversationId?: string } = {}) =>
+const decision: Decision = {
+  id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", title: card.title, isQuestion: false, decidedAt: "25 Des 2026, 14.02 WIB", time: "14.02",
+  change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" }, runId: "r1", conversationId: "c1",
+};
+const stack = (cards: ConsoleCard[], change: { limit?: number; isAtOrigin?: boolean; history?: Decision[] } = {}) =>
   markupOf(DecisionStack, { cards, ownerName: "Rina", customerId: "dimas", children: "Belum ada yang perlu kamu putuskan.", ...change });
 
 describe("tumpukan kartu yang menunggu", () => {
@@ -28,8 +32,13 @@ describe("tumpukan kartu yang menunggu", () => {
     expect(html).not.toContain("Belum ada yang perlu");
   });
 
-  it("di halaman percakapannya sendiri, jalan ke percakapan itu tidak ditawarkan lagi", () => {
-    expect(stack([pending], { openedConversationId: "c1" })).not.toContain("Buka percakapan");
+  it("di halaman asalnya sendiri, jalan ke asalnya tidak ditawarkan lagi", () => {
+    expect(stack([pending, { ...pending, id: "a2", ...fromMission }], { isAtOrigin: true })).not.toMatch(/Buka percakapan|Buka misinya/);
+  });
+
+  it("keputusan sebelumnya menyusul di bawah kartu yang menunggu", () => {
+    const text = textOf(stack([pending], { history: [{ ...decision, id: "a0", title: "Kirim pengingat ke 2 pelanggan" }] }));
+    expect(text).toMatch(/Beri diskon 20% untuk pesanan KTH-1016 .*Kirim pengingat ke 2 pelanggan .*DIRESTUI/);
   });
 
   it("yang melebihi batasnya tinggal disebut, dengan jalan ke Kotak Restu", () => {
@@ -47,10 +56,6 @@ describe("tumpukan kartu yang menunggu", () => {
 });
 
 describe("riwayat keputusan", () => {
-  const decision: Decision = {
-    id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", title: card.title, isQuestion: false, decidedAt: "25 Des 2026, 14.02 WIB", time: "14.02",
-    change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" }, runId: "r1", conversationId: "c1",
-  };
   const show = (change: Partial<Decision>) => markupOf(DecisionHistory, { decisions: [{ ...decision, ...change }], ownerName: "Rina" });
 
   it("memuat cap, siapa, kapan, lewat apa, hasilnya, dan jalan ke Jejak", () => {
