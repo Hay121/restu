@@ -21,13 +21,13 @@ export const PastMissions = ({ missions, now }: { missions: Mission[]; now: Date
                 </span>
               </span>
               {mission.plan.length > 0 && (
-                <span className="flex-1 basis-44 md:max-w-56">
+                <span className="flex-1 basis-44 @2xl:max-w-56">
                   <PlanBar steps={mission.plan} />
                 </span>
               )}
               <ChevronDown size={20} strokeWidth={1.75} className="shrink-0 group-open:rotate-180" aria-hidden />
             </summary>
-            <div className="grid grid-cols-1 gap-x-10 gap-y-3 border-t border-garis px-4 py-3 md:grid-cols-[17rem_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-3 border-t border-garis px-4 py-3 @2xl:grid-cols-[17rem_minmax(0,1fr)]">
               <Plan steps={mission.plan} className="content-start text-sm" />
               <div className="min-w-0">
                 {mission.report && <p className="max-w-xl whitespace-pre-line wrap-anywhere">{mission.report}</p>}

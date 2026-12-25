@@ -34,10 +34,10 @@ export default async function DemoPage() {
         scenarios={SCENARIOS}
         missions={MISSION_TEMPLATES}
         header={
-          // Di layar lebar selalu satu baris: nama toko yang panjang dipotong, bukan turun ke baris kedua.
+          // Nama toko yang panjang dipotong, bukan turun ke baris sendiri. Di layar lebar kepalanya selalu satu baris.
           <header className="flex flex-wrap items-center gap-x-4 lg:flex-nowrap">
             <Logo />
-            <h1 title={store.name} className="min-w-0 truncate border-l border-garis-kuat pl-4 text-lg font-semibold">
+            <h1 title={store.name} className="min-w-0 truncate border-l border-garis-kuat pl-4 text-lg font-semibold max-sm:flex-1 max-sm:basis-32">
               {store.name}
             </h1>
             <p className="text-sm text-tinta-2 lg:ml-auto lg:shrink-0">

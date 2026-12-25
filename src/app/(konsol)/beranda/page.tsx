@@ -26,7 +26,7 @@ export default async function HomePage() {
   const { now, cards, held, runs, today, activity } = content;
   return (
     <Page title="Beranda">
-      <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+      <div className="mt-5 grid grid-cols-1 gap-8 @2xl:grid-cols-[minmax(0,1fr)_20rem] @2xl:items-start">
         <div className="grid grid-cols-1 gap-8">
           <Section title="Perlu restu">
             <DecisionStack cards={cards} ownerName={store.ownerName} customerId={store.customerId} limit={CARDS_SHOWN}>
@@ -42,7 +42,7 @@ export default async function HomePage() {
             <WorkingList runs={runs} now={now} />
           </Section>
         </div>
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-1">
+        <div className="grid grid-cols-1 gap-8">
           <Section title="Hari ini">
             <div className="mt-2">
               <TodayNote today={today} now={now} />

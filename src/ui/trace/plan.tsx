@@ -14,13 +14,13 @@ const LOOK = {
 // Rencana agen sebagai daftar periksa. Warnanya mengikuti teks di sekitarnya, jadi bisa dipakai di panel gelap maupun terang.
 export function Plan({ steps, className = "" }: { steps: Steps; className?: string }) {
   return (
-    <ol aria-label="Rencana" className={`grid gap-1 ${className}`}>
+    <ol aria-label="Rencana" className={`grid grid-cols-1 gap-1 ${className}`}>
       {steps.map(({ title, status }, index) => {
         const { icon: Icon, label } = LOOK[status];
         return (
           <li key={index} className={`flex items-start gap-2 ${status === "pending" ? "opacity-70" : ""}`}>
             <Icon size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" role="img" aria-label={label} />
-            {title}
+            <span className="min-w-0">{title}</span>
           </li>
         );
       })}

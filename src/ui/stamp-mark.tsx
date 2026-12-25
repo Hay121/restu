@@ -11,7 +11,7 @@ export function StampMark({ isApproved, name, time, animation }: Props) {
   const tone = isApproved ? "border-restu text-restu" : "border-tolak text-tolak";
   return (
     <div className={`w-fit -rotate-8 rounded-s border-3 border-double bg-permukaan/80 px-3 py-1 text-center ${tone} ${ANIMATION[animation]}`}>
-      <p className="text-xl font-bold tracking-wide">{isApproved ? "DIRESTUI" : "DITOLAK"}</p>
+      <p className="text-xl font-bold tracking-wide @max-3xs:text-base">{isApproved ? "DIRESTUI" : "DITOLAK"}</p>
       <p className="text-xs font-semibold">
         {name}, {time}
       </p>

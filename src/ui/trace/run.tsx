@@ -35,9 +35,8 @@ export function RunFacts({ time, trigger, status, error, mandateVersion, started
   return (
     <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
       {facts.map(([name, value]) => (
-        <div key={name as string} className="flex gap-1.5">
-          <dt className="text-jejak-redup">{name}</dt>
-          <dd>{value}</dd>
+        <div key={name as string}>
+          <dt className="mr-0.5 inline text-jejak-redup">{name}</dt> <dd className="inline">{value}</dd>
         </div>
       ))}
     </dl>
@@ -46,7 +45,7 @@ export function RunFacts({ time, trigger, status, error, mandateVersion, started
 
 // Garis waktu langkah agen.
 export const RunSteps = ({ events, finishedAt, isTechnical }: Pick<Trace, "events" | "finishedAt"> & { isTechnical: boolean }) => (
-  <ol className="mt-4 grid gap-4">
+  <ol className="mt-4 grid grid-cols-1 gap-4">
     {events.map((event) =>
       event.kind === "note" ? (
         <li key={event.id} className="text-sm text-jejak-redup">

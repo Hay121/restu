@@ -14,7 +14,7 @@ import { isId, readPage } from "../../open-console";
 
 export const metadata: Metadata = { title: "Percakapan" };
 
-// Satu percakapan (PRD §7.5 S4). Di desktop keputusannya di samping chat; di ponsel di atasnya, supaya terlihat lebih dulu.
+// Satu percakapan (PRD §7.5 S4). Keputusannya di samping chat bila muat; di ponsel di atasnya, supaya terlihat lebih dulu.
 export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">) {
   const { id } = await params;
   const opened = await readPage((tx) => readOpenedChat(tx, id));
@@ -32,19 +32,19 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
       action={<HolderButton chat={chat} />}
       note={<ChatState {...chat} isPaused={agent.isPaused} />}
     >
-      <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0 lg:col-start-2">
+      <div className="grid grid-cols-1 gap-x-6 @2xl:grid-cols-[minmax(0,1fr)_21rem] @2xl:grid-rows-[auto_1fr]">
+        <div className="min-w-0 @2xl:col-start-2">
           <DecisionStack key={id} cards={cards} ownerName={store.ownerName} customerId={customerId} isAtOrigin>
             {null}
           </DecisionStack>
           {isPressing && <ChatNews chat={chat} />}
         </div>
-        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div className="min-w-0 @2xl:col-start-1 @2xl:row-span-2 @2xl:row-start-1">
           <ChatWindow customerName={customerName} timeline={timeline}>
             <ChatFooter key={id} chat={chat} isPaused={agent.isPaused} />
           </ChatWindow>
         </div>
-        <div className="min-w-0 lg:col-start-2">
+        <div className="min-w-0 @2xl:col-start-2">
           {!isPressing && activity !== "waiting" && newsRun && <ChatNews chat={chat} />}
           <CustomerOrders customer={customer} orders={orders} />
         </div>

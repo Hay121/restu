@@ -12,9 +12,9 @@ export const ChatList = ({ chats, isPaused, now }: Props) => (
     {chats.map(({ id, customerName, needsYou, latest, ...chat }) => (
       <li key={id}>
         <ConsoleLink href={`/percakapan/${id}`} className="group block px-4 py-3">
-          <p className="flex items-baseline justify-between gap-x-3">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span className={`min-w-0 underline-offset-4 group-hover:underline ${needsYou ? "font-bold" : "font-semibold"}`}>{customerName}</span>
-            <span className="shrink-0 text-xs text-tinta-2 tabular-nums">{formatMoment(latest.at, now)}</span>
+            <span className="text-xs text-tinta-2 tabular-nums">{formatMoment(latest.at, now)}</span>
           </p>
           <p className={`line-clamp-2 text-sm wrap-anywhere ${needsYou ? "" : "text-tinta-2"}`}>
             {WRITER[latest.sender]}

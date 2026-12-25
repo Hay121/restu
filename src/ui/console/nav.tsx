@@ -36,7 +36,7 @@ export function SideNav({ waiting }: { waiting: Waiting }) {
               <ConsoleLink href={href} aria-current={currentOf(href)} className={link}>
                 <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
                 <span className="grow">{label}</span>
-                <Count href={href} waiting={waiting} />
+                <Count href={href} waiting={waiting} className="text-xs" />
               </ConsoleLink>
             </li>
           ))}
@@ -57,11 +57,13 @@ export function BottomNav({ waiting }: { waiting: Waiting }) {
             <ConsoleLink
               href={href}
               aria-current={currentOf(href)}
-              className="relative flex h-16 flex-col items-center justify-center gap-1 border-t-3 border-transparent text-[min(0.75rem,3.4vw)] text-tinta-2 -outline-offset-3 aria-[current]:border-tinta aria-[current]:font-bold aria-[current]:text-tinta"
+              className="flex h-[64px] flex-col items-center justify-center gap-[4px] border-t-3 border-transparent text-[min(0.75rem,3.4vw)] text-tinta-2 -outline-offset-3 aria-[current]:border-tinta aria-[current]:font-bold aria-[current]:text-tinta"
             >
-              <Icon size={20} strokeWidth={1.75} aria-hidden />
               {shortLabel ?? label}
-              <Count href={href} waiting={waiting} className="absolute top-1.5 left-1/2 ml-2" />
+              <span className="relative order-first">
+                <Icon size={20} strokeWidth={1.75} aria-hidden />
+                <Count href={href} waiting={waiting} className="absolute top-[-4px] left-[18px]" />
+              </span>
             </ConsoleLink>
           </li>
         ))}
@@ -112,7 +114,7 @@ function useCurrent() {
 }
 
 function Count({ href, waiting: { decisions, replies }, className = "" }: { href: string; waiting: Waiting; className?: string }) {
-  const look = "rounded-s px-1.5 text-xs font-bold tabular-nums";
+  const look = "rounded-s px-[0.5em] font-bold tabular-nums";
   if (href === "/restu" && decisions > 0) {
     return (
       <span className={`${look} bg-tunggu-isi text-tinta ${className}`}>

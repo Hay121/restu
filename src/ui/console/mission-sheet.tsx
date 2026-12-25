@@ -10,8 +10,8 @@ import { endingOf } from "./run-list";
 
 type Props = { mission: Mission; cards: ConsoleCard[]; decisions: Decision[]; now: Date; ownerName: string; customerId: string };
 
-// Satu misi lengkap: rencananya, keputusan yang dimintanya, lalu laporannya. Di ponsel kartunya tampil sebelum rencananya,
-// karena itu yang ditunggu. Di desktop rencananya di samping.
+// Satu misi lengkap: rencananya, keputusan yang dimintanya, lalu laporannya. Di layar sempit kartunya tampil sebelum
+// rencananya, karena itu yang ditunggu. Begitu tempatnya cukup, rencananya di samping.
 export function MissionSheet({ mission, cards, decisions, now, ownerName, customerId }: Props) {
   const { id, goal, plan, createdAt } = mission;
   const hasPlan = plan.length > 0;
@@ -23,8 +23,8 @@ export function MissionSheet({ mission, cards, decisions, now, ownerName, custom
       <p className="mt-1 text-sm text-tinta-2">
         Dikirim {formatMoment(createdAt, now)}. {endingOf(mission)}
       </p>
-      <div className={`mt-3 grid grid-cols-1 gap-x-10 gap-y-6 ${hasPlan ? "lg:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}>
-        <div className={`min-w-0 ${hasPlan ? "lg:col-start-2" : ""}`}>
+      <div className={`mt-3 grid grid-cols-1 gap-x-10 gap-y-6 ${hasPlan ? "@2xl:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}>
+        <div className={`min-w-0 ${hasPlan ? "@2xl:col-start-2" : ""}`}>
           <DecisionStack cards={cards} history={decisions} ownerName={ownerName} customerId={customerId} isAtOrigin>
             {null}
           </DecisionStack>
@@ -32,7 +32,7 @@ export function MissionSheet({ mission, cards, decisions, now, ownerName, custom
           <TextLink href={`/jejak/${id}`}>Lihat langkahnya di Jejak</TextLink>
         </div>
         {hasPlan && (
-          <div className="lg:col-start-1 lg:row-start-1 lg:mt-3">
+          <div className="@2xl:col-start-1 @2xl:row-start-1 @2xl:mt-3">
             <h3 className="font-bold">Rencana</h3>
             <div role="status" className="mt-2">
               <PlanBar steps={plan} />

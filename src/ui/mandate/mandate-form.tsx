@@ -80,7 +80,7 @@ export function MandateForm({ initial }: { initial: MandateView }) {
       <h1 className="mt-4 text-2xl font-bold md:text-3xl">Batas Kuasa</h1>
       <p className="mt-2 max-w-2xl text-lg text-tinta-2">Kamu yang menentukan apa yang boleh dikerjakan Restu sendiri, apa yang harus ia tanyakan dulu, dan apa yang dilarang.</p>
 
-      <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 grid-cols-1 gap-12">
           <LevelPicker actions={saved.actions} settings={settings} onChange={(autonomy_level) => change({ ...settings, autonomy_level })} />
 

@@ -19,7 +19,7 @@ export default async function OrderPage({ params }: PageProps<"/pesanan/[kode]">
   if (!order) notFound();
   return (
     <Page title={order.code} back={{ href: "/pesanan", label: "Pesanan" }} note={<p className="text-lg text-tinta-2">{order.customer.name}</p>}>
-      <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-8 md:grid-cols-2 md:items-start">
+      <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-8 @2xl:grid-cols-2 @2xl:items-start">
         <OrderNote order={order} />
         <div className="grid gap-8">
           <section>

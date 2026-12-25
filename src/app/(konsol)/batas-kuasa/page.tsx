@@ -10,7 +10,7 @@ export default async function MandatePage() {
   const opened = await readPage(readMandate);
   if (!opened) return <NoStore />;
   return (
-    <main id="isi" tabIndex={-1} className="mx-auto w-full max-w-6xl px-5 pt-3 outline-none lg:px-8">
+    <main id="isi" tabIndex={-1} className="@container mx-auto w-full max-w-6xl px-5 pt-3 outline-none lg:px-8">
       <MandateForm initial={opened.content} />
     </main>
   );

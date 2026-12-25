@@ -17,7 +17,7 @@ export function LevelPicker({ actions, settings, onChange }: Props) {
   return (
     <fieldset className="min-w-0">
       <legend className="text-xl font-bold">Seberapa bebas Restu bekerja</legend>
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
+      <div className="mt-4 grid gap-3 @2xl:grid-cols-3">
         {LEVELS.map(({ level, text }) => {
           const controls = actions.map((action) => controlOf(action, { ...settings, autonomy_level: level }));
           const automatic = controls.filter((control) => control === "auto").length;

@@ -15,7 +15,7 @@ export const CustomerOrders = ({ customer, orders }: Pick<ChatView, "customer" |
             <ConsoleLink href={`/pesanan/${code}`} className="group flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-4 py-2">
               <span className="font-semibold underline-offset-4 group-hover:underline">{code}</span>
               <span className="tabular-nums">{formatRupiah(totalIdr)}</span>
-              <span className="basis-full">
+              <span className="basis-full *:whitespace-normal">
                 <OrderStatusLabel status={status} />
               </span>
             </ConsoleLink>

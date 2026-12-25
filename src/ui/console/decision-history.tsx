@@ -6,7 +6,7 @@ import { TextLink } from "./link";
 // Keputusan yang sudah lewat, seperti tumpukan nota yang sudah dicap: siapa, kapan, lewat apa, dan hasilnya.
 // isAtOrigin: sudah di halaman asalnya, jadi asal dan jalannya tidak disebut lagi.
 export const DecisionHistory = ({ decisions, ownerName, isAtOrigin = false }: { decisions: Decision[]; ownerName: string; isAtOrigin?: boolean }) => (
-  <ol className="mt-4 grid gap-3">
+  <ol className="mt-4 grid grid-cols-1 gap-3">
     {decisions.map((decision) => (
       <li key={decision.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-m border border-garis bg-permukaan px-4 pt-3 pb-1">
         <div className={`min-w-0 flex-1 basis-72 ${isAtOrigin ? "pb-2" : ""}`}>
