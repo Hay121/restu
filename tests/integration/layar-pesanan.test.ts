@@ -102,6 +102,7 @@ describe("rincian pesanan", () => {
       ["order.billed", "agent"],
       ["order.paid", "system"],
       ["order.courier_booked", "agent"],
+      ["order.receipt_issued", "agent"],
       ["order.shipped", "system"],
       ["order.delivered", "system"],
     ]);
