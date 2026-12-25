@@ -4,10 +4,11 @@ import type { CardApproval } from "./card-frame";
 // Kalimat yang diumumkan ke pemilik. Dipakai di server dan di peramban, jadi tidak ditaruh di berkas "use client".
 
 // Untuk bilah di tab lain, lalu yang lengkap untuk pembaca layar.
-export const askingLine = ({ customerName, isQuestion }: Pick<CardApproval, "customerName" | "isQuestion">) =>
-  `Restu ${isQuestion ? "bertanya soal" : "minta izin untuk"} ${customerName ?? "misimu"}`;
+type Asking = Pick<CardApproval, "customerName" | "isQuestion" | "isProposal">;
+export const askingLine = ({ customerName, isQuestion, isProposal }: Asking) =>
+  isProposal ? "Restu mengusulkan batas baru" : `Restu ${isQuestion ? "bertanya soal" : "minta izin untuk"} ${customerName ?? "misimu"}`;
 
-export const askingSentence = ({ card: { title }, ...approval }: Pick<CardApproval, "customerName" | "isQuestion" | "card">) =>
+export const askingSentence = ({ card: { title }, ...approval }: Asking & Pick<CardApproval, "card">) =>
   approval.isQuestion ? `${askingLine(approval)}: ${title}` : `${askingLine(approval)}: ${title.charAt(0).toLowerCase()}${title.slice(1)}.`;
 
 // Pembayaran atau kiriman yang belum diurus Restu. task: tujuan run-nya, misalnya "Mengurus pembayaran KTH-1016".

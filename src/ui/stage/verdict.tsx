@@ -1,7 +1,7 @@
 import type { CardApproval } from "./card-frame";
 
 type Status = Exclude<CardApproval["status"], "pending">;
-type Decided = Pick<CardApproval, "status" | "customerId" | "isQuestion" | "change" | "note" | "outcome">;
+type Decided = Pick<CardApproval, "status" | "customerId" | "isQuestion" | "isProposal" | "change" | "note" | "outcome">;
 
 type Texts = Record<Status, string>;
 const LABEL: Texts = {
@@ -25,6 +25,13 @@ const QUESTION_NEXT: Texts = {
   rejected: "Dilewati. Restu membalas pelanggan tanpa jawabanmu.",
   expired: "Waktu habis sebelum kamu menjawab.",
 };
+// Usulan Naik Kepercayaan langsung berlaku, dan tidak ada yang menunggunya.
+const PROPOSAL_NEXT: Texts = {
+  ...NEXT,
+  approved: "Batas baru berlaku mulai permintaan berikutnya.",
+  rejected: "Batasnya tetap, dan hitungannya mulai lagi dari nol.",
+  expired: "Waktu habis, jadi batasnya tetap.",
+};
 // Di misi tidak ada pelanggan yang sedang menunggu balasan.
 const MISSION_REJECTED = "Ditolak. Restu melanjutkan misimu tanpa aksi ini.";
 const MISSION_SKIPPED = "Dilewati. Restu melanjutkan misimu tanpa jawabanmu.";
@@ -33,6 +40,7 @@ export const labelOf = (approval: Decided) => (approval.isQuestion ? QUESTION_LA
 
 function nextOf(approval: Decided): string {
   const status = statusOf(approval);
+  if (approval.isProposal) return PROPOSAL_NEXT[status];
   if (status === "rejected" && !approval.customerId) return approval.isQuestion ? MISSION_SKIPPED : MISSION_REJECTED;
   return (approval.isQuestion ? QUESTION_NEXT : NEXT)[status];
 }

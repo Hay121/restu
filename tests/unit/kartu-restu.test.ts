@@ -24,7 +24,8 @@ const pending: ApprovalView = {
     quote: "Diskon 20% dong",
     form: { field: "percent", value: 20, max: 30, currentPct: 0, subtotalIdr: 425_000, shippingCostIdr: 22_000, costIdr: 263_500 },
   },
-  isQuestion: false, isProposal: false,
+  isQuestion: false,
+  isProposal: false,
   reason: "Pelanggan sudah langganan.",
   ruleId: "MND-DISC",
   policyReason: "Di atas batas diskon otomatis 10%.",
@@ -52,7 +53,7 @@ const manual: ApprovalView["card"] = {
 };
 const question: ApprovalView = {
   ...pending,
-  isQuestion: true, isProposal: false,
+  isQuestion: true,
   card: {
     title: "Boleh dikirim sebagai kado?",
     button: "Kirim jawaban",
@@ -246,6 +247,61 @@ describe("kurir dan alat demo di kartu pesanan", () => {
 it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {
   expect(show([])).toContain("Belum ada yang perlu kamu putuskan. Restu sedang berjaga.");
   expect(showDesk({ conversation: null }, { isLoading: true })).not.toMatch(/Belum ada|[Bb]elum pernah/);
+});
+
+describe("usulan Naik Kepercayaan", () => {
+  const proposal: ApprovalView & CardApproval = {
+    ...pending,
+    ...{ customerId: null, customerName: null },
+    isProposal: true,
+    card: {
+      ...pending.card,
+      title: "Naikkan batas diskon otomatis dari 10% jadi 20%",
+      button: "Naikkan batasnya",
+      undo: "Bisa kamu turunkan lagi kapan saja di Batas Kuasa.",
+      impact: [{ label: "Diskon otomatis", before: "10%", after: "20%" }],
+      // Dua keputusan di menit yang sama bisa berbunyi sama persis.
+      evidence: ["25 Des 14.02 disetujui: Beri diskon 20% untuk pesanan KTH-1016", "25 Des 14.02 disetujui: Beri diskon 20% untuk pesanan KTH-1016"],
+      quote: null,
+      form: null,
+    },
+    reason: "5 permintaan diskon 15–20% terakhir kamu setujui tanpa ubahan.",
+    ruleId: "NAIK-KEPERCAYAAN",
+    policyReason: "Batas Kuasa hanya berubah kalau kamu yang menyetujuinya.",
+  };
+
+  it("memuat batas lama dan baru, alasannya, dan keputusan yang menjadi buktinya", () => {
+    const shown = textOf(markupOf(PendingCard, { approval: proposal, isFirst: true, source: null, onDecide: async () => null }));
+    for (const text of [
+      "Perlu restu",
+      "Naikkan batas diskon otomatis dari 10% jadi 20%",
+      "Diskon otomatis 10% 20%",
+      "5 permintaan diskon 15–20% terakhir kamu setujui tanpa ubahan.",
+      "Batas Kuasa hanya berubah kalau kamu yang menyetujuinya.",
+      "Naikkan batasnya Tolak",
+    ]) {
+      expect(shown).toContain(text);
+    }
+    expect(shown.match(/25 Des 14\.02 disetujui/g)).toHaveLength(2);
+    expect(shown).not.toMatch(/Ubah|pelanggan|misimu|null/);
+  });
+
+  it("diumumkan sebagai usulan, bukan izin untuk seseorang", () => {
+    expect(askingLine(proposal)).toBe("Restu mengusulkan batas baru");
+    expect(askingSentence(proposal)).toBe("Restu mengusulkan batas baru: naikkan batas diskon otomatis dari 10% jadi 20%.");
+  });
+
+  it.each([
+    ["approved", "Batas baru berlaku mulai permintaan berikutnya.", "DIRESTUI"],
+    ["rejected", "Batasnya tetap, dan hitungannya mulai lagi dari nol.", "DITOLAK"],
+    ["expired", "Waktu habis, jadi batasnya tetap.", null],
+  ] as const)("sesudah %s, yang disebut nasib batasnya, bukan pelanggannya", (status, next, stamp) => {
+    const shown = textOf(markupOf(DecidedCard, { approval: { ...proposal, status, decidedAt: "14.05" }, ownerName: "Rina", isFresh: false }));
+    expect(shown).toContain(next);
+    expect(shown).not.toMatch(/pelanggan|misimu|melanjutkan/);
+    if (stamp) expect(shown).toContain(stamp);
+    else expect(shown).not.toMatch(/DIRESTUI|DITOLAK/);
+  });
 });
 
 describe("kartu dari misi, yang tidak punya pelanggan", () => {

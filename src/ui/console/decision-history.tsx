@@ -12,11 +12,11 @@ export const DecisionHistory = ({ decisions, ownerName, isAtOrigin = false }: { 
         <div className={`min-w-0 flex-1 basis-72 ${isAtOrigin ? "pb-2" : ""}`}>
           <h2 className="font-bold">{decision.title}</h2>
           <p className="text-sm text-tinta-2 first-letter:uppercase">
-            {!isAtOrigin && `${decision.customerName ?? "Dari misimu"}, `}
+            {!isAtOrigin && `${decision.customerName ?? (decision.isProposal ? "Naik Kepercayaan" : "Dari misimu")}, `}
             {howOf(decision)} {decision.decidedAt}
           </p>
           <Verdict {...decision} />
-          {!isAtOrigin && <TextLink href={`/jejak/${decision.runId}`}>Lihat langkahnya di Jejak</TextLink>}
+          {!isAtOrigin && (decision.runId ? <TextLink href={`/jejak/${decision.runId}`}>Lihat langkahnya di Jejak</TextLink> : <TextLink href="/batas-kuasa">Buka Batas Kuasa</TextLink>)}
         </div>
         {isStamped(decision) && (
           <div className="ml-auto pb-3">

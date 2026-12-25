@@ -15,7 +15,7 @@ const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 
 // Kartu Restu untuk satu aksi (PRD §5.6): setujui, ubah lalu setujui, atau tolak.
 export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: NumberForm | null }) {
-  const { id, card, reason, policyReason, newMessages } = frame.approval;
+  const { id, card, reason, policyReason, newMessages, isProposal } = frame.approval;
   const { isSending, problem, setProblem, run } = useAction();
   const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);
@@ -67,8 +67,9 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
           {isEditing ? "Batal ubah" : EDIT[form.field]}
         </button>
       )}
-      {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}
-      <button type="button" autoFocus={hasTurnedBack} onClick={() => setRejecting(true)} className={PLAIN_BUTTON}>
+      {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. Usulan batas langsung
+          ditolak, karena tidak ada yang membaca alasannya. */}
+      <button type="button" autoFocus={hasTurnedBack} onClick={() => (isProposal ? void decide({ kind: "reject" }) : setRejecting(true))} className={PLAIN_BUTTON}>
         Tolak
       </button>
     </div>

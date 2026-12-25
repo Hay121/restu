@@ -32,6 +32,12 @@ describe("tumpukan kartu yang menunggu", () => {
     expect(html).not.toContain("Belum ada yang perlu");
   });
 
+  it("usulan batas punya jalan ke Batas Kuasa, bukan ke misi", () => {
+    const html = stack([{ ...pending, ...fromMission, runId: null, isProposal: true }]);
+    expect(html).toMatch(/<a[^>]*href="\/batas-kuasa"[^>]*>Buka Batas Kuasa<\/a>/);
+    expect(html).not.toContain("misinya");
+  });
+
   it("di halaman asalnya sendiri, jalan ke asalnya tidak ditawarkan lagi", () => {
     expect(stack([pending, { ...pending, id: "a2", ...fromMission }], { isAtOrigin: true })).not.toMatch(/Buka percakapan|Buka misinya/);
   });
@@ -73,7 +79,7 @@ describe("riwayat keputusan", () => {
   it.each([
     ["waktunya habis", { status: "expired" as const }, "Dimas Aryo, waktunya habis 25 Des 2026", "Waktu habis. Aksi dibatalkan dengan aman."],
     ["ditarik", { status: "cancelled" as const }, "Dimas Aryo, dibatalkan 25 Des 2026", "Dibatalkan, karena Restu dihentikan lebih dulu."],
-    ["pertanyaan yang dijawab", { isQuestion: true, isProposal: false, change: "Boleh, pakai pita" }, "Dimas Aryo, dijawab lewat web 25 Des 2026", "Jawabanmu: Boleh, pakai pita"],
+    ["pertanyaan yang dijawab", { isQuestion: true, change: "Boleh, pakai pita" }, "Dimas Aryo, dijawab lewat web 25 Des 2026", "Jawabanmu: Boleh, pakai pita"],
   ])("%s: tidak dicap", (_case, change, when, text) => {
     const shown = textOf(show({ outcome: null, ...change }));
     expect(shown).toContain(when);
@@ -93,5 +99,12 @@ describe("riwayat keputusan", () => {
 
   it("yang dari misi menyebut misinya", () => {
     expect(textOf(show(fromMission))).toContain("Dari misimu, diputuskan lewat web");
+  });
+
+  it("usulan batas menyebut asalnya, dan tidak menawarkan langkah yang tidak ada", () => {
+    const html = show({ ...fromMission, runId: null, isProposal: true, outcome: null });
+    expect(textOf(html)).toContain("Naik Kepercayaan, diputuskan lewat web");
+    expect(html).toMatch(/<a[^>]*href="\/batas-kuasa"[^>]*>Buka Batas Kuasa<\/a>/);
+    expect(html).not.toMatch(/jejak|misimu/i);
   });
 });

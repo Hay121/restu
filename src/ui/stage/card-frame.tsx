@@ -6,7 +6,7 @@ import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalView } from "@/agent/approvals/read";
 import { Problem } from "@/ui/problem";
 
-// Kartu dari misi tidak punya pelanggan: yang memulainya pemilik sendiri.
+// Kartu dari misi dan usulan Naik Kepercayaan tidak punya pelanggan.
 export type CardApproval = Omit<ApprovalView, "customerId" | "customerName"> & { customerId: string | null; customerName: string | null };
 
 export type CardProps = {
@@ -58,8 +58,8 @@ export function CardFrame({ approval, isFirst, source, badge, problem, actions, 
         <details className="mt-1 text-sm">
           <summary className="min-h-11 scroll-mb-44 cursor-pointer content-center font-semibold">Bahan pertimbangan</summary>
           <ul className="grid gap-1 pb-3 text-tinta-2">
-            {card.evidence.map((line) => (
-              <li key={line}>{line}</li>
+            {card.evidence.map((line, index) => (
+              <li key={index}>{line}</li>
             ))}
             <li>
               Risiko {card.risk}. {card.undo}

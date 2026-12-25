@@ -57,6 +57,11 @@ describe("navigasi konsol", () => {
   });
 });
 
+it("usulan batas dibacakan sebagai usulan", () => {
+  const proposal = { customerId: null, customerName: null, isQuestion: false, isProposal: true, card: { ...card, title: "Naikkan batas diskon otomatis dari 10% jadi 20%" } };
+  expect(textOf(markup({ pending: [proposal] }))).toContain("Restu mengusulkan batas baru: naikkan batas diskon otomatis dari 10% jadi 20%.");
+});
+
 it("menyebut toko siapa yang sedang dibuka, dan sampai kapan", () => {
   const own = textOf(markup());
   expect(own).toContain("Toko contohmu kopi-tepi-hujan-ab12cd34 , berlaku sampai 26 Des 2026, 12.00 WIB");

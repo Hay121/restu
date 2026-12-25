@@ -54,5 +54,7 @@ export function DecisionStack({ cards, ownerName, customerId, limit = Infinity, 
   );
 }
 
-const Origin = ({ conversationId, customerName }: ConsoleCard) =>
-  conversationId ? <TextLink href={`/percakapan/${conversationId}`}>{`Buka percakapan ${customerName}`}</TextLink> : <TextLink href="/misi">Buka misinya</TextLink>;
+function Origin({ conversationId, customerName, isProposal }: ConsoleCard) {
+  if (isProposal) return <TextLink href="/batas-kuasa">Buka Batas Kuasa</TextLink>;
+  return conversationId ? <TextLink href={`/percakapan/${conversationId}`}>{`Buka percakapan ${customerName}`}</TextLink> : <TextLink href="/misi">Buka misinya</TextLink>;
+}
