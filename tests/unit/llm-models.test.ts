@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { quotaDay } from "@/agent/llm/models";
+import { quotaDay } from "@/agent/llm/quota";
 
 // Kuota harian Google berganti tengah malam waktu Pasifik, bukan tengah malam WIB atau UTC.
 it.each([

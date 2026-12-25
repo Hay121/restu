@@ -1,21 +1,12 @@
-import { canBypassRls } from "@/db/health";
-import { withoutTenant } from "@/db/tenant";
-import { logError } from "@/lib/logger";
+import { checkHealth } from "@/agent/health";
 
-// Dipanggil monitor tiap beberapa menit. Tidak memanggil LLM, supaya kuota gratis tidak terpakai.
+// Dipanggil monitor tiap beberapa menit, dan oleh lencana di setiap halaman. 503 hanya bila aplikasinya tidak bisa
+// dipakai, karena itulah yang membunyikan alarm monitor.
 export async function GET() {
-  const checks = { database: "ok", isolation: "ok" };
-  try {
-    if (await withoutTenant(canBypassRls)) checks.isolation = "gagal";
-  } catch (error) {
-    logError("basis data tidak bisa dihubungi", {}, error);
-    checks.database = "gagal";
-    checks.isolation = "tidak diketahui";
-  }
-
-  const healthy = checks.database === "ok" && checks.isolation === "ok";
+  const health = await checkHealth();
+  const isDown = health.status === "gangguan";
   return Response.json(
-    { status: healthy ? "ok" : "gangguan", version: process.env.BUILD_COMMIT, checks },
-    { status: healthy ? 200 : 503 },
+    { ...health, version: process.env.BUILD_COMMIT },
+    { status: isDown ? 503 : 200, headers: { "Cache-Control": isDown ? "no-store" : "public, max-age=0, s-maxage=60" } },
   );
 }

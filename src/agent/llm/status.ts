@@ -1,0 +1,60 @@
+import { and, eq, inArray, max } from "drizzle-orm";
+import { usageCounters } from "../../db/schema.ts";
+import type { Tx } from "../../db/tenant.ts";
+import { agentModels, type Env } from "../../lib/env.ts";
+import { logError } from "../../lib/logger.ts";
+import { takeSlot } from "../../lib/ratelimit.ts";
+import { addMinutes } from "../../lib/time.ts";
+import type { LlmClient } from "./client.ts";
+import { dailyLimit, quotaDay, quotaScope } from "./quota.ts";
+
+export type LlmStatus = {
+  state: "ok" | "gangguan" | "jatah habis" | "belum dicoba" | "tanpa AI";
+  lastAnswerAt: Date | null;
+  quotaUsedPct: number;
+};
+
+const FAILURE_COUNTS_MINUTES = 60;
+
+// Dipisah menurut model utamanya, jadi sesudah modelnya diganti, kegagalan model lama tidak ikut terbaca.
+const scopeOf = (outcome: "berhasil" | "gagal", config: Env) => `panggilan-ai:${config.LLM_MODEL_AGENT}:${outcome}`;
+
+// Mencatat menit terakhir AI menjawab dan menit terakhir ia gagal. Halaman status membacanya, jadi keadaan AI diketahui
+// tanpa memanggilnya. Memanggil AI tiap kali diperiksa akan menghabiskan jatah gratisnya.
+export const recorded = (llm: LlmClient, config: Env): LlmClient => ({
+  async generate(request) {
+    try {
+      const turn = await llm.generate(request);
+      await note(scopeOf("berhasil", config));
+      return turn;
+    } catch (error) {
+      await note(scopeOf("gagal", config));
+      throw error;
+    }
+  },
+});
+
+// Satu baris per menit sudah cukup. Catatan yang gagal ditulis tidak boleh menggagalkan jawabannya.
+const note = (scope: string) =>
+  takeSlot({ scope, limit: 1, windowSeconds: 60, now: new Date() }).catch((error) => logError("keadaan AI tidak tercatat", {}, error));
+
+// Kegagalan yang lama tidak dihitung, karena gangguan di Google biasanya sudah lewat. Kalau ternyata belum, panggilan
+// berikutnya mencatatnya lagi.
+export async function readLlmStatus(tx: Tx, config: Env, now: Date): Promise<LlmStatus> {
+  if (config.LLM_MODE === "fake") return { state: "tanpa AI", lastAnswerAt: null, quotaUsedPct: 0 };
+
+  const { scope, windowStart, count } = usageCounters;
+  const outcomes = [scopeOf("berhasil", config), scopeOf("gagal", config)];
+  const calls = await tx.select({ scope, at: max(windowStart) }).from(usageCounters).where(inArray(scope, outcomes)).groupBy(scope);
+  const [answeredAt = null, failedAt = null] = outcomes.map((outcome) => calls.find((call) => call.scope === outcome)?.at);
+
+  const models = agentModels(config).map((id) => ({ scope: quotaScope(id), limit: dailyLimit(id, config) }));
+  const today = await tx.select({ scope, count }).from(usageCounters).where(and(eq(windowStart, quotaDay(now)), inArray(scope, models.map((model) => model.scope))));
+  const used = models.map((model) => Math.min(model.limit, today.find((row) => row.scope === model.scope)?.count ?? 0));
+  const total = models.reduce((sum, { limit }) => sum + limit, 0);
+  const usedTotal = used.reduce((sum, value) => sum + value, 0);
+
+  const isFailing = failedAt !== null && failedAt > addMinutes(now, -FAILURE_COUNTS_MINUTES) && (!answeredAt || failedAt > answeredAt);
+  const state = usedTotal >= total ? "jatah habis" : isFailing ? "gangguan" : answeredAt ? "ok" : "belum dicoba";
+  return { state, lastAnswerAt: answeredAt, quotaUsedPct: total ? Math.floor((usedTotal / total) * 100) : 100 };
+}
