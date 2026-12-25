@@ -5,7 +5,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 const GIVE_UP_MS = 15_000;
 
 // Formulir biasa, jadi tetap berfungsi sebelum JavaScript selesai dimuat.
-export function StartDemoButton() {
+export function StartDemoButton({ isSmall = false }: { isSmall?: boolean }) {
   const [sending, setSending] = useState(false);
 
   // Tombol Back menampilkan halaman ini persis seperti saat ditinggalkan, jadi tombolnya dihidupkan sebelum pergi.
@@ -31,7 +31,7 @@ export function StartDemoButton() {
     <form action="/api/demo/start" method="post" onSubmit={handleSubmit}>
       <button
         aria-disabled={sending}
-        className="min-h-13 w-full cursor-pointer rounded-m bg-tinta px-8 text-lg font-semibold text-kertas hover:bg-tinta/90 aria-disabled:cursor-progress aria-disabled:bg-tinta/80 sm:w-auto"
+        className={`cursor-pointer rounded-m bg-tinta font-semibold text-kertas hover:bg-tinta/90 aria-disabled:cursor-progress aria-disabled:bg-tinta/80 ${isSmall ? "min-h-11 px-4 text-sm" : "min-h-13 w-full px-8 text-lg sm:w-auto"}`}
       >
         {sending ? "Menyiapkan toko…" : "Coba demo"}
       </button>

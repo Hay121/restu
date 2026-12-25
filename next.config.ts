@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
     DEMO_VIDEO_URL: video?.url ?? "",
     // Hanya tandanya. Kodenya sendiri rahasia dan tidak boleh ikut tertanam.
     HAS_JUDGE_CODE: process.env.DEMO_JUDGE_CODE ? "1" : "",
+    HAS_TOUR: process.env.FEATURE_TOUR_MODE === "false" ? "" : "1",
   },
   poweredByHeader: false,
   headers: () => [{ source: "/:path*", headers: securityHeaders({ isDevelopment: process.env.NODE_ENV === "development", video }) }],

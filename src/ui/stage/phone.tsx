@@ -23,6 +23,7 @@ type Props = {
   isSending: boolean;
   proof: "unavailable" | "available" | "attached"; // Bukti transfer contoh yang bisa ikut dikirim.
   onProof: (isAttached: boolean) => void;
+  emptyHint?: string;
 };
 
 const LOOK: Record<Message["sender"], { name: string; bubble: string }> = {
@@ -32,7 +33,7 @@ const LOOK: Record<Message["sender"], { name: string; bubble: string }> = {
   system: { name: "Pesan otomatis", bubble: "border border-garis" },
 };
 
-export function Phone({ storeName, customerName, chat, isTakenOver, activity, isLoading, isSlow, problem, sendRef, draft, onDraft, onSend, isSending, proof, onProof }: Props) {
+export function Phone({ storeName, customerName, chat, isTakenOver, activity, isLoading, isSlow, problem, sendRef, draft, onDraft, onSend, isSending, proof, onProof, emptyHint = "Tekan langkah di atas untuk mengisi teksnya, atau tulis pesanmu sendiri." }: Props) {
   const progress = {
     working: isSlow ? "Masih dikerjakan. Model AI sedang lambat." : "Restu sedang bekerja",
     stopping: "Restu sedang berhenti",
@@ -63,7 +64,7 @@ export function Phone({ storeName, customerName, chat, isTakenOver, activity, is
       <div className="panel-gulung flex min-h-0 flex-1 flex-col-reverse" tabIndex={0} role="log" aria-label="Percakapan">
         {chat.length === 0 ? (
           <p className="m-auto max-w-64 px-3 py-8 text-center text-tinta-2">
-            {isLoading ? "Membuka percakapan…" : "Belum ada percakapan. Tekan langkah di atas untuk mengisi teksnya, atau tulis pesanmu sendiri."}
+            {isLoading ? "Membuka percakapan…" : `Belum ada percakapan. ${emptyHint}`}
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-3 px-3 py-4">
