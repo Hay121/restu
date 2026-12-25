@@ -10,7 +10,7 @@ const LOOK: Record<ChatRow["activity"], Look> = {
   working: { label: "Restu sedang bekerja", icon: LoaderCircle, tone: "text-agen" },
   stopping: { label: "Restu sedang berhenti", icon: Hand, tone: "text-manual" },
   waiting: { label: "Menunggu restu", icon: Hourglass, tone: "text-tunggu" },
-  stuck: { label: "Belum terjawab", icon: CircleX, tone: "text-tinta" },
+  stuck: { label: "Belum selesai", icon: CircleX, tone: "text-tinta" },
 };
 
 type Chat = Pick<ChatRow, "isTakenOver" | "activity"> & { isPaused: boolean };

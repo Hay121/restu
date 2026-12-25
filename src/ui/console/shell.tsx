@@ -53,4 +53,4 @@ export function ConsoleShell({ shell, children }: { shell: Shell; children: Reac
 }
 
 const needingSentence = ({ customerName, isTakenOver }: Shell["needsYou"][number]) =>
-  isTakenOver ? `${customerName} menunggu balasanmu.` : `Pesan ${customerName} belum terjawab.`;
+  isTakenOver ? `${customerName} menunggu balasanmu.` : `Percakapan ${customerName} belum selesai.`;

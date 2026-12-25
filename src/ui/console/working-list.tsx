@@ -21,16 +21,17 @@ export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) =>
 
 type HeldChat = { id: string; customerName: string; isTakenOver: boolean; unanswered: string[] };
 
-// Percakapan yang tidak akan dijawab Restu: yang dipegang pemilik, dan yang gagal dijawab.
+// Percakapan yang tidak akan dilanjutkan Restu: yang dipegang pemilik, dan yang berhenti sebelum selesai. Yang berhenti bisa
+// tanpa pesan yang menunggu, karena yang belum diurus sebuah pembayaran atau kiriman.
 export const HeldList = ({ chats }: { chats: HeldChat[] }) => (
   <Rows
     rows={chats.map(({ id, customerName, isTakenOver, unanswered }) => ({
       key: id,
       href: `/percakapan/${id}`,
       title: customerName,
-      state: !isTakenOver ? "belum terjawab Restu" : unanswered.length > 0 ? "menunggu balasanmu" : "sudah kamu balas",
-      needsYou: unanswered.length > 0,
-      text: unanswered.at(-1),
+      state: !isTakenOver ? "belum selesai" : unanswered.length > 0 ? "menunggu balasanmu" : "sudah kamu balas",
+      needsYou: !isTakenOver || unanswered.length > 0,
+      text: unanswered.at(-1) ?? (isTakenOver ? undefined : "Ada pembayaran atau kiriman yang belum diurus Restu."),
     }))}
   />
 );

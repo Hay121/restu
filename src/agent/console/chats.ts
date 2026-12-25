@@ -22,7 +22,7 @@ type Entry = { kind: "message"; id: string; sender: Message["sender"]; text: str
 export type ChatRow = Awaited<ReturnType<typeof listChats>>[number];
 export type ChatView = NonNullable<Awaited<ReturnType<typeof readChat>>>;
 
-// Pelanggan yang tidak akan dijawab Restu sendiri: percakapannya dipegang pemilik, atau Restu gagal menjawabnya.
+// Percakapan yang harus diurus pemilik: dipegangnya sendiri dan belum dibalas, atau Restu berhenti sebelum selesai.
 export const isLeftToOwner = ({ isTakenOver, unanswered, activity }: Conversation) => (isTakenOver && unanswered.length > 0) || activity === "stuck";
 
 // Semua percakapan dengan pesan terakhirnya. Yang menunggu pemilik di atas, lalu yang terbaru.

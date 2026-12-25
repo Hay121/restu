@@ -32,7 +32,7 @@ export function HolderButton({ chat: { id, customerId, isTakenOver } }: { chat: 
   );
 }
 
-// Kabar pekerjaan terakhir Restu di percakapan ini, dengan "Coba lagi" bila ada pesan yang gagal dijawab.
+// Kabar pekerjaan terakhir Restu di percakapan ini, dengan "Coba lagi" bila ada yang belum selesai.
 export function ChatNews({ chat }: { chat: Pick<ChatView, "id" | "customerId" | "activity" | "latestRun" | "timeline"> }) {
   const act = useOwnerAct(chat.customerId);
   const stage = { activity: chat.activity, runs: chat.latestRun ? [chat.latestRun] : [], chat: chat.timeline.filter((entry) => entry.kind === "message") };
@@ -49,6 +49,6 @@ export function ChatFooter({ chat, isPaused }: { chat: Chat; isPaused: boolean }
     return <ReplyForm label={`Balasanmu untuk ${customerName}`} text={text} onText={setText} onReply={(reply) => act(`conversations/${id}/reply`, { text: reply, messagesSeen: unanswered.length })} />;
   }
   if (activity === "waiting") return <p className="text-sm text-tinta-2">Restu melanjutkan sesudah kamu memutuskan kartunya.</p>;
-  const situation = isPaused ? "Restu sedang dijeda, jadi belum ada yang membalas." : activity === "stuck" ? "Restu belum bisa menjawab." : "Restu yang membalas di sini.";
+  const situation = isPaused ? "Restu sedang dijeda, jadi belum ada yang membalas." : activity === "stuck" ? "Restu berhenti sebelum selesai." : "Restu yang membalas di sini.";
   return <p className="text-sm text-tinta-2">{situation} Ambil alih kalau kamu mau membalas sendiri.</p>;
 }

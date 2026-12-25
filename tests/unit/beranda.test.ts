@@ -89,9 +89,10 @@ describe("yang sedang berjalan", () => {
         { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, unanswered: ["Halo?", "Kak?"] },
         { id: "c2", customerName: "Lia Kusuma", isTakenOver: true, unanswered: [] },
         { id: "c3", customerName: "Bu Ratna", isTakenOver: false, unanswered: ["Ada diskon?"] },
+        { id: "c4", customerName: "Fajar Nugroho", isTakenOver: false, unanswered: [] },
       ],
     });
-    expect(textOf(html)).toMatch(/Sari Wulandari menunggu balasanmu Kak\? .*Lia Kusuma sudah kamu balas .*Bu Ratna belum terjawab Restu Ada diskon\?/);
+    expect(textOf(html)).toMatch(/Sari Wulandari menunggu balasanmu Kak\? .*Lia Kusuma sudah kamu balas .*Bu Ratna belum selesai Ada diskon\? .*Fajar Nugroho belum selesai Ada pembayaran atau kiriman yang belum diurus Restu\./);
     expect(html).toContain('href="/percakapan/c1"');
   });
 });

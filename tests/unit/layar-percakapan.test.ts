@@ -22,7 +22,7 @@ describe("daftar percakapan", () => {
     ["sedang dihentikan", { activity: "stopping" }, true, "Restu sedang berhenti"],
     ["menunggu restu", { activity: "waiting", needsYou: true }, false, "Menunggu restu"],
     ["diambil alih", { isTakenOver: true }, false, "Kamu yang melayani"],
-    ["gagal dijawab", { activity: "stuck", needsYou: true }, false, "Belum terjawab"],
+    ["berhenti sebelum selesai", { activity: "stuck", needsYou: true }, false, "Belum selesai"],
     ["agen dijeda", {}, true, "Restu dijeda"],
   ])("%s", (_case, change, isPaused, label) => {
     expect(textOf(list(change, isPaused))).toContain(label);
@@ -69,11 +69,11 @@ describe("kaki percakapan", () => {
     expect(footer({}, true)).toContain("Restu sedang dijeda, jadi belum ada yang membalas. Ambil alih kalau kamu mau membalas sendiri.");
   });
 
-  it("yang gagal dijawab menyebut sebabnya dan bisa dicoba lagi", () => {
+  it("yang berhenti sebelum selesai menyebut sebabnya dan bisa dicoba lagi", () => {
     const latestRun = { status: "failed", error: "jatah AI habis", events: [], finishedAt: now.toISOString(), summary: null };
     const news = markupOf(ChatNews, { chat: { ...chat, activity: "stuck", latestRun: latestRun as unknown as ChatView["latestRun"] } });
     expect(textOf(news)).toMatch(/Belum berhasil .*Restu berhenti karena jatah AI habis\. .*Coba lagi/);
-    expect(footer({ activity: "stuck" })).toContain("Restu belum bisa menjawab. Ambil alih kalau kamu mau membalas sendiri.");
+    expect(footer({ activity: "stuck" })).toContain("Restu berhenti sebelum selesai. Ambil alih kalau kamu mau membalas sendiri.");
   });
 
   it("tombolnya menyebut hasilnya", () => {

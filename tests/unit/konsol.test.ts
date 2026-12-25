@@ -46,7 +46,7 @@ describe("navigasi konsol", () => {
     const html = markup({ pending, needsYou: [held, { customerName: "Lia Kusuma", isTakenOver: false }] });
     expect(bottomNav(html)).toBe("Beranda Restu 1 menunggu keputusanmu Chat 2 menunggu kamu Pesanan Misi");
     expect(sideNav(html)).toContain("Percakapan 2 menunggu kamu");
-    expect(textOf(html)).toContain("Sari Wulandari menunggu balasanmu. Pesan Lia Kusuma belum terjawab.");
+    expect(textOf(html)).toContain("Sari Wulandari menunggu balasanmu. Percakapan Lia Kusuma belum selesai.");
     expect(textOf(markup())).not.toMatch(/\d+ menunggu/);
   });
 });
