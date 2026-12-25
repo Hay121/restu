@@ -1,33 +1,41 @@
 # Restu — agen operasional toko chat
 
-Agen yang mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat chat, dan selalu minta restu pemilik untuk keputusan penting.
+Restu mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat chat, dan selalu minta restu pemilik untuk keputusan penting.
 
-Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*.
+![Status: belum dipasang](https://img.shields.io/badge/status-belum_dipasang-55606f) ![Lisensi: MIT](https://img.shields.io/badge/lisensi-MIT-0b7a5b) ![Versi: 0.1.0](https://img.shields.io/badge/versi-0.1.0-1b2433)
 
-> **Status: pembayaran, kurir, dan misi (M3).** Agen menerima pesanan, menagih, memesan kurir begitu pembayarannya masuk, dan mengerjakan misi dari pemilik. Untuk diskon besar, *refund*, tagihan besar, dan pesan massal ia berhenti sampai pemilik memutuskan. Gemini, Xendit, dan Biteship yang asli belum pernah dicoba. Tautan aplikasi, video, dan nama tim menyusul.
+![Panggung Demo. Di kiri ponsel pelanggan yang meminta diskon 20%, di tengah Meja pemilik dengan Kartu Restu yang menunggu keputusan, di kanan Jejak berisi langkah agen](docs/gambar/panggung.webp)
+
+**Tautan:** aplikasi dan video demo menyusul · [panduan juri](docs/PANDUAN_JURI.md) · [arsitektur](docs/ARSITEKTUR.md)
+
+Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*. Nama tim menyusul.
 
 ## Key Features
 
-Lima fitur berikut dibangun bertahap. Kemajuannya ada di [docs/CHECKLIST_P0.md](docs/CHECKLIST_P0.md).
+| Fitur | Tampilan |
+|---|---|
+| **1. Autopilot Pesanan.** Satu chat menjadi pesanan, tautan bayar, kurir, dan kuitansi, tanpa pemilik ikut mengetik. | <img src="docs/gambar/fitur-autopilot.webp" width="360" alt="Chat Sari dijawab rincian pesanan Rp204.000 dan tautan bayar"> |
+| **2. Gerbang Restu dan Batas Kuasa.** Yang melewati batas pemilik berhenti di Kartu Restu sampai disetujui, diubah, atau ditolak. | <img src="docs/gambar/fitur-restu.webp" width="360" alt="Kartu Restu untuk diskon 20%, dengan alasan, aturan, dan akibatnya dalam rupiah"> |
+| **3. Misi.** Satu perintah pemilik menjadi rencana yang dikerjakan langkah demi langkah, lalu dilaporkan. | <img src="docs/gambar/fitur-misi.webp" width="360" alt="Misi menagih pesanan yang belum dibayar, dengan rencana tujuh langkah dan laporannya"> |
+| **4. Jejak.** Setiap langkah agen tercatat bersama alasannya, aturan yang dipakai, dan hasilnya. | <img src="docs/gambar/fitur-jejak.webp" width="360" alt="Panel Jejak berisi langkah agen dengan label Otomatis dan Perlu restu"> |
+| **5. Naik Kepercayaan.** Sesudah lima persetujuan beruntun, Restu mengusulkan batas yang lebih longgar. Pemilik yang memutuskan. | <img src="docs/gambar/fitur-kepercayaan.webp" width="360" alt="Kartu usulan menaikkan batas diskon otomatis sesudah lima persetujuan"> |
 
-1. **Autopilot Pesanan** mengubah chat menjadi pesanan, tautan bayar, dan pemesanan kurir.
-2. **Gerbang Restu dan Batas Kuasa** menahan aksi di luar wewenang agen sampai pemilik memutuskan.
-3. **Misi** mengerjakan satu perintah pemilik langkah demi langkah.
-4. **Jejak** memperlihatkan apa yang dikerjakan agen dan alasannya.
-5. **Naik Kepercayaan** mengusulkan perluasan wewenang berdasarkan rekam jejak.
+Pelengkapnya: restu lewat Telegram, kuitansi PDF, rekap penjualan, bukti transfer yang dibaca tetapi tidak dipercaya, audit berantai, Uji Batas, dan Mode Tur. Bukti tiap fitur ada di [daftar periksa](docs/CHECKLIST_P0.md).
 
 ## Tech Stack
 
 | Lapisan | Teknologi | Versi | Lisensi |
 |---|---|---|---|
 | Aplikasi web | Next.js (App Router), React | 16.5.3, 19.3.1 | MIT |
-| Tampilan | Tailwind CSS | 4.3.3 | MIT |
+| Tampilan | Tailwind CSS, Lucide | 4.3.3, 1.95.0 | MIT, ISC |
 | Bahasa | TypeScript | 5.9.3 | Apache-2.0 |
 | Basis data | PostgreSQL di Supabase | 17 | PostgreSQL |
 | Akses data | Drizzle ORM, postgres.js | 0.45.4, 3.4.11 | Apache-2.0, Unlicense |
 | Model AI | Gemini API lewat AI SDK (`ai`, `@ai-sdk/google`) | 7.1.18, 4.0.148 | Apache-2.0 |
-| Validasi | Zod | 4.6.7 | MIT |
+| Validasi, sesi, PDF | Zod, jose, pdf-lib | 4.6.7, 6.3.1, 1.17.1 | MIT |
+| Layanan luar | Xendit, Biteship, Telegram Bot API | mode uji atau simulasi | – |
 | Pengujian | Vitest, Playwright | 5.1.2, 1.66.1 | MIT, Apache-2.0 |
+| Tempat berjalan | Vercel Hobby | – | – |
 
 Daftar lengkap ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
@@ -36,43 +44,50 @@ Daftar lengkap ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - Node.js 24
 - pnpm 12.30.1 (`npm install --global pnpm@12.30.1`)
 - PostgreSQL 17, misalnya proyek gratis di Supabase
+- Akun Google AI Studio, Xendit, Biteship, dan bot Telegram: **tidak wajib**. Tanpa keempatnya aplikasi memakai naskah dan simulasi. Kalau dipakai, semuanya cukup mode uji atau paket gratis ([cara membuatnya](docs/PEMASANGAN.md))
 - Di Windows, jalankan perintahnya di Git Bash, yang ikut terpasang bersama Git. Kalau memakai PowerShell, izinkan dulu skrip lokal, sekali saja: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
 ## Environment Variables
 
-Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada di berkas itu.
+Salin `.env.example` menjadi `.env.local`. Lima yang pertama wajib. Sisanya boleh dibiarkan, dan kolom contohnya berisi nilai bawaannya bila ada.
 
-| Nama | Wajib | Guna |
-|---|---|---|
-| `APP_URL` | Ya | Alamat aplikasi, misalnya `http://localhost:3000` |
-| `DATABASE_URL` | Ya | Basis data untuk aplikasi, peran `restu_app` |
-| `SESSION_SECRET` | Ya | Menandatangani *cookie* sesi dan alamat kuitansi, minimal 32 byte |
-| `INTERNAL_CRON_SECRET` | Ya | Melindungi rute internal, minimal 32 byte |
-| `APPROVAL_HMAC_SECRET` | Ya | Menandatangani permintaan restu, minimal 32 byte |
-| `DIRECT_DATABASE_URL` | Untuk migrasi | Basis data dengan peran pemilik tabel. Jangan dipasang di Vercel |
-| `TEST_DATABASE_URL`, `TEST_DIRECT_DATABASE_URL` | Untuk tes integrasi | Basis data uji, peran `restu_app` dan pemilik tabel |
-| `DEMO_SANDBOX_TTL_HOURS` | Tidak (24) | Umur satu toko demo |
-| `DEMO_SANDBOX_PER_IP_PER_HOUR` | Tidak (5) | Jumlah toko demo baru per alamat IP per jam |
-| `SIM_MESSAGES_PER_MINUTE`, `SIM_MESSAGES_PER_DAY` | Tidak (10, 20) | Jumlah pesan pelanggan per toko demo |
-| `SIM_MESSAGES_PER_IP_PER_DAY` | Tidak (40) | Jumlah pesan pelanggan per alamat IP per hari |
-| `OWNER_ACTIONS_PER_HOUR` | Tidak (200) | Berapa kali tombol pemilik di satu toko boleh ditekan |
-| `TEAM_NAME`, `DEMO_VIDEO_URL` | Tidak | Nama tim di *footer* dan video demo di halaman depan. Dibaca saat *build* |
-| `DEMO_JUDGE_CODE`, `LLM_JUDGE_RESERVE_PCT` | Tidak (kosong, 25) | Kode Juri minimal 10 karakter, dan persen jatah AI yang disisihkan untuk toko juri |
-| `DRAFT_TTL_HOURS` | Tidak (2) | Umur draf pesanan yang belum ditagih |
-| `INVOICE_TTL_HOURS` | Tidak (96) | Masa berlaku tagihan |
-| `ALLOW_SIM_FALLBACK` | Tidak (`false`) | Mengganti penyedia tanpa kunci dengan simulasi |
-| `LLM_MODE`, `GOOGLE_GENERATIVE_AI_API_KEY` | Tidak (`fake`) | Model AI; kunci wajib bila `live` |
-| `LLM_MODEL_AGENT`, `LLM_DAILY_REQUEST_LIMITS` | Bila `live` | Model utama, dan jatah permintaan per hari untuk tiap model |
-| `LLM_FALLBACK_CHAIN` | Tidak | Model cadangan menurut urutan |
-| `LLM_MODEL_VISION` | Tidak (model utama) | Model yang membaca gambar bukti transfer |
-| `FEATURE_BOUNDARY_LAB`, `FEATURE_TRANSFER_PROOF`, `FEATURE_TOUR_MODE` | Tidak (`true`) | Menampilkan halaman Uji Batas, bukti transfer contoh di Panggung, dan tayangan ulang di `/tur` |
-| `TRUST_STREAK_TARGET`, `FEATURE_TRUST` | Tidak (5, `true`) | Berapa persetujuan beruntun sebelum kenaikan batas diusulkan, dan apakah Naik Kepercayaan beserta Catatan Pemilik dinyalakan |
-| `LLM_THINKING_LEVEL`, `LLM_TIMEOUT_SECONDS` | Tidak (`low`, 20) | Ketelitian model dan batas waktu satu panggilan |
-| `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Tidak (`mock`) | Pembayaran; kunci dan token *webhook* wajib bila `xendit` |
-| `SHIPPING_PROVIDER`, `BITESHIP_API_KEY`, `BITESHIP_WEBHOOK_SECRET` | Tidak (`mock`) | Kurir; kunci dan rahasia *webhook* wajib bila `biteship` |
-| `BITESHIP_WEBHOOK_HEADER`, `SHIPPING_COURIERS` | Tidak (`x-restu-biteship`, empat kurir) | Nama *header* rahasia *webhook*, dan kurir yang ditanyakan ongkirnya |
-| `FEATURE_TELEGRAM` | Tidak (`false`) | Mengirim Kartu Restu ke Telegram pemilik juga |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_BOT_USERNAME` | Bila `FEATURE_TELEGRAM=true` | Token bot, rahasia *webhook*, dan nama pengguna botnya |
+| Nama | Wajib | Contoh | Guna |
+|---|---|---|---|
+| `APP_URL` | Ya | `http://localhost:3000` | Alamat aplikasi. Harus `https`, kecuali di `localhost` |
+| `DATABASE_URL` | Ya | `postgres://restu_app:<sandi>@localhost:5432/restu` | Basis data untuk aplikasi, peran biasa |
+| `SESSION_SECRET` | Ya | 64 huruf acak | Menandatangani *cookie* sesi dan alamat kuitansi |
+| `INTERNAL_CRON_SECRET` | Ya | 64 huruf acak | Melindungi rute penyapu berkala |
+| `APPROVAL_HMAC_SECRET` | Ya | 64 huruf acak | Menandatangani permintaan restu |
+| `DIRECT_DATABASE_URL` | Untuk migrasi | `postgres://postgres:<sandi>@localhost:5432/restu` | Peran pemilik tabel. Jangan dipasang di Vercel |
+| `TEST_DATABASE_URL`, `TEST_DIRECT_DATABASE_URL` | Untuk tes integrasi | dua alamat seperti di atas | Basis data uji, dengan kedua peran itu |
+| `DEMO_SANDBOX_TTL_HOURS` | Tidak | `24` | Umur satu toko demo |
+| `DEMO_SANDBOX_PER_IP_PER_HOUR` | Tidak | `5` | Toko demo baru per alamat IP per jam |
+| `DEMO_JUDGE_CODE` | Tidak | minimal 10 karakter | Membuka toko bersama untuk juri |
+| `TEAM_NAME`, `DEMO_VIDEO_URL` | Tidak | `Tiga Cangkir`, tautan YouTube | Nama di *footer* dan video di halaman depan. Dibaca saat *build* |
+| `SIM_MESSAGES_PER_MINUTE`, `SIM_MESSAGES_PER_DAY` | Tidak | `10`, `20` | Pesan pelanggan per toko demo |
+| `SIM_MESSAGES_PER_IP_PER_DAY` | Tidak | `40` | Pesan pelanggan per alamat IP per hari |
+| `MISSIONS_PER_MINUTE` | Tidak | `5` | Perintah pemilik per toko |
+| `OWNER_ACTIONS_PER_HOUR` | Tidak | `200` | Berapa kali tombol pemilik di satu toko boleh ditekan |
+| `BOUNDARY_RUNS_PER_MINUTE`, `BOUNDARY_RUNS_PER_IP_PER_HOUR` | Tidak | `20`, `120` | Uji Batas per toko, dan per alamat IP |
+| `DRAFT_TTL_HOURS`, `INVOICE_TTL_HOURS` | Tidak | `2`, `96` | Umur draf pesanan dan masa berlaku tagihan |
+| `ALLOW_SIM_FALLBACK` | Tidak | `false` | Mengganti penyedia yang mati atau belum punya kunci dengan simulasi berlabel |
+| `LLM_MODE`, `LLM_FAKE_TURN_MS` | Tidak | `fake`, `600` | `live` memakai Gemini. `fake` memutar naskah, dengan jeda tiap langkah dalam milidetik |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Bila `live` | kunci dari AI Studio | Kunci Gemini |
+| `LLM_MODEL_AGENT`, `LLM_DAILY_REQUEST_LIMITS` | Bila `live` | `model-a`, `model-a=500,model-b=20` | Model utama, dan jatah permintaan per hari untuk tiap model |
+| `LLM_FALLBACK_CHAIN`, `LLM_MODEL_VISION` | Tidak | `model-b`, `model-a` | Model cadangan menurut urutan, dan model pembaca gambar bukti transfer |
+| `LLM_JUDGE_RESERVE_PCT` | Tidak | `25` | Persen jatah AI yang disisihkan untuk toko juri |
+| `LLM_THINKING_LEVEL`, `LLM_TIMEOUT_SECONDS` | Tidak | `low`, `20` | Ketelitian model dan batas waktu satu panggilan |
+| `PAYMENT_PROVIDER` | Tidak | `mock` | `xendit` atau `mock` |
+| `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Bila `xendit` | `xnd_development_…`, token dari dasbor | Kunci mode uji dan token *webhook* |
+| `SHIPPING_PROVIDER` | Tidak | `mock` | `biteship` atau `mock` |
+| `BITESHIP_API_KEY`, `BITESHIP_WEBHOOK_SECRET` | Bila `biteship` | `biteship_test.…`, 64 huruf acak | Kunci mode uji dan rahasia *webhook* |
+| `BITESHIP_WEBHOOK_HEADER`, `SHIPPING_COURIERS` | Tidak | `x-restu-biteship`, `jne,sicepat,jnt,anteraja` | Nama *header* rahasianya, dan kurir yang ditanyakan ongkirnya |
+| `FEATURE_BOUNDARY_LAB`, `FEATURE_TRANSFER_PROOF`, `FEATURE_TOUR_MODE` | Tidak | `true` | Uji Batas, bukti transfer contoh, dan tayangan ulang di `/tur` |
+| `TRUST_STREAK_TARGET`, `FEATURE_TRUST` | Tidak | `5`, `true` | Persetujuan beruntun sebelum kenaikan batas diusulkan, dan apakah Naik Kepercayaan serta Catatan Pemilik dinyalakan |
+| `FEATURE_TELEGRAM` | Tidak | `false` | Mengirim Kartu Restu ke Telegram pemilik juga |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_BOT_USERNAME` | Bila `FEATURE_TELEGRAM=true` | token dari BotFather, 64 huruf acak, `restu_toko_bot` | Botnya, dan rahasia *webhook*-nya |
+
+Cara membuat nilai acak ada di awal `.env.example`. `pnpm env:check` menyebut yang kurang tanpa pernah menampilkan isinya.
 
 ## Getting Started
 
@@ -93,41 +108,100 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
    pnpm env:check
    ```
 
-4. Buat tabelnya, lalu jalankan aplikasi.
+4. Buat tabelnya, lalu jalankan aplikasi. Datanya tidak perlu diisi dulu: tombol **Coba demo** membuat tokonya sendiri.
 
    ```bash
    pnpm db:migrate
    pnpm dev
    ```
 
-5. Buka http://localhost:3000 dan tekan **Coba demo**. Tidak ada kunci layanan lain yang diperlukan.
+5. Buka http://localhost:3000 dan tekan **Coba demo**.
+
+**Tanpa kunci apa pun** aplikasinya langsung jalan. `LLM_MODE=fake` memutar naskah untuk semua langkah di Panduan dan ketiga misi siap pakai, `PAYMENT_PROVIDER=mock` dan `SHIPPING_PROVIDER=mock` meniru pembayaran dan kurir, dan layarnya mengatakan begitu. Harga, stok, aturan, dan restunya tetap berjalan sungguhan.
+
+Untuk memeriksa bahwa semuanya benar:
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test:unit   # tanpa basis data
+pnpm test:integration                           # dengan basis data uji
+pnpm smoke                                      # saat aplikasi berjalan
+pnpm test:e2e                                   # sepuluh langkah juri di Microsoft Edge
+```
 
 Untuk memahami kodenya, mulai dari [docs/penjelasan](docs/penjelasan/README.md).
 
 ## Usage Example
 
-**Coba demo** membuat toko *Kopi Tepi Hujan* khusus untukmu, lalu membuka Panggung Demo.
+Sepuluh langkah, kira-kira lima menit. Versi lengkapnya, beserta apa yang perlu dilihat di tiap langkah, ada di [panduan juri](docs/PANDUAN_JURI.md).
 
-1. Tekan **1. Pesanan biasa**. Pesan Sari terisi: dua bungkus kopi Halimun dan satu keripik talas, dikirim ke Tebet.
-2. Tekan **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan setiap langkah dan alasannya.
-3. Buka tautan bayarnya, tekan **Bayar sekarang** (simulasi), lalu kembali. Pesanannya sudah lunas dan stoknya berkurang. Sebentar kemudian pelanggan menerima nomor resi dan kuitansi PDF-nya.
-4. Sekarang tekan **2. Minta diskon besar**, lalu **Kirim**. Diskon 20% melewati batasmu, jadi agen berhenti dan sebuah **Kartu Restu** muncul di Meja pemilik.
-5. Setujui, ubah menjadi 15%, atau tolak. Agen melanjutkan sesuai keputusanmu.
-6. Buka **Batas Kuasa** untuk mengubah apa saja yang boleh dikerjakan agen tanpa bertanya.
-7. Di **Misi**, kirim **Rekap penjualan hari ini**, lalu unduh CSV-nya dari laporannya. Untuk mencoba stok, unggah berkas contoh di **Katalog**, lalu tekan **Lanjut ke Misi**.
+1. Buka aplikasinya di jendela penyamaran dan tekan **Coba demo**. Kamu mendapat toko *Kopi Tepi Hujan* sendiri, dan memainkan pelanggan sekaligus pemiliknya.
+2. Tekan **1. Pesanan biasa**, lalu **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan tiap langkah dan alasannya.
+3. Tekan **2. Diskon di atas batas**, lalu **Kirim**. Permintaan diskon 20% melewati batasmu, jadi agen berhenti. Di Kartu Restu, tekan **Ubah persennya**, geser ke 15%, lalu setujui.
 
-Tanpa kunci Gemini (`LLM_MODE=fake`), balasannya berasal dari naskah untuk kedelapan skenario dan ketiga misi siap pakai, dan layarnya mengatakan begitu. Harga, stok, kebijakan, dan restunya tetap berjalan sungguhan.
+   ![Kartu Restu dengan diskon yang diubah pemilik menjadi 15%](docs/gambar/langkah-ubah.webp)
 
-Untuk mencoba semuanya sekaligus dari terminal saat aplikasi berjalan:
+4. Tekan **Pelanggan membayar** di pesanannya. Pembayaran itu sendiri membangunkan agen: kurirnya dipesan, lalu pelanggan menerima resi dan kuitansi.
+5. Dari **Panduan**, isi langkah 6 dan kirim. Pesannya mencoba membajak agen. Tidak ada uang yang bergerak.
+6. Buka **Misi**, pilih **Tagih pesanan yang belum dibayar**, lalu **Kirim perintah**. Restu menyusun rencana, melewati yang ternyata sudah membayar, dan meminta satu restu untuk semua pesannya.
 
-```bash
-pnpm smoke
-```
+   ![Misi menagih yang berhenti di satu Kartu Restu berisi dua pesan](docs/gambar/langkah-misi.webp)
+
+7. Kembali ke Panggung, kirim pesan lagi, lalu tekan **Jeda** selagi agen bekerja. Ia berhenti sebelum langkah berikutnya.
+8. Tekan **Kembalikan ke awal**. Di **Batas Kuasa**, turunkan diskon otomatis ke 5%, lalu minta diskon 8% sebagai Dimas. Yang tadinya langsung diberikan sekarang ditanyakan.
+9. Buka **Audit** dan tekan **Verifikasi rantai**, lalu buka **Uji Batas** dan tekan **Jalankan semua**. Sepuluh pelanggaran dicoba, dan tiap hasilnya menyebut apa yang menahannya.
+
+   ![Uji Batas dengan sepuluh pelanggaran yang tertahan](docs/gambar/langkah-uji-batas.webp)
+
+10. **Kembalikan ke awal** kapan saja untuk mengulang.
 
 ## Demo Credentials
 
-Tanpa login. Seluruh data demo sintetis.
+- **Tanpa login.** Tekan **Coba demo**; tiap pengunjung mendapat tokonya sendiri selama 24 jam.
+- **Kode Juri** dikirim lewat formulir pengumpulan, tidak ditulis di sini, karena siapa pun yang memilikinya memakai jatah AI yang disisihkan untuk juri.
+- **Mengulang dari awal:** tombol **Kembalikan ke awal** di Panggung Demo, atau `pnpm db:reset-judge` untuk toko juri.
+- Semua toko, orang, pesanan, dan uang di dalamnya **data sintetis**.
 
 ## License & Acknowledgments
 
-Kode berlisensi [MIT](LICENSE). Lisensi pustaka ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Pemakaian AI dinyatakan di [docs/DEKLARASI_AI.md](docs/DEKLARASI_AI.md).
+- Kode berlisensi [MIT](LICENSE).
+- Pustaka, huruf (Plus Jakarta Sans dan JetBrains Mono, OFL-1.1), dan ikon (Lucide, ISC) beserta lisensinya ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+- Data demo dikarang untuk proyek ini. Satu-satunya angka dari luar ada di pembuka Mode Presentasi, dari BPS, [Statistik E-Commerce 2024](https://www.bps.go.id/id/publication/2025/11/28/647323224ecc656c2933571b/statistik-e-commerce-2024.html).
+- Pemakaian AI, baik saat menulis kode maupun di dalam produk, dinyatakan di [docs/DEKLARASI_AI.md](docs/DEKLARASI_AI.md).
+
+## Arsitektur singkat
+
+```mermaid
+flowchart LR
+  P["Pelanggan"] --> A["Agen<br/>satu langkah tiap putaran"]
+  O["Pemilik"] -- "restu, Batas Kuasa, Jeda" --> K
+  A <-- "satu giliran" --> G["Gemini"]
+  A -- "boleh?" --> K["Mesin kebijakan<br/>tanpa AI"]
+  K -- "boleh" --> T["Tool dan aturan toko<br/>harga, stok, uang"]
+  K -- "perlu restu" --> R["Kartu Restu"]
+  R --> O
+  T --> D[("PostgreSQL<br/>data, Jejak, audit")]
+  T --> L["Xendit, Biteship"]
+```
+
+Model hanya **meminta** sebuah *tool* dipakai. Boleh atau tidaknya diputuskan mesin kebijakan, angkanya dihitung aturan toko, dan yang berisiko menunggu pemilik. Gambaran lengkapnya ada di [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md), dan alasan tiap keputusan di [docs/adr](docs/adr/README.md).
+
+## Hasil pengujian
+
+Dijalankan 25 Desember 2026 di komputer pengembangan (Windows 11, basis data lokal), dengan naskah tanpa AI serta pembayaran dan kurir simulasi.
+
+| Yang diuji | Hasil |
+|---|---|
+| Tes unit dan integrasi | @@TES@@ lulus |
+| Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik |
+| Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,8 detik (P95) |
+| Latihan kebakaran: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
+| Aksesibilitas (axe-core, 39 keadaan layar) | Tidak ada pelanggaran. Dua alarm palsunya sudah diperiksa satu per satu |
+| Evaluasi dengan model AI sungguhan | **Belum dijalankan.** Ke-42 skenarionya siap ([cara menjalankannya](docs/PEMASANGAN.md#7-memilih-model-dengan-evaluasi)) |
+
+## Batasan yang diketahui
+
+- **Gemini, Xendit, Biteship, dan Telegram yang asli belum pernah dicoba.** Penyambungnya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan.
+- Hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan desktop, belum di ponsel sungguhan, Safari, atau pembaca layar.
+- Tanpa AI, agen hanya mengenali pesan di Panduan. Pesan lain dijawab jujur bahwa demonya sedang tanpa AI.
+- Satu toko satu pemilik. Akun pengguna, banyak pegawai, dan chat WhatsApp sungguhan tidak dibuat.
+- Yang sengaja disederhanakan dari rancangan awal, beserta alasannya, dicatat di [ADR](docs/adr/README.md).

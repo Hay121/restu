@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseEnv } from "@/lib/env";
 
@@ -230,6 +231,17 @@ describe("Kode Juri", () => {
     expect(parseEnv({ ...CORE, LLM_JUDGE_RESERVE_PCT: "0" }).values.LLM_JUDGE_RESERVE_PCT).toBe(0);
     for (const pct of ["-1", "101", "12.5"]) expect(() => parseEnv({ ...CORE, LLM_JUDGE_RESERVE_PCT: pct })).toThrow("LLM_JUDGE_RESERVE_PCT");
   });
+});
+
+// Tabel di README dibaca juri, dan variabel baru mudah terlupa di sana.
+it("setiap variabel ada di .env.example dan diterangkan di README", () => {
+  const listed = [...readFileSync(".env.example", "utf8").matchAll(/^([A-Z_]+)=/gm)].map(([, name = ""]) => name);
+  const [table = ""] = (readFileSync("README.md", "utf8").split("## Environment Variables")[1] ?? "").split("\n## ");
+  const explained = [...table.matchAll(/`([A-Z_]+)`/g)].map(([, name = ""]) => name);
+
+  expect(listed.length).toBeGreaterThan(40);
+  expect(listed.filter((name) => !explained.includes(name))).toEqual([]);
+  expect(Object.keys(parseEnv(CORE).values).filter((name) => !listed.includes(name))).toEqual([]);
 });
 
 it("jeda tiap langkah naskah boleh nol, tetapi tidak negatif", () => {
