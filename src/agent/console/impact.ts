@@ -64,10 +64,11 @@ async function countSteps(tx: Tx, from: Both<Date>) {
   ];
 }
 
-// Lamanya dihitung sejak diminta sampai diputuskan, termasuk selama pemilik belum membuka layarnya.
+// Lamanya dihitung sejak diminta sampai diputuskan, termasuk selama pemilik belum membuka layarnya. Usulan Naik Kepercayaan
+// tidak ikut, karena tidak ada pelanggan atau misi yang menunggunya.
 async function readDecisions(tx: Tx, from: Both<Date>) {
   const at = approvals.decidedAt;
-  const isInWeek = and(inArray(approvals.status, [...DECIDED_BY_OWNER]), gte(at, from.week));
+  const isInWeek = and(eq(approvals.kind, "action"), inArray(approvals.status, [...DECIDED_BY_OWNER]), gte(at, from.week));
   const median = inBoth(sql`percentile_cont(0.5) within group (order by extract(epoch from ${at} - ${approvals.createdAt}) * 1000)`, at, from);
   const [counts] = await tx.select(inBoth(count(), at, from)).from(approvals).where(isInWeek);
   const [medianMs] = await tx.select(median).from(approvals).where(isInWeek);

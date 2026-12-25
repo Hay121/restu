@@ -14,8 +14,8 @@ const TABS = {
 } as const;
 
 export type HistoryTab = keyof typeof TABS;
-// Asal sebuah kartu. Yang dari misi tidak punya percakapan dan pelanggan.
-type Origin = { runId: string; conversationId: string | null; customerId: string | null; customerName: string | null };
+// Asal sebuah kartu. Yang dari misi tidak punya percakapan dan pelanggan. Usulan Naik Kepercayaan juga tidak punya run.
+type Origin = { runId: string | null; conversationId: string | null; customerId: string | null; customerName: string | null };
 export type ConsoleCard = Omit<ApprovalView, keyof Origin> & Origin;
 export type Decision = Awaited<ReturnType<typeof listHistory>>[number];
 
@@ -29,7 +29,7 @@ export async function listCards(tx: Tx, now = new Date()): Promise<ConsoleCard[]
     .where(inArray(approvals.id, cards.map(({ id }) => id)));
   return cards.map((card) => {
     const origin = origins.find(({ id }) => id === card.id);
-    return { ...card, runId: origin?.runId ?? "", conversationId: origin?.conversationId ?? null };
+    return { ...card, runId: origin?.runId ?? null, conversationId: origin?.conversationId ?? null };
   });
 }
 
@@ -38,7 +38,7 @@ export async function listHistory(tx: Tx, tab: HistoryTab) {
   const rows = await tx
     .select({ approval: approvals, runStatus: agentRuns.status, conversationId: agentRuns.conversationId, customerId: customers.id, customerName: customers.displayName })
     .from(approvals)
-    .innerJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
+    .leftJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
     .leftJoin(conversations, and(eq(conversations.tenantId, agentRuns.tenantId), eq(conversations.id, agentRuns.conversationId)))
     .leftJoin(customers, and(eq(customers.tenantId, conversations.tenantId), eq(customers.id, conversations.customerId)))
     .where(inArray(approvals.status, [...TABS[tab]]))
@@ -53,7 +53,7 @@ export async function listHistory(tx: Tx, tab: HistoryTab) {
     const { id, status, runId, callId, card, decisionNote, decidedAt } = approval;
     if (status === "pending" || !decidedAt) return [];
     const result = results.find((step) => step.runId === runId && step.callId === callId)?.payload as ToolResult | undefined;
-    const isRunOver = runStatus !== "queued" && runStatus !== "running" && runStatus !== "waiting_approval";
+    const isRunOver = runStatus !== null && runStatus !== "queued" && runStatus !== "running" && runStatus !== "waiting_approval";
     return {
       id,
       status,
@@ -61,6 +61,7 @@ export async function listHistory(tx: Tx, tab: HistoryTab) {
       ...origin,
       title: card.title,
       isQuestion: isQuestion(approval),
+      isProposal: approval.kind === "mandate_change",
       decidedAt: formatWib(decidedAt),
       time: formatClock(decidedAt),
       via: approval.decidedVia,

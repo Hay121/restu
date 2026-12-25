@@ -5,7 +5,7 @@ import { agentRuns, approvals } from "@/db/schema";
 import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
 import { freshStore } from "./agent-helpers";
 
-const { storeId, inStore, say, decide } = freshStore();
+const { storeId, inStore, say, decide, propose } = freshStore();
 const cards = () => inStore((tx) => listCards(tx));
 const decided = () => inStore((tx) => listHistory(tx, "diputuskan"));
 const lapsed = () => inStore((tx) => listHistory(tx, "kedaluwarsa"));
@@ -23,6 +23,26 @@ it("kartu yang menunggu membawa run dan percakapan asalnya", async () => {
   expect(await cards()).toMatchObject([{ status: "pending", customerName: "Dimas Aryo", conversationId, runId: run?.id }]);
   expect(await decided()).toEqual([]);
   expect(await lapsed()).toEqual([]);
+});
+
+describe("usulan Naik Kepercayaan", () => {
+  const nobody = { runId: null, conversationId: null, customerId: null, customerName: null };
+
+  it("menunggu bersama kartu lain, tanpa run dan pelanggan, lalu masuk riwayat", async () => {
+    await askDiscount();
+    await propose();
+    expect((await cards()).map(({ isProposal }) => isProposal)).toEqual([false, true]);
+    expect((await cards())[1]).toMatchObject({ ...nobody, isQuestion: false, newMessages: [], card: { title: "Naikkan batas diskon otomatis dari 10% jadi 20%" } });
+
+    await decide({ kind: "approve" });
+    expect(await decided()).toMatchObject([{ ...nobody, status: "approved", isProposal: true, change: null, outcome: null }]);
+  });
+
+  it("yang lewat waktunya ada di daftar lain", async () => {
+    await propose();
+    await decide({ kind: "approve" }, new Date(Date.now() + 86_400_000));
+    expect(await lapsed()).toMatchObject([{ ...nobody, status: "expired", isProposal: true }]);
+  });
 });
 
 describe("riwayat keputusan", () => {

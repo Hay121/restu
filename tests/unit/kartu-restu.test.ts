@@ -24,7 +24,7 @@ const pending: ApprovalView = {
     quote: "Diskon 20% dong",
     form: { field: "percent", value: 20, max: 30, currentPct: 0, subtotalIdr: 425_000, shippingCostIdr: 22_000, costIdr: 263_500 },
   },
-  isQuestion: false,
+  isQuestion: false, isProposal: false,
   reason: "Pelanggan sudah langganan.",
   ruleId: "MND-DISC",
   policyReason: "Di atas batas diskon otomatis 10%.",
@@ -52,7 +52,7 @@ const manual: ApprovalView["card"] = {
 };
 const question: ApprovalView = {
   ...pending,
-  isQuestion: true,
+  isQuestion: true, isProposal: false,
   card: {
     title: "Boleh dikirim sebagai kado?",
     button: "Kirim jawaban",

@@ -28,7 +28,7 @@ export async function readShell(tx: Tx, now = Date.now()) {
     mark,
     store,
     agent: await readAgent(tx),
-    pending: cards.filter(({ status }) => status === "pending").map(({ customerId, customerName, isQuestion, card }) => ({ customerId, customerName, isQuestion, card })),
+    pending: cards.filter(({ status }) => status === "pending").map(({ customerId, customerName, isQuestion, isProposal, card }) => ({ customerId, customerName, isQuestion, isProposal, card })),
     needsYou: chats.filter(isLeftToOwner).map(({ customerName, isTakenOver, unanswered }) => ({ customerName, awaitsReply: isTakenOver && unanswered.length > 0 })),
   };
 }

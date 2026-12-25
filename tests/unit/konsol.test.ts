@@ -48,7 +48,7 @@ describe("navigasi konsol", () => {
   });
 
   it("menghitung yang menunggu pemilik, dengan sebutannya untuk pembaca layar", () => {
-    const pending = [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, card }];
+    const pending = [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, isProposal: false, card }];
     const html = markup({ pending, needsYou: [held, { customerName: "Lia Kusuma", awaitsReply: false }] });
     expect(bottomNav(html)).toBe("Beranda Restu 1 menunggu keputusanmu Chat 2 menunggu kamu Pesanan Misi");
     expect(sideNav(html)).toContain("Percakapan 2 menunggu kamu");
@@ -75,7 +75,7 @@ describe("bilah atas dan kabarnya", () => {
   });
 
   it("membacakan restu baru sesudah isi halamannya, supaya kabar halaman itu sendiri tetap yang pertama", () => {
-    const html = markup({ pending: [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, card }], needsYou: [held] });
+    const html = markup({ pending: [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, isProposal: false, card }], needsYou: [held] });
     const status = html.indexOf('role="status"');
     expect(status).toBeGreaterThan(html.indexOf("ISI HALAMAN"));
     expect(textOf(html.slice(status))).toContain("Restu minta izin untuk Dimas Aryo: beri diskon 20% untuk pesanan KTH-1016. Sari Wulandari menunggu balasanmu.");

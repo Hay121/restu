@@ -24,6 +24,9 @@ export const POST = (request: NextRequest, { params }: { params: Promise<{ id: s
   ownerAction(
     request,
     schema,
-    async (tenantId, { id, decision }) => [(await decideApproval({ tenantId, approvalId: id }, decision)).conversationId],
+    async (tenantId, { id, decision }) => {
+      const decided = await decideApproval({ tenantId, approvalId: id }, decision);
+      return "isProposal" in decided ? [] : [decided.conversationId]; // Usulan Naik Kepercayaan tidak ditunggu agen.
+    },
     params,
   );

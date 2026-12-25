@@ -13,7 +13,7 @@ import { addHours, startOfDay } from "@/lib/time";
 import { call, freshStore, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
-const { storeId, inStore, say, decide, startRun, readApprovals } = freshStore();
+const { storeId, inStore, say, decide, startRun, readApprovals, propose } = freshStore();
 const impact = (now = new Date()) => inStore((tx) => readImpact(tx, now));
 const chatWith = async (text: string, name?: string) => ({ tenantId: storeId(), ...(await say(text, name)) });
 
@@ -180,7 +180,7 @@ describe("pesanan yang selesai tanpa pemilik", () => {
   });
 });
 
-it("restu yang diputuskan pemilik, dengan median sejak diminta. Yang kedaluwarsa, ditarik, dan masih menunggu tidak ikut", async () => {
+it("restu yang diputuskan pemilik, dengan median sejak diminta. Yang kedaluwarsa, ditarik, masih menunggu, dan usulan batas tidak ikut", async () => {
   const cases = [
     { name: "Sari Wulandari", status: "approved", hoursAgo: 0, waited: 10 },
     { name: "Dimas Aryo", status: "rejected", hoursAgo: 0, waited: 130 },
@@ -198,7 +198,9 @@ it("restu yang diputuskan pemilik, dengan median sejak diminta. Yang kedaluwarsa
     const createdAt = new Date(decidedAt.getTime() - waited * 1_000);
     await owner`update approvals set status = ${status}, created_at = ${createdAt}, decided_at = ${status === "pending" ? null : decidedAt} where id = ${latest?.id ?? ""}`;
   }
-  expect(await impact(now)).toMatchObject({
+  await propose();
+  await decide({ kind: "approve" }); // Naik Kepercayaan: tidak ada pelanggan atau misi yang menunggunya.
+  expect(await impact()).toMatchObject({
     decided: { today: 3, week: 4 },
     medianMs: { today: 40_000, week: 70_000 }, // 10, 40, 130 detik. Dengan yang kemarin: 10, 40, 100, 130, jadi tengahnya (40 + 100) / 2.
   });

@@ -25,6 +25,7 @@ export async function listApprovals(tx: Tx, now = new Date()) {
       ...customer,
       card: approval.card,
       isQuestion: isQuestion(approval),
+      isProposal: approval.kind === "mandate_change",
       reason: reasonOf(approval.args),
       ruleId: approval.ruleId,
       policyReason: approval.policyReason,
@@ -49,7 +50,7 @@ export function changeOf({ card: { form }, finalArgs }: Pick<Approval, "card" | 
   return isRewritten ? `${amount}, dengan kalimat yang kamu sunting` : amount;
 }
 
-// Kartu dari misi tidak punya percakapan dan pelanggan.
+// Kartu dari misi tidak punya percakapan dan pelanggan. Usulan Naik Kepercayaan juga tidak punya run.
 const readCards = (tx: Tx, condition: SQL, order: SQL) =>
   tx
     .select({
@@ -60,7 +61,7 @@ const readCards = (tx: Tx, condition: SQL, order: SQL) =>
       isRunOver: inArray(agentRuns.status, ["completed", "failed", "cancelled"]).mapWith(Boolean),
     })
     .from(approvals)
-    .innerJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
+    .leftJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
     .leftJoin(conversations, and(eq(conversations.tenantId, agentRuns.tenantId), eq(conversations.id, agentRuns.conversationId)))
     .leftJoin(customers, and(eq(customers.tenantId, conversations.tenantId), eq(customers.id, conversations.customerId)))
     .where(condition)

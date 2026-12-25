@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readMandate } from "@/agent/mandate/view";
 import { POST as decideRoute } from "@/app/api/approvals/[id]/decide/route";
 import { GET as syncRoute } from "@/app/api/sync/route";
 import { customers, tenants } from "@/db/schema";
@@ -15,7 +16,7 @@ const scheduled = vi.hoisted(() => vi.fn());
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
 
 const site = "http://localhost:3000";
-const { inStore, say, startRun, setMandate, readApprovals, readRun, readChat } = freshStore();
+const { inStore, say, startRun, setMandate, readApprovals, readRun, readChat, propose } = freshStore();
 let dimas = "";
 let approvalId = "";
 let runId = "";
@@ -108,6 +109,32 @@ it("menolak tidak perlu menunggu pesan susulannya dibaca", async () => {
   await say("Eh, tidak jadi", "Dimas Aryo");
   expect((await decide({ kind: "reject", note: "Belum bisa sekarang" })).status).toBe(200);
   expect((await readApprovals())[0]).toMatchObject({ status: "rejected", decisionNote: "Belum bisa sekarang" });
+});
+
+describe("usulan Naik Kepercayaan", () => {
+  const settings = async () => (await inStore((tx) => readMandate(tx))).settings.discount;
+  const proposalId = async () => {
+    await propose();
+    return (await readApprovals()).find(({ kind }) => kind === "mandate_change")?.id;
+  };
+
+  it("diputuskan lewat rute yang sama, langsung berlaku, dan tidak membangunkan agen", async () => {
+    const id = await proposalId();
+    const response = await decide(approve, { id });
+    expect(response.status).toBe(200);
+    expect((await response.json()).approvals).toContainEqual(expect.objectContaining({ id, status: "approved" }));
+    expect(await settings()).toEqual({ auto_max_pct: 20, hard_max_pct: 30 });
+    expect(scheduled).not.toHaveBeenCalled();
+  });
+
+  it("yang tidak cocok lagi dijawab dengan penjelasannya", async () => {
+    const id = await proposalId();
+    await setMandate({ discount: { auto_max_pct: 5, hard_max_pct: 30 } });
+    const response = await decide(approve, { id });
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toBe("Diskon otomatis sekarang 5%, bukan 10% seperti di kartu ini, jadi usulannya tidak diterapkan. Tolak saja kartunya.");
+    expect(await settings()).toEqual({ auto_max_pct: 5, hard_max_pct: 30 });
+  });
 });
 
 it("sinkronisasi tidak ditahan selama hanya kartu yang menunggu", async () => {

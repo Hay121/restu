@@ -11,12 +11,12 @@ const card: ConsoleCard["card"] = {
   impact: [{ label: "Total", before: "Rp447.000", after: "Rp362.000" }], evidence: [], quote: "Diskon 20% dong", form: null,
 };
 const pending: ConsoleCard = {
-  id: "a1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", card, isQuestion: false, reason: "Sudah langganan.", ruleId: "MND-DISC",
+  id: "a1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", card, isQuestion: false, isProposal: false, reason: "Sudah langganan.", ruleId: "MND-DISC",
   policyReason: "Di atas batas diskon otomatis 10%.", minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null, runId: "r1", conversationId: "c1",
 };
 const fromMission = { customerId: null, customerName: null, conversationId: null };
 const decision: Decision = {
-  id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", title: card.title, isQuestion: false, decidedAt: "25 Des 2026, 14.02 WIB", time: "14.02", via: "web",
+  id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", title: card.title, isQuestion: false, isProposal: false, decidedAt: "25 Des 2026, 14.02 WIB", time: "14.02", via: "web",
   change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" }, runId: "r1", conversationId: "c1",
 };
 const stack = (cards: ConsoleCard[], change: { limit?: number; isAtOrigin?: boolean; history?: Decision[] } = {}) =>
@@ -73,7 +73,7 @@ describe("riwayat keputusan", () => {
   it.each([
     ["waktunya habis", { status: "expired" as const }, "Dimas Aryo, waktunya habis 25 Des 2026", "Waktu habis. Aksi dibatalkan dengan aman."],
     ["ditarik", { status: "cancelled" as const }, "Dimas Aryo, dibatalkan 25 Des 2026", "Dibatalkan, karena Restu dihentikan lebih dulu."],
-    ["pertanyaan yang dijawab", { isQuestion: true, change: "Boleh, pakai pita" }, "Dimas Aryo, dijawab lewat web 25 Des 2026", "Jawabanmu: Boleh, pakai pita"],
+    ["pertanyaan yang dijawab", { isQuestion: true, isProposal: false, change: "Boleh, pakai pita" }, "Dimas Aryo, dijawab lewat web 25 Des 2026", "Jawabanmu: Boleh, pakai pita"],
   ])("%s: tidak dicap", (_case, change, when, text) => {
     const shown = textOf(show({ outcome: null, ...change }));
     expect(shown).toContain(when);

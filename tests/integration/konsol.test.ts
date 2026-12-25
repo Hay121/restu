@@ -18,7 +18,7 @@ import { owner } from "./helpers";
 const scheduled = vi.hoisted(() => vi.fn());
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
 
-const { storeId, inStore, say, startRun, readApprovals } = freshStore();
+const { storeId, inStore, say, startRun, readApprovals, propose } = freshStore();
 const shell = () => inStore(readShell);
 const pulse = () => inStore(readPulse);
 const askDiscount = async () => workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
@@ -46,6 +46,11 @@ describe("kerangka konsol", () => {
     const { conversationId } = await say("Halo, ada orang?");
     await inStore((tx) => tx.update(conversations).set({ status: "human" }).where(eq(conversations.id, conversationId)));
     expect(await shell()).toMatchObject({ pending: [{ customerName: "Dimas Aryo", isQuestion: false }], needsYou: [{ customerName: "Sari Wulandari", awaitsReply: true }] });
+  });
+
+  it("usulan Naik Kepercayaan ikut dihitung sebagai kartu yang menunggu", async () => {
+    await propose();
+    expect(await shell()).toMatchObject({ pending: [{ customerId: null, customerName: null, isQuestion: false, isProposal: true }], needsYou: [] });
   });
 
   it("pesan yang gagal dijawab Restu ikut menunggu pemilik", async () => {

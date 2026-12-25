@@ -64,7 +64,7 @@ describe("ketikan yang belum terkirim", () => {
 describe("tiap isian pemilik menyimpan ketikannya", () => {
   const chat = { id: "percakapan-1", customerId: "dimas", customerName: "Dimas Aryo", isBlocked: false, isTakenOver: true, unanswered: [], activity: "idle" as const, openTask: null };
   const question: CardApproval = {
-    id: "kartu-1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: true, reason: null, ruleId: "TANYA", policyReason: "Hanya kamu yang tahu.",
+    id: "kartu-1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: true, isProposal: false, reason: null, ruleId: "TANYA", policyReason: "Hanya kamu yang tahu.",
     minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
     card: { title: "Bisa pakai pita merah?", button: "Kirim jawaban", risk: "sedang", undo: "", impact: [], evidence: [], quote: null, form: { field: "answer", options: [] } },
   };
@@ -74,7 +74,7 @@ describe("tiap isian pemilik menyimpan ketikannya", () => {
     value: [{ order_code: "KTH-1012", text: "Halo Bu Ratna", payment_link: true }, { order_code: "KTH-1014", text: "Halo Kak Fajar", payment_link: true }],
     recipients: [recipient("KTH-1012", "Bu Ratna"), recipient("KTH-1014", "Fajar Nugroho")],
   };
-  const bulk = { form: bulkForm, approval: { ...question, isQuestion: false, card: { ...question.card, button: "Kirim", form: bulkForm } }, isFirst: true, onDecide: async () => null, source: null };
+  const bulk = { form: bulkForm, approval: { ...question, isQuestion: false, isProposal: false, card: { ...question.card, button: "Kirim", form: bulkForm } }, isFirst: true, onDecide: async () => null, source: null };
   const never = async () => null;
 
   it.each<[string, string, () => string]>([

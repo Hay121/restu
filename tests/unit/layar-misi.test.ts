@@ -16,12 +16,12 @@ const mission: Mission = {
 const finished = { status: "completed", lastStep: null, finishedAt: new Date("2026-12-25T07:00:42Z"), report: "Dua pelanggan sudah diingatkan.\nKTH-1011 ternyata sudah lunas." } as const;
 const REPORT = { id: "f1", runId: "m1", kind: "report", name: "rekap-penjualan-2026-12-25.csv" } as const;
 const pending: ConsoleCard = {
-  id: "a1", status: "pending", customerId: null, customerName: null, conversationId: null, runId: "m1", isQuestion: false, reason: "Dua pesanan belum dibayar.", ruleId: "MND-BULK",
+  id: "a1", status: "pending", customerId: null, customerName: null, conversationId: null, runId: "m1", isQuestion: false, isProposal: false, reason: "Dua pesanan belum dibayar.", ruleId: "MND-BULK",
   policyReason: "Pesan ke banyak pelanggan selalu menunggu restu.", minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
   card: { title: "Kirim pengingat ke 2 pelanggan", button: "Kirim 2 pengingat", risk: "sedang", undo: "Pesan yang terkirim tidak bisa ditarik.", impact: [], evidence: [], quote: null, form: null },
 };
 const decision: Decision = {
-  id: "a1", status: "approved", customerId: null, customerName: null, conversationId: null, runId: "m1", title: pending.card.title, isQuestion: false,
+  id: "a1", status: "approved", customerId: null, customerName: null, conversationId: null, runId: "m1", title: pending.card.title, isQuestion: false, isProposal: false,
   decidedAt: "25 Des 2026, 14.01 WIB", time: "14.01", via: "web", change: null, note: null, outcome: { isDone: true, text: "2 pesan terkirim" },
 };
 
