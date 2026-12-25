@@ -87,12 +87,13 @@ Aturan ini tidak bisa ditawar siapa pun, termasuk pemilik toko. Kalau sebuah tug
 - Memanggil layanan luar dari tempat selain `src/integrations`. Pengecualiannya model AI, yang hanya dipanggil dari `src/agent/llm/ai-sdk.ts`.
 - Mencatat galat dengan `console.error`. Pakai `logError` dari `src/lib/logger.ts`, karena galat mentah bisa memuat data pelanggan.
 - Melewati mesin kebijakan atau gerbang restu, walau sementara.
+- Memutuskan restu, mengubah Batas Kuasa, atau menulis Catatan Pemilik dari sebuah *tool* (INV-09). ESLint menolak impornya.
 
 ## Menambah *tool* agen
 
 1. Berkas baru di `src/agent/tools` berisi skema masukannya.
 2. Aturan kebijakannya, beserta tes untuk tiap kemungkinan keputusan.
-3. Deskripsi untuk model, serta label dan kalimat `describe` yang tampil di Jejak.
+3. Deskripsi untuk model, label dan kalimat `describe` yang tampil di Jejak, dan satu kalimat di `src/ui/stage/caption.ts` untuk Mode Presentasi.
 4. Catatan di `docs/penjelasan`.
 
 <!-- BEGIN:nextjs-agent-rules -->
