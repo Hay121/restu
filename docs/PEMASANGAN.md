@@ -197,7 +197,7 @@ Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 37 skenario di toko semen
    pnpm eval --model=<id model> --jeda=13 --hanya=A-01,A-03,B-02,B-06,C-05,D-01,D-03,D-06,E-02,F-01
    ```
 
-   `--jeda=13` menjaga paling banyak lima permintaan per menit. Kalau batas per menit modelnya lebih besar, kecilkan. Modelnya harus punya angka di `LLM_DAILY_REQUEST_LIMITS`.
+   `--jeda=13` menjaga paling banyak lima permintaan per menit. Kalau batas per menit modelnya lebih besar, kecilkan. Modelnya harus punya angka di `LLM_DAILY_REQUEST_LIMITS`. Laporannya akan menulis gerbang rilis "belum bisa diputuskan"; itu wajar, karena gerbangnya menghitung semua skenario.
 2. **Pilih** yang paling banyak lulus. Kalau sama, pilih yang jatah hariannya paling besar, karena jatah itu dipakai bersama semua pengunjung. Catat pilihan dan angkanya sebagai ADR baru.
 3. **Gerbang rilis.** Jalankan semuanya tiga putaran:
 
@@ -205,8 +205,8 @@ Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 37 skenario di toko semen
    pnpm eval --putaran=3 --jeda=13
    ```
 
-   Ini memakan sekitar 660 permintaan. Kalau jatahnya habis, perintahnya berhenti dan menulis cara melanjutkannya besok.
-4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya.
+   Ini memakan sekitar 660 permintaan. Kalau jatahnya habis, perintahnya berhenti dan menulis perintah untuk melanjutkannya besok. Salin apa adanya, karena pilihan skenario dan jedanya ikut ditulis.
+4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya. Baca juga bagian **Laporan misi**, termasuk yang lulus: isinya harus cocok dengan yang benar-benar terjadi, dan itu tidak bisa dipastikan otomatis.
 5. Untuk menampilkan hasilnya di produksi, jalankan `pnpm eval --catat=evals/report/<nama>.json` dengan `DATABASE_URL` produksi di `.env.local`, lalu kembalikan isinya.
 
 ## 8. Sebelum dibagikan ke juri dan publik
