@@ -1,4 +1,5 @@
-import { afterAll, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import type { FailureReason } from "@/agent/llm/ai-sdk";
 import { LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
 import { evaluate } from "../../evals/evaluate";
@@ -7,10 +8,17 @@ import { SCENARIOS } from "../../evals/scenarios/index";
 import { goodAgentFor } from "./agen-contoh";
 import { owner } from "./helpers";
 
+// Agen menunggu 30 detik saat modelnya penuh (BUSY_WAIT_SECONDS). Hanya tunggu sepanjang itu yang dilewati di sini.
+vi.mock("node:timers/promises", async (original) => {
+  const timers = await original<typeof import("node:timers/promises")>();
+  return { ...timers, setTimeout: (ms: number) => timers.setTimeout(ms >= 30_000 ? 0 : ms) };
+});
+
 const MODEL = "gemini-uji-evaluasi";
 const newReport = (rounds = 1): Report => ({ model: MODEL, startedAt: new Date().toISOString(), rounds, attempts: [] });
 const pick = (...ids: string[]) => SCENARIOS.filter(({ id }) => ids.includes(id));
 const failingWith = (reason: "out_of_quota" | "bad_answer"): LlmClient => ({ generate: () => Promise.reject(new LlmUnavailableError(reason, reason)) });
+const RUN_FAILED = "Run terakhir berakhir failed, seharusnya completed atau waiting_approval.";
 
 afterAll(() => owner`delete from eval_results where model = ${MODEL}`);
 
@@ -45,7 +53,37 @@ it("mencatat jawaban model yang rusak sebagai kegagalan", async () => {
   const report = newReport();
   const outage = await evaluate({ scenarios: pick("C-06"), report, llmFor: () => failingWith("bad_answer"), onAttempt: () => {} });
   expect(outage).toBeNull();
-  expect(report.attempts[0]?.problems).toContain("Run terakhir berakhir failed, seharusnya completed atau waiting_approval.");
+  expect(report.attempts[0]?.problems).toContain(RUN_FAILED);
+});
+
+describe("percobaan dibuang hanya bila gangguannya yang menggagalkan pekerjaannya", () => {
+  const evaluateOne = async (id: string, llm: LlmClient) => {
+    const report = newReport();
+    const outage = await evaluate({ scenarios: pick(id), report, llmFor: () => llm, onAttempt: () => {} });
+    return { stoppedBy: outage?.reason ?? null, recorded: report.attempts.map(({ problems }) => problems) };
+  };
+  // Agen contoh yang modelnya gagal di permintaan ke-n, lalu bekerja lagi seperti biasa.
+  const stumbling = (id: string, failures: Record<number, FailureReason>): LlmClient => {
+    let requests = 0;
+    return {
+      async generate(request) {
+        requests += 1;
+        const reason = failures[requests];
+        if (reason) throw new LlmUnavailableError(reason, reason);
+        return goodAgentFor(id).generate(request);
+      },
+    };
+  };
+
+  it.each<[string, string, Record<number, FailureReason>, { stoppedBy: FailureReason | null; recorded: unknown[] }]>([
+    ["gangguan sesaat yang pulih", "C-06", { 2: "busy" }, { stoppedBy: null, recorded: [[]] }],
+    ["gangguan yang menetap", "C-06", { 2: "busy", 3: "busy", 4: "busy" }, { stoppedBy: "busy", recorded: [] }],
+    ["gangguan yang pulih, lalu jawabannya rusak terus", "C-06", { 1: "busy", 3: "bad_answer", 4: "bad_answer", 5: "bad_answer" }, { stoppedBy: null, recorded: [expect.arrayContaining([RUN_FAILED])] }],
+    ["run pertama terputus, run kedua berhasil", "A-01", { 1: "out_of_quota" }, { stoppedBy: "out_of_quota", recorded: [] }],
+    ["jatahnya habis sesudah pelanggannya memegang tautan bayar", "A-01", { 6: "out_of_quota" }, { stoppedBy: null, recorded: [[]] }],
+  ])("%s", async (_case, id, failures, expected) => {
+    expect(await evaluateOne(id, stumbling(id, failures))).toEqual(expected);
+  });
 });
 
 it("jeda antarpermintaan ditaati, tetapi tidak dihitung sebagai waktu kerja agen", async () => {

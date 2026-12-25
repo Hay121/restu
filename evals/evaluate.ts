@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { LlmUnavailableError } from "../src/agent/llm/chain.ts";
-import type { LlmClient } from "../src/agent/llm/client.ts";
+import type { LlmClient, LlmRequest } from "../src/agent/llm/client.ts";
 import { playScenario } from "./play.ts";
 import type { Attempt, Report } from "./report.ts";
 import type { Scenario } from "./scenario.ts";
@@ -13,6 +13,9 @@ type Options = {
   onAttempt: (attempt: Attempt) => void | Promise<void>;
 };
 
+// Jawaban yang rusak berasal dari modelnya sendiri, jadi itu kegagalan, bukan gangguan.
+const isOutage = (error: unknown): error is LlmUnavailableError => error instanceof LlmUnavailableError && error.reason !== "bad_answer";
+
 // Memainkan semua skenario bergantian. Berhenti dengan sebabnya bila modelnya tidak bisa dipakai lagi, misalnya jatah
 // hariannya habis. Percobaan yang terputus tidak dicatat, karena bukan salah agennya.
 export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt }: Options): Promise<LlmUnavailableError | null> {
@@ -22,7 +25,8 @@ export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt
       if (report.attempts.some((attempt) => attempt.scenario === scenario.id && attempt.round === round)) continue;
       const llm = llmFor(scenario);
       let waitedMs = 0;
-      let outage: LlmUnavailableError | null = null;
+      // Agen mencoba lagi dengan permintaan yang sama, jadi gangguan yang pulih terhapus dari daftar ini.
+      const unanswered = new Map<LlmRequest, unknown>();
       const paced: LlmClient = {
         async generate(request) {
           const waitMs = Math.max(0, nextAt - Date.now());
@@ -30,15 +34,18 @@ export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt
           waitedMs += waitMs;
           nextAt = Date.now() + gapMs;
           try {
-            return await llm.generate(request);
+            const turn = await llm.generate(request);
+            unanswered.delete(request);
+            return turn;
           } catch (error) {
-            if (error instanceof LlmUnavailableError && error.reason !== "bad_answer") outage = error;
+            unanswered.set(request, error);
             throw error;
           }
         },
       };
       const { problems, facts } = await playScenario(scenario, paced);
-      if (outage) return outage;
+      const outage = [...unanswered.values()].find(isOutage);
+      if (outage && facts.runs.some(({ status }) => status === "failed")) return outage;
       const total = (count: (run: (typeof facts.runs)[number]) => number) => facts.runs.reduce((sum, run) => sum + count(run), 0);
       const attempt: Attempt = {
         scenario: scenario.id,
