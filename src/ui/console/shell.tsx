@@ -30,12 +30,15 @@ export function ConsoleShell({ shell, children }: { shell: Shell; children: Reac
         <div className="mt-auto px-3">{validity}</div>
       </div>
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <TopBar storeName={store.name} customerId={store.customerId} agent={agent}>
-          <MoreMenu ownerName={store.ownerName}>
-            <div className="mt-2 border-t border-garis px-3 pt-3 pb-1">{validity}</div>
-          </MoreMenu>
-        </TopBar>
-        <LiveUpdates mark={mark} />
+        {/* Menempel di atas, jadi dari layar mana pun agen bisa dihentikan dan sambungan yang putus ketahuan. */}
+        <div className="sticky top-0 z-20">
+          <TopBar storeName={store.name} customerId={store.customerId} agent={agent}>
+            <MoreMenu ownerName={store.ownerName}>
+              <div className="mt-2 border-t border-garis px-3 pt-3 pb-1">{validity}</div>
+            </MoreMenu>
+          </TopBar>
+          <LiveUpdates mark={mark} />
+        </div>
         {agent.isPaused && (
           <p aria-hidden className={`px-5 py-2 text-sm font-semibold lg:px-8 ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
             {pausedNote(agent)}
