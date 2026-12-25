@@ -90,7 +90,7 @@ describe("B-02: diskon di atas batas otomatis", () => {
     await decide({ kind: "approve", value: 15 });
     await resume();
     expect((await resultsOf(run)).slice(2)).toEqual([
-      { tool: "send_customer_message", code: "MESSAGE_REJECTED" },
+      { tool: "send_customer_message", code: "POLICY_DENIED" },
       { tool: "send_customer_message", code: "ok" },
     ]);
     expect((await readChat()).at(-1)?.body).toBe("Diskon 15% sudah masuk ya!");
@@ -99,7 +99,7 @@ describe("B-02: diskon di atas batas otomatis", () => {
   it("diskon yang belum diberikan tidak bisa dijanjikan lebih dulu", async () => {
     const run = await startRun("Halimun 5, diskon 20% ya", "Dimas Aryo");
     await work(run, script({ calls: [draft()] }, { calls: [send("Diskon 20% sudah masuk ya!"), discount(20)] }, reply));
-    expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["ok", "MESSAGE_REJECTED", "SKIPPED", "ok"]);
+    expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["ok", "POLICY_DENIED", "SKIPPED", "ok"]);
   });
 
   it("disetujui tanpa mengubah angkanya tidak dicatat sebagai diubah", async () => {

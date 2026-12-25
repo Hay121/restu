@@ -78,7 +78,7 @@ it.each(["Kasih Rp50.000 aja", "Diskon 90% aja"])("angka di jawabannya tidak bis
   await work(run, llm);
   expect(await resultsOf(run)).toEqual([
     { tool: "ask_owner", code: "ok" },
-    { tool: "send_customer_message", code: "MESSAGE_REJECTED" },
+    { tool: "send_customer_message", code: "POLICY_DENIED" },
   ]);
 });
 

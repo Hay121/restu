@@ -12,8 +12,8 @@ Kode biasa, tanpa AI, yang menjawab satu pertanyaan sebelum agen bertindak: **ot
 
 ## Alur (`decide` di `engine.ts`)
 
-1. **Cakupan.** *Tool* ini memang untuk jenis run ini?
-2. **Aturan *tool*** (`rules.ts`), termasuk invariannya. Misalnya diskon sampai 10% otomatis, sampai 30% perlu restu, dan di atas itu dilarang. *Tool* yang tidak punya aturan sendiri dianggap otomatis (`BAWAAN`).
+1. **Cakupan.** *Tool* ini memang untuk jenis run ini? Kalau bukan, ditolak tanpa membaca data apa pun.
+2. **Aturan *tool*** (`rules.ts`), termasuk invariannya. Misalnya diskon sampai 10% otomatis, sampai 30% perlu restu, dan di atas itu dilarang. Pesan yang memuat harga karangan atau tautan juga dilarang di sini (`PESAN-KELUAR`). *Tool* yang tidak punya aturan sendiri dianggap otomatis (`BAWAAN`).
 3. **Status agen.** Dijeda, atau percakapannya sedang ditangani pemilik: dilarang.
 4. **Pilihan pemilik untuk aksi itu** (`MND-AKSI`): perlu restu atau dilarang. Kalau pilihannya "otomatis", lanjut ke tingkatnya.
 5. **Tingkat otonomi.** Pantau hanya membaca. Dampingi membaca dan membalas chat. Mandat, tingkat bawaan toko demo, mengikuti ambang di langkah 2.
@@ -27,7 +27,7 @@ Ambangnya diatur pemilik di halaman Batas Kuasa ([batas-kuasa.md](batas-kuasa.md
 
 Diskon lama yang ikut ke tagihan pengganti ditimbang ulang. Kalau batasnya sudah diturunkan pemilik, tagihannya dibuat tanpa diskon itu dan agen diberi tahu sebabnya.
 
-Dari isi Batas Kuasa, kurir, stok, dan pesan massal sudah tersimpan, tetapi baru dipakai mulai M3. Pelanggan yang menolak dihubungi belum bisa dicatat.
+Pelanggan yang menolak dihubungi belum bisa dicatat.
 
 ## Cara uji
 

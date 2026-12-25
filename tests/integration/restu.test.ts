@@ -212,7 +212,7 @@ describe("pada tingkat Pantau", () => {
     await setMandate({ autonomy_level: "pantau" });
     const run = await startRun("Halimun berapa?");
     await work(run, script({ calls: [send("Rp10.000 saja, Kak.")] }));
-    expect(await resultsOf(run)).toEqual([{ tool: "send_customer_message", code: "MESSAGE_REJECTED" }]);
+    expect(await resultsOf(run)).toEqual([{ tool: "send_customer_message", code: "POLICY_DENIED" }]);
     expect(await readApprovals()).toEqual([]);
   });
 

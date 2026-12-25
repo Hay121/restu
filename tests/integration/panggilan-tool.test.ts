@@ -84,8 +84,10 @@ it("menolak nominal dan tautan karangan, lalu agen bisa memperbaikinya", async (
     { calls: [call("search_products", { query: "halimun" })] },
     { calls: [send("Rp85.000, Kak.")] },
   ));
-  expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["MESSAGE_REJECTED", "ok", "MESSAGE_REJECTED", "ok", "ok"]);
+  expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["POLICY_DENIED", "ok", "POLICY_DENIED", "ok", "ok"]);
   expect((await readChat()).map(({ body }) => body)).toEqual(["Halimun berapa?", "Rp85.000, Kak."]);
+  // Pemilik melihatnya di Jejak sebagai larangan aturan, bukan sebagai gangguan.
+  expect((await readRun(run)).steps.find((step) => step.type === "policy")).toMatchObject({ payload: { kind: "DENY", ruleId: "PESAN-KELUAR", reason: expect.stringContaining("Jangan menulis tautan") } });
 });
 
 it("tagihan yang sudah diganti dilaporkan kedaluwarsa, dan tautannya tidak bisa dikirim lagi", async () => {

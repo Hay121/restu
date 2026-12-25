@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { listLatestMessages, readLastActivity, readRecipient, sendAgentMessage } from "../../domain/conversations/messages.ts";
-import { BusinessError } from "../../domain/errors.ts";
 import { findOrder } from "../../domain/orders/find.ts";
 import { payLine, requireOpenBill } from "../../domain/payments/bill.ts";
-import { markAnnounced, requireShipment, trackingLine } from "../../domain/shipping/shipment.ts";
+import { markAnnounced, requireShipment, trackingLine, type Shipment } from "../../domain/shipping/shipment.ts";
 import { countMessages } from "../../domain/store/usage.ts";
 import { outboundProblem } from "../guards/outbound.ts";
 import { messageRule } from "../policy/rules.ts";
@@ -13,8 +12,8 @@ import { defineTool, reachOf, servedBy } from "./tool.ts";
 // note hanya ada bila pesannya tidak dikirim lagi karena kembar dengan pesan terakhir.
 export type MessageResult = { sent: true; payment_link_attached: boolean; tracking_attached?: true; note?: string };
 
-type Attachments = { payUrl: string | null; shipment: Parameters<typeof trackingLine>[0] | null };
-const textFor = ({ text }: { text: string }, { payUrl, shipment }: Attachments) =>
+type Letter = { payUrl: string | null; shipment: Shipment | null; isBlocked: boolean; lastActiveAt: Date | null };
+const textFor = ({ text }: { text: string }, { payUrl, shipment }: Letter) =>
   [text, ...(shipment ? [trackingLine(shipment)] : []), ...(payUrl ? [payLine(payUrl)] : [])].join("\n\n");
 
 export const sendCustomerMessage = defineTool({
@@ -36,17 +35,20 @@ export const sendCustomerMessage = defineTool({
   risk: "external_comm",
   scopes: ["customer", "event"],
   source: "pesan",
-  // Isinya diperiksa di sini, sebelum pemilik ditanya. Pesan yang memuat angka karangan tidak pernah menjadi kartu.
-  async load(tx, { text, payment_link_for: billed, tracking_for: shipped }, ctx) {
+  async load(tx, { text, payment_link_for: billed, tracking_for: shipped }, ctx): Promise<Letter | { problem: string }> {
     const problem = outboundProblem(text, ctx.knownFigures);
-    if (problem) throw new BusinessError("MESSAGE_REJECTED", problem);
+    if (problem) return { problem };
     const payUrl = billed ? (await requireOpenBill(tx, await findOrder(tx, billed, reachOf(ctx)))).url : null;
     const shipment = shipped ? await requireShipment(tx, await findOrder(tx, shipped, reachOf(ctx))) : null;
     const { conversationId } = servedBy(ctx);
     const { isBlocked } = await readRecipient(tx, conversationId);
     return { isBlocked, lastActiveAt: await readLastActivity(tx, conversationId), payUrl, shipment };
   },
-  rule: ({ facts: { isBlocked, lastActiveAt }, ctx }) => messageRule({ isBlocked, lastActiveAt, now: ctx.now }, ctx.mandate),
+  // Isinya diperiksa sebelum pemilik ditanya. Pesan yang memuat angka karangan tidak pernah menjadi kartu (INV-01).
+  rule({ facts, ctx }) {
+    if ("problem" in facts) return { kind: "DENY", ruleId: "PESAN-KELUAR", reason: facts.problem };
+    return messageRule({ ...facts, now: ctx.now }, ctx.mandate);
+  },
   usage: async (tx, { ctx }) => ({
     fuse: "agent_messages_per_conversation_per_hour",
     total: (await countMessages(tx, ctx.now, servedBy(ctx).conversationId)) + 1,
@@ -56,14 +58,16 @@ export const sendCustomerMessage = defineTool({
     button: "Kirim pesan ini",
     risk: "sedang",
     undo: "Pesan yang sudah terkirim tidak bisa ditarik.",
-    impact: [{ label: "Isi pesan", after: textFor(input, facts) }],
+    impact: [{ label: "Isi pesan", after: textFor(input, allowed(facts)) }],
     evidence: [],
     form: null,
   }),
-  async run(tx, { input, facts: { payUrl, shipment }, ctx }): Promise<MessageResult> {
+  async run(tx, { input, facts, ctx }): Promise<MessageResult> {
     const { tenantId, runId, approvalId } = ctx;
+    const letter = allowed(facts);
+    const { payUrl, shipment } = letter;
     const { conversationId } = servedBy(ctx);
-    const text = textFor(input, { payUrl, shipment });
+    const text = textFor(input, letter);
     const result: MessageResult = { sent: true, payment_link_attached: payUrl !== null, ...(shipment && { tracking_attached: true as const }) };
     if (shipment) await markAnnounced(tx, shipment.id);
     const [latest] = await listLatestMessages(tx, conversationId, 1);
@@ -79,3 +83,9 @@ export const sendCustomerMessage = defineTool({
     return billed ? `Mengirim pesan beserta tautan bayar ${billed}` : "Mengirim balasan ke pelanggan";
   },
 });
+
+// rule sudah melarang yang isinya bermasalah, jadi langkah sesudahnya selalu mendapat pesan yang boleh dikirim.
+function allowed(facts: Letter | { problem: string }): Letter {
+  if ("problem" in facts) throw new Error(facts.problem);
+  return facts;
+}
