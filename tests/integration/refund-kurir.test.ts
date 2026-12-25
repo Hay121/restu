@@ -126,6 +126,21 @@ describe("seluruhnya, selagi paketnya belum dijemput", () => {
     expect(await readMoney()).toMatchObject({ status: "refunded", refundedIdr: 148_000 });
   });
 
+  // Pelanggannya meminta uang kembali, jadi "Coba lagi" tidak boleh diam-diam mengirim barangnya.
+  it("sesudah refund-nya ditolak penyedia, kurir baru hanya dipesan bila pemilik merestuinya", async () => {
+    vi.spyOn(mockPayments, "refund").mockRejectedValueOnce(new ProviderError("mock", "rejected", "REFUND_NOT_SUPPORTED"));
+    const bookAt = vi.spyOn(mockShipping, "book");
+    await (await askForRefund()).approve();
+    expect(await readMoney()).toMatchObject({ status: "paid", refundedIdr: 0 });
+
+    const conversationId = await inStore(async (tx) => queueEvent(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, CODE)).id, trigger: "payment_event" }));
+    const run = await tryToStart(conversationId);
+    if (!run) throw new Error("Run peristiwa tidak dibuat.");
+    await work(run, script({ calls: [call("book_courier", { order_code: CODE })] }, reply));
+    expect(bookAt).not.toHaveBeenCalled();
+    expect((await readApprovals())[0]).toMatchObject({ status: "pending", toolName: "book_courier", policyReason: expect.stringContaining("dibatalkan toko") });
+  });
+
   it("dari run peristiwa pun bisa diajukan, dan tetap menunggu pemilik", async () => {
     const { id = "" } = await readMoney();
     const conversationId = await inStore((tx) => queueEvent(tx, { tenantId: storeId(), orderId: id, trigger: "shipment_event" }));

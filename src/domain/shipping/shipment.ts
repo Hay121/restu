@@ -70,6 +70,7 @@ export async function planShipment(tx: Tx, { id, code }: Pick<Order, "id" | "cod
     to: { name: shipping.recipient ?? customer.displayName, phone: customer.phone, address: `${street}, ${city}`, postalCode },
     cancelledTimes: booked.length,
     hasLeftStore: booked.some(hasLeftStore),
+    isStoppedByStore: (await findCancelledShipment(tx, id))?.isByStore === true,
     quotedIdr: shipping.quoteId ? await findQuotedCost(tx, shipping.quoteId, parcel, now) : null,
   };
 }

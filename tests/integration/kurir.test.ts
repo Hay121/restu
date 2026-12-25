@@ -85,6 +85,7 @@ describe("rencana pengiriman", () => {
       to: { name: "Mbak Intan" },
       cancelledTimes: 0,
       hasLeftStore: false,
+      isStoppedByStore: false,
       quotedIdr: null, // Pesanan contoh tidak menyimpan kutipan ongkirnya.
     });
   });

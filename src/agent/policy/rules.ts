@@ -77,12 +77,13 @@ const MAX_CANCELLED = 2;
 
 // costIdr: ongkirnya sekarang. paidIdr: yang sudah dibayar pelanggan. hasLeftStore: kiriman sebelumnya batal sesudah
 // barangnya dibawa kurir.
-type Parcel = { costIdr: number; paidIdr: number; cancelledTimes: number; hasLeftStore: boolean };
+type Parcel = { costIdr: number; paidIdr: number; cancelledTimes: number; hasLeftStore: boolean; isStoppedByStore: boolean };
 
-export function courierRule({ costIdr, paidIdr, cancelledTimes, hasLeftStore }: Parcel, { shipping }: Mandate): Decision {
+export function courierRule({ costIdr, paidIdr, cancelledTimes, hasLeftStore, isStoppedByStore }: Parcel, { shipping }: Mandate): Decision {
   const extraIdr = costIdr - paidIdr;
   const ask = (reason: string): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "MND-SHIP", reason });
   if (extraIdr > shipping.cost_tolerance_idr) return ask(`Ongkirnya sekarang ${formatRupiah(costIdr)}, lebih mahal ${formatRupiah(extraIdr)} dari yang dibayar pelanggan.`);
+  if (isStoppedByStore) return ask("Kurir sebelumnya dibatalkan toko karena dananya akan dikembalikan. Pastikan barangnya memang jadi dikirim.");
   if (hasLeftStore) return ask("Paket sebelumnya batal sesudah dibawa kurir. Pastikan barangnya sudah kembali dan masih utuh.");
   if (cancelledTimes >= MAX_CANCELLED) return ask(`Kurir untuk pesanan ini sudah batal ${cancelledTimes} kali.`);
   if (!shipping.auto_book_when_paid) return ask("Di Batas Kuasa, kurir tidak dipesan otomatis.");

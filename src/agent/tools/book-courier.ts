@@ -55,8 +55,8 @@ export const bookCourier = defineTool({
   },
   rule({ facts, ctx }) {
     if ("problem" in facts) return { kind: "DENY", ...facts.problem };
-    const { order, cancelledTimes, hasLeftStore } = facts;
-    return courierRule({ ...priced(facts), paidIdr: order.shippingCostIdr, cancelledTimes, hasLeftStore }, ctx.mandate);
+    const { order, cancelledTimes, hasLeftStore, isStoppedByStore } = facts;
+    return courierRule({ ...priced(facts), paidIdr: order.shippingCostIdr, cancelledTimes, hasLeftStore, isStoppedByStore }, ctx.mandate);
   },
   card({ facts, ctx }) {
     const { order, goods, paidAt, to, costIdr, cancelledTimes } = priced(facts);

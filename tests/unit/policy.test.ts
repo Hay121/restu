@@ -193,7 +193,7 @@ describe("MND-RFND", () => {
 });
 
 describe("MND-SHIP", () => {
-  const parcel = { costIdr: 22_000, paidIdr: 22_000, cancelledTimes: 0, hasLeftStore: false };
+  const parcel = { costIdr: 22_000, paidIdr: 22_000, cancelledTimes: 0, hasLeftStore: false, isStoppedByStore: false };
   it.each([
     ["ongkirnya tetap", {}, "ALLOW"],
     ["ongkirnya turun", { costIdr: 18_000 }, "ALLOW"],
@@ -202,6 +202,7 @@ describe("MND-SHIP", () => {
     ["kurirnya pernah batal sekali", { cancelledTimes: 1 }, "ALLOW"],
     ["kurirnya sudah batal dua kali", { cancelledTimes: 2 }, "REQUIRE_APPROVAL"],
     ["barangnya sempat dibawa kurir", { cancelledTimes: 1, hasLeftStore: true }, "REQUIRE_APPROVAL"],
+    ["dibatalkan toko karena dananya akan dikembalikan", { cancelledTimes: 1, isStoppedByStore: true }, "REQUIRE_APPROVAL"],
   ])("%s", (_case, change, kind) => {
     expect(courierRule({ ...parcel, ...change }, mandate)).toMatchObject({ kind, ruleId: "MND-SHIP" });
   });
