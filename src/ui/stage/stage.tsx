@@ -4,14 +4,11 @@ import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { ResetDemoButton } from "@/ui/reset-demo-button";
-import { CaptionBar } from "@/ui/caption-bar";
 import { AgentSwitch } from "./agent-switch";
-import { CallBar } from "./call-bar";
-import { captionOf } from "./caption";
 import { Desk } from "./desk";
 import { Guide } from "./guide";
+import { StagePanels, type Tab } from "./panels";
 import { Phone } from "./phone";
-import { askingSentence, pausedNote } from "./sentences";
 import { StoreLists } from "./store-lists";
 import { TracePanel } from "./trace-panel";
 import { useStage } from "./use-stage";
@@ -32,10 +29,6 @@ type Props = {
 type Draft = { text: string; hasProof: boolean };
 const EMPTY: Draft = { text: "", hasProof: false };
 
-const TABS = { phone: "Pelanggan", desk: "Pemilik", trace: "Jejak" };
-type Tab = keyof typeof TABS;
-const tabs = Object.keys(TABS) as Tab[];
-
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
 export function Stage({ initial, storeName, ownerName, isShared, guide, missions, isPresenting = false, header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
@@ -48,10 +41,9 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
   const commandButton = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
 
-  const { customerId, agent, conversation, chat, approvals, awaitingReply, orders, runs, contents } = stage;
+  const { customerId, agent, conversation, chat, runs, contents } = stage;
   const { customers } = contents;
   const customerName = customers.find((customer) => customer.id === customerId)?.name ?? "";
-  const pending = approvals.filter(({ status }) => status === "pending");
   const draft = drafts[customerId] ?? EMPTY;
   const setDraft = (id: string, change: (typed: Draft) => Partial<Draft>) => setDrafts((current) => ({ ...current, [id]: { ...EMPTY, ...current[id], ...change(current[id] ?? EMPTY) } }));
   // Selama pesanannya belum terbaca, lampirannya dipertahankan. Server yang memastikan tagihannya memang ada.
@@ -163,97 +155,28 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
           <Guide steps={guide} done={stage.guideDone} onPick={prepare} isPresenting={isPresenting} />
         </div>
 
-        {/* Di ponsel, status agen, deretan tab, dan satu panel bersama-sama setinggi layar. */}
-        <div ref={frame} className="flex h-[calc(100dvh-1.25rem)] min-h-120 scroll-mt-2 scroll-mb-3 flex-col gap-3 lg:contents">
-          <div className="sticky top-2 z-10 grid gap-2 lg:contents">
-            <AgentSwitch agent={agent} act={act} className="lg:hidden" />
-            {problem && (
-              <p role="alert" className="rounded-m bg-tolak-lembut px-4 py-2 text-sm font-semibold text-tolak">
-                {problem}
-              </p>
-            )}
-            {agent.isPaused && !isPresenting && (
-              <p aria-hidden className={`rounded-m px-4 py-2 text-sm font-semibold ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
-                {pausedNote(agent)}
-              </p>
-            )}
-            <TabBar
-              key={`${customerId}-${isLoading}`} // Hitungan kejadian baru dimulai lagi untuk pelanggan lain.
-              tab={tab}
-              onTab={openTab}
-              events={{
-                phone: chat.map((message) => message.id),
-                desk: [
-                  ...approvals.map((approval) => `${approval.id}-${approval.status}`),
-                  ...awaitingReply.map((customer) => `${customer.customerId}-menunggu`),
-                  ...orders.map((order) => `${order.code}-${order.status}`),
-                  ...runs.filter((run) => run.finishedAt).map((run) => run.id),
-                ],
-                trace: runs.flatMap((run) => run.events.map((event) => `${run.id}-${event.id}`)),
-              }}
-            />
-            {/* Di layar lebar semuanya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
-            <p role="status" className="sr-only">
-              {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...awaitingReply.map(({ customerName: name }) => `${name} menunggu balasanmu.`)].join(" ")}
+        <StagePanels
+          stage={stage}
+          panels={panels}
+          tab={tab}
+          onTab={openTab}
+          countsFrom={`${customerId}-${isLoading}`}
+          hasCaption={isPresenting}
+          onAnswer={(id) => {
+            if (id) open(id);
+            openTab("desk");
+          }}
+          frameRef={frame}
+        >
+          <AgentSwitch agent={agent} act={act} className="lg:hidden" />
+          {problem && (
+            <p role="alert" className="rounded-m bg-tolak-lembut px-4 py-2 text-sm font-semibold text-tolak">
+              {problem}
             </p>
-            {isPresenting && <CaptionBar text={captionOf(stage)} />}
-            {tab !== "desk" && (
-              <CallBar
-                pending={pending}
-                awaitingReply={awaitingReply}
-                onAnswer={(id) => {
-                  if (id) open(id);
-                  openTab("desk");
-                }}
-              />
-            )}
-          </div>
-          {/* Panel yang tabnya tertutup tidak tampak tetapi tetap punya ukuran, jadi Jejak tetap mengikuti langkah terbaru. */}
-          <div className="relative min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(19rem,1fr)_minmax(17rem,0.9fr)_minmax(22rem,1.3fr)] lg:grid-rows-1 lg:gap-4">
-            {tabs.map((name) => (
-              <div key={name} className={`h-full min-h-0 ${name === tab ? "" : "max-lg:invisible max-lg:absolute max-lg:inset-0"}`}>
-                {panels[name]}
-              </div>
-            ))}
-          </div>
-        </div>
+          )}
+        </StagePanels>
       </div>
       <StoreLists {...contents} />
     </>
-  );
-}
-
-type TabBarProps = { tab: Tab; onTab: (tab: Tab) => void; events: Record<Tab, string[]> };
-
-// Angka di tab adalah kejadian yang belum sempat dilihat. Yang sudah dilihat dicatat saat tabnya ditinggalkan.
-function TabBar({ tab, onTab, events }: TabBarProps) {
-  const [seen, setSeen] = useState(events);
-  const [current, setCurrent] = useState(tab);
-  if (tab !== current) {
-    setSeen({ ...seen, [current]: events[current] });
-    setCurrent(tab);
-  }
-  return (
-    <div role="group" aria-label="Pilih panel" className="flex flex-wrap gap-1 rounded-m bg-manual-lembut p-1 lg:hidden">
-      {tabs.map((name) => {
-        const news = name === tab ? 0 : events[name].filter((event) => !seen[name].includes(event)).length;
-        return (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={name === tab}
-            onClick={() => onTab(name)}
-            className="min-h-11 flex-1 cursor-pointer rounded-s font-semibold text-tinta-2 aria-pressed:bg-permukaan aria-pressed:text-tinta"
-          >
-            {TABS[name]}
-            {news > 0 && (
-              <span className="ml-1 inline-block rounded-s bg-tinta px-1 text-xs text-kertas">
-                {news} <span className="sr-only">baru</span>
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
   );
 }
