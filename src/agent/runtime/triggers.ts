@@ -11,6 +11,7 @@ import { findLatestPayment, isOwed } from "../../domain/payments/bill.ts";
 import { findCancelledShipment } from "../../domain/shipping/shipment.ts";
 import { logError } from "../../lib/logger.ts";
 import { withdrawApprovals } from "../approvals/decide.ts";
+import type { LlmClient } from "../llm/client.ts";
 import { agentLlm } from "../llm/models.ts";
 import { CHAT_LIMIT, eventPrompt, openingPrompt } from "../prompts/context.ts";
 import { advance } from "./advance.ts";
@@ -24,6 +25,7 @@ import { claimStart, type Start } from "./start.ts";
 export type ConversationRef = { tenantId: string; conversationId: string };
 // Satu jalur kerja: satu percakapan, atau misi pemilik bila conversationId-nya null. Tiap jalur hanya punya satu run aktif.
 export type Lane = { tenantId: string; conversationId: string | null };
+type Work = { deadline?: number; llm?: LlmClient }; // llm hanya diisi evaluasi (evals/), yang memilih modelnya sendiri.
 
 // Keduanya, ditambah satu giliran model terakhir, harus muat di maxDuration rute pemanggilnya (300 detik).
 export const QUIET_SECONDS = 4;
@@ -40,7 +42,7 @@ export async function answerCustomer({ messageId, ...conversation }: Conversatio
 
 // Mengerjakan semua yang tertinggal di satu jalur, satu per satu: pembayaran yang baru diketahui saat membalas
 // pelanggan langsung diurus sesudah balasannya. Tidak ada yang menunggu hasilnya, jadi galatnya hanya dicatat.
-export async function workOn({ tenantId, conversationId }: Lane, deadline = Date.now() + WORK_SECONDS * 1_000) {
+export async function workOn({ tenantId, conversationId }: Lane, { deadline = Date.now() + WORK_SECONDS * 1_000, llm }: Work = {}) {
   try {
     await withdrawApprovals(tenantId);
     let previous: RunRef | null = null;
@@ -48,20 +50,20 @@ export async function workOn({ tenantId, conversationId }: Lane, deadline = Date
       const run = conversationId ? await startNextRun(tenantId, conversationId) : await continueMission(tenantId);
       // Run yang sama muncul lagi berarti ia menunggu restu, dipegang pekerja lain, atau waktunya habis.
       if (!run || run.runId === previous?.runId) break;
-      await advance(run, { llm: agentLlm(), deadline });
+      await advance(run, { llm: llm ?? agentLlm(), deadline });
       await closeOldBills(tenantId); // Tagihan yang baru saja diganti agen.
       previous = run;
     }
     // Pembayaran yang ditemukan misi tidak menunggu misinya selesai: kurirnya langsung diurus di percakapan pelanggannya.
-    if (!conversationId) await workOnAll(tenantId, await withTenant(tenantId, listQueuedConversations), deadline);
+    if (!conversationId) await workOnAll(tenantId, await withTenant(tenantId, listQueuedConversations), { deadline, llm });
   } catch (error) {
     logError("pekerjaan agen gagal", { tenantId, conversationId: conversationId ?? "misi" }, error);
   }
 }
 
 // Beberapa jalur sekaligus. Yang tidak kebagian diambil penyapu (api/sync atau tick.ts) sebentar kemudian.
-export async function workOnAll(tenantId: string, conversationIds: Lane["conversationId"][], deadline?: number) {
-  await Promise.all(conversationIds.slice(0, CONVERSATIONS_AT_ONCE).map((conversationId) => workOn({ tenantId, conversationId }, deadline)));
+export async function workOnAll(tenantId: string, conversationIds: Lane["conversationId"][], work?: Work) {
+  await Promise.all(conversationIds.slice(0, CONVERSATIONS_AT_ONCE).map((conversationId) => workOn({ tenantId, conversationId }, work)));
 }
 
 async function continueMission(tenantId: string): Promise<RunRef | null> {
