@@ -1,15 +1,16 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { appendStep } from "@/agent/runtime/history";
+import { startMission } from "@/agent/runtime/missions";
 import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import { listActiveRuns, listRuns } from "@/agent/trace/runs";
 import { conversations } from "@/db/schema";
 import { listActivity } from "@/domain/audit/latest";
 import { transferConversation } from "@/domain/conversations/transfer";
-import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { readToday } from "@/domain/store/today";
-import { call, freshStore } from "./agent-helpers";
+import { call, freshStore, script, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const { storeId, inStore, say, decide, startRun } = freshStore();
@@ -100,6 +101,18 @@ describe("aktivitas terbaru", () => {
     expect(rows[0]).toMatchObject({ action: "conversation.taken_over", actor: "owner", customerName: "Dimas Aryo" });
     expect(rows).toContainEqual(expect.objectContaining({ action: "order.discounted", actor: "agent", isApproved: true }));
     expect(await inStore((tx) => tx.select({ status: conversations.status }).from(conversations).where(eq(conversations.id, conversation.conversationId)))).toEqual([{ status: "human" }]);
+  });
+
+  it("pesan dari misi disebut sekali, sebagai aksi yang direstui", async () => {
+    const run = await startMission(storeId(), MISSION_TEMPLATES[0].text);
+    const reminder = { order_code: "KTH-1012", text: "Halo Bu Ratna, pesanannya masih jadi?", payment_link: true };
+    const llm = script({ calls: [call("send_bulk_messages", { messages: [reminder] })] }, { text: "Bu Ratna sudah diingatkan." });
+    await work(run, llm);
+    await decide({ kind: "approve" });
+    await work(run, llm);
+    const rows = await activity();
+    expect(rows).toContainEqual(expect.objectContaining({ action: "order.messaged", orderCode: "KTH-1012", isApproved: true }));
+    expect(rows.map(({ action }) => action)).not.toContain("message.sent");
   });
 
   it("paling banyak delapan baris", async () => {
