@@ -1,16 +1,18 @@
 import { eq, inArray } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { workOn } from "@/agent/runtime/triggers";
 import { DELETE, GET, POST } from "@/app/api/owner-notes/route";
-import { auditLog, ownerNotes } from "@/db/schema";
+import { auditLog, ownerNotes, trustStats } from "@/db/schema";
 import { createSandbox } from "@/domain/demo/sandbox";
+import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
 import { env } from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const site = "http://localhost:3000";
-const { inStore, storeId } = freshStore();
+const { inStore, storeId, say, decide, readApprovals } = freshStore();
 const cookieFor = async (tenantId: string) => `${SESSION_COOKIE}=${await createSessionToken({ tenantId, expiresAt: new Date(Date.now() + 60_000) })}`;
 let cookie = "";
 beforeEach(async () => void (cookie = await cookieFor(storeId())));
@@ -22,6 +24,8 @@ async function call(route: Route, body?: object, { origin = site, by = cookie } 
   return { status: response.status, ...((await response.json()) as { notes?: { id: string; text: string; source: string }[]; error?: string }) };
 }
 const add = (text: string, options?: Parameters<typeof call>[2]) => call(POST, { text }, options);
+const fill = (length: number) =>
+  inStore((tx) => tx.insert(ownerNotes).values(Array.from({ length }, (_, index) => ({ tenantId: storeId(), text: `Catatan ${index + 1}`, source: "written" as const, createdBy: "owner" }))));
 const listTexts = async (options?: Parameters<typeof call>[2]) => (await call(GET, undefined, options)).notes?.map(({ text }) => text);
 
 it("ditulis, dibaca, dan dihapus pemilik, dan semuanya tercatat di audit", async () => {
@@ -55,7 +59,7 @@ it("disimpan sebagai satu baris, dan yang sama tidak ditulis dua kali", async ()
 });
 
 it("paling banyak 20 yang berlaku, juga bila dua yang terakhir datang bersamaan", async () => {
-  await inStore((tx) => tx.insert(ownerNotes).values(Array.from({ length: 19 }, (_, index) => ({ tenantId: storeId(), text: `Catatan ${index + 1}`, source: "written" as const, createdBy: "owner" }))));
+  await fill(19);
   const answers = await Promise.all([add("Yang ke-20"), add("Yang ke-21")]);
   expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 409]);
   expect(answers.find(({ status }) => status === 409)?.error).toBe("Catatan Pemilik sudah penuh, 20 catatan. Hapus satu dulu di halaman Batas Kuasa.");
@@ -79,13 +83,56 @@ it.each<[string, number, () => ReturnType<typeof call>]>([
 });
 
 it("tidak bisa ditulis bila fiturnya dimatikan", async () => {
-  const config = env();
-  config.FEATURE_TRUST = false;
-  onTestFinished(() => void (config.FEATURE_TRUST = true));
+  turnOff();
   expect((await add("Uji")).status).toBe(404);
   expect((await call(GET)).status).toBe(404);
   expect(await inStore((tx) => tx.$count(ownerNotes))).toBe(0);
 });
+
+describe("alasan penolakan yang disimpan di kartunya", () => {
+  const askDiscount = async () => {
+    await workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
+  };
+  const statuses = async () => (await readApprovals()).map(({ status }) => status);
+
+  it("menjadi catatan di transaksi yang sama, dan alasannya tetap sampai ke agen", async () => {
+    await askDiscount();
+    await decide({ kind: "reject", note: "Stok  menipis", saveAsNote: true });
+    expect(await readApprovals()).toMatchObject([{ status: "rejected", decisionNote: "Stok  menipis" }]);
+    expect((await call(GET)).notes).toMatchObject([{ text: "Stok menipis", source: "rejection" }]);
+  });
+
+  it("tidak menjadi catatan bila tidak diminta", async () => {
+    await askDiscount();
+    await decide({ kind: "reject", note: "Stok menipis" });
+    expect(await listTexts()).toEqual([]);
+  });
+
+  it("bila catatannya sudah penuh, penolakannya ikut batal dan pemilik diberi tahu jalan keluarnya", async () => {
+    await askDiscount();
+    await fill(20);
+    await expect(decide({ kind: "reject", note: "Stok menipis", saveAsNote: true })).rejects.toThrow("Catatan Pemilik sudah penuh, 20 catatan. Hapus satu dulu di halaman Batas Kuasa, atau tolak tanpa menyimpan alasannya.");
+    expect(await statuses()).toEqual(["pending"]);
+    expect(await inStore((tx) => tx.select().from(trustStats))).toEqual([]);
+
+    await decide({ kind: "reject", note: "Stok menipis" });
+    expect(await statuses()).toEqual(["rejected"]);
+  });
+
+  it("tidak disimpan bila fiturnya dimatikan, dan penolakannya tetap berlaku", async () => {
+    turnOff();
+    await askDiscount();
+    await decide({ kind: "reject", note: "Stok menipis", saveAsNote: true });
+    expect(await statuses()).toEqual(["rejected"]);
+    expect(await inStore((tx) => tx.$count(ownerNotes))).toBe(0);
+  });
+});
+
+function turnOff() {
+  const config = env();
+  config.FEATURE_TRUST = false;
+  onTestFinished(() => void (config.FEATURE_TRUST = true));
+}
 
 describe("toko lain", () => {
   it("tidak bisa membaca atau menghapusnya", async () => {

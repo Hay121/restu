@@ -4,6 +4,8 @@ import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { listUnclaimedMessages, requeueMessages } from "../../domain/conversations/queue.ts";
 import { BusinessError } from "../../domain/errors.ts";
+import { addNote } from "../../domain/notes/owner-notes.ts";
+import { env } from "../../lib/env.ts";
 import { requeueEvent } from "../runtime/events.ts";
 import { closeRun } from "../runtime/finish.ts";
 import { sendNotice } from "../runtime/notice.ts";
@@ -17,7 +19,9 @@ import { canonical, isQuestion, isSealed, sealOf, type Approval } from "./seal.t
 
 // value: isian di kartunya, misalnya persen diskon atau daftar pesannya. Kosong berarti disetujui apa adanya. Untuk pertanyaan, isinya jawabannya.
 // messagesSeen: banyaknya pesan susulan pelanggan yang sudah tampil saat pemilik menekan tombolnya.
-export type OwnerDecision = { kind: "approve"; value?: unknown; messagesSeen: number } | { kind: "reject"; note?: string };
+// saveAsNote: alasannya sekaligus menjadi Catatan Pemilik.
+type Rejection = { kind: "reject"; note?: string; saveAsNote?: boolean };
+export type OwnerDecision = { kind: "approve"; value?: unknown; messagesSeen: number } | Rejection;
 type Channel = NonNullable<Approval["decidedVia"]>;
 // via kosong bila bukan pemilik yang memutuskan.
 type Outcome = Pick<Approval, "finalArgs"> & { status: Exclude<Approval["status"], "pending">; note?: string; via?: Channel };
@@ -51,7 +55,7 @@ export function decideApproval({ tenantId, approvalId, via = "web" }: { tenantId
     if (!approval) throw new BusinessError("ALREADY_DECIDED", "Kartu ini sudah diputuskan atau dibatalkan.");
     const withdrawal = await whyWithdrawn(tx, approval, now);
     if (withdrawal) return withdraw(tx, approval, withdrawal);
-    if (decision.kind === "reject") return wake(tx, approval, { status: "rejected", finalArgs: null, note: decision.note, via });
+    if (decision.kind === "reject") return reject(tx, approval, decision, via);
 
     const tool = findTool(approval.toolName);
     if (!isSealed(approval) || !tool) throw brokenSeal();
@@ -163,6 +167,14 @@ async function wake(tx: Tx, approval: Pending, outcome: Outcome & { status: Verd
   await updateTrust(tx, approval, outcome.status);
   await tx.update(agentRuns).set({ status: "running" }).where(eq(agentRuns.id, approval.runId));
   return { status: outcome.status, conversationId: approval.run.conversationId };
+}
+
+// Catatannya ditulis paling akhir, karena mengunci tokonya. Kalau tidak bisa disimpan, penolakannya ikut batal dan pemilik
+// diberi tahu, supaya ia tidak mengira catatannya sudah ada.
+async function reject(tx: Tx, approval: Pending, { note, saveAsNote }: Rejection, via: Channel) {
+  const decided = await wake(tx, approval, { status: "rejected", finalArgs: null, note, via });
+  if (note && saveAsNote && env().FEATURE_TRUST) await addNote(tx, { tenantId: approval.tenantId, text: note, source: "rejection" });
+  return decided;
 }
 
 // null berarti kartunya masih berlaku.

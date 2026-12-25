@@ -51,7 +51,7 @@ export function freshStore() {
     readApprovals,
     setMandate: (change: Partial<Mandate>) => inStore((tx) => tx.update(mandates).set({ settings: { ...DEFAULT_MANDATE, ...change } })),
     // Memutuskan kartu yang terbaru, seperti pemilik yang menekan tombolnya sesudah membaca semua pesan.
-    async decide(decision: { kind: "approve"; value?: unknown; messagesSeen?: number } | { kind: "reject"; note?: string }, now?: Date) {
+    async decide(decision: { kind: "approve"; value?: unknown; messagesSeen?: number } | { kind: "reject"; note?: string; saveAsNote?: boolean }, now?: Date) {
       const [latest] = await readApprovals();
       return decideApproval({ tenantId, approvalId: latest?.id ?? "" }, decision.kind === "approve" ? { messagesSeen: 99, ...decision } : decision, now);
     },

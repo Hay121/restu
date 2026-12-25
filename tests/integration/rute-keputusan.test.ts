@@ -7,6 +7,7 @@ import { POST as decideRoute } from "@/app/api/approvals/[id]/decide/route";
 import { GET as syncRoute } from "@/app/api/sync/route";
 import { customers, tenants } from "@/db/schema";
 import { createSandbox } from "@/domain/demo/sandbox";
+import { listNotes } from "@/domain/notes/owner-notes";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { call, freshStore, script, work } from "./agent-helpers";
 import { owner } from "./helpers";
@@ -52,6 +53,7 @@ describe("keputusan yang tidak diterima", () => {
     ["tanpa sesi", 401, () => decide(approve, { by: "" })],
     ["tanpa menyebut pesan yang sudah dibaca", 400, () => decide({ kind: "approve" })],
     ["catatan terlalu panjang", 400, () => decide({ kind: "reject", note: "a".repeat(201) })],
+    ["minta alasannya disimpan, padahal kosong", 400, () => decide({ kind: "reject", note: " ", saveAsNote: true })],
     ["jenis yang tidak dikenal", 400, () => decide({ kind: "setujui semua" })],
     ["id kartu yang bukan id", 400, () => decide(approve, { id: "semua" })],
     ["kartu yang tidak ada", 409, () => decide(approve, { id: randomUUID() })],
@@ -135,6 +137,11 @@ describe("usulan Naik Kepercayaan", () => {
     expect((await response.json()).error).toBe("Diskon otomatis sekarang 5%, bukan 10% seperti di kartu ini, jadi usulannya tidak diterapkan. Tolak saja kartunya.");
     expect(await settings()).toEqual({ auto_max_pct: 5, hard_max_pct: 30 });
   });
+});
+
+it("alasan yang diminta disimpan sampai ke Catatan Pemilik", async () => {
+  expect((await decide({ kind: "reject", note: "Stok menipis", saveAsNote: true })).status).toBe(200);
+  expect(await inStore(listNotes)).toMatchObject([{ text: "Stok menipis", source: "rejection" }]);
 });
 
 it("sinkronisasi tidak ditahan selama hanya kartu yang menunggu", async () => {
