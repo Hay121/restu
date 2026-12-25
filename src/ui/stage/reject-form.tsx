@@ -1,24 +1,27 @@
 "use client";
 
-import { useEffect, useRef, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { useDraft } from "@/ui/use-draft";
 import { QuickText } from "./quick-text";
 
-const PRICE_REASONS = ["Harganya sudah pas", "Belum bisa sekarang"];
+const PRICE_REASONS = ["Harganya sudah pas", "Stok menipis", "Pelanggan baru", "Belum bisa sekarang"];
 const OTHER_REASONS = ["Belum bisa sekarang", "Isinya kurang tepat"];
 
 type Props = {
   isAboutPrice: boolean;
+  canSaveNote: boolean;
   reader: string; // Untuk apa alasannya dibaca AI.
   isSending: boolean;
   draftKey?: string; // Untuk menyimpan ketikannya, lihat useDraft.
-  onReject: (note: string | undefined) => void;
+  onReject: (reason: { note?: string; saveAsNote?: boolean }) => void;
   onCancel: () => void;
 };
 
 // Menolak tidak wajib beralasan.
-export function RejectForm({ isAboutPrice, reader, isSending, draftKey, onReject, onCancel }: Props) {
-  const [note, setNote] = useDraft(draftKey);
+export function RejectForm({ isAboutPrice, canSaveNote, reader, isSending, draftKey, onReject, onCancel }: Props) {
+  const [typed, setTyped] = useDraft(draftKey);
+  const note = typed.trim();
+  const [isKept, setKept] = useState(false);
   // Formulirnya lebih tinggi daripada tombol yang digantikannya, jadi di layar pendek tombolnya perlu digulung ke dalam layar.
   const buttons = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -27,11 +30,11 @@ export function RejectForm({ isAboutPrice, reader, isSending, draftKey, onReject
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
-    onReject(note.trim() || undefined);
+    onReject(note ? { note, saveAsNote: canSaveNote && isKept } : {});
   }
 
   function cancel() {
-    setNote("");
+    setTyped("");
     onCancel();
   }
 
@@ -42,10 +45,25 @@ export function RejectForm({ isAboutPrice, reader, isSending, draftKey, onReject
         hint={`${reader} Jangan tulis modal atau margin.`}
         options={isAboutPrice ? PRICE_REASONS : OTHER_REASONS}
         maxLength={200}
-        value={note}
+        value={typed}
         isFocused
-        onChange={setNote}
+        onChange={setTyped}
       />
+      {canSaveNote && (
+        <label className={`mt-1 flex min-h-11 items-center gap-3 text-sm ${note ? "cursor-pointer" : "text-tinta-2"}`}>
+          <input
+            type="checkbox"
+            checked={isKept && note !== ""}
+            disabled={!note}
+            onChange={(event) => setKept(event.target.checked)}
+            className="size-5 shrink-0 cursor-[inherit] accent-tinta"
+          />
+          <span>
+            Simpan sebagai Catatan Pemilik
+            <span className="block text-xs text-tinta-2">Restu membacanya di semua pekerjaan berikutnya.</span>
+          </span>
+        </label>
+      )}
       <div ref={buttons} className="mt-3 flex scroll-mb-3 flex-wrap gap-2">
         <button
           aria-disabled={isSending}

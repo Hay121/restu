@@ -64,7 +64,7 @@ describe("ketikan yang belum terkirim", () => {
 describe("tiap isian pemilik menyimpan ketikannya", () => {
   const chat = { id: "percakapan-1", customerId: "dimas", customerName: "Dimas Aryo", isBlocked: false, isTakenOver: true, unanswered: [], activity: "idle" as const, openTask: null };
   const question: CardApproval = {
-    id: "kartu-1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: true, isProposal: false, reason: null, ruleId: "TANYA", policyReason: "Hanya kamu yang tahu.",
+    id: "kartu-1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: true, isProposal: false, canSaveNote: true, reason: null, ruleId: "TANYA", policyReason: "Hanya kamu yang tahu.",
     minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
     card: { title: "Bisa pakai pita merah?", button: "Kirim jawaban", risk: "sedang", undo: "", impact: [], evidence: [], quote: null, form: { field: "answer", options: [] } },
   };
@@ -82,11 +82,20 @@ describe("tiap isian pemilik menyimpan ketikannya", () => {
     ["perintah misi", "toko-1", () => markupOf(MissionDesk, { customerId: "dimas", storeSlug: "toko-1", templates: MISSION_TEMPLATES, isBusy: false, children: null })],
     ["jawaban kartu", "kartu-1", () => markupOf(QuestionCard, { approval: question, isFirst: true, onDecide: never, source: null })],
     ["suntingan pesan massal", "kartu-1-pesan", () => markupOf(BulkCard, bulk)],
-    ["alasan menolak", "kartu-1", () => markupOf(RejectForm, { draftKey: "kartu-1", isAboutPrice: false, reader: "", isSending: false, onReject: never, onCancel: () => {} })],
+    ["alasan menolak", "kartu-1", () => markupOf(RejectForm, { draftKey: "kartu-1", isAboutPrice: false, canSaveNote: true, reader: "", isSending: false, onReject: never, onCancel: () => {} })],
   ])("%s", (_name, key, render) => {
     vi.mocked(useDraft).mockClear();
     render();
     expect(vi.mocked(useDraft).mock.calls).toEqual([[key]]);
+  });
+
+  it("alasannya baru bisa disimpan sebagai catatan sesudah ada isinya", () => {
+    const boxWith = (typed: string) => {
+      vi.mocked(useDraft).mockReturnValueOnce([typed, () => {}]);
+      return markupOf(RejectForm, { isAboutPrice: true, canSaveNote: true, reader: "", isSending: false, onReject: never, onCancel: () => {} }).match(/<input[^>]*type="checkbox"[^>]*>/)?.[0];
+    };
+    expect(boxWith("  ")).toContain("disabled");
+    expect(boxWith("Stok menipis")).not.toContain("disabled");
   });
 
   it("suntingan pesan massal yang tersimpan tampil lagi, tanpa merebut fokus", () => {

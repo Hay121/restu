@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, ne, type SQL } from "drizzle-orm";
 import { agentRuns, agentSteps, approvals, conversations, customers, type BulkMessage } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { listUnclaimedMessages } from "../../domain/conversations/queue.ts";
+import { env } from "../../lib/env.ts";
 import { formatField } from "../../lib/money.ts";
 import { formatClock } from "../../lib/time.ts";
 import { describeCall, reasonOf } from "../tools/registry.ts";
@@ -26,6 +27,7 @@ export async function listApprovals(tx: Tx, now = new Date()) {
       card: approval.card,
       isQuestion: isQuestion(approval),
       isProposal: approval.kind === "mandate_change",
+      canSaveNote: env().FEATURE_TRUST,
       reason: reasonOf(approval.args),
       ruleId: approval.ruleId,
       policyReason: approval.policyReason,

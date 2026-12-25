@@ -15,7 +15,7 @@ type Changes = Record<string, Partial<Item>>; // Kuncinya kode pesanan.
 
 // Restu berkelompok (PRD §5.6): satu kartu untuk banyak pesan. Tiap pesan bisa disunting atau dibuang sebelum disetujui.
 export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: MessagesForm }) {
-  const { id, card, reason, policyReason, newMessages } = frame.approval;
+  const { id, card, reason, policyReason, newMessages, canSaveNote } = frame.approval;
   const { isSending, problem, setProblem, run } = useAction();
   // Yang diubah pemilik disimpan seperti ketikan lain, supaya tidak hilang bila layarnya termuat ulang.
   const changesKey = `${id}-pesan`;
@@ -46,10 +46,11 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
   const actions = isRejecting ? (
     <RejectForm
       isAboutPrice={false}
+      canSaveNote={canSaveNote}
       reader={readerOf(frame.approval)}
       isSending={isSending}
       draftKey={id}
-      onReject={(note) => decide({ kind: "reject", note })}
+      onReject={(given) => decide({ kind: "reject", ...given })}
       onCancel={() => {
         setRejecting(false);
         setTurnedBack(true);

@@ -11,7 +11,7 @@ const card: ConsoleCard["card"] = {
   impact: [{ label: "Total", before: "Rp447.000", after: "Rp362.000" }], evidence: [], quote: "Diskon 20% dong", form: null,
 };
 const pending: ConsoleCard = {
-  id: "a1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", card, isQuestion: false, isProposal: false, reason: "Sudah langganan.", ruleId: "MND-DISC",
+  id: "a1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", card, isQuestion: false, isProposal: false, canSaveNote: true, reason: "Sudah langganan.", ruleId: "MND-DISC",
   policyReason: "Di atas batas diskon otomatis 10%.", minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null, runId: "r1", conversationId: "c1",
 };
 const fromMission = { customerId: null, customerName: null, conversationId: null };

@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { listCards, listHistory } from "@/agent/console/decisions";
 import { workOn } from "@/agent/runtime/triggers";
 import { agentRuns, approvals } from "@/db/schema";
 import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
+import { env } from "@/lib/env";
 import { freshStore } from "./agent-helpers";
 
 const { storeId, inStore, say, decide, propose } = freshStore();
@@ -23,6 +24,15 @@ it("kartu yang menunggu membawa run dan percakapan asalnya", async () => {
   expect(await cards()).toMatchObject([{ status: "pending", customerName: "Dimas Aryo", conversationId, runId: run?.id }]);
   expect(await decided()).toEqual([]);
   expect(await lapsed()).toEqual([]);
+});
+
+it("alasan penolakan hanya bisa disimpan sebagai catatan bila fiturnya menyala", async () => {
+  await askDiscount();
+  expect(await cards()).toMatchObject([{ canSaveNote: true }]);
+  const config = env();
+  config.FEATURE_TRUST = false;
+  onTestFinished(() => void (config.FEATURE_TRUST = true));
+  expect(await cards()).toMatchObject([{ canSaveNote: false }]);
 });
 
 describe("usulan Naik Kepercayaan", () => {

@@ -15,7 +15,7 @@ const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 
 // Kartu Restu untuk satu aksi (PRD §5.6): setujui, ubah lalu setujui, atau tolak.
 export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: NumberForm | null }) {
-  const { id, card, reason, policyReason, newMessages, isProposal } = frame.approval;
+  const { id, card, reason, policyReason, newMessages, isProposal, canSaveNote } = frame.approval;
   const { isSending, problem, setProblem, run } = useAction();
   const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);
@@ -40,10 +40,11 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
   const actions = isRejecting ? (
     <RejectForm
       isAboutPrice={form?.field === "percent"}
+      canSaveNote={canSaveNote}
       reader={readerOf(frame.approval)}
       isSending={isSending}
       draftKey={id}
-      onReject={(note) => decide({ kind: "reject", note })}
+      onReject={(given) => decide({ kind: "reject", ...given })}
       onCancel={() => {
         setRejecting(false);
         setTurnedBack(true);

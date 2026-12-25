@@ -6,6 +6,7 @@ import type { CardApproval } from "@/ui/stage/card-frame";
 import { DecidedCard } from "@/ui/stage/decided-card";
 import { EditField } from "@/ui/stage/edit-field";
 import { PendingCard } from "@/ui/stage/pending-card";
+import { RejectForm } from "@/ui/stage/reject-form";
 import { askingLine, askingSentence } from "@/ui/stage/sentences";
 import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
@@ -26,6 +27,7 @@ const pending: ApprovalView = {
   },
   isQuestion: false,
   isProposal: false,
+  canSaveNote: true,
   reason: "Pelanggan sudah langganan.",
   ruleId: "MND-DISC",
   policyReason: "Di atas batas diskon otomatis 10%.",
@@ -247,6 +249,23 @@ describe("kurir dan alat demo di kartu pesanan", () => {
 it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {
   expect(show([])).toContain("Belum ada yang perlu kamu putuskan. Restu sedang berjaga.");
   expect(showDesk({ conversation: null }, { isLoading: true })).not.toMatch(/Belum ada|[Bb]elum pernah/);
+});
+
+describe("formulir penolakan", () => {
+  const form = (change: Partial<Parameters<typeof RejectForm>[0]> = {}) =>
+    markupOf(RejectForm, { isAboutPrice: true, canSaveNote: true, reader: "Dibaca AI untuk membalas pelanggan.", isSending: false, onReject: () => {}, onCancel: () => {}, ...change });
+
+  it("alasan cepatnya sesuai dengan yang ditolak", () => {
+    expect(textOf(form())).toContain("Harganya sudah pas Stok menipis Pelanggan baru Belum bisa sekarang");
+    expect(textOf(form({ isAboutPrice: false }))).not.toMatch(/Harganya|Stok|Pelanggan baru/);
+  });
+
+  it("menawarkan menyimpannya sebagai catatan, tetapi tidak memilihkannya", () => {
+    const html = form();
+    expect(textOf(html)).toContain("Simpan sebagai Catatan Pemilik Restu membacanya di semua pekerjaan berikutnya.");
+    expect(html.match(/<input[^>]*type="checkbox"[^>]*>/)?.[0]).not.toContain("checked");
+    expect(form({ canSaveNote: false })).not.toMatch(/checkbox|Catatan Pemilik/);
+  });
 });
 
 describe("usulan Naik Kepercayaan", () => {
