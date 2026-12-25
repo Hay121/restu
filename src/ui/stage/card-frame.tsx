@@ -1,7 +1,7 @@
 "use client";
 
 import { Hourglass } from "lucide-react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalView } from "@/agent/approvals/read";
 import { Problem } from "@/ui/problem";
@@ -29,8 +29,14 @@ type FrameProps = Omit<CardProps, "onDecide"> & { badge: string; problem: string
 // layar, satu keputusan.
 export function CardFrame({ approval, isFirst, source, badge, problem, actions, children }: FrameProps) {
   const { card, customerName, minutesLeft, newMessages } = approval;
+  const frame = useRef<HTMLDetailsElement>(null);
+  // Kabar yang datang selagi halamannya dimuat membuat React merakit ulang kartunya, sementara salinan dari server belum
+  // dibuang. Karena namanya sama, peramban menutup kartu yang baru, jadi dibuka lagi di sini.
+  useLayoutEffect(() => {
+    if (isFirst && frame.current) frame.current.open = true;
+  }, [isFirst]);
   return (
-    <details name="kartu-restu" open={isFirst} className="group rounded-m border-2 border-tunggu-isi bg-permukaan shadow-kartu">
+    <details ref={frame} name="kartu-restu" open={isFirst} className="group rounded-m border-2 border-tunggu-isi bg-permukaan shadow-kartu">
       <summary className="cursor-pointer list-none p-4 group-open:pb-0 [&::-webkit-details-marker]:hidden">
         <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
           <span className="inline-flex items-center gap-1 rounded-s bg-tunggu-lembut px-2 py-0.5 font-semibold text-tunggu">
