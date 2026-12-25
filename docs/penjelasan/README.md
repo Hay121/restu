@@ -38,6 +38,6 @@ Dua istilah dipakai di semua halaman:
 | Pekerjaan agen | [Pembayaran masuk sampai paket tiba](pengiriman.md), [Misi pemilik](misi.md), [Evaluasi agen](evaluasi.md) |
 | Aturan toko | [Pesanan, ongkir, dan stok](pesanan-dan-stok.md), [Tagihan dan pembayaran](pembayaran.md) |
 | Layanan luar | [Xendit dan Biteship](integrasi.md) |
-| Layar | [Halaman depan](halaman-depan.md), [Panggung Demo](panggung-demo.md) |
+| Layar | [Halaman depan](halaman-depan.md), [Panggung Demo](panggung-demo.md), [Konsol pemilik](konsol.md) |
 
 Alasan di balik keputusan besar ada di [docs/adr](../adr/README.md).

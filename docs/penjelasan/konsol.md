@@ -1,0 +1,44 @@
+# Konsol pemilik
+
+Berkas: `src/app/(konsol)/`, `src/app/api/sync/console/`, `src/agent/console/`, `src/ui/console/`, `src/ui/trace/`, `src/ui/mission-box.tsx`. Tes: `konsol`, `beranda`, `kotak-restu`, `kotak-misi`, `jejak`, dan yang berawalan `layar-` di `tests/unit` dan `tests/integration`.
+
+## Apa
+
+Layar tempat pemilik mengurus tokonya sehari-hari. Panggung Demo memperlihatkan cara kerja agen lewat satu pelanggan, sedangkan konsol memperlihatkan seluruh toko.
+
+| Layar | Pertanyaan yang dijawab |
+|---|---|
+| Beranda | Apa yang harus kuputuskan sekarang, dan bagaimana toko hari ini? |
+| Restu | Kartu mana yang menunggu, dan apa yang sudah kuputuskan? |
+| Percakapan | Siapa yang perlu kubalas sendiri? |
+| Pesanan | Sampai mana pesanan ini, dan siapa yang mengerjakan tiap langkahnya? |
+| Misi | Sampai mana perintahku dikerjakan? |
+| Jejak | Kenapa agen melakukan itu? |
+| Katalog | Barang apa yang hampir habis? |
+| Batas Kuasa | Apa yang boleh dikerjakan tanpa bertanya? ([batas-kuasa.md](batas-kuasa.md)) |
+
+## Kenapa
+
+Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu keputusannya selalu paling atas, jumlahnya tampil di menu, dan kartunya bisa diputuskan di tempat itu juga.
+
+## Alur
+
+1. `layout.tsx` membaca kerangkanya dulu: nama toko, keadaan agen, dan siapa yang menunggu pemilik. Sesudah itu halamannya membaca isinya. Masing-masing dari satu potret basis data (`readTenant`).
+2. Kerangka membawa sebuah penanda: jumlah baris audit dan langkah agen, ditambah sisa menit tiap kartu.
+3. `LiveUpdates` mengirim penanda itu ke `GET /api/sync/console`. Selama agen bekerja, server menahan jawabannya sampai penandanya berubah, paling lama 20 detik. Di luar itu layar bertanya tiap 5 detik, lalu tiap menit sesudah 10 menit tanpa kabar. Tab yang tersembunyi tidak bertanya.
+4. Kalau penandanya berubah, layar memanggil `router.refresh()`. Yang diganti hanya isi dari server, jadi balasan yang sedang diketik tidak hilang.
+5. Tombolnya memanggil rute yang sama dengan Panggung Demo. Konsol tidak punya jalan sendiri untuk memutuskan, jadi aturannya hanya ditulis sekali.
+6. Garis waktu pesanan dibaca dari audit. Setiap aksi tulis dicatat di sana (INV-10), jadi pelakunya tidak ditebak.
+
+## Cara uji
+
+`pnpm test:unit konsol beranda kotak layar` dan `pnpm test:integration konsol beranda kotak-restu jejak layar`.
+
+## Pertanyaan yang mungkin diajukan juri
+
+- **Kenapa tidak digabung dengan Panggung Demo?** Panggung menyandingkan ponsel pelanggan, Meja pemilik, dan Jejak supaya cara kerjanya terlihat. Pemilik sungguhan tidak melihat ponsel pelanggannya. Kartu, tombol, dan isi Jejaknya komponen yang sama.
+- **Bagaimana kalau kartu yang sama diputuskan dari dua tab?** Yang pertama berlaku. Yang kedua dijawab "Kartu ini sudah diputuskan atau dibatalkan."
+- **Dari mana angka hari ini?** Dihitung dari tabel pesanan dan pembayaran setiap kali dibuka, sejak tengah malam WIB. Omzetnya uang yang masuk dikurangi yang dikembalikan, jadi termasuk ongkir.
+- **Kapan stok disebut menipis?** Kalau yang tersedia kurang dari ambang barangnya, bawaannya 5. Yang sudah dipesan tidak dihitung tersedia.
+- **Kenapa katalognya hanya bisa dibaca?** PRD §7.5 menaruh perubahan katalog di P1.
+- **Apakah layarnya bisa dipakai tanpa melihat warna?** Bisa. Setiap keadaan punya ikon dan teks, dan kartu yang baru masuk dibacakan pembaca layar.
