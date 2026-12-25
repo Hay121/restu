@@ -16,6 +16,7 @@ import { requeueEvent } from "./events.ts";
 import { listSteps, type RunRef } from "./history.ts";
 import { renewLock, type RunLock } from "./locks.ts";
 import { eventNotice, sendNotice } from "./notice.ts";
+import { closedPlan } from "./plan.ts";
 import { closingReply, unsettledSince } from "./questions.ts";
 import { BLOCKED, readStopReason, TAKEN_OVER } from "./state.ts";
 
@@ -95,10 +96,15 @@ export async function sendEventNotice(tx: Tx, { tenantId, id: runId, conversatio
   if (isSent && shipment) await markAnnounced(tx, shipment.id);
 }
 
+async function readClosedPlan(tx: Tx, runId: string) {
+  const [run] = await tx.select({ plan: agentRuns.plan }).from(agentRuns).where(eq(agentRuns.id, runId));
+  return closedPlan(run?.plan ?? [], await listSteps(tx, runId));
+}
+
 // Hanya menutup baris run-nya. Kapan boleh ditutup ditentukan pemanggilnya: finish untuk run yang sedang dikerjakan,
 // approvals/decide.ts untuk run yang menunggu restu.
 export async function closeRun(tx: Tx, { tenantId, runId }: RunRef, { status, note }: Ending) {
-  const outcome = status === "completed" ? { resultSummary: note } : { error: note };
+  const outcome = status === "completed" ? { resultSummary: note, plan: await readClosedPlan(tx, runId) } : { error: note };
   await tx
     .update(agentRuns)
     .set({ status, finishedAt: new Date(), lockToken: null, lockedUntil: null, ...outcome })

@@ -295,6 +295,14 @@ describe("run yang gagal", () => {
     expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "agent"]);
   });
 
+  // Menutup langkah terakhir butuh satu giliran lagi, dan Gemini hampir selalu melewatkannya.
+  it("menutup langkah terakhir yang ditinggal agen sesudah semuanya berhasil", async () => {
+    const run = await startRun("Halo");
+    const plan = (last: string) => call("update_plan", { steps: [{ title: "Baca pesannya", status: "done" }, { title: "Balas pelanggan", status: last }] });
+    await work(run, script({ calls: [plan("in_progress"), send("Halo Kak!")] }, { text: "Sudah dibalas." }));
+    expect(await readRun(run)).toMatchObject({ status: "completed", plan: [{ status: "done" }, { title: "Balas pelanggan", status: "done" }] });
+  });
+
   it("langsung mencoba lagi bila jawaban modelnya rusak, tanpa menunggu lama", async () => {
     const run = await startRun("Halo");
     const llm = script({ calls: [send("Halo Kak!")] });
