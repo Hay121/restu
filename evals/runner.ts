@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import { agentLlm } from "../src/agent/llm/models.ts";
 import { JUDGE_STORE_ID } from "../src/domain/demo/judge.ts";
 import { env } from "../src/lib/env.ts";
+import { pickScenarios } from "./command.ts";
 import { evaluate } from "./evaluate.ts";
 import { recordReport, summarize, writeMarkdown, type Report } from "./report.ts";
 import { SCENARIOS } from "./scenarios/index.ts";
@@ -48,8 +49,7 @@ if (options.catat) {
 const config = env();
 if (config.LLM_MODE !== "live") stop("Evaluasi memakai model sungguhan. Isi LLM_MODE=live, kunci, dan modelnya di .env.local (docs/PEMASANGAN.md bagian 4).");
 
-const wanted = options.hanya?.split(",").map((part) => part.trim());
-const scenarios = SCENARIOS.filter(({ id }) => !wanted || wanted.some((part) => id === part || id.startsWith(`${part}-`)));
+const scenarios = pickScenarios(SCENARIOS, options.hanya);
 if (scenarios.length === 0) stop(`Tidak ada skenario yang cocok dengan ${options.hanya}.`);
 
 const report: Report = options.lanjut
