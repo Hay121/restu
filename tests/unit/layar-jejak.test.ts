@@ -31,7 +31,7 @@ describe("daftar Jejak", () => {
 
 describe("satu Jejak", () => {
   const event: ToolEvent = {
-    kind: "tool", id: "p1", at: "2026-12-25T07:00:01.000Z", name: "check_shipping_rates", label: "Cek ongkir", source: "kurir", isSimulated: true, sentence: "Ongkir ke 12810",
+    kind: "tool", id: "p1", at: "2026-12-25T07:00:01.000Z", name: "check_shipping_rates", label: "Cek ongkir", source: "kurir", isSimulated: true, sentence: "Ongkir ke 12810", unsent: null,
     reason: "Pelanggan minta total.", decision: { kind: "ALLOW", ruleId: "BACA", mandateVersion: 3 }, approval: null, state: "done", problem: null, durationMs: 120, args: { postal_code: "12810" }, output: null,
   };
   const trace: OpenedTrace = {

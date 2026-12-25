@@ -5,7 +5,7 @@ import { markupOf, showDesk as showStage, textOf } from "./stage-view";
 
 const event: ToolEvent = {
   kind: "tool", id: "p1", at: "2026-12-24T07:00:00.000Z", name: "check_shipping_rates", label: "Cek ongkir", source: "kurir", isSimulated: false,
-  sentence: "Ongkir ke 60281", reason: "Perlu ongkir.", decision: null, approval: null, state: "failed", problem: null, durationMs: 5, args: {}, output: null,
+  sentence: "Ongkir ke 60281", unsent: null, reason: "Perlu ongkir.", decision: null, approval: null, state: "failed", problem: null, durationMs: 5, args: {}, output: null,
 };
 const run: Trace = {
   id: "r1", trigger: "customer_message", goal: "Menjawab pesan Yoga", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
@@ -33,6 +33,12 @@ it("menyebut penolakan kebijakan satu kali", () => {
   const reason = "Pelanggan ini diblokir.";
   const shown = show({ decision: { kind: "DENY", ruleId: "MND-MSG", reason, mandateVersion: 1 }, problem: failure("POLICY_DENIED", reason) });
   expect(shown.split(reason)).toHaveLength(2);
+});
+
+// Yang terkirim ada di ponsel pelanggan. Yang tertahan hanya bisa dibaca di sini.
+it("balasan yang tertahan ditulis isinya", () => {
+  expect(show({ unsent: "Siap, uangnya sudah kukirim." })).toMatch(/Isinya: “\s*Siap, uangnya sudah kukirim\.\s*”/);
+  expect(show({})).not.toContain("Isinya");
 });
 
 describe("keputusan pemilik di Jejak", () => {

@@ -13,7 +13,7 @@ const run = (change: Partial<Trace>): Trace => ({
   startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, events: [], ...change,
 });
 const toolEvent = (change: Partial<ToolEvent>): ToolEvent => ({
-  kind: "tool", id: "p1", at: "2026-12-24T07:00:00.000Z", name: "apply_discount", label: "Beri diskon", source: "basis data", isSimulated: false, sentence: "Diskon 20% untuk KTH-1016", reason: null,
+  kind: "tool", id: "p1", at: "2026-12-24T07:00:00.000Z", name: "apply_discount", label: "Beri diskon", source: "basis data", isSimulated: false, sentence: "Diskon 20% untuk KTH-1016", unsent: null, reason: null,
   decision: null, approval: null, state: "running", problem: null, durationMs: null, args: {}, output: null, ...change,
 });
 const paused = { isPaused: true, blownBecause: null, level: "mandat" } as const;

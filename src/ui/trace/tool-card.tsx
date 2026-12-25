@@ -24,7 +24,7 @@ function verdictOf({ status, isQuestion, time, change, note }: Approval): string
 type Props = ToolEvent & { isRunOver: boolean; isTechnical: boolean };
 
 // Satu langkah agen di Jejak: yang dikerjakan, alasannya, siapa yang mengizinkan, dan hasilnya.
-export function ToolCard({ label, sentence, reason, decision, approval, state, problem, source, isSimulated, durationMs, isRunOver, isTechnical, ...raw }: Props) {
+export function ToolCard({ label, sentence, unsent, reason, decision, approval, state, problem, source, isSimulated, durationMs, isRunOver, isTechnical, ...raw }: Props) {
   const look = lookOf({ decision, approval });
   const limit = decision && decision.kind !== "ALLOW" ? decision.reason : null;
   const verdict = approval && verdictOf(approval);
@@ -38,6 +38,7 @@ export function ToolCard({ label, sentence, reason, decision, approval, state, p
         {look && <ControlBadge {...look} />}
       </div>
       <p className="mt-0.5">{sentence}</p>
+      {unsent && <p className="mt-0.5 wrap-anywhere whitespace-pre-line">Isinya: “{unsent}”</p>}
       {reason && <p className="mt-0.5 text-sm text-jejak-redup">{reason}</p>}
       {limit && <p className="mt-1 text-sm">{limit}</p>}
       {verdict && <p className="mt-1 text-sm">{verdict}</p>}

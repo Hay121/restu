@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { approvals, type agentRuns } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { formatClock } from "../../lib/time.ts";
@@ -7,12 +8,15 @@ import { isQuestion, type Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { listSteps, modelSteps, resultOf, type Step } from "../runtime/history.ts";
 import { describeCall, findTool, reasonOf } from "../tools/registry.ts";
+import { sendCustomerMessage } from "../tools/send-customer-message.ts";
 import { collectSecrets, maskPrivate } from "./mask.ts";
 
 type Run = typeof agentRuns.$inferSelect;
 export type Trace = Awaited<ReturnType<typeof readTrace>>;
 type NoteEvent = { kind: "note"; id: string; text: string };
 export type ToolEvent = ReturnType<typeof toolEvent>;
+
+const reply = z.object({ text: z.string() });
 
 // Catatan pertama di Jejak: yang membuat agen mulai bekerja.
 const OPENING: Record<Run["triggerType"], string> = {
@@ -80,6 +84,8 @@ function toolEvent(call: ToolCall, calledAt: Date, steps: Step[], card: Approval
     isSimulated: output?.simulated === true,
     sentence: describeCall(call.name, call.args, output),
     reason: reasonOf(call.args),
+    // Isi balasan yang tertahan. Yang terkirim sudah tampil di percakapannya.
+    unsent: result?.payload.ok === false && call.name === sendCustomerMessage.name ? (reply.safeParse(call.args).data?.text ?? null) : null,
     decision: policy?.type === "policy" ? policy.payload : null,
     // Kartu Restu untuk panggilan ini. Statusnya hanya dibaca dari sini, bukan dari langkahnya.
     approval: card

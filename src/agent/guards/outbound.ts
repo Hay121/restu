@@ -37,14 +37,14 @@ export function outboundProblem(text: string, known: Figures, linkField = "payme
   const amount = [...text.matchAll(AMOUNT)].find((match) => !known.idr.includes(readAmount(match)));
   if (amount) {
     return (
-      `Nominal "${amount[0].trim()}" tidak ada di hasil tool. Tulis harga, ongkir, dan total persis seperti di hasil tool, ` +
+      `Nominal "${amount[0].trim()}" tidak ada di catatan toko. Tulis harga, ongkir, dan total persis seperti di hasil tool, ` +
       "dan jangan mengulang nominal yang hanya disebut pelanggan."
     );
   }
   const percent = [...text.matchAll(PERCENT)].find(([, number = ""]) => !known.pct.includes(Number(number.replace(",", "."))));
   if (!percent) return null;
   return (
-    `Persen "${percent[0]}" tidak ada di hasil tool. Sebut hanya discount_pct dari hasil apply_discount yang berhasil. ` +
+    `Persen "${percent[0]}" tidak ada di catatan toko. Sebut hanya discount_pct dari hasil apply_discount yang berhasil. ` +
     "Kalau diskonnya tidak diberikan, sampaikan tanpa menulis persennya."
   );
 }
