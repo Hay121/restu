@@ -68,7 +68,12 @@ export async function readLinkedAccount(tx: Tx) {
 export const findStoreOfMessage = ({ chatId, messageId }: { chatId: number; messageId: number }) =>
   findStore(sql`internal.store_of_telegram_message(${chatId}, ${messageId})`);
 
-async function findStore(lookUp: SQL): Promise<string | null> {
-  const [store] = await withoutTenant((tx) => tx.execute<{ tenant_id: string }>(sql`select tenant_id from ${lookUp}`));
-  return store?.tenant_id ?? null;
+// Toko yang kartunya belum sama dengan pesannya di Telegram, untuk penyapu.
+export const listStoresBehind = (max: number) => listStores(sql`internal.stores_behind_on_telegram(${max})`);
+
+const findStore = async (lookUp: SQL) => (await listStores(lookUp))[0] ?? null;
+
+async function listStores(lookUp: SQL): Promise<string[]> {
+  const stores = await withoutTenant((tx) => tx.execute<{ tenant_id: string }>(sql`select tenant_id from ${lookUp}`));
+  return stores.map(({ tenant_id: tenantId }) => tenantId);
 }

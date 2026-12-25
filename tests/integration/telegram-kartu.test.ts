@@ -1,19 +1,24 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withdrawApprovals } from "@/agent/approvals/decide";
 import { pauseAgent } from "@/agent/runtime/control";
 import { syncTelegram } from "@/agent/runtime/telegram";
 import { telegramCards } from "@/db/schema";
-import { createLinkCode, unlinkAccount } from "@/domain/telegram/link";
+import { createLinkCode, listStoresBehind, redeemLinkCode, unlinkAccount } from "@/domain/telegram/link";
+import * as logger from "@/lib/logger";
 import { addMinutes } from "@/lib/time";
+import { networkError } from "../unit/penyedia-tiruan";
 import { freshStore } from "./agent-helpers";
 import { owner } from "./helpers";
-import { askForDiscount, askOwner, fakeTelegram, linkAccount, setTelegram } from "./telegram-tiruan";
+import { askForDiscount, askOwner, fakeTelegram, linkAccount, newAccount, refuse, setTelegram } from "./telegram-tiruan";
 
 const store = freshStore();
 const { storeId, inStore, say, readApprovals, decide } = store;
 let telegram: ReturnType<typeof fakeTelegram>;
+let logged: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   telegram = fakeTelegram();
+  logged = vi.spyOn(logger, "logError").mockImplementation(() => {});
   return () => vi.unstubAllGlobals();
 });
 
@@ -21,6 +26,8 @@ const sync = () => syncTelegram(storeId());
 const readCards = () => inStore((tx) => tx.select().from(telegramCards));
 const labels = () => telegram.messages.map(({ buttons }) => buttons.map(({ text }) => text));
 const texts = () => telegram.messages.map(({ text }) => text);
+// Seperti dua menit kemudian.
+const letTurnLapse = () => owner`update telegram_links set busy_until = now() - interval '1 second' where tenant_id = ${storeId()}`;
 
 async function linkAndAsk() {
   const account = await linkAccount(storeId());
@@ -116,4 +123,101 @@ describe("mengikuti kartunya", () => {
     expect(texts()).toEqual([expect.stringContaining("Ditolak lewat web")]);
     expect(labels()).toEqual([[]]);
   });
+});
+
+describe("Telegram yang bermasalah", () => {
+  it("tidak melempar galat, dicoba lagi sesudah dua menit, lalu kartunya sampai", async () => {
+    await linkAccount(storeId());
+    await askForDiscount(store);
+    telegram.onCall(() => Promise.reject(networkError("ECONNREFUSED")));
+    await sync();
+    await sync();
+    expect(telegram.calls).toHaveLength(1);
+    expect(logged.mock.calls).toEqual([["kartu belum sama dengan yang di Telegram", { tenantId: storeId() }, expect.objectContaining({ kind: "unavailable" })]]);
+    expect(await readCards()).toEqual([]);
+
+    telegram.onCall(() => {});
+    await letTurnLapse();
+    await sync();
+    expect(telegram.messages).toHaveLength(1);
+  });
+
+  it("botnya diblokir: tidak dicoba terus, dan dikirim lagi sesudah ditautkan ulang", async () => {
+    const account = await linkAccount(storeId());
+    await askForDiscount(store);
+    telegram.onCall(() => refuse(403, "Forbidden: bot was blocked by the user"));
+    await sync();
+    await sync();
+    expect(telegram.calls).toHaveLength(1);
+    expect(await readCards()).toMatchObject([{ state: "failed", messageId: null }]);
+    await decide({ kind: "reject" }); // Yang tidak pernah sampai juga tidak disunting.
+    await sync();
+    expect(telegram.calls).toHaveLength(1);
+
+    telegram.onCall(() => {});
+    await askOwner(store);
+    await linkAccount(storeId(), account);
+    await sync();
+    expect(texts()).toEqual([expect.stringContaining("Boleh dibungkus kado?")]);
+  });
+
+  it("pesan yang sudah dihapus pemilik tidak disunting terus", async () => {
+    await linkAndAsk();
+    telegram.messages.length = 0;
+    await decide({ kind: "reject" });
+    await sync();
+    await sync();
+    expect(telegram.called("editMessageText")).toHaveLength(1);
+    expect(await readCards()).toMatchObject([{ state: "closed" }]);
+    expect(logged).not.toHaveBeenCalled();
+  });
+});
+
+describe("tautan yang berubah selagi kartunya sedang dikirim", () => {
+  it("akun baru tetap menerima kartunya sendiri", async () => {
+    await linkAccount(storeId());
+    await askForDiscount(store);
+    const bayu = newAccount("Bayu");
+    telegram.onCall(async () => {
+      telegram.onCall(() => {});
+      await redeemLinkCode((await createLinkCode(storeId())).code, bayu);
+    });
+    await sync();
+    expect(telegram.messages).toHaveLength(2);
+    expect(await readCards()).toMatchObject([{ chatId: bayu.chatId, messageId: telegram.messages[1]?.messageId }]);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it("akun yang dilepas tidak meninggalkan catatan", async () => {
+    await linkAccount(storeId());
+    await askForDiscount(store);
+    telegram.onCall(() => unlinkAccount(storeId()));
+    await sync();
+    expect(await readCards()).toEqual([]);
+    expect(logged).not.toHaveBeenCalled();
+  });
+});
+
+it("penyapu menemukan toko yang belum sama, dan hanya itu", async () => {
+  const isListed = async () => (await listStoresBehind(10_000)).includes(storeId());
+  await askForDiscount(store);
+  expect(await isListed()).toBe(false); // Belum tertaut.
+  await linkAccount(storeId());
+  expect(await isListed()).toBe(true);
+  await sync();
+  expect(await isListed()).toBe(false);
+  await decide({ kind: "reject" });
+  expect(await isListed()).toBe(true);
+  await owner`update telegram_links set busy_until = now() + interval '1 minute' where tenant_id = ${storeId()}`;
+  expect(await isListed()).toBe(false); // Sedang dikerjakan, atau baru saja gagal.
+  await letTurnLapse();
+  expect(await isListed()).toBe(true);
+  await sync();
+  expect(await isListed()).toBe(false);
+
+  await askOwner(store);
+  expect(await isListed()).toBe(true);
+  await owner`update approvals set expires_at = now() where tenant_id = ${storeId()}`;
+  expect(await isListed()).toBe(false); // Tidak sempat dikirim. Penyapu mencabutnya lebih dulu.
+  expect(await inStore((tx) => tx.$count(telegramCards, eq(telegramCards.state, "open")))).toBe(0);
 });
