@@ -20,7 +20,7 @@ export const checkShippingRates = defineTool({
   label: "Cek ongkir",
   description:
     "Menanyakan ongkir untuk sekumpulan barang ke satu kode pos. Berat paket dihitung sistem. " +
-    "Hasilnya pilihan kurir, masing-masing dengan quote_id untuk upsert_draft_order. Ulangi bila barang atau tujuannya berubah.",
+    "Hasilnya pilihan kurir, masing-masing dengan quote_id untuk menyimpan draf pesanannya. Ulangi bila barang atau tujuannya berubah.",
   input: z.object({ reason, items: z.array(item).min(1).max(20), postal_code: postalCode }),
   risk: "read",
   scopes: ["customer", "mission"],

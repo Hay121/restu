@@ -4,7 +4,7 @@ import { eventPrompt, followUpPrompt, missionPrompt, openingPrompt } from "@/age
 import { systemPrompt } from "@/agent/prompts/system";
 import type { RunScope } from "@/agent/policy/engine";
 import { parseMandate } from "@/agent/policy/mandate";
-import { TOOLS } from "@/agent/tools/registry";
+import { TOOLS, toolSpecs } from "@/agent/tools/registry";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 
 type Situation = Parameters<typeof openingPrompt>[0];
@@ -64,6 +64,19 @@ it("tiap jenis run hanya membaca tugas dan tool-nya sendiri", () => {
     expect(mentioned.filter((name) => !usable.includes(name)), scope).toEqual([]);
     expect(text.match(/^\d+\. /gm)?.map((mark) => Number.parseInt(mark, 10)), scope).toEqual(Array.from({ length: text.match(/^\d+\. /gm)?.length ?? 0 }, (_, index) => index + 1));
   }
+});
+
+// Satu deskripsi dibaca beberapa jenis run. Tool yang tidak ada di sana hanya boleh disebut dengan syarat.
+it.each(SCOPES)("di run %s, deskripsi tool tidak menyuruh memakai tool yang tidak ada di sana", (scope) => {
+  const usable = toolSpecs(scope).map(({ name }) => name);
+  const texts = toolSpecs(scope).map((spec) => JSON.stringify(spec).replaceAll(/kalau kamu punya \w+/gi, ""));
+  const missing = TOOLS.map(({ name }) => name).filter((name) => !usable.includes(name));
+  expect(missing.filter((name) => texts.some((text) => text.includes(name)))).toEqual([]);
+});
+
+// Alasan penolakan sering menyebut langkah yang benar, misalnya memanggil check_payment_status.
+it.each(SCOPES)("di run %s, langkah yang disebut alasan penolakan boleh diikuti", (scope) => {
+  expect(instructionsAt({}, scope)).toContain("POLICY_DENIED, ikuti langkah yang disebut di alasannya");
 });
 
 describe("Batas Kuasa yang dibaca model", () => {

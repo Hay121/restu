@@ -20,8 +20,8 @@ export const createDocument = defineTool({
   name: "create_document",
   label: "Buat dokumen",
   description:
-    "Membuat berkas yang isinya disusun sistem dari catatan toko. receipt: kuitansi PDF untuk satu pesanan yang sudah lunas, dengan mengisi order_code; " +
-    "sesudah itu kirimkan ke pelanggan dengan send_customer_message dan isi receipt_for. " +
+    "Membuat berkas yang isinya disusun sistem dari catatan toko. receipt: kuitansi PDF untuk satu pesanan yang sudah lunas, dengan mengisi order_code. " +
+    "Kalau kamu punya send_customer_message, kirimkan ke pelanggan dengan mengisi receipt_for. Kalau tidak, kuitansinya tampil di laporan misinya, dan pelanggannya belum menerimanya. " +
     "sales_report: rekap penjualan CSV untuk pemilik, hanya dalam misi. Berkasnya tampil sendiri di laporan misinya, jadi jangan menulis tautannya.",
   input: z.object({ reason, kind: z.enum(["receipt", "sales_report"]), order_code: orderCode.optional(), ...days }),
   risk: "write_internal",

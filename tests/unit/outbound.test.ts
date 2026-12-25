@@ -49,7 +49,10 @@ describe("penjaga pesan keluar", () => {
   // Nomor karangan membuat pelanggan menunggu paket yang tidak ada.
   it.each(["Sudah dikirim, resi JNE-100000", "Nomor resinya: JX0099812345 ya Kak", "Ini resinya Kak 001234567890", "No. resi SIM-12345678", "Resinya adalah\nabc-778899"])(
     "menolak nomor resi: %s",
-    (text) => expect(problem(text)).toContain("tracking_for"),
+    (text) => {
+      expect(problem(text)).toContain("tracking_for");
+      expect(outboundProblem(text, { idr: [], pct: [] }, { link: "payment_link" })).toMatch(/^Jangan menulis nomor resi\. Pesan ini tidak bisa membawanya/);
+    },
   );
 
   it.each([

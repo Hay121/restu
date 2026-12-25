@@ -16,7 +16,7 @@ export const askOwner = defineTool({
   description:
     "Menanyakan satu hal yang hanya diketahui pemilik toko, misalnya permintaan khusus. Jawabannya kamu terima sebagai hasil tool ini. " +
     "Bukan untuk diskon, refund, atau tagihan: panggil tool-nya langsung, karena sistem sudah meminta restunya. " +
-    "Harga yang disebut di jawabannya tidak bisa kamu janjikan ke pelanggan; untuk harga khusus, pakai handover_to_human.",
+    "Harga yang disebut di jawabannya tidak bisa kamu janjikan ke pelanggan. Kalau kamu punya handover_to_human, pakai itu untuk harga khusus.",
   input: asked as z.ZodType<Input>,
   ownerInput: asked.extend({ answer: z.string().trim().min(1).max(500) }),
   risk: "write_internal",

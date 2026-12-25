@@ -19,7 +19,7 @@ import { defineTool, reachOf } from "./tool.ts";
 const asked = z.object({
   reason,
   order_code: orderCode.optional(),
-  items: z.array(item).min(1).max(20).optional().describe("Hanya bila sebagian barangnya. Kosongkan untuk seluruh pesanan."),
+  items: z.array(item.extend({ sku: item.shape.sku.describe("SKU barang di pesanan itu.") })).min(1).max(20).optional().describe("Hanya bila sebagian barangnya. Kosongkan untuk seluruh pesanan."),
 });
 type Input = z.infer<typeof asked> & { amount_idr?: number };
 

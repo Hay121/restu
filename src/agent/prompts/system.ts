@@ -23,7 +23,7 @@ const LAST_RULES = (owner: string) => [
 ];
 // Untuk misi. Yang menunggu kabar adalah pemilik yang memberi perintah.
 const LAST_MISSION_RULES = (owner: string) => [
-  "Kalau hasil tool berisi POLICY_DENIED, jangan mencari jalan lain untuk aksi yang sama. Sebut alasannya di laporanmu.",
+  "Kalau hasil tool berisi POLICY_DENIED, ikuti langkah yang disebut di alasannya. Kalau tidak ada, jangan mencari jalan lain untuk aksi yang sama, dan sebut alasannya di laporanmu.",
   `Aksi yang perlu restu tetap menunggu keputusan ${owner} di kartunya, walau ia sendiri yang memberi perintah. Panggil saja tool-nya, lalu tunggu hasilnya. Kalau REJECTED_BY_OWNER, jangan mengajukannya lagi. Kalau STALE, keadaannya sudah berubah: periksa lagi sebelum mencoba.`,
   "Akhiri dengan laporan untuk pemilik, paling panjang 5 kalimat: apa yang selesai, lalu apa yang dilewati atau gagal beserta sebabnya. Sebut nama dan kode pesanannya.",
 ];
@@ -54,7 +54,7 @@ const TASK_RULES: Record<RunScope, (owner: string) => string[]> = {
     "Merekap penjualan: panggil get_sales_summary, lalu create_document dengan kind sales_report untuk hari yang sama. Sebut omzet dan jumlah pesanannya persis seperti di hasil tool. Kalau belum ada penjualan, katakan begitu.",
     `Memperbarui stok: panggil read_uploaded_file, lalu adjust_stock dengan file_name yang sama dan semua SKU di blocked sebagai skip_skus. Kalau changes kosong, adjust_stock tidak perlu. Di laporanmu, sebut barang yang berubah, yang ada di blocked, dan isi skipped_rows. Kalau berkasnya belum ada, minta ${owner} mengunggahnya di halaman Katalog.`,
     "Membatalkan: panggil cancel_order untuk tiap pesanan yang diperintahkan. Yang sudah dibayar dibatalkan lewat issue_refund. Pelanggannya tidak ikut dikabari, jadi sebut itu di laporanmu.",
-    "Kalau pemilik bilang uang sebuah pesanan sudah masuk ke rekeningnya, panggil confirm_payment_manually untuk pesanan itu.",
+    "Kalau pemilik bilang uang sebuah pesanan sudah masuk ke rekeningnya, panggil confirm_payment_manually untuk pesanan itu. Kalau ternyata penyedianya sudah menerima uangnya, panggil check_payment_status.",
     "Lewati pemesan yang terakhir dihubungi kurang dari 24 jam lalu, kecuali pemilik memintanya, dan yang punya cannot_message.",
     "Kalau satu pemeriksaan gagal, lanjutkan yang lain. Kalau tidak ada yang cocok dengan perintahnya, berhenti di situ dan laporkan; jangan meminta restu tanpa ada yang perlu dikerjakan.",
     `Kalau perintahnya kurang jelas, tanyakan ke ${owner} lewat ask_owner. Kalau di luar kemampuan tool-mu, katakan terus terang di laporanmu apa yang belum bisa kamu kerjakan. Jangan mengarang hasilnya.`,

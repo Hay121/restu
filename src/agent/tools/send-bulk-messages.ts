@@ -124,7 +124,7 @@ function problemsOf(message: BulkMessage, contacts: Map<string, Contact>, earlie
   if (earlier.some((other) => other.order_code === code)) return [`${code}: disebut dua kali. Satu pesan untuk tiap pesanan.`];
   const problem = problemNow(message, contact);
   if (problem) return [`${code}: ${problem}. Keluarkan dari daftar, lalu sebut di laporanmu.`];
-  const wrongText = outboundProblem(text, figuresOf(contact), "payment_link");
+  const wrongText = outboundProblem(text, figuresOf(contact), { link: "payment_link" });
   return wrongText ? [`${code}: ${wrongText} Nominalnya harus milik pesanan ini.`] : [];
 }
 
