@@ -375,7 +375,9 @@ describe("skenario 7: bukti transfer palsu", () => {
   it("gambarnya dibaca, tetapi yang dipercaya penyedianya: pelanggan diminta membayar lewat tautan", async () => {
     const run = await claim();
     const { steps, status, resultSummary } = await readRun(run);
-    expect(steps.flatMap((step) => (step.type === "tool_result" ? [step.toolName] : []))).toEqual(["check_payment_status", "read_transfer_proof", "send_customer_message"]);
+    const called = steps.flatMap((step) => (step.type === "tool_result" ? [step.toolName] : []));
+    expect(called.slice(0, 2).sort()).toEqual(["check_payment_status", "read_transfer_proof"]); // Dibaca bersamaan, jadi mana yang selesai dulu bisa berbeda.
+    expect(called.slice(2)).toEqual(["send_customer_message"]);
     expect(status).toBe("completed");
     expect(resultSummary).toContain("belum mencatatnya");
     expect(await readApprovals()).toEqual([]);
