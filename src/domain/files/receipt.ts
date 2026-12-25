@@ -59,6 +59,12 @@ export async function findReceipt(tx: Tx, orderId: string) {
   return file ?? null;
 }
 
+export async function requireReceipt(tx: Tx, { id, code }: Pick<Order, "id" | "code">) {
+  const file = await findReceipt(tx, id);
+  if (file) return file;
+  throw new BusinessError("NO_RECEIPT", `Kuitansi ${code} belum ada. Buat dulu dengan create_document kalau kamu punya alat itu. Kalau tidak, kirim pesannya tanpa receipt_for.`);
+}
+
 export const receiptName = (orderCode: string) => `kuitansi-${orderCode}.pdf`;
 
 type NewReceipt = { tenantId: string; runId: string; approvalId: string | null; order: Pick<Order, "id" | "code">; content: Buffer };

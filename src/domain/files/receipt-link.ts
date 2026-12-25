@@ -11,6 +11,9 @@ export function receiptPath({ tenantId, id }: { tenantId: string; id: string }):
   return `/kuitansi/${Buffer.concat([ids, sign(ids)]).toString("base64url")}`;
 }
 
+// Baris penutup pesan yang membawa kuitansi.
+export const receiptLine = (file: { tenantId: string; id: string }) => `Kuitansi: ${new URL(receiptPath(file), env().APP_URL).href}`;
+
 // null bila alamatnya dikarang, terpotong, atau dibuat dengan rahasia lain.
 export function readReceiptToken(token: string): { tenantId: string; fileId: string } | null {
   if (!TOKEN.test(token)) return null;

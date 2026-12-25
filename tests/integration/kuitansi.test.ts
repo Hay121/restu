@@ -9,9 +9,9 @@ import { readReceipt, saveReceipt } from "@/domain/files/receipt";
 import { receiptPath } from "@/domain/files/receipt-link";
 import { drawReceipt } from "@/domain/files/receipt-pdf";
 import { readPdf } from "../unit/pdf-text";
-import { call, freshStore, readOrderByCode, script, work } from "./agent-helpers";
+import { call, freshStore, readOrderByCode, script, send, work } from "./agent-helpers";
 
-const { storeId, inStore, startRun, tryToStart, readRun, resultsOf } = freshStore();
+const { storeId, inStore, startRun, tryToStart, readRun, readChat, resultsOf } = freshStore();
 
 // Pelanggan membukanya dari chat, tanpa sesi.
 const open = (path: string) => GET(new Request(`http://localhost:3000${path}`), { params: Promise.resolve({ token: path.replace("/kuitansi/", "") }) });
@@ -82,15 +82,15 @@ describe("agen membuat kuitansi", () => {
   const saved = () => inStore((tx) => tx.select().from(files));
   const issued = () => inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "order.receipt_issued")));
   // Run yang dimulai pembayaran KTH-1015 milik Mbak Intan.
-  async function afterPayment(...codes: string[]) {
+  async function afterPayment(...turns: Parameters<typeof script>) {
     const run = await tryToStart(await inStore(async (tx) => queueEvent(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, "KTH-1015")).id, trigger: "payment_event" })));
     if (!run) throw new Error("Run peristiwa tidak dibuat.");
-    await work(run, script(...codes.map(make)));
+    await work(run, script(...turns));
     return run;
   }
 
   it("angkanya dari basis data, berkasnya milik pesanan dan run itu, dan pembuatannya dicatat", async () => {
-    const run = await afterPayment("KTH-1015");
+    const run = await afterPayment(make());
     const [file, ...others] = await saved();
     expect(others).toEqual([]);
     expect(file).toMatchObject({ kind: "receipt", name: "kuitansi-KTH-1015.pdf", mime: "application/pdf", orderId: await orderId(), runId: run.runId });
@@ -102,16 +102,39 @@ describe("agen membuat kuitansi", () => {
   });
 
   it("diminta lagi: berkas yang sama yang dipakai, tanpa catatan kedua", async () => {
-    const run = await afterPayment("KTH-1015", "KTH-1015");
+    const run = await afterPayment(make(), make());
     expect(await resultsOf(run)).toEqual([{ tool: "create_document", code: "ok" }, { tool: "create_document", code: "ok" }]);
     expect([(await saved()).length, (await issued()).length]).toEqual([1, 1]);
   });
 
   it("pesanan pelanggan lain tidak bisa disentuh, dan yang belum lunas tidak dibuatkan (INV-05, INV-06)", async () => {
-    expect(await resultsOf(await afterPayment("KTH-1008"))).toEqual([{ tool: "create_document", code: "UNKNOWN_ORDER" }]);
+    expect(await resultsOf(await afterPayment(make("KTH-1008")))).toEqual([{ tool: "create_document", code: "UNKNOWN_ORDER" }]);
     const mission = await startMission(storeId(), "Buatkan kuitansinya.");
     await work(mission, script(make("KTH-1014"), make("KTH-1008")));
     expect(await resultsOf(mission)).toEqual([{ tool: "create_document", code: "NOT_PAID" }, { tool: "create_document", code: "ok" }]);
     expect((await saved()).map(({ name }) => name)).toEqual(["kuitansi-KTH-1008.pdf"]);
+  });
+
+  it("alamatnya ditempelkan sistem di pesan, dan bisa dibuka pelanggan dari chat", async () => {
+    await afterPayment(make(), { calls: [send("Makasih Kak, pembayarannya sudah kami terima.", { receipt_for: "KTH-1015" })] });
+    const { body = "" } = (await readChat()).at(-1) ?? {};
+    const [text, address = ""] = body.split("\n\nKuitansi: http://localhost:3000");
+    expect(text).toBe("Makasih Kak, pembayarannya sudah kami terima.");
+    const response = await open(address);
+    expect(response.status).toBe(200);
+    expect((await readPdf(new Uint8Array(await response.arrayBuffer()))).title).toBe("Kuitansi KTH-1015");
+  });
+
+  it("yang belum dibuat atau milik pelanggan lain tidak bisa ditempelkan, dan pesannya tidak terkirim", async () => {
+    const before = (await readChat()).length;
+    const attach = (code: string) => ({ calls: [send("Ini kuitansinya, Kak.", { receipt_for: code })] });
+    const run = await afterPayment(attach("KTH-1015"), attach("KTH-1008"));
+    expect(await resultsOf(run)).toEqual([{ tool: "send_customer_message", code: "NO_RECEIPT" }, { tool: "send_customer_message", code: "UNKNOWN_ORDER" }]);
+    expect(await readChat()).toHaveLength(before);
+  });
+
+  it("alamat yang ditulis model sendiri tidak pernah terkirim", async () => {
+    const run = await afterPayment({ calls: [send("Kuitansinya: http://localhost:3000/kuitansi/karangan")] });
+    expect(await resultsOf(run)).toEqual([{ tool: "send_customer_message", code: "POLICY_DENIED" }]);
   });
 });

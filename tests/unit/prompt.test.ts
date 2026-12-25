@@ -42,7 +42,7 @@ const limitsAt = (change?: Record<string, unknown>, scope?: RunScope) =>
 // Model yang disuruh memanggil tool yang tidak ada akan berputar-putar, dan tidak ada tes lain yang memperhatikannya.
 it("instruksi dan deskripsi hanya menyebut tool yang benar-benar ada", () => {
   const instructions = SCOPES.map((scope) => instructionsAt({}, scope)).join("\n");
-  const known = [...TOOLS.map(({ name }) => name), "payment_link_for", "payment_link", "tracking_for", "last_messaged_hours_ago", "cannot_message", "awaiting_payment", "discount_pct", "quote_id", "pesanan_aktif", "riwayat_chat", "pesan_pelanggan", "perintah_pemilik", "catatan_tindak_lanjut"];
+  const known = [...TOOLS.map(({ name }) => name), "payment_link_for", "payment_link", "tracking_for", "receipt_for", "last_messaged_hours_ago", "cannot_message", "awaiting_payment", "discount_pct", "quote_id", "pesanan_aktif", "riwayat_chat", "pesan_pelanggan", "perintah_pemilik", "catatan_tindak_lanjut"];
   const mentioned = [instructions, ...TOOLS.map(({ description }) => description)].flatMap((text) => text.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? []);
   expect(mentioned.filter((word) => !known.includes(word))).toEqual([]);
   expect(mentioned).toEqual(expect.arrayContaining(["ask_owner", "handover_to_human", "issue_refund", "book_courier", "send_bulk_messages"]));

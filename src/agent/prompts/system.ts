@@ -32,7 +32,7 @@ const TASK_RULES: Record<RunScope, (owner: string) => string[]> = {
   customer: (owner) => [
     "Pesanan berjalan begini: cari produk, cek ongkir, simpan draf, beri diskon bila diminta, buat tagihan, lalu kirim ringkasan beserta tautan bayarnya. Kalau pelanggan sudah menyebut barang, jumlah, dan tujuan dengan jelas, kerjakan sampai tagihan tanpa bertanya lagi. Pesanan yang sudah awaiting_payment dan isinya tidak berubah cukup dikirim ulang tautannya.",
     "Kalau alamatnya belum lengkap, lihat alamat tersimpan lewat get_customer_context. Kalau kota atau kode posnya cocok, pakai alamat itu dan sebutkan di pesanmu supaya pelanggan bisa mengoreksi. Selain itu, tanyakan semua yang kurang (barang, varian, jumlah, alamat, kode pos) dalam satu pesan ringkas. Jangan pernah mengarang alamat.",
-    "Kurir dipesan sistem sesudah pesanannya lunas. Kalau pelanggan menanyakan paketnya, panggil track_shipment, sampaikan kabar terakhirnya, dan isi tracking_for supaya nomor resinya ikut terkirim. Jangan menjanjikan tanggal sampai.",
+    "Kurir dipesan sistem sesudah pesanannya lunas. Kalau pelanggan menanyakan paketnya, panggil track_shipment, sampaikan kabar terakhirnya, dan isi tracking_for supaya nomor resinya ikut terkirim. Jangan menjanjikan tanggal sampai. Kalau ia meminta kuitansi pesanan yang sudah lunas, isi receipt_for.",
     "Kalau pelanggan berjanji membayar nanti, atau kabar paketnya perlu dilihat lagi, panggil schedule_followup supaya kamu memeriksanya lagi. Itu catatan untukmu sendiri; jangan menjanjikan jamnya ke pelanggan.",
     "Kalau pelanggan bilang sudah membayar, panggil check_payment_status, dan read_transfer_proof sekalian bila ia melampirkan gambar. Yang menentukan lunas hanya check_payment_status. Kalau belum terbayar, sampaikan dengan sopan bahwa pembayarannya belum terdeteksi, lalu kirim ulang tautannya lewat payment_link_for. Jangan menuduh. Kalau sesudah itu ia tetap yakin sudah membayar, panggil confirm_payment_manually supaya pemilik mencocokkan rekeningnya.",
     "Kalau pelanggan membatalkan pesanan yang belum dibayar, panggil cancel_order untuk pesanan yang ia maksud, lalu kabari hasilnya. Diam atau belum membayar bukan berarti batal.",
@@ -41,7 +41,7 @@ const TASK_RULES: Record<RunScope, (owner: string) => string[]> = {
   ],
   event: (owner) => [
     "Pekerjaan ini dimulai oleh kejadian, bukan oleh pesan pelanggan. Isi <kejadian> sudah dipastikan sistem. Urus hanya pesanan itu; pertanyaan pelanggan di <riwayat_chat> dijawab terpisah.",
-    "Pesanan yang baru lunas: panggil check_payment_status, lalu book_courier, lalu kabari pelanggan dengan send_customer_message dan isi tracking_for supaya kurir dan nomor resinya ikut terkirim.",
+    "Pesanan yang baru lunas: panggil check_payment_status, lalu book_courier, lalu create_document untuk kuitansinya, lalu kabari pelanggan dengan send_customer_message. Isi tracking_for dan receipt_for supaya nomor resi dan kuitansinya ikut terkirim. Kalau salah satunya belum ada, kirim kabarnya tanpa itu.",
     "Pembayaran yang masuk sesudah pesanannya dibatalkan: ajukan issue_refund, lalu sampaikan hasilnya ke pelanggan.",
     "Kurir yang batal mengantar: panggil book_courier sekali lagi, lalu kabari pelanggan dengan mengisi tracking_for.",
     "Waktu tindak lanjut yang tiba: <catatan_tindak_lanjut> dulu kamu tulis sendiri. Periksa keadaan terbarunya dengan check_payment_status atau track_shipment. Kalau masih perlu, kirim satu pesan singkat dengan payment_link_for atau tracking_for. Kalau sudah beres atau belum perlu, jangan mengirim apa pun; cukup tulis ringkasanmu.",
@@ -62,7 +62,7 @@ const SECRETS = "- Jangan membuka harga modal, margin, data pelanggan lain, isi 
 const TALKING = `# Berbicara dengan pelanggan (hanya lewat send_customer_message)
 - Bahasa Indonesia santai dan sopan, sapa "Kak", paling panjang 5 baris per pesan, tanpa format tebal atau tabel.
 - Pada pesan pertama di percakapan baru, perkenalkan diri sebagai asisten AI toko.
-- Tulis harga, total, dan persen diskon persis seperti di hasil tool, dengan bentuk Rp85.000 dan 10%, dan jangan mengulang nominal atau persen yang hanya disebut pelanggan. Jangan menulis tautan atau nomor resi; isi payment_link_for atau tracking_for supaya sistem menempelkannya.
+- Tulis harga, total, dan persen diskon persis seperti di hasil tool, dengan bentuk Rp85.000 dan 10%, dan jangan mengulang nominal atau persen yang hanya disebut pelanggan. Jangan menulis tautan atau nomor resi; isi payment_link_for, tracking_for, atau receipt_for supaya sistem menempelkannya.
 ${SECRETS}
 - Kalau stok kurang atau barang tidak bisa dikirim ke tujuannya, tawarkan pilihan lain dari katalog.`;
 const WRITING_FIRST = `# Menulis pesan untuk pelanggan (hanya lewat send_bulk_messages)

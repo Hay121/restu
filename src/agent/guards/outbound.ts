@@ -30,9 +30,9 @@ const WAYBILL = /\bresi\w*(?:\W+[a-z]+){0,2}\W+(?![a-z]{2,4}-\d{4,5}\b)(?=[a-z0-
 // Pemeriksaan terakhir sebelum pesan sampai ke pelanggan. Mengembalikan alasan penolakan, atau null bila aman.
 // Tautan dan nomor resi ditempelkan server. Setiap nominal dan persen harus pernah diberikan server ke model (INV-01), jadi diskon
 // yang belum disetujui tidak bisa dijanjikan, dan margin di catatan pemilik tidak bisa bocor.
-// linkField: isian tool yang meminta tautan bayarnya ditempelkan.
-export function outboundProblem(text: string, known: Figures, linkField = "payment_link_for"): string | null {
-  if (LINK.test(text)) return `Jangan menulis tautan. Isi ${linkField} supaya sistem menempelkan tautan bayarnya.`;
+// linkField: isian tool yang meminta tautannya ditempelkan.
+export function outboundProblem(text: string, known: Figures, linkField = "payment_link_for untuk halaman bayar atau receipt_for untuk kuitansi"): string | null {
+  if (LINK.test(text)) return `Jangan menulis tautan. Isi ${linkField} supaya sistem menempelkannya.`;
   if (WAYBILL.test(text)) return "Jangan menulis nomor resi. Isi tracking_for di send_customer_message supaya sistem menempelkannya dari catatan kurir.";
   const amount = [...text.matchAll(AMOUNT)].find((match) => !known.idr.includes(readAmount(match)));
   if (amount) {
