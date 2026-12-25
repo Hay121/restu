@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ErrorPage from "@/app/error";
+import GlobalError from "@/app/global-error";
 import HomePage from "@/app/page";
 import PostponedPage from "@/app/tertunda/page";
 import { readDemoVideo } from "@/lib/demo-video";
@@ -72,6 +73,7 @@ describe("saat demonya tidak bisa dibuka", () => {
   it.each([
     ["/tertunda", async () => renderToStaticMarkup(await PostponedPage({ params: Promise.resolve({}), searchParams }))],
     ["halaman galat", async () => markupOf(ErrorPage, { error, retry: () => {} })],
+    ["halaman galat pengganti layout", async () => markupOf(GlobalError, { error, retry: () => {} })],
     ["/status", async () => markupOf(ServiceStatus, { health, checkedAt: new Date() })],
   ])("%s menautkan videonya, dan hanya bila videonya ada", async (_, show) => {
     vi.stubEnv("DEMO_VIDEO_URL", `https://youtu.be/${ID}`);
@@ -82,5 +84,15 @@ describe("saat demonya tidak bisa dibuka", () => {
 
   it("halaman galat tidak menampilkan isi galatnya", () => {
     expect(markupOf(ErrorPage, { error, retry: () => {} })).not.toContain(error.message);
+    expect(markupOf(GlobalError, { error, retry: () => {} })).not.toContain(error.message);
+  });
+
+  // Halaman bawaan Next berbahasa Inggris, dan elemen <style>-nya diblokir CSP.
+  it("kalau layout-nya sendiri yang gagal, penggantinya halaman utuh dengan pesan yang sama", () => {
+    const html = markupOf(GlobalError, { error, retry: () => {} });
+    expect(html).toMatch(/^<html lang="id"/);
+    expect(html).toContain("<title>Halaman ini belum bisa dibuka | Restu</title>");
+    expect(html).toContain(markupOf(ErrorPage, { error, retry: () => {} }));
+    expect(html).not.toContain("<style");
   });
 });
