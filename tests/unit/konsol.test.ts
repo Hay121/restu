@@ -30,13 +30,13 @@ describe("navigasi konsol", () => {
   it("di ponsel lima menu, sisanya di menu profil; di desktop semuanya di samping", () => {
     const html = markup();
     expect(bottomNav(html)).toBe("Beranda Restu Chat Pesanan Misi");
-    expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Jejak Batas Kuasa Katalog Audit Uji Batas Panggung Demo");
-    expect(sideNav(html)).toBe("Beranda Restu Percakapan Pesanan Misi Jejak Batas Kuasa Katalog Audit Uji Batas Panggung Demo");
+    expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Jejak Batas Kuasa Katalog Pelanggan Audit Uji Batas Panggung Demo");
+    expect(sideNav(html)).toBe("Beranda Restu Percakapan Pesanan Misi Jejak Batas Kuasa Katalog Pelanggan Audit Uji Batas Panggung Demo");
   });
 
   it("fitur yang dimatikan tidak punya menu", () => {
     const html = markup({}, ["/uji-batas"]);
-    expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Jejak Batas Kuasa Katalog Audit Panggung Demo");
+    expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Jejak Batas Kuasa Katalog Pelanggan Audit Panggung Demo");
     expect(sideNav(html)).not.toContain("Uji Batas");
   });
 

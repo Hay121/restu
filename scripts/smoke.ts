@@ -36,6 +36,7 @@ const CONSOLE_PAGES: [path: string, text: string][] = [
   ["/percakapan", FIRST_SCENARIO.customer],
   ["/pesanan", "KTH-1015"],
   ["/pesanan/KTH-1010", CUSTOMERS.dimas.displayName],
+  ["/pelanggan", CUSTOMERS.ratna.displayName],
   ["/misi", "Belum ada misi."],
   ["/jejak", FIRST_SCENARIO.customer],
   ["/batas-kuasa", "Diskon"],

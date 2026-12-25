@@ -8,6 +8,7 @@ import { ChatState } from "@/ui/console/chat-state";
 import { ChatWindow } from "@/ui/console/chat-window";
 import { CustomerOrders } from "@/ui/console/customer-orders";
 import { DecisionStack } from "@/ui/console/decision-stack";
+import { TextLink } from "@/ui/console/link";
 import { Page } from "@/ui/console/page";
 import { NoStore } from "@/ui/no-store";
 import { isId, readPage } from "../../open-console";
@@ -47,6 +48,7 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
         <div className="min-w-0 @2xl:col-start-2">
           {!isPressing && activity !== "waiting" && newsRun && <ChatNews chat={chat} />}
           <CustomerOrders customer={customer} orders={orders} />
+          <TextLink href={`/pelanggan/${customerId}`}>Lihat profilnya</TextLink>
         </div>
       </div>
     </Page>

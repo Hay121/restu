@@ -7,8 +7,8 @@ const ORDERS_SHOWN = 100;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export type OrderRow = Awaited<ReturnType<typeof listStoreOrders>>[number];
 
-// Pesanan di seluruh toko untuk pemilik, terbaru di atas. status null berarti semuanya.
-export async function listStoreOrders(tx: Tx, status: OrderStatus | null) {
+// Pesanan di seluruh toko untuk pemilik, terbaru di atas. status atau customerId yang null berarti semuanya.
+export async function listStoreOrders(tx: Tx, status: OrderStatus | null, customerId: string | null = null) {
   const rows = await tx
     .select({
       id: orders.id,
@@ -20,7 +20,7 @@ export async function listStoreOrders(tx: Tx, status: OrderStatus | null) {
     })
     .from(orders)
     .innerJoin(customers, and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)))
-    .where(status ? eq(orders.status, status) : undefined)
+    .where(and(status ? eq(orders.status, status) : undefined, customerId ? eq(orders.customerId, customerId) : undefined))
     .orderBy(desc(orders.createdAt))
     .limit(ORDERS_SHOWN);
   const goodsOf = await readGoods(tx, rows.map(({ id }) => id));
