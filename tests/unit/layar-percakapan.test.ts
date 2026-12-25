@@ -41,11 +41,11 @@ describe("daftar percakapan", () => {
 describe("isi percakapan", () => {
   const step = { id: "s1", label: "Cek ongkir", decision: { kind: "ALLOW" as const }, approval: null };
   const timeline: ChatView["timeline"] = [
-    { kind: "message", id: "m1", sender: "customer", text: "Buka https://jahat.example ya", time: "14.00" },
+    { kind: "message", id: "m1", sender: "customer", text: "Buka https://jahat.example ya", picture: null, time: "14.00" },
     { kind: "steps", runId: "r1", steps: [step, { ...step, id: "s2", label: "Beri diskon", decision: { kind: "REQUIRE_APPROVAL" }, approval: { status: "pending", isQuestion: false } }] },
-    { kind: "message", id: "m2", sender: "agent", text: "Bayar di https://toko.example/bayar/1", time: "14.01" },
-    { kind: "message", id: "m3", sender: "owner", text: "Makasih ya", time: "14.02" },
-    { kind: "message", id: "m4", sender: "system", text: "Pembayaran diterima", time: "14.03" },
+    { kind: "message", id: "m2", sender: "agent", text: "Bayar di https://toko.example/bayar/1", picture: null, time: "14.01" },
+    { kind: "message", id: "m3", sender: "owner", text: "Makasih ya", picture: null, time: "14.02" },
+    { kind: "message", id: "m4", sender: "system", text: "Pembayaran diterima", picture: null, time: "14.03" },
   ];
   const html = markupOf(ChatWindow, { customerName: "Dimas Aryo", timeline, children: "KAKI" });
 

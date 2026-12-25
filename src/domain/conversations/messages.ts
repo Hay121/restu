@@ -135,7 +135,7 @@ export async function lockConversation(tx: Tx, conversationId: string): Promise<
 
 export async function listLatestMessages(tx: Tx, conversationId: string, limit: number) {
   const rows = await tx
-    .select({ id: messages.id, sender: messages.sender, body: messages.body, createdAt: messages.createdAt })
+    .select({ id: messages.id, sender: messages.sender, body: messages.body, picture: messages.mediaPath, createdAt: messages.createdAt })
     .from(messages)
     .where(eq(messages.conversationId, conversationId))
     .orderBy(desc(messages.createdAt), desc(messages.id))

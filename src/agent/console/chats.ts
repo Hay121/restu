@@ -19,7 +19,8 @@ type Step = Pick<ToolEvent, "id" | "label"> & {
   decision: Pick<NonNullable<ToolEvent["decision"]>, "kind"> | null;
   approval: Pick<NonNullable<ToolEvent["approval"]>, "status" | "isQuestion"> | null;
 };
-type Entry = { kind: "message"; id: string; sender: Message["sender"]; text: string; time: string } | { kind: "steps"; runId: string; steps: Step[] };
+type Bubble = Pick<Message, "id" | "sender" | "picture"> & { text: string; time: string };
+type Entry = ({ kind: "message" } & Bubble) | { kind: "steps"; runId: string; steps: Step[] };
 export type ChatRow = Awaited<ReturnType<typeof listChats>>[number];
 export type ChatView = NonNullable<Awaited<ReturnType<typeof readChat>>>;
 
@@ -66,7 +67,10 @@ export async function readChat(tx: Tx, conversationId: string, now = Date.now())
 // Jejak yang sama.
 function timelineOf(shown: Message[], traces: Trace[]): Entry[] {
   const oldest = shown[0]?.createdAt.toISOString() ?? "";
-  const bubbles = shown.map(({ id, sender, body, createdAt }) => ({ at: createdAt.toISOString(), entry: { kind: "message" as const, id, sender, text: body, time: formatClock(createdAt) } }));
+  const bubbles = shown.map(({ id, sender, body, picture, createdAt }) => ({
+    at: createdAt.toISOString(),
+    entry: { kind: "message" as const, id, sender, text: body, picture, time: formatClock(createdAt) },
+  }));
   const steps = traces.flatMap(({ id: runId, events }) =>
     events.flatMap((event) => {
       if (event.kind !== "tool" || event.at < oldest || !isWorthShowing(event)) return [];

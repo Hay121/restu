@@ -79,6 +79,7 @@ const variables = z.object({
   SHIPPING_COURIERS: courierList.default(["jne", "sicepat", "jnt", "anteraja"]),
 
   FEATURE_BOUNDARY_LAB: trueOrFalse.default(true),
+  FEATURE_TRANSFER_PROOF: trueOrFalse.default(true),
 });
 
 export type Env = z.output<typeof variables>;

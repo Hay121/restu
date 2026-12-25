@@ -125,7 +125,7 @@ describe("kapan layar berhenti bertanya", () => {
 
 describe("kabar run terakhir", () => {
   const failed = run({ status: "failed", error: "jatah AI hari ini sudah habis" });
-  const message = (sender: "customer" | "system") => ({ id: "m1", sender, text: "Halo", time: "12.00" });
+  const message = (sender: "customer" | "system") => ({ id: "m1", sender, text: "Halo", picture: null, time: "12.00" });
 
   it("mengaku sudah memberi tahu pelanggan hanya bila pesannya memang ada", () => {
     expect(showDesk({ activity: "stuck", stuckRun: failed, chat: [message("system")] })).toContain("jatah AI hari ini sudah habis. Pelanggan sudah diberi tahu.");
@@ -226,7 +226,7 @@ it("ponsel pelanggan menyebut siapa yang melayaninya, dan apa yang sedang terjad
   const show = (isTakenOver: boolean, activity: StageView["activity"], isSlow = false) =>
     textOf(
       markupOf(Phone, {
-        storeName: "Kopi Tepi Hujan", customerName: "Dimas Aryo", chat: [{ id: "m1", sender: "customer", text: "Halo", time: "12.00" }], isTakenOver, activity,
+        storeName: "Kopi Tepi Hujan", customerName: "Dimas Aryo", chat: [{ id: "m1", sender: "customer", text: "Halo", picture: null, time: "12.00" }], isTakenOver, activity,
         isLoading: false, isSlow, problem: null, sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false,
       }),
     );

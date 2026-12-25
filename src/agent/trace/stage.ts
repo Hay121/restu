@@ -71,7 +71,7 @@ export async function readStage(tx: Tx, customerId: string) {
       // ditunggu keputusan pemilik, habisnya waktu, atau kabar dari penyedia asli. null: tidak ada yang ditunggu.
       askAgainMs: isAgentBusy ? 0 : isAwaitingNews ? CHECK_MS : null,
       approvals: cards,
-      chat: chat.map(({ id, sender, body, createdAt }) => ({ id, sender, text: body, time: formatClock(createdAt) })),
+      chat: chat.map(({ id, sender, body, picture, createdAt }) => ({ id, sender, text: body, picture, time: formatClock(createdAt) })),
       orders,
       runs: await Promise.all(runs.map((run) => readTrace(tx, run, secrets))),
       stuckRun: opened ? await readStuckRun(tx, opened, secrets) : null, // Yang dikabarkan selama percakapannya macet.
