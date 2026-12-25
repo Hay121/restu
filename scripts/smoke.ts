@@ -187,6 +187,12 @@ check("halaman depan punya tombol Coba demo", home.status === 200 && homePage.in
 const isStrict = [home, health].every(({ headers }) => headers.get("content-security-policy")?.includes("script-src 'self';"));
 check("header keamanan melarang skrip sisipan, dan halaman depan tidak memakainya", isStrict && !hasInlineScript(homePage), isStrict ? "" : "jalankan hasil pnpm build, bukan pnpm dev");
 
+// Seperti aplikasi chat yang menampilkan pratinjau tautan: alamat gambarnya dibaca dari HTML, lalu dibuka.
+const preview = new URL(homePage.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? "/tidak-ada", site);
+const previewImage = await get(preview.pathname + preview.search);
+const isReachable = previewImage.headers.get("content-type") === "image/png" && (isLocal || preview.origin === site);
+check("tautan yang dibagikan punya gambar pratinjau", isReachable, preview.href);
+
 if (!isLocal) {
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).slice(0, 7);
   check("footer menampilkan commit yang sama dengan repositori", homePage.includes(commit), commit);

@@ -1,6 +1,6 @@
 # Halaman depan dan bukti versi
 
-Berkas: `src/app/page.tsx`, `src/app/tertunda/page.tsx`, `src/lib/demo-video.ts`, `src/ui/`, `next.config.ts`. Tes: `halaman-depan` dan `video-demo` di `tests/unit/`, dan `scripts/smoke.ts`.
+Berkas: `src/app/page.tsx`, `src/app/opengraph-image.tsx`, `src/app/tertunda/page.tsx`, `src/lib/demo-video.ts`, `src/ui/`, `next.config.ts`. Tes: `halaman-depan`, `video-demo`, dan `gambar-pratinjau` di `tests/unit/`, dan `scripts/smoke.ts`.
 
 ## Apa
 
@@ -11,6 +11,7 @@ Kalau `DEMO_VIDEO_URL` diisi, di sampingnya ada sampul video demo. Pemutar YouTu
 ## Kenapa
 
 - Halaman depan dibuat statis saat *build*, jadi tetap tampil walau basis data mati.
+- Saat tautannya dibagikan di WhatsApp atau Telegram, yang tampil gambar pratinjau, bukan alamat telanjang. Gambarnya dibuat Next saat *build* dari `opengraph-image.tsx`, tanpa mengunduh fon.
 - *Footer* menampilkan *commit* dan waktu *build*. Panitia bisa mencocokkannya dengan repositori.
 
 ## Keadaan halaman

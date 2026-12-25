@@ -8,8 +8,11 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", preload: false });
 
 export const metadata: Metadata = {
+  // Aplikasi chat hanya mau alamat gambar yang lengkap. CI membangun tanpa APP_URL.
+  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
   title: { default: "Restu, agen AI untuk toko chat", template: "%s | Restu" },
   description: "Agen AI yang mengurus pesanan toko chat, dan selalu minta restu untuk keputusan penting.",
+  openGraph: { siteName: "Restu", locale: "id_ID", type: "website" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

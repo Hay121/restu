@@ -54,7 +54,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 ## Layar dan demo
 
-- [ ] S0 Halaman depan. Kerangkanya sudah ada; sisanya video, nama tim, kolom Kode Juri, gambar pratinjau, dan kalimat "Di versi ini…" dihapus
+- [ ] S0 Halaman depan. Tes: `halaman-depan`, `video-demo`, `gambar-pratinjau`. Yang masih diisi tim: `TEAM_NAME` dan `DEMO_VIDEO_URL` ([PEMASANGAN.md](PEMASANGAN.md) bagian 8). Sesudah dipasang, kirim tautannya ke satu grup untuk melihat pratinjaunya
 - [ ] Lencana status dari `/api/health` di *footer*. Tes: `health`, `status-layanan`
 - [ ] S1 Panggung Demo tiga panel (M1), Kotak Restu di panel pemilik (M2), dan Mode Presentasi (M5)
 - [ ] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa. Tes: `beranda`, `kotak-restu`, `layar-percakapan`, `layar-pesanan`, `layar-jejak`, `batas-kuasa`. S6: `layar-misi`, dan sudah dicoba di Edge dari misi templat sampai laporannya dengan AI naskah
