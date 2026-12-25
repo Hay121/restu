@@ -86,6 +86,7 @@ const variables = z.object({
   FEATURE_BOUNDARY_LAB: trueOrFalse.default(true),
   FEATURE_TRANSFER_PROOF: trueOrFalse.default(true),
   FEATURE_TRUST: trueOrFalse.default(true),
+  FEATURE_TOUR_MODE: trueOrFalse.default(true),
   FEATURE_TELEGRAM: trueOrFalse.default(false),
   TELEGRAM_BOT_TOKEN: botToken.optional(),
   TELEGRAM_WEBHOOK_SECRET: text.regex(/^[\w-]{32,256}$/, "32 sampai 256 huruf, angka, garis bawah, atau tanda hubung").optional(),

@@ -103,8 +103,9 @@ describe("model AI, tanpa memanggilnya", () => {
     ["gagal baru saja, sebelumnya berhasil", 1, 2, "gangguan"],
     ["berhasil sesudah gagal", 2, 1, "ok"],
     ["berhasil dan gagal di menit yang sama", 1, 1, "ok"],
-    ["kegagalan terakhir sudah lebih dari sejam", 61, 90, "ok"],
-    ["kegagalan lama tanpa pernah berhasil", 61, null, "belum dicoba"],
+    ["gagal 14 menit lalu", 14, 90, "gangguan"],
+    ["kegagalan terakhir sudah lebih dari 15 menit", 16, 90, "ok"],
+    ["kegagalan lama tanpa pernah berhasil", 16, null, "belum dicoba"],
   ])("%s", async (_, failedMinutesAgo, answeredMinutesAgo, expected) => {
     useSettings();
     await note("gagal", addMinutes(now, -failedMinutesAgo));

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { quotaDay } from "@/agent/llm/quota";
+import { tourReason } from "@/agent/llm/status";
 import { workOn } from "@/agent/runtime/triggers";
 import { POST } from "@/app/api/demo/start/route";
 import { agentRuns, auditLog, customers, products, tenants } from "@/db/schema";
@@ -100,6 +102,16 @@ describe("kode yang benar", () => {
   it("tidak memberi sesi bila tokonya gagal dibuat", async () => {
     vi.mocked(seedDemoStore).mockRejectedValueOnce(new Error("gangguan buatan tes"));
     expect(await enter(CODE)).toMatchObject({ location: "/tertunda?alasan=gangguan", session: null });
+    expect((await enter(CODE)).location).toBe("/demo");
+  });
+
+  // Bagian juri dari jatahnya sengaja tidak bisa dipakai pengunjung, jadi "habis" bagi pengunjung belum berarti habis bagi juri.
+  it("tetap membuka tokonya saat jatah AI untuk pengunjung habis", async () => {
+    useSettings({ LLM_MODE: "live", LLM_MODEL_AGENT: "gemini-juri-tur", LLM_FALLBACK_CHAIN: [], LLM_DAILY_REQUEST_LIMITS: { "gemini-juri-tur": 20 }, LLM_JUDGE_RESERVE_PCT: 25 });
+    onTestFinished(async () => void (await owner`delete from usage_counters where scope = 'llm:gemini-juri-tur'`));
+    await owner`insert into usage_counters (scope, window_start, count) values ('llm:gemini-juri-tur', ${quotaDay(new Date()).toISOString()}, 15)`;
+    expect(await tourReason()).toBe("jatah");
+    expect(await tourReason(JUDGE_STORE_ID)).toBeNull();
     expect((await enter(CODE)).location).toBe("/demo");
   });
 
