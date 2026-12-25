@@ -7,8 +7,8 @@ export const CustomerNote = ({ customer: { phone, address, orderCount, totalSpen
   <Note>
     <dl className="grid gap-1">
       <NoteLine label="Telepon">{phone}</NoteLine>
-      <NoteLine label="Alamat" detail={address && `${address.street}, ${address.city} ${address.postalCode}`}>
-        {address ? "" : "belum ada"}
+      <NoteLine label="Alamat" detail={address && `${address.street}, ${address.postalCode}`}>
+        {address?.city ?? "belum ada"}
       </NoteLine>
     </dl>
     <dl className="mt-4 grid gap-1 border-t border-dashed border-garis-kuat pt-3">

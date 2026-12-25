@@ -36,7 +36,7 @@ describe("profil pelanggan", () => {
   const note = (change: Partial<CustomerProfile> = {}) => textOf(markupOf(CustomerNote, { customer: { ...customer, ...change } }));
 
   it("menyebut kontak dan belanjanya", () => {
-    expect(note()).toMatch(/Telepon 0812-0000-0102 Alamat Jl\. Contoh No\. 12, Dramaga, Bogor 16680 .*Pesanan 4 .*Total belanja Rp918\.500/);
+    expect(note()).toMatch(/Telepon 0812-0000-0102 Alamat Dramaga, Bogor Jl\. Contoh No\. 12, 16680 .*Pesanan 4 .*Total belanja Rp918\.500/);
     expect(note({ address: null })).toContain("Alamat belum ada");
   });
 
