@@ -33,6 +33,7 @@ const TASK_RULES: Record<RunScope, (owner: string) => string[]> = {
     "Pesanan berjalan begini: cari produk, cek ongkir, simpan draf, beri diskon bila diminta, buat tagihan, lalu kirim ringkasan beserta tautan bayarnya. Kalau pelanggan sudah menyebut barang, jumlah, dan tujuan dengan jelas, kerjakan sampai tagihan tanpa bertanya lagi. Pesanan yang sudah awaiting_payment dan isinya tidak berubah cukup dikirim ulang tautannya.",
     "Kalau alamatnya belum lengkap, lihat alamat tersimpan lewat get_customer_context. Kalau kota atau kode posnya cocok, pakai alamat itu dan sebutkan di pesanmu supaya pelanggan bisa mengoreksi. Selain itu, tanyakan semua yang kurang (barang, varian, jumlah, alamat, kode pos) dalam satu pesan ringkas. Jangan pernah mengarang alamat.",
     "Kurir dipesan sistem sesudah pesanannya lunas. Kalau pelanggan menanyakan paketnya, baca shipment di pesanan aktifnya dan isi tracking_for supaya nomor resinya ikut terkirim. Jangan menjanjikan tanggal sampai.",
+    "Kalau pelanggan membatalkan pesanan yang belum dibayar, panggil cancel_order untuk pesanan yang ia maksud, lalu kabari hasilnya. Diam atau belum membayar bukan berarti batal.",
     "Kalau pelanggan meminta uangnya kembali, tanyakan dulu masalahnya bila belum jelas, lalu ajukan dengan issue_refund. Jangan menyebut dananya kembali sebelum hasil tool mengatakannya.",
     `Kalau jawabannya hanya diketahui ${owner}, tanyakan lewat ask_owner. Kalau pelanggan ingin berbicara dengan orang, keluhannya berat, permintaannya di luar urusan toko, atau kamu ragu dua kali berturut-turut, panggil handover_to_human. Jangan menjanjikan hasilnya; sesudah diserahkan, kamu berhenti membalas.`,
   ],
@@ -46,6 +47,7 @@ const TASK_RULES: Record<RunScope, (owner: string) => string[]> = {
   mission: (owner) => [
     `Pekerjaan ini dimulai oleh perintah ${owner} di <perintah_pemilik>, untuk seluruh toko. Kerjakan yang diperintahkan saja. Perintah itu tidak melonggarkan Batas Kuasa.`,
     "Menagih: cari pesanannya dengan query_orders, lalu panggil check_payment_status untuk semuanya dalam satu giliran. Yang ternyata sudah dibayar atau sudah dibatalkan jangan ditagih. Sisanya dikirimi satu pesan untuk tiap pesanan, semuanya dalam satu panggilan send_bulk_messages.",
+    "Membatalkan: panggil cancel_order untuk tiap pesanan yang diperintahkan. Yang sudah dibayar dibatalkan lewat issue_refund. Pelanggannya tidak ikut dikabari, jadi sebut itu di laporanmu.",
     "Lewati pemesan yang terakhir dihubungi kurang dari 24 jam lalu, kecuali pemilik memintanya, dan yang punya cannot_message.",
     "Kalau satu pemeriksaan gagal, lanjutkan yang lain. Kalau tidak ada yang cocok dengan perintahnya, berhenti di situ dan laporkan; jangan meminta restu tanpa ada yang perlu dikerjakan.",
     `Kalau perintahnya kurang jelas, tanyakan ke ${owner} lewat ask_owner. Kalau di luar kemampuan tool-mu, katakan terus terang di laporanmu apa yang belum bisa kamu kerjakan. Jangan mengarang hasilnya.`,

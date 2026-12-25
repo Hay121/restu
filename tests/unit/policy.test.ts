@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { decide, type Situation } from "@/agent/policy/engine";
 import { parseMandate, type Mandate } from "@/agent/policy/mandate";
-import { courierRule, discountRule, messageRule, orderRule, refundRule } from "@/agent/policy/rules";
+import { cancelRule, courierRule, discountRule, messageRule, orderRule, refundRule } from "@/agent/policy/rules";
+import { ORDER_STATUSES } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 
 const mandate = parseMandate(DEFAULT_MANDATE);
@@ -226,6 +227,17 @@ describe("MND-MSG", () => {
     ["diblokir", { ...customer, isBlocked: true }, "DENY"],
   ])("pelanggan %s", (_case, state, kind) => {
     expect(messageRule({ ...state, now }, mandate)).toMatchObject({ kind, ruleId: "MND-MSG" });
+  });
+});
+
+describe("membatalkan pesanan", () => {
+  it.each(ORDER_STATUSES.map((status) => [status, ["draft", "awaiting_payment"].includes(status) ? "ALLOW" : "DENY"] as const))("berstatus %s: %s", (status, kind) => {
+    expect(cancelRule({ code: "KTH-1016", status })).toMatchObject({ kind, ruleId: "MND-CANCEL" });
+  });
+
+  it("yang sudah dibayar diarahkan ke refund, supaya uangnya hanya keluar lewat satu jalan", () => {
+    for (const status of ["paid", "processing"] as const) expect(cancelRule({ code: "KTH-1016", status })).toMatchObject({ reason: expect.stringContaining("issue_refund") });
+    for (const status of ["shipped", "delivered", "cancelled", "refunded"] as const) expect(cancelRule({ code: "KTH-1016", status })).not.toMatchObject({ reason: expect.stringContaining("issue_refund") });
   });
 });
 

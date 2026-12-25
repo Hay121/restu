@@ -4,6 +4,7 @@ import type { RunScope } from "../policy/engine.ts";
 import { applyDiscount } from "./apply-discount.ts";
 import { askOwner } from "./ask-owner.ts";
 import { bookCourier } from "./book-courier.ts";
+import { cancelOrder } from "./cancel-order.ts";
 import { checkPaymentStatus } from "./check-payment-status.ts";
 import { checkShippingRates } from "./check-shipping-rates.ts";
 import { createPaymentLink } from "./create-payment-link.ts";
@@ -29,6 +30,7 @@ export const TOOLS: Tool[] = [
   checkPaymentStatus,
   bookCourier,
   issueRefund,
+  cancelOrder,
   queryOrders,
   sendBulkMessages,
   sendCustomerMessage,

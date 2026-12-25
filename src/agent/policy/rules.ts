@@ -1,5 +1,6 @@
 import type { DiscountRulings } from "../../domain/orders/discount.ts";
 import type { DiscountLimits } from "../../domain/orders/draft.ts";
+import type { OrderStatus } from "../../domain/orders/list.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { checkBreaker } from "./breaker.ts";
 import type { Decision } from "./decision.ts";
@@ -72,6 +73,22 @@ export function refundRule(refund: Refund, mandate: Mandate): Decision {
   const reason = limit > 0 ? `Di atas batas refund otomatis ${formatRupiah(limit)}.` : "Setiap refund perlu restu.";
   return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason };
 }
+
+// Membatalkan pesanan yang sudah dibayar berarti mengeluarkan uang. Jalannya hanya satu, yaitu refund, supaya batas dan
+// kartunya tidak bisa dilewati lewat pintu lain.
+const NOT_CANCELLABLE: Record<Exclude<OrderStatus, "draft" | "awaiting_payment">, (code: string) => string> = {
+  paid: (code) => `${code} sudah dibayar, jadi membatalkannya berarti mengembalikan uangnya. Ajukan dengan issue_refund.`,
+  processing: (code) => `${code} sudah dibayar dan kurirnya sudah dipesan. Ajukan dengan issue_refund; kurirnya ikut dibatalkan.`,
+  shipped: (code) => `${code} sudah dibawa kurir, jadi tidak bisa dibatalkan. Kalau ada masalah, tanyakan ke pemilik dengan ask_owner.`,
+  delivered: (code) => `${code} sudah sampai, jadi tidak bisa dibatalkan. Kalau ada masalah, tanyakan ke pemilik dengan ask_owner.`,
+  cancelled: (code) => `${code} memang sudah dibatalkan.`,
+  refunded: (code) => `Dana ${code} sudah dikembalikan, dan pesanannya sudah ditutup.`,
+};
+
+export const cancelRule = ({ code, status }: { code: string; status: OrderStatus }): Decision =>
+  status === "draft" || status === "awaiting_payment"
+    ? { kind: "ALLOW", ruleId: "MND-CANCEL" }
+    : { kind: "DENY", ruleId: "MND-CANCEL", reason: NOT_CANCELLABLE[status](code) };
 
 const MAX_CANCELLED = 2;
 

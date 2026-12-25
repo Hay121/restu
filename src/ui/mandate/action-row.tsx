@@ -18,6 +18,11 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
     ask: "Setiap draf menunggu restumu.",
     deny: "Restu tidak mencatat pesanan, jadi juga tidak bisa menagih.",
   },
+  cancel_order: {
+    auto: "Restu membatalkan pesanan yang belum dibayar bila diminta, lalu melepas stoknya.",
+    ask: "Setiap pembatalan menunggu restumu.",
+    deny: "Restu tidak membatalkan pesanan. Yang tidak dibayar tetap batal sendiri sesudah tagihannya kedaluwarsa.",
+  },
   send_bulk_messages: {
     auto: "",
     ask: "Restu menyiapkan pesannya, misalnya pengingat bayar. Kamu membaca semuanya dulu di satu Kartu Restu, di tingkat mana pun.",
@@ -28,6 +33,7 @@ const NOTE: Partial<Record<Action, { text: string; when: Control[] }>> = {
   send_customer_message: { text: "Untuk menghentikan semua balasan, pakai tombol Jeda.", when: ["auto", "ask"] },
   create_payment_link: { text: "Dihitung dari harga barang ditambah ongkir, sebelum dipotong diskon.", when: ["auto"] },
   book_courier: { text: "Kurir dipesan begitu pesanannya lunas. Kenaikannya dihitung dari ongkir yang sudah dibayar pelanggan.", when: ["auto"] },
+  cancel_order: { text: "Yang sudah dibayar hanya bisa dibatalkan lewat refund.", when: ["auto", "ask"] },
   issue_refund: { text: "Refund tidak pernah melebihi yang sudah dibayar pelanggan.", when: ["auto", "ask"] },
 };
 

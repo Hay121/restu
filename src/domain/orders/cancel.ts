@@ -6,12 +6,13 @@ import { lockProducts } from "../catalog/find.ts";
 import { changeReservation } from "../catalog/stock.ts";
 import { moveOrder } from "./status.ts";
 
-type Cancellation = { tenantId: string; orderId: string; actor: "agent" | "system"; why: string };
+type Cancellation = { tenantId: string; orderId: string; actor: "agent" | "system"; why: string; approvalId?: string | null };
 
-// Membatalkan pesanan yang belum dibayar: tagihannya ditutup dan stoknya dilepas, semuanya dalam satu transaksi.
-export async function cancelOrder(tx: Tx, { tenantId, orderId, actor, why }: Cancellation) {
+// Membatalkan pesanan yang belum dibayar: tagihannya ditutup dan stoknya dilepas, semuanya dalam satu transaksi. false berarti
+// tidak ada yang berubah, karena pesanannya sudah dibayar atau sudah batal.
+export async function cancelOrder(tx: Tx, { tenantId, orderId, actor, why, approvalId = null }: Cancellation): Promise<boolean> {
   const order = await moveOrder(tx, orderId, "cancelled");
-  if (!order) return;
+  if (!order) return false;
 
   const closedBills = await tx
     .update(payments)
@@ -31,7 +32,9 @@ export async function cancelOrder(tx: Tx, { tenantId, orderId, actor, why }: Can
     entityType: "order",
     entityId: orderId,
     summary: `Pesanan ${order.code} dibatalkan: ${why}`,
+    ...(approvalId && { data: { approval_id: approvalId } }),
   });
+  return true;
 }
 
 // Draf yang ditinggal pelanggan tidak boleh menahan stok selamanya. Barisnya dikunci saat dibaca: draf yang sedang

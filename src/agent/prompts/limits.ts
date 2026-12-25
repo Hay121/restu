@@ -9,6 +9,7 @@ const NAME: Record<Action, string> = {
   apply_discount: "Diskon",
   create_payment_link: "Tagihan",
   book_courier: "Memesan kurir",
+  cancel_order: "Membatalkan pesanan",
   issue_refund: "Refund",
   send_bulk_messages: "Mengirim pesan massal",
 };

@@ -143,7 +143,7 @@ describe("halamannya", () => {
     expect(bulk.map((tag) => tag.match(/value="(\w+)"/)?.[1])).toEqual(["ask", "deny"]);
     expect(checkedIn(bulk)).toEqual(["ask"]);
     expect(textOf(html)).not.toContain("Di tingkat Mandat, aksi ini selalu minta restu.");
-    expect(textOf(html)).toContain("6 dari 7 aksi bisa otomatis");
+    expect(textOf(html)).toContain("7 dari 8 aksi bisa otomatis");
   });
 
   it("mengirim pesan tidak punya pilihan Dilarang", () => {

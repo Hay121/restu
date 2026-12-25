@@ -16,6 +16,7 @@ const actionsSchema = z.object({
   apply_discount: choice,
   create_payment_link: choice,
   book_courier: choice,
+  cancel_order: choice,
   issue_refund: choice,
   send_bulk_messages: z.enum(["ask", "deny"]),
 });
@@ -29,6 +30,7 @@ export const DEFAULT_ACTIONS: Actions = {
   apply_discount: "auto",
   create_payment_link: "auto",
   book_courier: "auto",
+  cancel_order: "auto",
   issue_refund: "auto",
   send_bulk_messages: "ask",
 };
