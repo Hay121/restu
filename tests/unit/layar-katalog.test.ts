@@ -47,12 +47,12 @@ describe("unggahan stok", () => {
   const result = (change: object) => textOf(markupOf(UploadResult, { saved: { name: "stok.csv", changes: 3, skipped: [], ...change }, onContinue: () => {} }));
 
   it("sesudah tersimpan, menyebut yang akan berubah dan menunjukkan langkah berikutnya", () => {
-    expect(result({})).toMatch(/stok\.csv tersimpan\. Stok 3 barang berbeda dengan katalog\. .*Lanjut ke Misi/);
+    expect(result({})).toMatch(/stok\.csv tersimpan\. 3 barang siap diperbarui\. .*Lanjut ke Misi/);
     expect(result({ skipped: ["Baris 4: SKU-nya tidak ada di katalog."] })).toContain("Baris 4: SKU-nya tidak ada di katalog.");
   });
 
   it("tanpa perubahan, tidak menyuruh pemilik mengerjakan apa pun", () => {
-    expect(result({ changes: 0 })).toMatch(/stok\.csv tersimpan\. Tidak ada stok yang berbeda dengan katalog\./);
+    expect(result({ changes: 0 })).toMatch(/stok\.csv tersimpan\. Tidak ada stok yang perlu diperbarui\./);
     expect(result({ changes: 0 })).not.toContain("Lanjut ke Misi");
   });
 });

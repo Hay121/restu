@@ -64,6 +64,9 @@ export async function compareStock(tx: Tx, content: Buffer) {
   return { changes, unchanged: known.length - changes.length, skipped: inOrder([...skipped, ...unknown]) };
 }
 
+// Yang di berkasnya kurang dari yang sudah dipesan pelanggan tidak bisa dipakai (INV-07).
+export const isShort = ({ after, reserved }: StockChange) => after < reserved;
+
 const EXAMPLES = { count: 3, added: 10 };
 
 // Berkas contoh dari katalog toko ini, yang tinggal diganti angkanya. Tiga barang yang paling sedikit sudah ditambah,

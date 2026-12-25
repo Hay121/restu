@@ -29,6 +29,12 @@ describe("mengunggah berkas stok", () => {
     expect(await inStore((tx) => tx.select({ stock: products.stock }).from(products).where(eq(products.sku, "KTH-GYO-200")))).toEqual([{ stock: 3 }]);
   });
 
+  // Kartunya nanti juga tidak memuatnya, jadi pemilik sebaiknya tahu selagi berkasnya masih mudah dibetulkan.
+  it("yang kurang dari pesanan pelanggan tidak dihitung, dan disebut sebabnya", async () => {
+    const response = await send("sku,stok\nKTH-PTG-200,1\nKTH-GYO-200,13");
+    expect(await response.json()).toEqual({ name: "stok.csv", changes: 1, skipped: ["Kopi Arabika Puntang 200 g tidak akan diubah: 2 sudah dipesan pelanggan, sedangkan di berkasmu 1."] });
+  });
+
   it.each([
     ["dari situs lain", { origin: "https://situs-lain.example" }, 403],
     ["tanpa sesi", { cookie: "" }, 401],

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { listCatalog } from "@/domain/catalog/list";
 import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { CatalogList } from "@/ui/console/catalog-list";
+import { TextLink } from "@/ui/console/link";
 import { EmptyState, Page } from "@/ui/console/page";
 import { StockUpload } from "@/ui/console/stock-upload";
 import { NoStore } from "@/ui/no-store";
@@ -20,6 +21,7 @@ export default async function CatalogPage() {
     <Page title="Katalog" note={<p className="mt-1 max-w-xl text-tinta-2">Restu menjual dengan harga ini, dan hanya menawarkan yang tersedia. Barang di pesanan yang belum dibayar dihitung sebagai dipesan.</p>}>
       {products.length > 0 ? (
         <div className="max-w-3xl">
+          <TextLink href="#perbarui-stok">Perbarui stok dari berkas</TextLink>
           <CatalogList products={products} />
           <StockUpload storeSlug={store.slug} command={IMPORT_COMMAND} />
         </div>

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { readTenant, withTenant } from "@/db/tenant";
-import { compareStock, describeSkipped } from "@/domain/catalog/stock-sheet";
+import { compareStock, describeSkipped, isShort } from "@/domain/catalog/stock-sheet";
 import { takeUploadSlot } from "@/domain/demo/limits";
 import { MAX_FILE_BYTES } from "@/domain/files/files";
 import { saveStockFile, type UploadedStock } from "@/domain/files/stock-file";
@@ -25,5 +25,6 @@ async function upload(tenantId: string, { name, content }: z.output<typeof schem
   const tooMany = await takeUploadSlot(tenantId);
   if (tooMany) return refuse(429, tooMany);
   const saved = await withTenant(tenantId, (tx) => saveStockFile(tx, { tenantId, name, content }));
-  return Response.json({ name: saved.name, changes: changes.length, skipped: describeSkipped(skipped) } satisfies UploadedStock);
+  const short = changes.filter(isShort).map(({ name: item, after, reserved }) => `${item} tidak akan diubah: ${reserved} sudah dipesan pelanggan, sedangkan di berkasmu ${after}.`);
+  return Response.json({ name: saved.name, changes: changes.length - short.length, skipped: [...short, ...describeSkipped(skipped)] } satisfies UploadedStock);
 }

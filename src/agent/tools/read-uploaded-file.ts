@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { compareStock, describeSkipped } from "../../domain/catalog/stock-sheet.ts";
+import { compareStock, describeSkipped, isShort } from "../../domain/catalog/stock-sheet.ts";
 import { findStockFile, type StockFile } from "../../domain/files/stock-file.ts";
 import { formatWib } from "../../lib/time.ts";
 import { reason, stockFileName } from "./inputs.ts";
@@ -35,8 +35,8 @@ export const readUploadedFile = defineTool({
   run: async (_tx, { facts: { file, changes, unchanged, skipped } }): Promise<StockReading> => ({
     file_name: file.name,
     uploaded_at: formatWib(file.createdAt),
-    changes: changes.filter(({ after, reserved }) => after >= reserved).map(({ sku, name, before, after }) => ({ sku, name, stock_now: before, stock_in_file: after })),
-    blocked: changes.filter(({ after, reserved }) => after < reserved).map(({ sku, name, after, reserved }) => ({ sku, name, stock_in_file: after, reserved })),
+    changes: changes.filter((change) => !isShort(change)).map(({ sku, name, before, after }) => ({ sku, name, stock_now: before, stock_in_file: after })),
+    blocked: changes.filter(isShort).map(({ sku, name, after, reserved }) => ({ sku, name, stock_in_file: after, reserved })),
     unchanged,
     skipped_rows: describeSkipped(skipped),
   }),

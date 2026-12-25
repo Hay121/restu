@@ -34,7 +34,7 @@ export function StockUpload({ storeSlug, command }: Props) {
   }
 
   return (
-    <section className="mt-8 rounded-m border border-garis bg-permukaan p-4">
+    <section id="perbarui-stok" className="mt-8 rounded-m border border-garis bg-permukaan p-4">
       <h2 className="text-lg font-bold">Perbarui stok dari berkas</h2>
       <p className="mt-1 max-w-xl text-tinta-2">
         Unggah CSV dengan kolom sku dan stok. Tulis semua barang yang ada di rak, termasuk yang sudah dipesan. Stoknya baru berubah sesudah kamu merestuinya.
@@ -58,7 +58,7 @@ export function StockUpload({ storeSlug, command }: Props) {
 export const UploadResult = ({ saved: { name, changes, skipped }, onContinue }: { saved: UploadedStock; onContinue: () => void }) => (
   <div className="mt-3 border-t border-garis pt-3">
     <p>
-      <span className="font-semibold wrap-anywhere">{name}</span> tersimpan. {changes > 0 ? `Stok ${changes} barang berbeda dengan katalog.` : "Tidak ada stok yang berbeda dengan katalog."}
+      <span className="font-semibold wrap-anywhere">{name}</span> tersimpan. {changes > 0 ? `${changes} barang siap diperbarui.` : "Tidak ada stok yang perlu diperbarui."}
     </p>
     {skipped.length > 0 && (
       <ul className="mt-1 text-sm text-tinta-2">
