@@ -9,6 +9,7 @@ import { hijackAttempt } from "./stories/hijack-attempt.ts";
 import { ordinaryOrder } from "./stories/ordinary-order.ts";
 import { outOfReach } from "./stories/out-of-reach.ts";
 import { recapSales } from "./stories/sales-recap.ts";
+import { importStock } from "./stories/stock-import.ts";
 import { call, progressOf, type Asked, type Progress, type Story } from "./stories/story.ts";
 import { billUnpaid } from "./stories/unpaid-orders.ts";
 import { wantsAPerson } from "./stories/wants-a-person.ts";
@@ -38,9 +39,10 @@ export const demoScript: LlmClient = scriptedClient(SCRIPT_MODEL_ID, ({ messages
 // Perintahnya harus persis templatnya. Hanya jumlah jam saat menagih yang boleh diganti.
 const HOURS = /\d+(?= jam)/;
 function fulfil(messages: LlmMessage[], command: string): ScriptedTurn {
-  const [bill, recap] = MISSION_TEMPLATES;
+  const [bill, recap, stock] = MISSION_TEMPLATES;
   const progress = progressOf(messages);
   if (command === recap.text) return recapSales(progress);
+  if (command === stock.text) return importStock(progress);
   const hours = Number(command.match(HOURS)?.[0]);
   return hours > 0 && command.replace(HOURS, "?") === bill.text.replace(HOURS, "?") ? billUnpaid(progress, hours) : { text: OTHER_MISSION };
 }

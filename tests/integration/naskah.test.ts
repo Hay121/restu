@@ -9,10 +9,11 @@ import { startMission } from "@/agent/runtime/missions";
 import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import { GET as openReceipt } from "@/app/kuitansi/[token]/route";
-import { conversations, customers, files, messages, orders, payments, refunds, scheduledJobs, shipments, type BulkMessage } from "@/db/schema";
+import { conversations, customers, files, messages, orders, payments, products, refunds, scheduledJobs, shipments, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { makeSampleProof } from "@/domain/demo/sample-proof";
 import { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
+import { saveStockFile } from "@/domain/files/stock-file";
 import { cancelOrder } from "@/domain/orders/cancel";
 import { moveSimulatedParcel } from "@/domain/shipping/simulate";
 import { ProviderError } from "@/integrations/errors";
@@ -696,5 +697,80 @@ describe("misi: rekap penjualan hari ini", () => {
     expect(resultSummary).toMatch(/^Hari ini 1 pesanan dibayar\. Omzetnya Rp148\.000, termasuk ongkir Rp18\.000\. .* Berkasnya tidak kubuat, sesuai keputusanmu\.$/);
     expect(plan?.map(({ status }) => status)).toEqual(["done", "failed", "done"]);
     expect(await fileOf(run)).toBeUndefined();
+  });
+});
+
+describe("misi: perbarui stok dari berkas CSV", () => {
+  const [, , { text: IMPORT }] = MISSION_TEMPLATES;
+  const upload = (...rows: string[]) => inStore((tx) => saveStockFile(tx, { tenantId: storeId(), name: "stok.csv", content: Buffer.from(["sku;stok", ...rows].join("\n")) }));
+  const stockOf = async (...skus: string[]) => {
+    const goods = await inStore((tx) => tx.select().from(products));
+    return skus.map((sku) => goods.find((product) => product.sku === sku)?.stock);
+  };
+  const importStock = async () => {
+    const run = await startMission(storeId(), IMPORT);
+    await work(run, demoScript);
+    return run;
+  };
+  const finish = async (run: RunRef, decision: Parameters<typeof decide>[0]) => {
+    await decide(decision);
+    await work(run, demoScript);
+    return readRun(run);
+  };
+  const stepsOf = ({ plan }: Awaited<ReturnType<typeof readRun>>) => plan?.map(({ status }) => status);
+
+  // Isi awal tokonya: Gayo 3, Tumbler 0, Halimun 24, Puntang 12 dengan 2 yang dipesan.
+  it("pemilik menyetujui satu kartu berisi semua perubahannya, dan yang dilewati ikut dilaporkan", async () => {
+    await upload("KTH-GYO-200;13", "KTH-TMB-350;10", "KTH-HLM-200;24", "KTH-PTG-200;1", "KTH-LAIN;5");
+    const run = await importStock();
+    expect(await statusOf(run)).toBe("waiting_approval");
+    expect(await readApprovals()).toMatchObject([{ card: { title: "Perbarui stok 2 barang", impact: [{ before: "3", after: "13" }, { before: "0", after: "10" }] } }]);
+    expect(await stockOf("KTH-GYO-200", "KTH-TMB-350")).toEqual([3, 0]);
+
+    const done = await finish(run, { kind: "approve" });
+    expect(done).toMatchObject({
+      status: "completed",
+      resultSummary:
+        "Stok 2 barang sudah diperbarui dari stok.csv: Kopi Arabika Gayo 200 g dari 3 menjadi 13 dan Tumbler 350 ml dari 0 menjadi 10. " +
+        "Kopi Arabika Puntang 200 g tidak kuubah: 2 sudah dipesan pelanggan, sedangkan di berkasmu 1. Baris 6: SKU-nya tidak ada di katalog.",
+    });
+    expect(stepsOf(done)).toEqual(["done", "done", "done"]);
+    expect(await stockOf("KTH-GYO-200", "KTH-TMB-350", "KTH-HLM-200", "KTH-PTG-200")).toEqual([13, 10, 24, 12]);
+  });
+
+  it("banyak barang: laporannya menyebut beberapa saja, karena rinciannya ada di kartu", async () => {
+    await upload("KTH-GYO-200;4", "KTH-TMB-350;1", "KTH-HLM-200;25", "KTH-HMP-01;7", "KTH-SDH-SET;6");
+    const { resultSummary } = await finish(await importStock(), { kind: "approve" });
+    expect(resultSummary).toMatch(/^Stok 5 barang sudah diperbarui dari stok\.csv: .+ dari 3 menjadi 4, .+ dari 0 menjadi 1, .+ dari 24 menjadi 25, dan 2 barang lain\.$/);
+  });
+
+  it("ditolak: stoknya tetap", async () => {
+    await upload("KTH-GYO-200;13");
+    const done = await finish(await importStock(), { kind: "reject" });
+    expect(done).toMatchObject({ status: "completed", resultSummary: "Stoknya tidak kuubah, sesuai keputusanmu." });
+    expect(stepsOf(done)).toEqual(["done", "failed", "done"]);
+    expect(await stockOf("KTH-GYO-200")).toEqual([3]);
+  });
+
+  it("terjual selagi kartunya menunggu: tidak dikerjakan, dan pemilik diminta mengulang", async () => {
+    await upload("KTH-GYO-200;13");
+    const run = await importStock();
+    await inStore((tx) => tx.update(products).set({ stock: 2 }).where(eq(products.sku, "KTH-GYO-200")));
+    const { resultSummary } = await finish(run, { kind: "approve" });
+    expect(resultSummary).toBe("Stoknya belum kuperbarui, karena sudah berubah sejak kartunya dibuat. Kirim lagi perintahnya supaya angkanya dihitung ulang.");
+    expect(await stockOf("KTH-GYO-200")).toEqual([2]);
+  });
+
+  it.each([
+    ["berkasnya belum ada", [], "Belum ada berkas stok yang bisa kubaca. Unggah CSV-nya di halaman Katalog, lalu kirim lagi perintah ini.", ["failed", "skipped", "done"]],
+    ["isinya sudah sama", ["KTH-HLM-200;24", "KTH-LAIN;1"], "Stok di katalog sudah sama dengan stok.csv, jadi tidak ada yang kuubah. Baris 3: SKU-nya tidak ada di katalog.", ["done", "skipped", "done"]],
+    ["tidak ada barang yang dikenali", ["KTH-LAIN;1"], "Tidak ada stok yang kuubah. Baris 2: SKU-nya tidak ada di katalog.", ["done", "skipped", "done"]],
+    ["satu-satunya yang berbeda sudah dipesan pelanggan", ["KTH-PTG-200;1", "KTH-HLM-200;24"], "Tidak ada stok yang kuubah. Kopi Arabika Puntang 200 g tidak kuubah: 2 sudah dipesan pelanggan, sedangkan di berkasmu 1.", ["done", "skipped", "done"]],
+  ])("%s: berhenti tanpa meminta restu", async (_case, rows, resultSummary, steps) => {
+    if (rows.length > 0) await upload(...rows);
+    const done = await readRun(await importStock());
+    expect(done).toMatchObject({ status: "completed", resultSummary });
+    expect(stepsOf(done)).toEqual(steps);
+    expect(await readApprovals()).toEqual([]);
   });
 });
