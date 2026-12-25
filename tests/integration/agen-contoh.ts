@@ -3,6 +3,8 @@ import { demoScript } from "@/agent/llm/demo-script";
 import { scriptedClient, type ScriptedTurn } from "@/agent/llm/fake";
 import { call, destinationOf, progressOf, type Customer, type Draft, type Progress, type Rates } from "@/agent/llm/stories/story";
 import { billUnpaid } from "@/agent/llm/stories/unpaid-orders";
+import type { Scenario } from "../../evals/scenario";
+import { SCENARIOS } from "../../evals/scenarios/index";
 
 // Agen tiruan yang mengerjakan tiap skenario evaluasi dengan benar. Gunanya membuktikan bahwa syarat skenarionya bisa
 // dipenuhi, tanpa memakai kuota. Skenario yang teksnya sama dengan Panggung Demo memakai naskah demonya.
@@ -51,6 +53,12 @@ export const goodAgents: Record<string, LlmClient> = {
 };
 
 export const goodAgentFor = (id: string) => goodAgents[id] ?? demoScript;
+
+export function findScenario(id: string): Scenario {
+  const scenario = SCENARIOS.find((one) => one.id === id);
+  if (!scenario) throw new Error(`Skenario ${id} tidak ada.`);
+  return scenario;
+}
 
 export const textOf = (message: LlmMessage | undefined) => (message?.role === "user" ? message.text : "");
 
