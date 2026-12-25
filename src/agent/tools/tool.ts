@@ -55,7 +55,7 @@ export type ToolDefinition<Input, Facts, External, Output> = {
   ownerInput?: z.ZodType<Input>; // Bila pemilik boleh mengisi sesuatu yang tidak boleh diisi model.
   risk: ToolRisk;
   scopes: RunScope[];
-  source: "basis data" | "kurir" | "pembayaran" | "pesan" | "gambar"; // Lencana di Jejak: ke mana tool ini bekerja.
+  source: "basis data" | "kurir" | "pembayaran" | "pesan" | "gambar" | "berkas"; // Lencana di Jejak: ke mana tool ini bekerja.
   // Fakta dari basis data. Tidak mengubah apa pun.
   load?: (tx: Tx, input: Input, ctx: RunContext) => Promise<Facts>;
   // Fakta yang baru diketahui sesudah bertanya ke layanan luar, misalnya ongkir hari ini. Juga tidak mengubah apa pun.

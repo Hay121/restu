@@ -59,11 +59,13 @@ export async function findReceipt(tx: Tx, orderId: string) {
   return file ?? null;
 }
 
+export const receiptName = (orderCode: string) => `kuitansi-${orderCode}.pdf`;
+
 type NewReceipt = { tenantId: string; runId: string; approvalId: string | null; order: Pick<Order, "id" | "code">; content: Buffer };
 
 // Dua run bisa membuatnya bersamaan. Yang kedua memakai kuitansi yang sudah ada.
 export async function saveReceipt(tx: Tx, { tenantId, runId, approvalId, order, content }: NewReceipt) {
-  const receipt = { tenantId, kind: "receipt", orderId: order.id, runId, name: `kuitansi-${order.code}.pdf`, mime: "application/pdf", content } as const;
+  const receipt = { tenantId, kind: "receipt", orderId: order.id, runId, name: receiptName(order.code), mime: "application/pdf", content } as const;
   const [saved] = await tx.insert(files).values(receipt).onConflictDoNothing().returning({ id: files.id });
   if (!saved) return;
   await recordAudit(tx, {

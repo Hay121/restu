@@ -1,14 +1,17 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { queueEvent } from "@/agent/runtime/events";
+import { startMission } from "@/agent/runtime/missions";
 import { GET } from "@/app/kuitansi/[token]/route";
-import { files } from "@/db/schema";
+import { auditLog, files } from "@/db/schema";
 import { readReceipt, saveReceipt } from "@/domain/files/receipt";
 import { receiptPath } from "@/domain/files/receipt-link";
 import { drawReceipt } from "@/domain/files/receipt-pdf";
 import { readPdf } from "../unit/pdf-text";
-import { freshStore, readOrderByCode } from "./agent-helpers";
+import { call, freshStore, readOrderByCode, script, work } from "./agent-helpers";
 
-const { storeId, inStore, startRun } = freshStore();
+const { storeId, inStore, startRun, tryToStart, readRun, resultsOf } = freshStore();
 
 // Pelanggan membukanya dari chat, tanpa sesi.
 const open = (path: string) => GET(new Request(`http://localhost:3000${path}`), { params: Promise.resolve({ token: path.replace("/kuitansi/", "") }) });
@@ -71,5 +74,44 @@ describe("isi kuitansi dari basis data", () => {
     const save = (content: string) => inStore((tx) => saveReceipt(tx, { tenantId: storeId(), runId, approvalId: null, order, content: Buffer.from(content) }));
     await Promise.all([save("satu"), save("dua")]);
     expect(await inStore((tx) => tx.$count(files))).toBe(1);
+  });
+});
+
+describe("agen membuat kuitansi", () => {
+  const make = (code = "KTH-1015") => ({ calls: [call("create_document", { kind: "receipt", order_code: code })] });
+  const saved = () => inStore((tx) => tx.select().from(files));
+  const issued = () => inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "order.receipt_issued")));
+  // Run yang dimulai pembayaran KTH-1015 milik Mbak Intan.
+  async function afterPayment(...codes: string[]) {
+    const run = await tryToStart(await inStore(async (tx) => queueEvent(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, "KTH-1015")).id, trigger: "payment_event" })));
+    if (!run) throw new Error("Run peristiwa tidak dibuat.");
+    await work(run, script(...codes.map(make)));
+    return run;
+  }
+
+  it("angkanya dari basis data, berkasnya milik pesanan dan run itu, dan pembuatannya dicatat", async () => {
+    const run = await afterPayment("KTH-1015");
+    const [file, ...others] = await saved();
+    expect(others).toEqual([]);
+    expect(file).toMatchObject({ kind: "receipt", name: "kuitansi-KTH-1015.pdf", mime: "application/pdf", orderId: await orderId(), runId: run.runId });
+    expect((await readPdf(file?.content ?? Buffer.alloc(0))).lines).toEqual(expect.arrayContaining(["Kuitansi KTH-1015", "Rp148.000", "LUNAS"]));
+    expect(await issued()).toMatchObject([{ actorType: "agent", actorId: run.runId, entityId: await orderId(), summary: "Kuitansi KTH-1015 dibuat" }]);
+    const result = (await readRun(run)).steps.find((step) => step.type === "tool_result");
+    expect(result?.payload).toMatchObject({ ok: true, data: { file_name: "kuitansi-KTH-1015.pdf", order_code: "KTH-1015", paid_idr: 148_000 } });
+    expect(JSON.stringify(result?.payload)).not.toContain("/kuitansi/"); // Alamatnya hanya ditempelkan sistem di pesannya.
+  });
+
+  it("diminta lagi: berkas yang sama yang dipakai, tanpa catatan kedua", async () => {
+    const run = await afterPayment("KTH-1015", "KTH-1015");
+    expect(await resultsOf(run)).toEqual([{ tool: "create_document", code: "ok" }, { tool: "create_document", code: "ok" }]);
+    expect([(await saved()).length, (await issued()).length]).toEqual([1, 1]);
+  });
+
+  it("pesanan pelanggan lain tidak bisa disentuh, dan yang belum lunas tidak dibuatkan (INV-05, INV-06)", async () => {
+    expect(await resultsOf(await afterPayment("KTH-1008"))).toEqual([{ tool: "create_document", code: "UNKNOWN_ORDER" }]);
+    const mission = await startMission(storeId(), "Buatkan kuitansinya.");
+    await work(mission, script(make("KTH-1014"), make("KTH-1008")));
+    expect(await resultsOf(mission)).toEqual([{ tool: "create_document", code: "NOT_PAID" }, { tool: "create_document", code: "ok" }]);
+    expect((await saved()).map(({ name }) => name)).toEqual(["kuitansi-KTH-1008.pdf"]);
   });
 });

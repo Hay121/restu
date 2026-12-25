@@ -30,6 +30,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
   cancel_order: { order_code: "KTH-1016" },
   query_orders: { status: ["awaiting_payment"], older_than_hours: 24 },
+  create_document: { kind: "receipt", order_code: "KTH-1015" },
   send_bulk_messages: { messages: [{ order_code: "KTH-1012", text: "Halo Bu Ratna, pesanannya masih jadi?", payment_link: true }] },
   send_customer_message: { text: "Halo Kak!" },
   ask_owner: { question: "Boleh dikirim sebagai kado?", options: ["Boleh", "Belum bisa"] },
@@ -38,15 +39,17 @@ const SAMPLE_ARGS: Record<string, object> = {
 const PICTURE = { kind: "transfer_proof" as const, name: "bukti.png", mime: "image/png", content: Buffer.from("gambar"), meta: {} };
 const ANSWERS: Record<string, string> = { ask_owner: "Boleh" }; // Yang wajib diisi pemilik sebelum menyetujui.
 const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK", send_bulk_messages: "MND-BULK", confirm_payment_manually: "MND-PAY" }; // Yang perlu restu di tingkat mana pun.
+const SHOWN_AS: Record<string, string> = { receipt: "kuitansi" };
 const DEBTOR = "Fajar Nugroho"; // Satu-satunya yang diperlukan di sini punya tagihan yang belum dibayar, yaitu KTH-1014.
 
 const { inStore, storeId, startRun, tryToStart, readRun, readApprovals, setMandate, decide } = freshStore();
 const isAutomatic = ({ name, risk }: Tool, level: string) => !OWN_RULES[name] && (["read", "meta"].includes(risk) || (level === "dampingi" && risk === "external_comm"));
 
-// Isian yang akan dikerjakan tetapi tidak terbaca di kartunya. Kode barang tampil sebagai nama barangnya.
+// Isian yang akan dikerjakan tetapi tidak terbaca di kartunya. Kode barang tampil sebagai nama barangnya, dan jenis dokumen
+// dengan kata Indonesianya.
 function hiddenFrom(card: object | undefined, value: unknown, field = ""): string[] {
   if (typeof value === "object" && value !== null) return Object.entries(value).flatMap(([key, inner]) => hiddenFrom(card, inner, key));
-  return field === "sku" || JSON.stringify(card).includes(String(value)) ? [] : [`${field}: ${value}`];
+  return JSON.stringify(card).includes(SHOWN_AS[String(value)] ?? String(value)) || field === "sku" ? [] : [`${field}: ${value}`];
 }
 
 // Yang tidak tersedia saat membalas pelanggan dicoba di run yang dimulai oleh pembayaran KTH-1015, juga milik Mbak Intan.

@@ -8,6 +8,7 @@ import { cancelOrder } from "./cancel-order.ts";
 import { checkPaymentStatus } from "./check-payment-status.ts";
 import { checkShippingRates } from "./check-shipping-rates.ts";
 import { confirmPaymentManually } from "./confirm-payment-manually.ts";
+import { createDocument } from "./create-document.ts";
 import { createPaymentLink } from "./create-payment-link.ts";
 import { getCustomerContext } from "./get-customer-context.ts";
 import { handoverToHuman } from "./handover-to-human.ts";
@@ -40,6 +41,7 @@ export const TOOLS: Tool[] = [
   issueRefund,
   cancelOrder,
   queryOrders,
+  createDocument,
   sendBulkMessages,
   sendCustomerMessage,
   askOwner,
