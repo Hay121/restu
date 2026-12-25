@@ -2,10 +2,12 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { approvals, trustStats, type ApprovalCard } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
+import { BusinessError } from "../../domain/errors.ts";
 import { addMinutes, formatStamp } from "../../lib/time.ts";
-import { sealOf } from "../approvals/seal.ts";
-import type { Mandate } from "../policy/mandate.ts";
-import { currentLimit, describeBand, LIMITS, readPatternKey, type LimitName } from "./limits.ts";
+import { sealOf, type Approval } from "../approvals/seal.ts";
+import { lockMandate, saveNextVersion } from "../mandate/save.ts";
+import { ownerSettingsOf, parseMandate, type Mandate } from "../policy/mandate.ts";
+import { currentLimit, describeBand, highestLimit, LIMITS, raiseLimit, readPatternKey, type LimitName } from "./limits.ts";
 
 const DECISIONS_SHOWN = 5;
 const VERDICT = { approved: "disetujui", edited_approved: "diubah lalu disetujui", rejected: "ditolak" } as const;
@@ -73,4 +75,30 @@ async function listLastDecisions(tx: Tx, patternKey: string): Promise<string[]> 
     .orderBy(desc(approvals.decidedAt))
     .limit(DECISIONS_SHOWN);
   return rows.map(({ status, card, decidedAt }) => `${decidedAt && formatStamp(decidedAt)} ${VERDICT[status as keyof typeof VERDICT]}: ${card.title}`);
+}
+
+// Batasnya bisa sudah berubah sejak usulannya dibuat. Yang dibaca pemilik di kartunya lalu bukan lagi yang akan terjadi, jadi
+// usulannya ditolak dengan penjelasan, bukan diterapkan diam-diam. Pemanggilnya sudah memeriksa segelnya.
+export async function applyProposal(tx: Tx, proposal: Approval): Promise<void> {
+  const { limit, from, to } = proposal.args as Change;
+  const { label, format } = LIMITS[limit];
+  const current = await lockMandate(tx);
+  const mandate = parseMandate(current.settings);
+  const [now, highest] = [currentLimit(limit, mandate), highestLimit(limit, mandate)];
+  if (now !== from) {
+    throw new BusinessError("STALE", `${label} sekarang ${format(now)}, bukan ${format(from)} seperti di kartu ini, jadi usulannya tidak diterapkan. Tolak saja kartunya.`);
+  }
+  if (to > highest) {
+    throw new BusinessError("STALE", `${label} sekarang paling tinggi ${format(highest)}, jadi tidak bisa dinaikkan sampai ${format(to)}. Tolak saja kartunya.`);
+  }
+  await saveNextVersion(tx, current, raiseLimit(limit, ownerSettingsOf(mandate), to));
+}
+
+// Sesudah diputuskan, disetujui atau tidak, hitungannya mulai lagi dari nol. Yang kedaluwarsa bukan keputusan, jadi
+// rentetannya tetap dan persetujuan berikutnya mengajukannya lagi.
+export async function closeProposal(tx: Tx, { patternKey }: Approval, { isDecided }: { isDecided: boolean }): Promise<void> {
+  await tx
+    .update(trustStats)
+    .set({ proposalOpen: false, ...(isDecided && { streak: 0 }) })
+    .where(eq(trustStats.patternKey, patternKey ?? ""));
 }

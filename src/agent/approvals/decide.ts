@@ -10,6 +10,7 @@ import { sendNotice } from "../runtime/notice.ts";
 import { contextOf, readState, readStopReason } from "../runtime/state.ts";
 import { findTool } from "../tools/registry.ts";
 import type { Tool } from "../tools/tool.ts";
+import { applyProposal, closeProposal } from "../trust/proposals.ts";
 import { updateTrust } from "../trust/record.ts";
 import type { Verdict } from "../trust/streak.ts";
 import { canonical, isQuestion, isSealed, sealOf, type Approval } from "./seal.ts";
@@ -36,11 +37,16 @@ const VERB: Record<Approval["status"], string> = {
 };
 const ANSWER_VERB: Partial<typeof VERB> = { approved: "Dijawab pemilik", rejected: "Tidak dijawab pemilik" };
 
+const brokenSeal = () => new BusinessError("BROKEN_SEAL", "Isi kartu ini berubah sejak dibuat, jadi tidak bisa disetujui. Tolak saja kartunya.");
+const notEditable = () => new BusinessError("INVALID_EDIT", "Kartu ini hanya bisa disetujui atau ditolak.");
+
 // Keputusan pemilik. Hanya dipanggil yang sudah memeriksa wewenangnya, yaitu sesi di web atau akun yang tertaut di Telegram,
 // dan tidak pernah oleh tool (INV-09).
 // Aksinya tidak dikerjakan di sini: run-nya dibangunkan, lalu memeriksa ulang keadaan sebelum mengerjakannya.
 export function decideApproval({ tenantId, approvalId, via = "web" }: { tenantId: string; approvalId: string; via?: Channel }, decision: OwnerDecision, now = new Date()) {
   return withTenant(tenantId, async (tx) => {
+    const proposal = await takeProposal(tx, approvalId);
+    if (proposal) return decideProposal(tx, proposal, decision, { via, now });
     const approval = await takePending(tx, approvalId);
     if (!approval) throw new BusinessError("ALREADY_DECIDED", "Kartu ini sudah diputuskan atau dibatalkan.");
     const withdrawal = await whyWithdrawn(tx, approval, now);
@@ -48,9 +54,7 @@ export function decideApproval({ tenantId, approvalId, via = "web" }: { tenantId
     if (decision.kind === "reject") return wake(tx, approval, { status: "rejected", finalArgs: null, note: decision.note, via });
 
     const tool = findTool(approval.toolName);
-    if (!isSealed(approval) || !tool) {
-      throw new BusinessError("BROKEN_SEAL", "Isi kartu ini berubah sejak dibuat, jadi tidak bisa disetujui. Tolak saja kartunya.");
-    }
+    if (!isSealed(approval) || !tool) throw brokenSeal();
     // "Eh, tidak jadi" bisa masuk tepat sebelum tombolnya ditekan. Menolak selalu boleh, menyetujui harus sesudah membacanya.
     const { conversationId } = approval.run;
     if (conversationId && (await listUnclaimedMessages(tx, conversationId)).length > decision.messagesSeen) {
@@ -64,13 +68,37 @@ export function decideApproval({ tenantId, approvalId, via = "web" }: { tenantId
   });
 }
 
+// Usulan Naik Kepercayaan bukan aksi agen dan tidak ditunggu run mana pun. Jadi Jeda dan Ambil alih tidak menariknya, dan
+// keputusannya langsung berlaku di sini, bukan dikerjakan agen.
+async function decideProposal(tx: Tx, proposal: Approval, decision: OwnerDecision, { via, now }: { via: Channel; now: Date }) {
+  if (proposal.expiresAt <= now) return settleProposal(tx, proposal, { status: "expired" });
+  if (decision.kind === "reject") return settleProposal(tx, proposal, { status: "rejected", note: decision.note, via });
+  if (!isSealed(proposal)) throw brokenSeal();
+  if (decision.value !== undefined) throw notEditable();
+  await applyProposal(tx, proposal);
+  return settleProposal(tx, proposal, { status: "approved", via });
+}
+
+async function settleProposal(tx: Tx, proposal: Approval, outcome: Omit<Outcome, "finalArgs">) {
+  await record(tx, proposal, { ...outcome, finalArgs: null });
+  await closeProposal(tx, proposal, { isDecided: outcome.status !== "expired" });
+  return { status: outcome.status, conversationId: null, isProposal: true };
+}
+
+// Kartunya sendiri yang dikunci, karena tidak ada run yang bisa dikunci.
+async function takeProposal(tx: Tx, approvalId: string): Promise<Approval | null> {
+  const isOpen = and(eq(approvals.id, approvalId), eq(approvals.kind, "mandate_change"), eq(approvals.status, "pending"));
+  const [proposal] = await tx.select().from(approvals).where(isOpen).for("update");
+  return proposal ?? null;
+}
+
 const formValue = ({ card: { form } }: Approval) => (form && "value" in form ? form.value : undefined);
 
 // Pemilik boleh melewati ambang yang ia tulis sendiri, tetapi tidak melewati larangan (PRD §5.6). Hanya satu isian di
 // kartunya yang bisa ia ubah; sisanya tetap dari permintaan aslinya.
 async function checkEdit(tx: Tx, approval: Pending, tool: Tool, value: unknown): Promise<Record<string, unknown>> {
   const { form } = approval.card;
-  if (!form) throw new BusinessError("INVALID_EDIT", "Kartu ini hanya bisa disetujui atau ditolak.");
+  if (!form) throw notEditable();
   const finalArgs = { ...approval.args, [form.field]: value };
   const parsed = (tool.ownerInput ?? tool.input).safeParse(finalArgs);
   const isUnread = form.field === "messages" && parsed.success && addsRecipient(form.value, parsed.data[form.field]);
@@ -90,23 +118,26 @@ function addsRecipient(asked: BulkMessage[], kept: BulkMessage[]): boolean {
 }
 
 // Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, percakapannya diambil alih pemilik, atau pelanggan yang
-// akan diingatkan menulis lebih dulu.
+// akan diingatkan menulis lebih dulu. Usulan Naik Kepercayaan hanya ditutup bila waktunya habis.
 // Satu transaksi untuk tiap kartu, jadi satu kartu yang sedang diputuskan tidak menahan yang lain.
 export async function withdrawApprovals(tenantId: string, now = new Date()) {
   const isUnneeded = and(eq(agentRuns.triggerType, "schedule"), gt(conversations.lastCustomerMessageAt, agentRuns.startedAt));
-  const isOver = or(lte(approvals.expiresAt, now), eq(tenants.agentPaused, true), ne(conversations.status, "agent"), isUnneeded); // Misi tidak punya percakapan.
+  const isStopped = and(eq(approvals.kind, "action"), eq(tenants.agentPaused, true));
+  const isOver = or(lte(approvals.expiresAt, now), isStopped, ne(conversations.status, "agent"), isUnneeded); // Misi tidak punya percakapan.
   const over = await withTenant(tenantId, (tx) =>
     tx
       .select({ id: approvals.id })
       .from(approvals)
       .innerJoin(tenants, eq(tenants.id, approvals.tenantId))
-      .innerJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
+      .leftJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
       .leftJoin(conversations, and(eq(conversations.tenantId, agentRuns.tenantId), eq(conversations.id, agentRuns.conversationId)))
       .where(and(eq(approvals.status, "pending"), isOver))
       .orderBy(asc(approvals.expiresAt)),
   );
   for (const { id } of over) {
     await withTenant(tenantId, async (tx) => {
+      const proposal = await takeProposal(tx, id);
+      if (proposal) return settleProposal(tx, proposal, { status: "expired" });
       const approval = await takePending(tx, id);
       const withdrawal = approval && (await whyWithdrawn(tx, approval, now));
       if (withdrawal) await withdraw(tx, approval, withdrawal);
