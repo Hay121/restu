@@ -20,6 +20,11 @@ it("header keamanan dipasang di semua halaman dan rute", async () => {
   expect(rules[0]?.headers).toEqual(production);
 });
 
+it("judul dan ikon ditunggu untuk semua peramban, supaya Next tidak menyisipkan skrip pemindah ikon", () => {
+  const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+  expect(nextConfig.htmlLimitedBots?.test(chrome)).toBe(true);
+});
+
 it("di versi yang dipasang, skrip dan sumber lain hanya boleh dari situs sendiri", () => {
   expect(policyOf(production)).toEqual({
     "default-src": "'none'",

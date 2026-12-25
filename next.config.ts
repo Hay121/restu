@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   headers: () => [{ source: "/:path*", headers: securityHeaders({ isDevelopment: process.env.NODE_ENV === "development", video }) }],
   // Next biasanya menyisipkan skrip ke HTML. Dengan ini isinya jadi data, sehingga CSP bisa melarang semua skrip sisipan.
   experimental: { externalBrowserRuntime: true },
+  // Metadata yang terlambat membawa satu skrip pemindah ikon yang tidak ikut aturan di atas. Pola ini membuat Next menunggunya.
+  htmlLimitedBots: /.*/,
   turbopack: {
     rules: {
       "*.css": {

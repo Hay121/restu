@@ -18,6 +18,8 @@ PRD §6.12 meminta aplikasinya tetap bisa dipakai juri sesudah kode dibekukan, d
 
 Dipakai yang ketiga. Pilihan itu membuat Next menaruh datanya di elemen `<template>`, lalu dibaca oleh satu berkas skrip dari situs kita. Tidak ada lagi skrip di dalam HTML, jadi satu aturan yang sama berlaku untuk halaman statis dan dinamis, tanpa `proxy.ts`.
 
+Ada satu skrip Next yang tidak ikut pilihan itu, yaitu pemindah ikon. Skrip itu muncul bila metadata halaman datang sesudah kerangkanya terkirim. Pada halaman percobaan dengan `generateMetadata` yang menunggu 400 ms, skripnya memang muncul, diblokir CSP, dan ikonnya tertinggal di `<body>`. [`htmlLimitedBots: /.*/`](https://nextjs.org/docs/app/api-reference/config/next-config-js/htmlLimitedBots) menutupnya: Next menunggu metadata dulu, baru mengirim halaman. Semua metadata Restu ditulis tetap di kode, jadi tidak ada yang benar-benar ditunggu.
+
 Diukur di komputer pengembangan dengan 4G lambat tiruan (1,6 Mbps) dan prosesor yang diperlambat empat kali: isi halaman depan tampil dalam 1,64 detik, sebelumnya 1,66 detik. Unduhannya naik dari 228 KB menjadi 244 KB.
 
 **Risikonya.** Pilihan itu masih percobaan, dan membuat Next memakai React saluran *experimental*. Yang menahannya:
