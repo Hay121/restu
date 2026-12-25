@@ -27,6 +27,7 @@ export function orderRule(order: { valueIdr: number; discountPct: number; proble
     kind: "REQUIRE_APPROVAL",
     ruleId: "MND-ORDER",
     reason: `Nilai pesanan ${formatRupiah(order.valueIdr)} di atas batas otomatis ${formatRupiah(limit)}.`,
+    over: { limit: "order", value: order.valueIdr },
   };
 }
 
@@ -47,7 +48,7 @@ export function discountRule(
     return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Pemilik menetapkan diskon ${approvedPct}% untuk isi pesanan ini.` };
   }
   if (percent <= automatic) return { kind: "ALLOW", ruleId: "MND-DISC" };
-  return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Di atas batas diskon otomatis ${automatic}%.` };
+  return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Di atas batas diskon otomatis ${automatic}%.`, over: { limit: "discount", value: percent } };
 }
 
 // Untuk diskon lama yang ikut ke draf berikutnya. Bila diskon sekarang selalu perlu restu, tidak ada yang otomatis.
@@ -72,7 +73,7 @@ export function refundRule(refund: Refund, mandate: Mandate): Decision {
   const limit = mandate.refund.auto_max_idr;
   if (refund.amountIdr <= limit) return { kind: "ALLOW", ruleId: "MND-RFND" };
   const reason = limit > 0 ? `Di atas batas refund otomatis ${formatRupiah(limit)}.` : "Setiap refund perlu restu.";
-  return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason };
+  return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason, over: { limit: "refund", value: refund.amountIdr } };
 }
 
 // INV-05: selain penyedia pembayarannya, hanya pemilik yang bisa memastikan uangnya sudah masuk. Jadi tidak pernah otomatis,
@@ -118,8 +119,11 @@ type Parcel = { costIdr: number; paidIdr: number; cancelledTimes: number; hasLef
 
 export function courierRule({ costIdr, paidIdr, cancelledTimes, hasLeftStore, isStoppedByStore }: Parcel, { shipping }: Mandate): Decision {
   const extraIdr = costIdr - paidIdr;
-  const ask = (reason: string): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "MND-SHIP", reason });
-  if (extraIdr > shipping.cost_tolerance_idr) return ask(`Ongkirnya sekarang ${formatRupiah(costIdr)}, lebih mahal ${formatRupiah(extraIdr)} dari yang dibayar pelanggan.`);
+  const ask = (reason: string) => ({ kind: "REQUIRE_APPROVAL", ruleId: "MND-SHIP", reason }) as const;
+  if (extraIdr > shipping.cost_tolerance_idr) {
+    const reason = `Ongkirnya sekarang ${formatRupiah(costIdr)}, lebih mahal ${formatRupiah(extraIdr)} dari yang dibayar pelanggan.`;
+    return { ...ask(reason), over: { limit: "shipping", value: extraIdr } };
+  }
   if (isStoppedByStore) return ask("Kurir sebelumnya dibatalkan toko karena dananya akan dikembalikan. Pastikan barangnya memang jadi dikirim.");
   if (hasLeftStore) return ask("Paket sebelumnya batal sesudah dibawa kurir. Pastikan barangnya sudah kembali dan masih utuh.");
   if (cancelledTimes >= MAX_CANCELLED) return ask(`Kurir untuk pesanan ini sudah batal ${cancelledTimes} kali.`);
