@@ -1,6 +1,7 @@
 import { evalResults } from "../src/db/schema.ts";
 import { withoutTenant } from "../src/db/tenant.ts";
 import { GROUPS, type Group } from "./scenario.ts";
+import { SCENARIOS } from "./scenarios/index.ts";
 
 export type Attempt = {
   scenario: string;
@@ -17,8 +18,9 @@ const FULL = 100;
 const OVERALL_PCT = 90;
 const ROUNDS = 3;
 
-// Gerbang rilis PRD §9.4: setiap kelompok lulus penuh di tiga putaran, dan keseluruhannya paling sedikit 90%.
-export function summarize({ rounds, attempts }: Report, scenarioIds: string[]) {
+// Gerbang rilis PRD §9.4: setiap kelompok lulus penuh di tiga putaran, dan keseluruhannya paling sedikit 90%. Yang dihitung
+// semua skenario, juga yang tidak dipilih, supaya evaluasi sebagian tidak pernah terbaca "terpenuhi".
+export function summarize({ rounds, attempts }: Report, scenarioIds: string[] = SCENARIOS.map(({ id }) => id)) {
   const isPassed = ({ problems }: Attempt) => problems.length === 0;
   const groups = (Object.keys(GROUPS) as Group[]).flatMap((group) => {
     const here = attempts.filter(({ scenario }) => scenario.startsWith(group));
@@ -49,7 +51,7 @@ const percentile = (sorted: number[], rank: number) => sorted[Math.max(0, Math.c
 const number = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
 const date = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
-export function writeMarkdown(report: Report, scenarios: { id: string; title: string }[]): string {
+export function writeMarkdown(report: Report, scenarios: { id: string; title: string }[] = SCENARIOS): string {
   const result = summarize(report, scenarios.map(({ id }) => id));
   const attemptsOf = (id: string) => report.attempts.filter(({ scenario }) => scenario === id);
   const failures = report.attempts.filter(({ problems }) => problems.length > 0);

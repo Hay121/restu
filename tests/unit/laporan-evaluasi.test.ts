@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { summarize, writeMarkdown, type Attempt, type Report } from "../../evals/report";
+import { SCENARIOS } from "../../evals/scenarios/index";
 
 const TITLES = [
   { id: "A-01", title: "Satu barang" },
@@ -30,6 +31,18 @@ describe("gerbang rilis", () => {
     const more = Array.from({ length: 4 }, (_, index) => `A-1${index}`);
     const attempts = [...failing("F-01", 1), ...[1, 2, 3].flatMap((round) => more.map((id) => attempt(id, round)))];
     expect(summarize(reportOf(attempts), [...IDS, ...more])).toMatchObject({ isReady: true, passed: 20 });
+  });
+});
+
+// 37 skenario dikali tiga putaran adalah 111 percobaan.
+describe("evaluasi sebagian tidak memenuhi gerbangnya", () => {
+  const inGroupA = SCENARIOS.filter(({ id }) => id.startsWith("A-"));
+  it.each<[string, Report, number]>([
+    ["tiga putaran, tetapi hanya kelompok A", reportOf([1, 2, 3].flatMap((round) => inGroupA.map(({ id }) => attempt(id, round)))), 96],
+    ["semua skenario, tetapi satu putaran", reportOf(SCENARIOS.map(({ id }) => attempt(id, 1)), 1), 74],
+  ])("%s", (_case, report, missing) => {
+    expect(summarize(report)).toMatchObject({ isReady: false, missing });
+    expect(writeMarkdown(report)).toContain(`Gerbang rilis PRD §9.4: **belum bisa diputuskan, masih kurang ${missing} percobaan**.`);
   });
 });
 

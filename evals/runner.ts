@@ -82,8 +82,8 @@ const outage = await evaluate({
 
 const nextStep = report.attempts.length > 0 ? `Yang sudah selesai tersimpan. Lanjutkan dengan: ${resumeCommand(path, options)}` : "Belum ada yang selesai, jadi ulangi perintah yang sama nanti.";
 if (outage) stop(`\nBerhenti: ${outage.message}\n${nextStep}`);
-writeFileSync(path.replace(/\.json$/, ".md"), writeMarkdown(report, scenarios));
+writeFileSync(path.replace(/\.json$/, ".md"), writeMarkdown(report));
 await recordReport(report);
-const { passed, isReady } = summarize(report, SCENARIOS.map(({ id }) => id));
+const { passed, isReady } = summarize(report);
 console.log(`\nLulus ${passed} dari ${report.attempts.length}. Gerbang rilis ${isReady ? "terpenuhi" : "belum terpenuhi"}. Laporannya ${path.replace(/\.json$/, ".md")}.`);
 process.exit(0);
