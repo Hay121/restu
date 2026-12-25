@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { decideApproval, withdrawApprovals } from "@/agent/approvals/decide";
-import { saveMandate } from "@/agent/mandate/save";
+import { lockMandate, saveMandate, saveNextVersion } from "@/agent/mandate/save";
 import { readMandate } from "@/agent/mandate/view";
 import { ownerSettingsOf, parseMandate, type OwnerSettings } from "@/agent/policy/mandate";
 import type { RunRef } from "@/agent/runtime/history";
@@ -14,7 +14,7 @@ import { env } from "@/lib/env";
 import { call, freshStore, readOrderByCode, saveDraft, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
-const { inStore, storeId, startRun, readRun, readApprovals, setMandate, decide, propose } = freshStore();
+const { inStore, storeId, startRun, readRun, readApprovals, setMandate, decide, propose, overlap } = freshStore();
 
 type Decision = Parameters<typeof decide>[0];
 const HOUR_MS = 3_600_000;
@@ -168,14 +168,10 @@ describe("usulan kenaikan batas", () => {
     await ask(20, sixth);
     const [larger, smaller] = await readApprovals();
     if (!larger || !smaller) throw new Error("Kartunya tidak lengkap.");
-    // Keputusan pertama belum tersimpan saat yang kedua datang.
-    let save = () => {};
-    const isSaved = new Promise<void>((resolve) => (save = resolve));
-    const first = inStore((tx) => updateTrust(tx, larger, "approved").then(() => isSaved));
-    const second = decideApproval({ tenantId: storeId(), approvalId: smaller.id }, { kind: "approve", messagesSeen: 0 });
-    await Promise.race([second, new Promise((resolve) => setTimeout(resolve, 500))]);
-    save();
-    await Promise.all([first, second]);
+    await overlap(
+      (tx) => updateTrust(tx, larger, "approved"),
+      () => decideApproval({ tenantId: storeId(), approvalId: smaller.id }, { kind: "approve", messagesSeen: 0 }),
+    );
     expect((await readStats()).map(({ streak }) => streak)).toEqual([5, 5]);
     expect(await proposals()).toHaveLength(1);
   });
@@ -280,11 +276,15 @@ describe("usulan kenaikan batas", () => {
       expect(await limits()).toEqual({ version: 2, discount: change.discount });
     });
 
-    it("perubahan yang disimpan pemilik di saat yang sama tidak tertimpa", async () => {
+    it("perubahan yang sedang disimpan pemilik di layar lain tidak tertimpa", async () => {
       await propose();
-      const results = await Promise.allSettled([decide({ kind: "approve" }), save({ discount: { auto_max_pct: 5, hard_max_pct: 30 } })]);
-      expect(results.map(({ status }) => status).toSorted()).toEqual(["fulfilled", "rejected"]);
-      expect((await limits()).version).toBe(2);
+      const discount = { auto_max_pct: 5, hard_max_pct: 30 };
+      const [, approval] = await overlap(
+        async (tx) => saveNextVersion(tx, await lockMandate(tx), { ...bundled, discount }),
+        () => decide({ kind: "approve" }),
+      );
+      expect(approval).toMatchObject({ status: "rejected", reason: { code: "STALE" } });
+      expect(await limits()).toEqual({ version: 2, discount });
     });
 
     it("tombol yang ditekan dua kali hanya menaikkan satu versi", async () => {

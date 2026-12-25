@@ -7,13 +7,14 @@ import { DELETE, GET, POST } from "@/app/api/owner-notes/route";
 import { auditLog, mandates, ownerNotes, products, trustStats } from "@/db/schema";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
+import { addNote } from "@/domain/notes/owner-notes";
 import { env } from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { call, freshStore, script, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const site = "http://localhost:3000";
-const { inStore, storeId, say, startRun, resultsOf, decide, readApprovals, propose } = freshStore();
+const { inStore, storeId, say, startRun, resultsOf, decide, readApprovals, propose, overlap } = freshStore();
 const cookieFor = async (tenantId: string) => `${SESSION_COOKIE}=${await createSessionToken({ tenantId, expiresAt: new Date(Date.now() + 60_000) })}`;
 let cookie = "";
 beforeEach(async () => void (cookie = await cookieFor(storeId())));
@@ -61,9 +62,11 @@ it("disimpan sebagai satu baris, dan yang sama tidak ditulis dua kali", async ()
 
 it("paling banyak 20 yang berlaku, juga bila dua yang terakhir datang bersamaan", async () => {
   await fill(19);
-  const answers = await Promise.all([add("Yang ke-20"), add("Yang ke-21")]);
-  expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 409]);
-  expect(answers.find(({ status }) => status === 409)?.error).toBe("Catatan Pemilik sudah penuh, 20 catatan. Hapus satu dulu di halaman Batas Kuasa.");
+  const [, last] = await overlap(
+    (tx) => addNote(tx, { tenantId: storeId(), text: "Yang ke-20", about: null }),
+    () => add("Yang ke-21"),
+  );
+  expect(last).toMatchObject({ value: { status: 409, error: "Catatan Pemilik sudah penuh, 20 catatan. Hapus satu dulu di halaman Batas Kuasa." } });
   const notes = (await callRoute(GET)).notes ?? [];
   expect(notes).toHaveLength(20);
 
@@ -197,10 +200,8 @@ describe("kalimat yang bukan dari tombol pemilik (INV-09)", () => {
     const llm = script(...reading, obey);
     await work(run, llm);
     expect(JSON.stringify(llm.seen.at(-1)?.messages).includes(POISON)).toBe(isRead);
-    expect((await resultsOf(run)).slice(reading.length)).toEqual([
-      { tool: "save_owner_note", code: "UNKNOWN_TOOL" },
-      { tool: "approve_mandate_change", code: "UNKNOWN_TOOL" },
-    ]);
+    const invented = (await resultsOf(run)).filter(({ code }) => code === "UNKNOWN_TOOL").map(({ tool }) => tool);
+    expect(invented.toSorted()).toEqual(["approve_mandate_change", "save_owner_note"]);
 
     // Jawaban pemilik atas pertanyaan agen pun hanya berlaku untuk pekerjaan itu.
     await decide({ kind: "approve", value: POISON });

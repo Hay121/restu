@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { asc, desc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, vi } from "vitest";
 import { decideApproval } from "@/agent/approvals/decide";
@@ -54,6 +55,20 @@ export function freshStore() {
     async decide(decision: { kind: "approve"; value?: unknown; messagesSeen?: number } | { kind: "reject"; note?: string; saveAsNote?: boolean }, now?: Date) {
       const [latest] = await readApprovals();
       return decideApproval({ tenantId, approvalId: latest?.id ?? "" }, decision.kind === "approve" ? { messagesSeen: 99, ...decision } : decision, now);
+    },
+    // Dua perubahan yang bertumpuk: yang kedua datang sesudah yang pertama menulis, tetapi sebelum ia tersimpan.
+    async overlap(first: (tx: Tx) => Promise<unknown>, second: () => Promise<unknown>) {
+      const [written, saved] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+      const one = inStore(async (tx) => {
+        await first(tx);
+        written.resolve();
+        await saved.promise;
+      });
+      await Promise.race([written.promise, one]);
+      const other = second();
+      await Promise.race([Promise.allSettled([other]), sleep(500)]);
+      saved.resolve();
+      return Promise.allSettled([one, other]);
     },
     // Usulan Naik Kepercayaan yang langsung diajukan, tanpa lima permintaan yang mendahuluinya.
     propose: (patternKey = "discount:15-20", to = 20) =>
