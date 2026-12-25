@@ -32,7 +32,7 @@ it("dibuka pada pemeran teks cepat pertama, lalu pada pelanggan yang terakhir me
   const { tenantId, slug, contents } = await openNewStore();
   const idOf = (name: string) => contents.customers.find((customer) => customer.name === name)?.id ?? "";
   const open = () => withTenant(tenantId, openDemoStore);
-  expect(await open()).toMatchObject({ slug, name: "Kopi Tepi Hujan", customerId: idOf("Sari Wulandari") });
+  expect(await open()).toMatchObject({ slug, name: "Kopi Tepi Hujan", isShared: false, customerId: idOf("Sari Wulandari") });
 
   await withTenant(tenantId, (tx) => receiveCustomerMessage(tx, { tenantId, customerId: idOf("Yoga Pratama"), text: "Halo" }));
   expect(await open()).toMatchObject({ customerId: idOf("Yoga Pratama") });

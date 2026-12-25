@@ -10,6 +10,7 @@ import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { JUDGE_STORE_ID, openJudgeStore } from "@/domain/demo/judge";
 import { takeMessageSlot, takeOwnerSlot } from "@/domain/demo/limits";
 import { createSandbox, purgeExpiredSandboxes } from "@/domain/demo/sandbox";
+import { openDemoStore } from "@/domain/demo/store";
 import * as config from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { addHours } from "@/lib/time";
@@ -69,6 +70,7 @@ describe("kode yang benar", () => {
     expect(store.tenant).toMatchObject({ name: "Kopi Tepi Hujan", kind: "judge", expiresAt: null });
     expect(store.products).toBe(12);
     expect(store.audit).toMatchObject([{ actorType: "system", action: "judge.created" }]);
+    expect(await withTenant(JUDGE_STORE_ID, openDemoStore)).toMatchObject({ isShared: true });
   });
 
   it("beberapa juri yang masuk bersamaan mendapat toko yang sama, dan isinya tidak diulang", async () => {

@@ -9,15 +9,18 @@ export type StoreContents = Awaited<ReturnType<typeof readStoreContents>>;
 // Toko pada sesi ini, dan pelanggan yang ditampilkan saat panggung dibuka: yang terakhir menulis, atau pemeran
 // teks cepat pertama. null bila tokonya sudah terhapus.
 export async function openDemoStore(tx: Tx) {
-  const [store] = await tx.select({ name: tenants.name, ownerName: tenants.ownerName, slug: tenants.slug, expiresAt: tenants.expiresAt }).from(tenants);
-  if (!store) return null;
+  const [saved] = await tx
+    .select({ name: tenants.name, ownerName: tenants.ownerName, slug: tenants.slug, expiresAt: tenants.expiresAt, kind: tenants.kind })
+    .from(tenants);
+  if (!saved) return null;
+  const { kind, ...store } = saved;
   const [lastChat] = await tx
     .select({ customerId: conversations.customerId })
     .from(conversations)
     .orderBy(sql`${conversations.lastCustomerMessageAt} desc nulls last`)
     .limit(1);
   const [firstRole] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, FIRST_SCENARIO.customer));
-  return { ...store, customerId: lastChat?.customerId ?? firstRole?.id ?? "" };
+  return { ...store, isShared: kind === "judge", customerId: lastChat?.customerId ?? firstRole?.id ?? "" };
 }
 
 // Pesanan, katalog, dan pelanggan di bawah panggung. Harga modal, telepon, dan alamat tidak ikut dibaca karena

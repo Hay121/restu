@@ -12,7 +12,7 @@ beforeEach(() => {
 const card = { title: "Beri diskon 20% untuk pesanan KTH-1016" } as Shell["pending"][number]["card"];
 const calm: Shell = {
   mark: "1",
-  store: { name: "Kopi Tepi Hujan", ownerName: "Rina", slug: "kopi-tepi-hujan-ab12cd34", expiresAt: new Date("2026-12-26T05:00:00.000Z"), customerId: "dimas" },
+  store: { name: "Kopi Tepi Hujan", ownerName: "Rina", slug: "kopi-tepi-hujan-ab12cd34", expiresAt: new Date("2026-12-26T05:00:00.000Z"), isShared: false, customerId: "dimas" },
   agent: { isPaused: false, blownBecause: null, level: "mandat" },
   pending: [],
   needsYou: [],
@@ -49,6 +49,15 @@ describe("navigasi konsol", () => {
     expect(textOf(html)).toContain("Sari Wulandari menunggu balasanmu. Percakapan Lia Kusuma belum selesai.");
     expect(textOf(markup())).not.toMatch(/\d+ menunggu/);
   });
+});
+
+it("menyebut toko siapa yang sedang dibuka, dan sampai kapan", () => {
+  const own = textOf(markup());
+  expect(own).toContain("Toko contohmu kopi-tepi-hujan-ab12cd34 , berlaku sampai 26 Des 2026, 12.00 WIB");
+  expect(own).not.toContain("juri");
+  const shared = textOf(markup({ store: { ...calm.store, isShared: true, expiresAt: null } }));
+  expect(shared).toContain("Toko bersama juri kopi-tepi-hujan-ab12cd34");
+  expect(shared).not.toMatch(/contohmu|berlaku sampai/);
 });
 
 describe("bilah atas dan kabarnya", () => {

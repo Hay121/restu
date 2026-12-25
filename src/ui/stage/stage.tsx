@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
+import { ResetDemoButton } from "@/ui/reset-demo-button";
 import { AgentSwitch } from "./agent-switch";
 import { CallBar } from "./call-bar";
 import { Desk } from "./desk";
@@ -18,6 +19,7 @@ type Props = {
   initial: StageView;
   storeName: string;
   ownerName: string;
+  isShared: boolean; // Toko bersama juri.
   scenarios: readonly Scenario[];
   missions: typeof MISSION_TEMPLATES;
   header: React.ReactNode;
@@ -29,7 +31,7 @@ type Tab = keyof typeof TABS;
 const tabs = Object.keys(TABS) as Tab[];
 
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
-export function Stage({ initial, storeName, ownerName, scenarios, missions, header, children }: Props) {
+export function Stage({ initial, storeName, ownerName, isShared, scenarios, missions, header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
   const [drafts, setDrafts] = useState<Record<string, string>>({}); // Yang sedang ditulis, menurut pelanggannya.
   const [command, setCommand] = useState(""); // Perintah misi yang sedang ditulis pemilik.
@@ -127,20 +129,23 @@ export function Stage({ initial, storeName, ownerName, scenarios, missions, head
         </div>
         {children}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <label className="flex max-w-full flex-wrap items-center gap-2 text-sm">
-            Kamu sebagai
-            <select
-              value={customerId}
-              onChange={(event) => open(event.target.value)}
-              className="min-h-11 max-w-full rounded-m border border-garis-kuat bg-permukaan px-3 text-base font-semibold"
-            >
-              {customers.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            <label className="flex max-w-full flex-wrap items-center gap-2 text-sm">
+              Kamu sebagai
+              <select
+                value={customerId}
+                onChange={(event) => open(event.target.value)}
+                className="min-h-11 max-w-full rounded-m border border-garis-kuat bg-permukaan px-3 text-base font-semibold"
+              >
+                {customers.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ResetDemoButton isShared={isShared} />
+          </div>
           <div role="group" aria-labelledby="teks-cepat" className="flex flex-wrap items-center gap-2">
             <span id="teks-cepat" className="text-sm">
               Teks cepat

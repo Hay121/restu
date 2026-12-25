@@ -48,7 +48,7 @@ export function ResetDemoButton({ isShared = false }: { isShared?: boolean }) {
           Kembalikan toko ke awal?
         </h2>
         <p className="mt-1">Semua percakapan, pesanan baru, Kartu Restu, Jejak, dan perubahan Batas Kuasa hilang. Yang tersisa isi awal tokonya.</p>
-        {isShared && <p className="mt-2">Toko ini dibuka bersama juri lain, jadi isinya juga kembali ke awal di layar mereka.</p>}
+        {isShared && <p className="mt-2">Toko ini dibuka bersama juri lain, jadi isi di layar mereka juga kembali ke awal.</p>}
         <p className="mt-2 text-sm text-tinta-2">Jatah pesan hari ini tidak ikut kembali.</p>
         <Problem text={problem} />
         <div className="mt-4 flex flex-wrap gap-2">

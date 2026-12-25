@@ -13,7 +13,7 @@ export function ConsoleShell({ shell, children }: { shell: Shell; children: Reac
   const waiting = { decisions: pending.length, replies: needsYou.length };
   const validity = (
     <p className="text-xs text-tinta-2">
-      Toko contohmu <span className="wrap-anywhere">{store.slug}</span>
+      {store.isShared ? "Toko bersama juri" : "Toko contohmu"} <span className="wrap-anywhere">{store.slug}</span>
       {store.expiresAt && <>, berlaku sampai {formatWib(store.expiresAt)}</>}
     </p>
   );

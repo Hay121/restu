@@ -31,6 +31,7 @@ export default async function DemoPage() {
         initial={view}
         storeName={store.name}
         ownerName={store.ownerName}
+        isShared={store.isShared}
         scenarios={SCENARIOS}
         missions={MISSION_TEMPLATES}
         header={
@@ -41,7 +42,7 @@ export default async function DemoPage() {
               {store.name}
             </h1>
             <p className="text-sm text-tinta-2 lg:ml-auto lg:shrink-0">
-              <span className="max-2xl:hidden">Toko contohmu {store.slug}. </span>
+              {store.isShared ? "Toko bersama juri" : <span className="max-2xl:hidden">Toko contohmu {store.slug}. </span>}
               {store.expiresAt && <>Berlaku sampai {formatWib(store.expiresAt)}</>}
             </p>
             <Link href="/beranda" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4">

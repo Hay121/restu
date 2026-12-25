@@ -12,5 +12,5 @@ it("sebelum dikembalikan ke awal, pemilik membaca apa yang hilang dan apa yang t
 });
 
 it("di toko bersama, juri lain disebut", () => {
-  expect(show({ isShared: true })).toContain("Toko ini dibuka bersama juri lain, jadi isinya juga kembali ke awal di layar mereka.");
+  expect(show({ isShared: true })).toContain("Toko ini dibuka bersama juri lain, jadi isi di layar mereka juga kembali ke awal.");
 });
