@@ -57,7 +57,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] S0 Halaman depan. Kerangkanya sudah ada; sisanya video, nama tim, kolom Kode Juri, gambar pratinjau, dan kalimat "Di versi ini…" dihapus
 - [ ] Lencana status dari `/api/health` di *footer*
 - [ ] S1 Panggung Demo tiga panel (M1), Kotak Restu di panel pemilik (M2), dan Mode Presentasi (M5)
-- [ ] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa. Tes: `beranda`, `kotak-restu`, `layar-percakapan`, `layar-pesanan`, `layar-jejak`, `batas-kuasa`. S6 baru diuji dengan baris contoh (`layar-misi`)
+- [ ] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa. Tes: `beranda`, `kotak-restu`, `layar-percakapan`, `layar-pesanan`, `layar-jejak`, `batas-kuasa`. S6: `layar-misi`, dan sudah dicoba di Edge dari misi templat sampai laporannya dengan AI naskah
 - [ ] S9 Katalog (baca), S14 halaman bayar simulasi (M1) dan halaman status. Tes untuk S9: `layar-katalog`
 - [ ] *Reset* demo dan Kode Juri
 - [ ] Mode Tur (PRD §6.12; diminta tim selesai sebelum beku fitur)
