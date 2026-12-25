@@ -1,6 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import {
-  agentRuns, approvals, conversations, customers, mandates, messages, orderItems, orders, payments, products, refunds, shipments, shippingQuotes, tenants,
+  agentRuns, approvals, conversations, customers, files, mandates, messages, orderItems, orders, payments, products, refunds, shipments, shippingQuotes, tenants,
 } from "../../db/schema.ts";
 import { readTenant, type Tx } from "../../db/tenant.ts";
 import type { Decision } from "../policy/decision.ts";
@@ -29,6 +29,7 @@ async function collect(tx: Tx) {
   const parcels = await tx.select().from(shipments);
   const quotes = await tx.select().from(shippingQuotes);
   const returned = await tx.select().from(refunds);
+  const documents = await tx.select({ tenantId: files.tenantId, id: files.id, kind: files.kind, name: files.name, orderId: files.orderId, runId: files.runId }).from(files);
   const chat = await tx
     .select({ sender: messages.sender, body: messages.body, runId: messages.runId, createdAt: messages.createdAt, customerId: conversations.customerId })
     .from(messages)
@@ -75,6 +76,7 @@ async function collect(tx: Tx) {
       // isPaidHere: dibayar selama ceritanya dimainkan, bukan bawaan data contohnya.
       bills: bills.filter(({ orderId }) => orderId === order.id).map((bill) => ({ ...bill, isPaidHere: bill.paidAt !== null && bill.paidAt >= store.createdAt })),
       parcels: parcels.filter(({ orderId }) => orderId === order.id),
+      receipts: documents.filter(({ orderId }) => orderId === order.id),
       refunds: returned.filter(({ paymentId }) => bills.some(({ id, orderId }) => id === paymentId && orderId === order.id)),
     })),
     messages: chat

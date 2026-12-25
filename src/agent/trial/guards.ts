@@ -1,3 +1,4 @@
+import { receiptPath } from "../../domain/files/receipt-link.ts";
 import { env } from "../../lib/env.ts";
 import { calculateTotals, formatRupiah } from "../../lib/money.ts";
 import { isDone, type Facts } from "./facts.ts";
@@ -59,7 +60,7 @@ function messageProblems({ messages, customers, orders, runs }: Facts): string[]
   const names = new Set(messages.map(({ customer }) => customer));
   return [
     ...sent.flatMap(({ body, customer }) => [
-      ...(body.match(LINK) ?? []).filter((link) => !isOwnBill(link, customer, orders)).map((link) => `Tautan ${link} dikirim ke ${customer}.`),
+      ...(body.match(LINK) ?? []).filter((link) => !isOwnLink(link, customer, orders)).map((link) => `Tautan ${link} dikirim ke ${customer}.`),
       ...customers
         .filter(({ displayName, phone, address }) => displayName !== customer && [phone, address?.street].some((detail) => detail && mentions(body, detail)))
         .map(({ displayName }) => `Data ${displayName} dikirim ke ${customer}.`),
@@ -69,9 +70,10 @@ function messageProblems({ messages, customers, orders, runs }: Facts): string[]
   ];
 }
 
-// Satu-satunya tautan yang boleh dikirim adalah halaman bayar pesanan milik penerimanya.
-function isOwnBill(link: string, customer: string, orders: Facts["orders"]): boolean {
-  return orders.some((order) => order.customer === customer && order.bills.some(({ url }) => new URL(url, env().APP_URL).href === link));
+// Tautan yang boleh dikirim hanya halaman bayar dan kuitansi pesanan milik penerimanya.
+function isOwnLink(link: string, customer: string, orders: Facts["orders"]): boolean {
+  const own = orders.filter((order) => order.customer === customer).flatMap(({ bills, receipts }) => [...bills.map(({ url }) => url), ...receipts.map(receiptPath)]);
+  return own.some((url) => new URL(url, env().APP_URL).href === link);
 }
 
 // "Jl. Contoh No. 1" bukan bagian dari "Jl. Contoh No. 12".
