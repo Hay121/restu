@@ -8,22 +8,24 @@ import type { GuideStep } from "@/domain/demo/scenarios";
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-m px-4 py-1.5 text-sm font-semibold";
 const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
 
-type Props = { steps: GuideStep[]; done: number[]; onPick: (step: GuideStep) => void; isPresenting?: boolean };
+type Props = { steps: GuideStep[]; done: number[]; onPick: (step: GuideStep) => void; isPresenting?: boolean; isShared?: boolean };
 
 // Panduan tiga menit (PRD §7.9). Di bilahnya cukup satu langkah, yaitu yang dipilih pengunjung atau yang berikutnya, supaya
 // ketiga panelnya kebagian tempat. Semua langkahnya ada di daftar periksa.
-export function Guide({ steps, done, onPick, isPresenting = false }: Props) {
-  const [chosen, setChosen] = useState<number | null>(null);
+export function Guide({ steps, done, onPick, isPresenting = false, isShared = false }: Props) {
+  const [chosen, setChosen] = useState<{ number: number; wasDone: boolean } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const undone = steps.filter(({ number }) => !done.includes(number));
-  const step = undone.find(({ number }) => number === chosen) ?? undone[0];
+  // Langkah yang memang sudah tercentang saat dipilih tetap ditawarkan sampai yang lain dipilih: ia sedang dicoba lagi.
+  const isOffered = chosen !== null && (chosen.wasDone || !done.includes(chosen.number));
+  const step = (isOffered && steps.find(({ number }) => number === chosen.number)) || undone[0];
   const total = steps.length;
   const progress = total - undone.length;
 
   function pick(next: GuideStep) {
     dialog.current?.close();
-    setChosen(next.number);
+    setChosen({ number: next.number, wasDone: done.includes(next.number) });
     onPick(next);
   }
 
@@ -49,6 +51,8 @@ export function Guide({ steps, done, onPick, isPresenting = false }: Props) {
       <p aria-live="polite" className={isPresenting ? "sr-only" : "min-w-0 grow basis-64 text-sm"}>
         {step ? (
           step.hint
+        ) : isShared ? (
+          "Semua langkah sudah pernah dicoba di toko bersama ini. Pilih lagi dari Panduan, atau kembalikan ke awal bila tidak ada juri lain yang sedang memakainya."
         ) : (
           <>
             Semua langkah sudah kamu coba. Catatan lengkapnya ada di{" "}
@@ -72,7 +76,7 @@ export function Guide({ steps, done, onPick, isPresenting = false }: Props) {
               Panduan tiga menit
             </h2>
             <p className="text-sm text-tinta-2">
-              {progress} dari {total} langkah selesai. Urutannya bebas.
+              {progress} dari {total} langkah selesai. Langkah 3 melanjutkan langkah 1, selebihnya bebas.
             </p>
           </div>
           <button type="button" onClick={() => dialog.current?.close()} className="-mt-2 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-m hover:bg-manual-lembut">

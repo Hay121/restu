@@ -153,7 +153,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
             </label>
             <ResetDemoButton isShared={isShared} isCompact />
           </div>
-          <Guide steps={guide} done={stage.guideDone} onPick={prepare} isPresenting={isPresenting} />
+          <Guide steps={guide} done={stage.guideDone} onPick={prepare} isPresenting={isPresenting} isShared={isShared} />
         </div>
 
         <StagePanels

@@ -23,6 +23,20 @@ describe("bilah Panduan", () => {
     expect(markup(all)).toContain('href="/audit"');
   });
 
+  // Juri kedua membuka toko yang semua langkahnya sudah dicentang juri pertama.
+  it("di toko bersama, tidak mengaku kamu yang mencobanya, dan langkah yang sudah tercentang bisa dicoba lagi", () => {
+    const all = GUIDE.map(({ number }) => number);
+    const { html, press } = openScreen(Guide, { steps: GUIDE, done: all, onPick: vi.fn(), isShared: true });
+    const shown = () => textOf(html().split("<dialog")[0] ?? "");
+    expect(shown()).toContain("sudah pernah dicoba di toko bersama ini");
+    expect(shown()).not.toContain("sudah kamu coba");
+    press("untuk langkah 2");
+    expect(shown()).toContain(`2. ${GUIDE[1]?.title}`);
+    expect(shown()).toContain(GUIDE[1]?.hint);
+    press("untuk langkah 6");
+    expect(shown()).toContain(GUIDE[5]?.hint);
+  });
+
   it("langkah yang fiturnya dimatikan tidak ikut dihitung, walau pernah dikerjakan", () => {
     expect(bar([1, 7], GUIDE.filter(({ number }) => number !== 7))).toContain("Panduan 1/8");
   });
@@ -46,6 +60,13 @@ it.each([
 ])("selama Mode Presentasi %s, tautannya menuju sebaliknya", (_state, isPresenting, address, name) => {
   const html = markupOf(Guide, { steps: GUIDE, done: [], onPick: () => {}, isPresenting });
   expect(html.match(/<a [^>]*href="([^"]*)"[^>]*>([^<]*Mode Presentasi)</)?.slice(1)).toEqual([address, name]);
+});
+
+// Batas diskonnya bisa diubah pengunjung, dan langkah ketiga membutuhkan pesanan dari langkah pertama.
+it("petunjuknya tetap benar sesudah batasnya diubah, dan menyebut langkah yang bergantung pada langkah lain", () => {
+  expect(GUIDE[1]?.hint).not.toContain("10%");
+  expect(GUIDE[2]?.hint).toMatch(/^Sesudah langkah 1,/);
+  expect(textOf(markup([]))).toContain("Langkah 3 melanjutkan langkah 1, selebihnya bebas.");
 });
 
 describe("daftar periksa", () => {

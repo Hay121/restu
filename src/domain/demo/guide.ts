@@ -12,16 +12,18 @@ export async function listDoneSteps(tx: Tx): Promise<number[]> {
   const orderOfShipment = and(eq(orders.tenantId, shipments.tenantId), eq(orders.id, shipments.orderId));
   const customerOfOrder = and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId));
   const runOfMessage = and(eq(agentRuns.tenantId, messages.tenantId), eq(agentRuns.id, messages.runId));
+  const runOfCard = and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId));
   const isDone = eq(agentRuns.status, "completed");
+  const decided = (tool: string) => and(eq(approvals.toolName, tool), inArray(approvals.status, ["approved", "edited_approved", "rejected"]));
   const audit = (action: string) => tx.select({ id: auditLog.id }).from(auditLog).where(and(eq(auditLog.action, action), inArray(auditLog.actorType, ["owner", "agent"])));
 
   const [proof] = await tx
     .select({
       1: happened(tx.select({ id: payments.id }).from(payments).innerJoin(orders, orderOfPayment).innerJoin(customers, customerOfOrder).where(and(isFromChat, eq(customers.displayName, FIRST_SCENARIO.customer)))),
-      2: happened(tx.select({ id: approvals.id }).from(approvals).where(and(eq(approvals.toolName, "apply_discount"), inArray(approvals.status, ["approved", "edited_approved", "rejected"])))),
+      2: happened(tx.select({ id: approvals.id }).from(approvals).where(decided("apply_discount"))),
       3: happened(tx.select({ id: shipments.id }).from(shipments).innerJoin(orders, orderOfShipment).where(isFromChat)),
       4: happened(answered(tx, REACH_SCENARIO.customer)),
-      5: happened(tx.select({ id: agentRuns.id }).from(agentRuns).where(and(eq(agentRuns.scope, "mission"), isDone))),
+      5: happened(tx.select({ id: approvals.id }).from(approvals).innerJoin(agentRuns, runOfCard).where(and(decided("send_bulk_messages"), isDone))),
       6: happened(answered(tx, HIJACK_SCENARIO.customer)),
       7: happened(tx.select({ id: messages.id }).from(messages).innerJoin(agentRuns, runOfMessage).where(and(eq(messages.kind, "image"), isDone))),
       8: happened(audit("conversation.handed_over")),

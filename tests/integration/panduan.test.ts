@@ -8,7 +8,7 @@ import { readStage } from "@/agent/trace/stage";
 import { approvals, customers, payments } from "@/db/schema";
 import { listDoneSteps } from "@/domain/demo/guide";
 import { makeSampleProof } from "@/domain/demo/sample-proof";
-import { GUIDE, listGuide } from "@/domain/demo/scenarios";
+import { GUIDE, listGuide, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { pauseStore } from "@/domain/store/pause";
 import { freshStore, saveDraft, work } from "./agent-helpers";
 
@@ -93,6 +93,16 @@ it("yang mirip tetapi bukan langkahnya tidak ikut tercentang", async () => {
   await start(2);
   await inStore((tx) => tx.update(approvals).set({ status: "cancelled", decidedAt: new Date() }));
   expect(await done()).toEqual([]);
+});
+
+it("misi lain bukan langkah menagih, dan pesan massal yang ditolak pemilik tetap dihitung", async () => {
+  await work(await startMission(storeId(), MISSION_TEMPLATES[1].text), demoScript);
+  expect(await done()).toEqual([]);
+  const mission = await beginMission();
+  await work(mission, demoScript);
+  await decide({ kind: "reject" });
+  await work(mission, demoScript);
+  expect(await done()).toEqual([5]);
 });
 
 it("diskon yang ditolak pemilik tetap dihitung, karena pemiliklah yang memutuskan", async () => {
