@@ -6,6 +6,7 @@ import { readMandate } from "@/agent/mandate/view";
 import { ownerSettingsOf, parseMandate, type OwnerSettings } from "@/agent/policy/mandate";
 import type { RunRef } from "@/agent/runtime/history";
 import { updateTrust } from "@/agent/trust/record";
+import { readTrust } from "@/agent/trust/view";
 import { auditLog, orders, tenants, trustStats } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { createSandbox } from "@/domain/demo/sandbox";
@@ -321,6 +322,53 @@ describe("usulan kenaikan batas", () => {
       expect(await proposals()).toMatchObject([{ status: "pending" }]);
       expect(await limits()).toEqual(before);
     });
+  });
+});
+
+describe("yang dibaca di halaman Batas Kuasa", () => {
+  const view = () => inStore((tx) => readTrust(tx));
+  const count = (...rows: Partial<typeof trustStats.$inferInsert>[]) =>
+    inStore((tx) => tx.insert(trustStats).values(rows.map((row) => ({ tenantId: storeId(), patternKey: "", ...row }))));
+
+  it("belum ada yang dihitung di toko baru", async () => {
+    expect(await view()).toMatchObject({ target: 5, patterns: [] });
+  });
+
+  it("tiap pola diurutkan menurut batasnya, lalu dari nilai yang paling kecil", async () => {
+    await count(
+      { patternKey: "refund:0-50000", streak: 1, approved: 1 },
+      { patternKey: "discount:15-20", streak: 3, approved: 4, edited: 1, rejected: 2 },
+      { patternKey: "discount:5-10" },
+    );
+    expect(await view()).toMatchObject({
+      patterns: [
+        { name: "diskon 5–10%", progress: { kind: "automatic" } },
+        { name: "diskon 15–20%", streak: 3, approved: 4, edited: 1, rejected: 2, progress: { kind: "counting", left: 2 } },
+        { name: "refund Rp0–Rp50.000", streak: 1, progress: { kind: "counting", left: 4 } },
+      ],
+    });
+  });
+
+  it("mengikuti usulannya, dari menunggu sampai berlaku", async () => {
+    await propose();
+    expect((await view())?.patterns).toMatchObject([{ progress: { kind: "proposed" } }]);
+    await decide({ kind: "approve" });
+    expect((await view())?.patterns).toMatchObject([{ streak: 0, approved: 5, progress: { kind: "automatic" } }]);
+  });
+
+  it("mengikuti waktu dan ambang yang dipakai saat menghitungnya", async () => {
+    const config = env();
+    config.TRUST_STREAK_TARGET = 3;
+    onTestFinished(() => void (config.TRUST_STREAK_TARGET = 5));
+    await count({ patternKey: "discount:15-20", streak: 3, approved: 3, rejected: 1, lastRejectedAt: new Date("2026-12-20T03:00:00Z") });
+    const at = async (time: string) => (await inStore((tx) => readTrust(tx, new Date(time))))?.patterns[0]?.progress;
+    expect(await at("2026-12-25T03:00:00Z")).toEqual({ kind: "held", until: new Date("2027-01-03T03:00:00Z") });
+    expect(await at("2027-01-03T03:00:00Z")).toEqual({ kind: "due", to: 20 });
+  });
+
+  it("tidak ada bila fiturnya dimatikan", async () => {
+    turnOff();
+    expect(await view()).toBeNull();
   });
 });
 

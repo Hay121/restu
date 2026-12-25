@@ -118,6 +118,11 @@ describe("halamannya", () => {
     expect(shown).not.toContain("Simpan"); // Belum ada yang diubah.
   });
 
+  it("bagian yang tidak ikut disimpan bersama batasnya tampil di antara aturan terkunci dan riwayat", () => {
+    const shown = textOf(markupOf(MandateForm, { initial: view, children: "Bagian lain" }));
+    expect(shown).toMatch(/Selalu dilarang.*Bagian lain.*Riwayat perubahan/);
+  });
+
   it("di tingkat Dampingi, Otomatis tidak bisa dipilih untuk aksi yang menunggu, dan yang terpilih Perlu restu", () => {
     const html = htmlOf({ autonomy_level: "dampingi" });
     const discount = choicesOf(html, "apply_discount");

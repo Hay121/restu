@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MandateView, OwnerSettings } from "@/agent/mandate/view";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
@@ -18,7 +18,8 @@ const UNSAVED = "Perubahanmu belum disimpan. Simpan atau batalkan dulu.";
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-m px-4 font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
 
 // Batas Kuasa (PRD §7.5 S8). Perubahan baru berlaku sesudah disimpan, dan tiap simpanan menjadi versi baru.
-export function MandateForm({ initial }: { initial: MandateView }) {
+// children: bagian yang tidak ikut disimpan bersama batasnya.
+export function MandateForm({ initial, children }: { initial: MandateView; children?: ReactNode }) {
   const [saved, setSaved] = useState(initial);
   const [settings, setSettings] = useState(initial.settings);
   const [openedVersion] = useState(initial.version);
@@ -116,6 +117,7 @@ export function MandateForm({ initial }: { initial: MandateView }) {
         </div>
         <div className="grid min-w-0 grid-cols-1 content-start gap-12">
           <LockedRules />
+          {children}
           <History versions={saved.history} />
         </div>
       </div>
