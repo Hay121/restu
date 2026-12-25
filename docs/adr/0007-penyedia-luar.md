@@ -63,7 +63,7 @@ Dokumentasinya tidak menjawab hal-hal ini. Yang bertanda ✓ ikut terjawab oleh 
 | Apakah *refund* jalan di mode uji Xendit? | Menentukan apakah skenario *refund* bisa didemokan dengan Xendit |
 | Bagaimana membayar tagihan Payment Session di mode uji? | PRD menyebut tombol simulasi di halaman Invoice. Untuk Payment Session tidak ada keterangannya |
 | Apakah mengecek ongkir di mode uji berbayar? | PRD menyebut berbayar. [Halaman mode uji](https://biteship.com/id/docs/sandbox) kini menyebut tidak dihitung ke kuota bulanan, dan halaman biayanya tidak bisa dibuka |
-| Apakah kunci uji Xendit selalu diawali `xnd_development_`? | `pnpm providers:try` menolak kunci lain. Awalan itu tidak ditemukan di halaman yang dibaca |
+| Apakah kunci asli Xendit selalu diawali `xnd_production_`? | Hanya awalan itu yang ditolak, dan ia tidak ditemukan di halaman yang dibaca |
 
 ## Akibat
 

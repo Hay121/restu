@@ -46,8 +46,8 @@ function tryProviders(variables: Record<string, string>, ...args: string[]) {
 
 describe("pnpm providers:try", () => {
   it.each([
-    ["Xendit", { ...BITESHIP, XENDIT_SECRET_KEY: "xnd_production_rahasia" }, "XENDIT_SECRET_KEY bukan kunci uji"],
-    ["Biteship", { ...XENDIT, BITESHIP_API_KEY: "biteship_live.rahasia" }, "BITESHIP_API_KEY bukan kunci uji"],
+    ["Xendit", { ...BITESHIP, XENDIT_SECRET_KEY: "xnd_production_rahasia" }, "XENDIT_SECRET_KEY: harus kunci mode uji"],
+    ["Biteship", { ...XENDIT, BITESHIP_API_KEY: "biteship_live.rahasia" }, "BITESHIP_API_KEY: harus kunci mode uji"],
   ])("kunci %s yang asli ditolak sebelum ada yang dikirim", (_name, variables, reason) => {
     const { code, text, sent } = tryProviders(variables, "--pesan-kurir");
     expect({ code, sent }).toEqual({ code: 1, sent: [] });

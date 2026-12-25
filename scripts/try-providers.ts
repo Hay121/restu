@@ -1,7 +1,7 @@
 // Mencoba Xendit dan Biteship yang asli dalam mode uji, lewat kode yang sama dengan yang dipakai aplikasi.
 //   pnpm providers:try                 membuat lalu menutup satu tagihan uji, dan menanyakan ongkir Bogor ke Jakarta
 //   pnpm providers:try --pesan-kurir   ditambah memesan lalu membatalkan satu kurir uji
-// Kuncinya dibaca dari .env.local. Penyedia tanpa kunci dilewati, dan kunci yang bukan kunci uji ditolak.
+// Kuncinya dibaca dari .env.local. Penyedia tanpa kunci dilewati, dan kunci mode asli ditolak src/lib/env.ts.
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { CUSTOMERS, STORE } from "../src/db/seed/data.ts";
@@ -12,7 +12,6 @@ import { env, type Env } from "../src/lib/env.ts";
 import { formatRupiah } from "../src/lib/money.ts";
 
 const BOOK_COURIER = "--pesan-kurir";
-const TEST_KEYS = { XENDIT_SECRET_KEY: "xnd_development_", BITESHIP_API_KEY: "biteship_test." } as const;
 
 const ADVICE: Record<FailureKind, string> = {
   unavailable: "Belum ada yang dikerjakan. Periksa kunci, izin kunci, saldo, dan sambungan internet.",
@@ -102,9 +101,6 @@ const unknown = args.find((arg) => arg !== BOOK_COURIER);
 if (unknown) stop(`${unknown} tidak dikenal. Yang ada hanya ${BOOK_COURIER}.`);
 
 const config = readConfig();
-for (const [name, prefix] of Object.entries(TEST_KEYS) as [keyof typeof TEST_KEYS, string][]) {
-  if (config[name] && !config[name].startsWith(prefix)) stop(`${name} bukan kunci uji, yang awalannya "${prefix}".`);
-}
 if (!config.XENDIT_SECRET_KEY && !config.BITESHIP_API_KEY) stop("XENDIT_SECRET_KEY dan BITESHIP_API_KEY belum diisi di .env.local.");
 
 await attempt("Xendit", config.XENDIT_SECRET_KEY, () => tryXendit(config));
