@@ -56,7 +56,7 @@ Run yang sedang berjalan tidak perlu dihentikan dulu. Id run-nya sudah tidak ada
 
 ### 5. Status AI diambil dari panggilan terakhir
 
-PRD §6.10 meminta `/api/health` memanggil AI dengan panggilan kecil yang disimpan 60 detik. Tidak diikuti: monitor yang datang tiap lima menit saja sudah memakan 288 permintaan sehari, sedangkan jatah gratis model terbesar sekitar 500 menurut laporan pengguna. Sebagai gantinya, setiap panggilan agen yang berhasil atau gagal meninggalkan catatan, dan itulah yang dilaporkan beserta jamnya. Kalau situsnya sepi, keadaannya bisa sudah lama; halamannya mengatakan begitu.
+PRD §6.10 meminta `/api/health` memanggil AI dengan panggilan kecil yang disimpan 60 detik. Tidak diikuti: monitor yang datang tiap lima menit saja sudah memakan 288 permintaan sehari, sedangkan jatah gratis model terbesar sekitar 500 menurut laporan pengguna. Sebagai gantinya, setiap panggilan agen yang berhasil atau gagal meninggalkan catatan, dan itulah yang dilaporkan beserta jamnya. Permintaan yang ditolak penjaga jatah kita sendiri tidak dicatat sebagai kegagalan, supaya juri yang jatahnya masih ada tidak dialihkan ke Mode Tur. Kalau situsnya sepi, keadaannya bisa sudah lama; halamannya mengatakan begitu.
 
 Kode 503 tetap hanya untuk basis data mati atau RLS yang tidak berlaku. AI yang gagal dijawab 200 dengan `"status":"terbatas"`, jadi tim yang juga ingin alarm untuk itu bisa meminta monitornya mencari teks `"status":"ok"`.
 

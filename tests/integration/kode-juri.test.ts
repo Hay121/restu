@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { agentLlm } from "@/agent/llm/models";
 import { quotaDay } from "@/agent/llm/quota";
 import { tourReason } from "@/agent/llm/status";
 import { workOn } from "@/agent/runtime/triggers";
@@ -108,9 +109,11 @@ describe("kode yang benar", () => {
   // Bagian juri dari jatahnya sengaja tidak bisa dipakai pengunjung, jadi "habis" bagi pengunjung belum berarti habis bagi juri.
   it("tetap membuka tokonya saat jatah AI untuk pengunjung habis", async () => {
     useSettings({ LLM_MODE: "live", LLM_MODEL_AGENT: "gemini-juri-tur", LLM_FALLBACK_CHAIN: [], LLM_DAILY_REQUEST_LIMITS: { "gemini-juri-tur": 20 }, LLM_JUDGE_RESERVE_PCT: 25 });
-    onTestFinished(async () => void (await owner`delete from usage_counters where scope = 'llm:gemini-juri-tur'`));
+    onTestFinished(async () => void (await owner`delete from usage_counters where scope like '%gemini-juri-tur%'`));
     await owner`insert into usage_counters (scope, window_start, count) values ('llm:gemini-juri-tur', ${quotaDay(new Date()).toISOString()}, 15)`;
     expect(await tourReason()).toBe("jatah");
+    // Pertanyaan pengunjung ditolak hitungan jatahnya, bukan oleh Google. Juri tidak boleh membacanya sebagai AI yang mati.
+    await expect(agentLlm(randomUUID()).generate({ instructions: "", messages: [], tools: [] })).rejects.toMatchObject({ reason: "out_of_quota" });
     expect(await tourReason(JUDGE_STORE_ID)).toBeNull();
     expect((await enter(CODE)).location).toBe("/demo");
   });

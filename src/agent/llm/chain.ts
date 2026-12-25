@@ -14,11 +14,14 @@ export const CHAIN_SECONDS = 60;
 // Dari yang paling kecil harapannya. Bila semua model gagal, yang dilaporkan sebab dengan harapan terbesar.
 const REASONS: FailureReason[] = ["out_of_quota", "broken", "busy", "bad_answer"];
 
+// wasCalled: false bila tidak satu model pun sempat dipanggil, karena jatahnya habis menurut hitungan kita sendiri.
 export class LlmUnavailableError extends Error {
   readonly reason: FailureReason;
-  constructor(message: string, reason: FailureReason) {
+  readonly wasCalled: boolean;
+  constructor(message: string, reason: FailureReason, wasCalled = true) {
     super(message);
     this.reason = reason;
+    this.wasCalled = wasCalled;
   }
 }
 
@@ -29,12 +32,14 @@ export function chain(models: ChainModel[], { attemptMs = 20_000, totalMs = CHAI
       const timeIsUp = AbortSignal.timeout(totalMs);
       const failures: string[] = [];
       let reason: FailureReason = "out_of_quota";
+      let wasCalled = false;
       for (const { id, takeQuota, call } of models) {
         if (timeIsUp.aborted) break;
         if (!(await takeQuota())) {
           failures.push(`${id}: jatah hari ini habis`);
           continue;
         }
+        wasCalled = true;
         try {
           return await call(request, AbortSignal.any([timeIsUp, AbortSignal.timeout(attemptMs)]));
         } catch (error) {
@@ -44,7 +49,7 @@ export function chain(models: ChainModel[], { attemptMs = 20_000, totalMs = CHAI
           if (REASONS.indexOf(cause) > REASONS.indexOf(reason)) reason = cause;
         }
       }
-      throw new LlmUnavailableError(failures.join("; "), reason);
+      throw new LlmUnavailableError(failures.join("; "), reason, wasCalled);
     },
   };
 }

@@ -13,7 +13,7 @@ Kode dibekukan 4 Januari, tetapi situsnya harus hidup sampai penjurian selesai. 
 ## Alur
 
 1. `checkHealth()` bertanya sekali ke basis data: apakah ia menjawab, apakah peran aplikasi bisa melewati RLS, dan bagaimana catatan AI-nya.
-2. **Model AI** dinilai dari panggilan terakhir yang benar-benar terjadi. Setiap kali AI menjawab atau gagal, `recorded()` menulis satu baris hitungan, paling banyak satu per menit. Kegagalan yang lebih lama dari 15 menit tidak dihitung lagi. Keadaan yang sama menentukan kapan pengunjung baru dialihkan ke [Mode Tur](mode-tur.md). Kalau jatah untuk pengunjung sudah habis di semua model, itu yang dilaporkan.
+2. **Model AI** dinilai dari panggilan terakhir yang benar-benar terjadi. Setiap kali AI menjawab atau gagal, `recorded()` menulis satu baris hitungan, paling banyak satu per menit. Permintaan yang ditolak penjaga jatah kita sendiri tidak dicatat, karena AI-nya memang tidak dipanggil. Kegagalan yang lebih lama dari 15 menit tidak dihitung lagi. Keadaan yang sama menentukan kapan pengunjung baru dialihkan ke [Mode Tur](mode-tur.md). Kalau jatah untuk pengunjung sudah habis di semua model, itu yang dilaporkan.
 3. **Pembayaran dan kurir** dibaca dari konfigurasi: `nyata` atau `simulasi`. Yang nyata pun selalu mode uji, dan layarnya mengatakan begitu. Penyedianya tidak dipanggil.
 4. Kode jawabannya 503 hanya bila basis data mati atau pemisah antartoko tidak berlaku. AI yang terganggu dijawab 200 dengan `"status":"terbatas"`, karena aplikasinya masih bisa dibuka.
 5. Jawaban 200 boleh disimpan jaringan Vercel selama 60 detik. Jadi seribu pengunjung dalam semenit tetap satu kueri. Jawaban 503 tidak disimpan.

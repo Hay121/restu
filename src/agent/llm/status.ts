@@ -5,6 +5,7 @@ import { agentModels, env, type Env } from "../../lib/env.ts";
 import { logError } from "../../lib/logger.ts";
 import { takeSlot } from "../../lib/ratelimit.ts";
 import { addMinutes } from "../../lib/time.ts";
+import { LlmUnavailableError } from "./chain.ts";
 import type { LlmClient } from "./client.ts";
 import { dailyLimit, quotaDay, quotaScope } from "./quota.ts";
 
@@ -20,7 +21,8 @@ const FAILURE_COUNTS_MINUTES = 15;
 const scopeOf = (outcome: "berhasil" | "gagal", config: Env) => `panggilan-ai:${config.LLM_MODEL_AGENT}:${outcome}`;
 
 // Mencatat menit terakhir AI menjawab dan menit terakhir ia gagal. Halaman status membacanya, jadi keadaan AI diketahui
-// tanpa memanggilnya. Memanggil AI tiap kali diperiksa akan menghabiskan jatah gratisnya.
+// tanpa memanggilnya. Memanggil AI tiap kali diperiksa akan menghabiskan jatah gratisnya. Permintaan yang ditolak karena
+// jatah pengunjung habis tidak dicatat: AI-nya tidak dipanggil, dan bagi juri jatahnya masih ada.
 export const recorded = (llm: LlmClient, config: Env): LlmClient => ({
   async generate(request) {
     try {
@@ -28,7 +30,7 @@ export const recorded = (llm: LlmClient, config: Env): LlmClient => ({
       await note(scopeOf("berhasil", config));
       return turn;
     } catch (error) {
-      await note(scopeOf("gagal", config));
+      if (!(error instanceof LlmUnavailableError) || error.wasCalled) await note(scopeOf("gagal", config));
       throw error;
     }
   },

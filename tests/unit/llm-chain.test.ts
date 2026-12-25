@@ -56,6 +56,15 @@ describe("rantai model", () => {
     await expect(attempt).rejects.toThrow("utama: utama rusak; cadangan: jatah hari ini habis");
   });
 
+  // Jatah yang habis menurut hitungan sendiri bukan gangguan di Google, jadi tidak boleh dicatat sebagai kegagalan AI.
+  it.each([
+    ["tidak satu pun, karena jatahnya habis", [usedUp("a"), usedUp("b")], false],
+    ["satu, lalu gagal", [usedUp("a"), failing("b")], true],
+    ["satu, lalu Google sendiri yang bilang jatahnya habis", [failing("a", dailyLimit), usedUp("b")], true],
+  ])("menyebut apakah ada model yang sempat dipanggil: %s", async (_case, models, wasCalled) => {
+    await expect(chain(models).generate(request)).rejects.toMatchObject({ wasCalled });
+  });
+
   // "busy" membuat agen menunggu dulu, "bad_answer" langsung dicoba lagi, dan dua lainnya mengakhiri run.
   it.each([
     ["semua jatah habis", [usedUp("a"), usedUp("b")], "out_of_quota"],
