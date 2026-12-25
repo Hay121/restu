@@ -95,7 +95,7 @@ export async function isInStore(tx: Tx, { id, status }: Pick<Order, "id" | "stat
 }
 
 // Barang yang dananya sudah dikembalikan tidak ikut dikemas.
-function withoutRefunded<Line extends { sku: string; qty: number }>(lines: Line[], refunded: RefundItem[]): Line[] {
+export function withoutRefunded<Line extends { sku: string; qty: number }>(lines: Line[], refunded: RefundItem[]): Line[] {
   const left = new Map(refunded.map(({ sku, qty }) => [sku, qty]));
   return lines.flatMap((line) => {
     const taken = Math.min(line.qty, left.get(line.sku) ?? 0);

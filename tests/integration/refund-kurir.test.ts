@@ -6,8 +6,10 @@ import { receiveEvent } from "@/agent/runtime/inbox";
 import { LockLostError } from "@/agent/runtime/locks";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
-import { auditLog, idempotencyKeys, orders, payments, products, refunds, shipments } from "@/db/schema";
+import { auditLog, customers, idempotencyKeys, orders, payments, products, refunds, shipments } from "@/db/schema";
 import { recordShipment } from "@/domain/shipping/shipment";
+import { readSales } from "@/domain/store/sales";
+import { readToday } from "@/domain/store/today";
 import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
 import { mockShipping } from "@/integrations/shipping/mock";
@@ -224,6 +226,21 @@ describe("refund yang masih diproses penyedianya", () => {
     expect(await readChat()).toHaveLength(before);
     const [entry] = await inStore((tx) => tx.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(1));
     expect(entry).toMatchObject({ action: "order.refund_failed", summary: `Refund Rp148.000 untuk ${CODE} gagal di penyedianya` });
+  });
+
+  it("yang gagal tidak mengurangi omzet dan belanja pelanggannya, karena uangnya masih di toko", async () => {
+    const money = () =>
+      inStore(async (tx) => {
+        const [customer] = await tx.select().from(customers).where(eq(customers.displayName, "Mbak Intan"));
+        const { total } = await readSales(tx, { from: "2020-01-01", to: "2040-01-01" });
+        return [(await readToday(tx, new Date(0))).incomeIdr, total.incomeIdr, customer?.totalSpentIdr ?? 0];
+      });
+    const before = await money();
+    await refundLater();
+    expect(await money()).toEqual(before.map((idr) => idr - 148_000));
+    vi.spyOn(mockPayments, "getRefund").mockResolvedValue("failed");
+    await hear();
+    expect(await money()).toEqual(before);
   });
 
   it("yang belum juga pasti tidak mengubah apa pun, dan kabar kedua tidak mengulang", async () => {

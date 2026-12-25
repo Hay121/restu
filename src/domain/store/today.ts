@@ -1,7 +1,8 @@
 import { and, asc, count, eq, gte, inArray, min, notInArray, sum } from "drizzle-orm";
-import { customers, orders, payments } from "../../db/schema.ts";
+import { customers, orders, payments, refunds } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { startOfDay } from "../../lib/time.ts";
+import { returnedIdr } from "../payments/refund.ts";
 
 export type Today = Awaited<ReturnType<typeof readToday>>;
 
@@ -14,8 +15,9 @@ export async function readToday(tx: Tx, now = new Date()) {
     .from(orders)
     .where(and(gte(orders.createdAt, midnight), notInArray(orders.status, ["draft", "cancelled"])));
   const [paid] = await tx
-    .select({ amountIdr: sum(payments.amountIdr).mapWith(Number), refundedIdr: sum(payments.refundedIdr).mapWith(Number) })
+    .select({ amountIdr: sum(payments.amountIdr).mapWith(Number), refundedIdr: sum(returnedIdr).mapWith(Number) })
     .from(payments)
+    .leftJoin(refunds, and(eq(refunds.tenantId, payments.tenantId), eq(refunds.paymentId, payments.id)))
     .where(and(eq(payments.status, "paid"), gte(payments.paidAt, midnight)));
   const [awaiting] = await tx
     .select({ count: count(), totalIdr: sum(orders.totalIdr).mapWith(Number), oldestAt: min(orders.createdAt) })

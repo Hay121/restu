@@ -24,6 +24,9 @@ export const REFUND_STATE: Record<RefundStatus, string> = {
   failed: "gagal di penyedianya, jadi uangnya masih di toko",
 };
 
+// Dana yang benar-benar keluar, untuk kueri yang ikut membaca refunds. Yang gagal di penyedianya masih ada di toko.
+export const returnedIdr = sql<number>`case when ${refunds.status} = 'failed' then 0 else ${payments.refundedIdr} end`;
+
 export type RefundPlan = {
   order: Order;
   payment: Payment;
@@ -203,6 +206,9 @@ export async function settleRefund(tx: Tx, { tenantId, refundId, status }: { ten
     .innerJoin(payments, and(eq(payments.tenantId, orders.tenantId), eq(payments.orderId, orders.id)))
     .where(eq(payments.id, refund.paymentId));
   if (!order) throw new Error("Pesanan refund ini tidak ditemukan.");
+  if (status === "failed") {
+    await tx.update(customers).set({ totalSpentIdr: sql`${customers.totalSpentIdr} + ${refund.amountIdr}` }).where(eq(customers.id, order.customerId));
+  }
   await recordAudit(tx, {
     tenantId,
     actorType: "system",

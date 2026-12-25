@@ -1,9 +1,11 @@
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
-import { customers, orderItems, orders, payments } from "../../db/schema.ts";
+import { customers, orderItems, orders, payments, refunds } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { toCsv } from "../../lib/csv.ts";
 import { addHours, formatDate, formatIsoDate, formatSheetTime, startOfDate } from "../../lib/time.ts";
 import { BusinessError } from "../errors.ts";
+import { returnedIdr } from "../payments/refund.ts";
+import { withoutRefunded } from "../shipping/shipment.ts";
 
 const MAX_DAYS = 31;
 const BEST_SELLERS = 5;
@@ -38,11 +40,13 @@ export async function readSales(tx: Tx, range: DayRange) {
       discountIdr: orders.discountIdr,
       shippingCostIdr: orders.shippingCostIdr,
       paidIdr: payments.amountIdr,
-      refundedIdr: payments.refundedIdr,
+      refundedIdr: returnedIdr.mapWith(Number),
+      refundedItems: refunds.items,
     })
     .from(payments)
     .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
     .innerJoin(customers, and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)))
+    .leftJoin(refunds, and(eq(refunds.tenantId, payments.tenantId), eq(refunds.paymentId, payments.id)))
     .where(and(eq(payments.status, "paid"), isWithin))
     .orderBy(asc(payments.paidAt), asc(orders.code));
   const items = await tx.select().from(orderItems).where(inArray(orderItems.orderId, paid.map(({ id }) => id))).orderBy(asc(orderItems.name));
@@ -52,8 +56,9 @@ export async function readSales(tx: Tx, range: DayRange) {
     goods: items.filter(({ orderId }) => orderId === order.id).map(({ qty, name }) => `${qty} ${name}`).join(", "),
     incomeIdr: order.paidIdr - order.refundedIdr,
   }));
-  const isKept = (orderId: string) => rows.some(({ id, status }) => id === orderId && status !== "cancelled" && status !== "refunded");
-  return { range, rows, total: totalOf(rows), bestSellers: rankGoods(items.filter(({ orderId }) => isKept(orderId))) };
+  const kept = rows.filter(({ status }) => status !== "cancelled" && status !== "refunded");
+  const sold = kept.flatMap(({ id, refundedItems }) => withoutRefunded(items.filter(({ orderId }) => orderId === id), refundedItems ?? []));
+  return { range, rows, total: totalOf(rows), bestSellers: rankGoods(sold) };
 }
 
 const AMOUNTS = ["subtotalIdr", "discountIdr", "shippingCostIdr", "paidIdr", "refundedIdr", "incomeIdr"] as const;

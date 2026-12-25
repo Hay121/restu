@@ -4,7 +4,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { queueEvent } from "@/agent/runtime/events";
 import { startMission } from "@/agent/runtime/missions";
 import { GET } from "@/app/kuitansi/[token]/route";
-import { auditLog, files, orders, payments } from "@/db/schema";
+import { auditLog, files, orders, payments, refunds } from "@/db/schema";
 import { readReceipt, saveReceipt } from "@/domain/files/receipt";
 import { receiptPath } from "@/domain/files/receipt-link";
 import { drawReceipt } from "@/domain/files/receipt-pdf";
@@ -70,6 +70,15 @@ describe("isi kuitansi dari basis data", () => {
     await inStore((tx) => tx.update(payments).set({ refundedIdr: 39_500 }).where(eq(payments.orderId, id)));
     const { lines } = await draw("KTH-1008");
     for (const text of ["Rp239.500", "Sudah dikembalikan", "-Rp39.500"]) expect(lines).toContain(text);
+  });
+
+  it("refund yang gagal di penyedianya tidak ditulis sudah dikembalikan", async () => {
+    await inStore(async (tx) => tx.update(payments).set({ refundedIdr: 39_500 }).where(eq(payments.orderId, (await readOrderByCode(tx, "KTH-1008")).id)));
+    await inStore(async (tx) => {
+      const [bill] = await tx.select({ id: payments.id }).from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).where(eq(orders.code, "KTH-1008"));
+      await tx.insert(refunds).values({ tenantId: storeId(), paymentId: bill?.id ?? "", reason: "Tes", providerRef: "tes", amountIdr: 39_500, items: [], status: "failed" });
+    });
+    expect((await draw("KTH-1008")).lines).not.toContain("Sudah dikembalikan");
   });
 
   it("pesanan yang belum lunas tidak punya kuitansi", async () => {

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { queueEvent } from "@/agent/runtime/events";
 import { startMission } from "@/agent/runtime/missions";
-import { auditLog, customers, files, orders } from "@/db/schema";
+import { auditLog, customers, files, orders, payments, refunds } from "@/db/schema";
 import { dayRange, describeRange, readSales, salesToCsv } from "@/domain/store/sales";
 import { readToday } from "@/domain/store/today";
 import { call, freshStore, readOrderByCode, script, work } from "./agent-helpers";
@@ -52,6 +52,14 @@ describe("angka penjualan", () => {
     expect(rows).toHaveLength(2);
     expect(bestSellers).toEqual([{ name: "Cold Brew 1 liter", qty: 2 }]);
     expect(total.paidIdr).toBe(387_500);
+  });
+
+  it("barang yang dananya kembali sebagian hanya dihitung sisanya", async () => {
+    await inStore(async (tx) => {
+      const [bill] = await tx.select({ id: payments.id }).from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).where(eq(orders.code, "KTH-1015"));
+      await tx.insert(refunds).values({ tenantId: storeId(), paymentId: bill?.id ?? "", reason: "Tes", providerRef: "tes", amountIdr: 65_000, items: [{ sku: "KTH-CBR-1L", name: "Cold Brew 1 liter", qty: 1 }] });
+    });
+    expect((await sales()).bestSellers).toContainEqual({ name: "Cold Brew 1 liter", qty: 1 });
   });
 
   it("hari tanpa pembayaran: semuanya nol, bukan galat", async () => {

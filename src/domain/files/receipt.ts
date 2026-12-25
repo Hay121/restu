@@ -6,6 +6,7 @@ import { findCustomer } from "../customers/find.ts";
 import { BusinessError } from "../errors.ts";
 import { listOrderItems } from "../orders/find.ts";
 import { findLatestPayment } from "../payments/bill.ts";
+import { findRefund } from "../payments/refund.ts";
 
 type Order = typeof orders.$inferSelect;
 
@@ -50,7 +51,7 @@ export async function readReceipt(tx: Tx, order: Order, now: Date): Promise<Rece
     discountIdr: order.discountIdr,
     shippingCostIdr: order.shippingCostIdr,
     paidIdr: payment.amountIdr,
-    refundedIdr: payment.refundedIdr,
+    refundedIdr: (await findRefund(tx, payment.id))?.status === "failed" ? 0 : payment.refundedIdr,
   };
 }
 
