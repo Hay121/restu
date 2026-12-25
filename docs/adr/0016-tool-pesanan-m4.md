@@ -18,7 +18,7 @@ PRD §5.4 menaruh tiga *tool* pesanan di P1: `cancel_order`, `track_shipment`, d
 | Yang boleh ditindaklanjuti | Tidak diatur | Pesanan yang menunggu dibayar atau menunggu paketnya sampai | Selain itu tidak ada yang bisa berubah sendiri |
 | Banyaknya jadwal | Paling banyak 3 untuk satu pesanan | Sama, dan hanya satu yang menunggu | Jadwal yang bertumpuk berarti pelanggan ditagih beberapa kali sekaligus |
 | Jamnya | Tidak diatur | Digeser ke 08.00 sampai 20.00 WIB | Pengingat tengah malam mengganggu orang |
-| Pelanggan menulis lebih dulu | Tidak diatur | Jadwalnya selesai, dan kartu yang menunggu ditarik | Percakapannya sudah berjalan lagi, dan pesannya tidak boleh tertahan menunggu keputusan tentang pengingat |
+| Pelanggan menulis lebih dulu, membayar, atau paketnya sampai | Tidak diatur | Jadwalnya selesai, dan kartu yang menunggu ditarik | Pengingatnya tidak diperlukan lagi, dan pesan atau pembayarannya tidak boleh tertahan menunggu keputusan tentang pengingat |
 | Kolom `scheduled_jobs` | `kind, run_at, payload, status, attempts` (§6.4) | `topic, run_at, note, started_at` | Yang dijadwalkan hanya satu jenis. Diulang atau tidaknya sudah diatur run peristiwa |
 
 ## Batas yang diketahui

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LlmUnavailableError } from "@/agent/llm/chain";
@@ -16,7 +17,7 @@ import { listUnfinishedStores } from "@/domain/store/unfinished";
 import { addHours, formatWib } from "@/lib/time";
 import { call, freshStore, openingOf, readOrderByCode, script, send, work } from "./agent-helpers";
 
-const { inStore, storeId, say, startRun, tryToStart, readRun, readChat, readApprovals, setMandate } = freshStore();
+const { inStore, storeId, say, startRun, tryToStart, readRun, readChat, readApprovals, setMandate, decide } = freshStore();
 beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
 
 const FAJAR = "Fajar Nugroho", CODE = "KTH-1014"; // Belum dibayar sejak kemarin.
@@ -197,11 +198,43 @@ describe("saat waktunya tiba", () => {
       expect(await events()).toHaveLength(1); // Pengingatnya tidak antre lagi.
     });
 
+    it("begitu ia membayar, kartunya ditarik dan pembayarannya yang diurus", async () => {
+      const [conversationId = ""] = await simulateStep(storeId(), { orderCode: CODE, step: "pay" });
+      await withdrawApprovals(storeId());
+      expect(await readApprovals()).toMatchObject([{ status: "cancelled" }]);
+      expect(await readRun(reminder)).toMatchObject({ status: "cancelled", error: "yang ditunggu sudah terjadi" });
+      const next = await tryToStart(conversationId);
+      expect(await readRun(next ?? reminder)).toMatchObject({ triggerType: "payment_event", status: "running" });
+      expect(await events()).toHaveLength(1); // Pengingatnya tidak antre lagi.
+    });
+
+    it("yang disetujui tepat sesudah ia membayar pun tidak terkirim", async () => {
+      const before = await readChat();
+      await simulateStep(storeId(), { orderCode: CODE, step: "pay" });
+      expect(await decide({ kind: "approve", messagesSeen: 0 })).toMatchObject({ status: "cancelled" });
+      expect(await readChat()).toEqual(before);
+    });
+
     it("dijeda pemilik: pengingatnya antre lagi, dan dilanjutkan sesudah jedanya dilepas", async () => {
       await pauseAgent(storeId());
       expect((await events()).map(({ status }) => status)).toEqual(["cancelled", "queued"]);
       const [conversationId = ""] = await resumeAgent(storeId());
       expect(await tryToStart(conversationId)).not.toBeNull();
+    });
+
+    // Yang dihitung hanya penghentian berturut-turut, bukan pengingat lama yang sudah selesai.
+    it.each([
+      ["dua pengingat sebelumnya selesai: antre lagi", "completed", 1],
+      ["sudah tiga kali berturut-turut dihentikan: menunggu pemiliknya", "cancelled", 0],
+    ] as const)("%s", async (_case, status, queued) => {
+      await inStore(async (tx) => {
+        const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, reminder.runId));
+        if (!run) throw new Error("Run tidak ditemukan.");
+        const earlier = { ...run, status, createdAt: addHours(run.createdAt, -48) };
+        await tx.insert(agentRuns).values([{ ...earlier, id: randomUUID() }, { ...earlier, id: randomUUID() }]);
+      });
+      await pauseAgent(storeId());
+      expect((await events()).filter((run) => run.status === "queued")).toHaveLength(queued);
     });
   });
 

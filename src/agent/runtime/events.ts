@@ -59,13 +59,14 @@ export async function listQueuedConversations(tx: Tx): Promise<string[]> {
   return queued.flatMap(({ id }) => id ?? []);
 }
 
-// Pemilik menghentikan agennya di tengah jalan. Peristiwanya antre lagi, tetapi tidak tanpa akhir: sesudah tiga kali,
-// pemilik yang memutuskan lewat "Coba lagi".
+// Pemilik menghentikan agennya di tengah jalan. Peristiwanya antre lagi, tetapi tidak tanpa akhir: sesudah tiga kali
+// berturut-turut, pemilik yang memutuskan lewat "Coba lagi".
 export async function requeueEvent(tx: Tx, { tenantId, orderId, triggerType }: EventRun, { isFreshStart = false } = {}) {
   if (!orderId) throw new Error("Run peristiwa tidak punya pesanan.");
-  if (triggerType === "schedule" && !(await findStartedFollowUp(tx, orderId))) return; // Pelanggannya menulis lebih dulu.
+  if (triggerType === "schedule" && !(await findStartedFollowUp(tx, orderId))) return; // Tidak ditunggu lagi.
   const isSame = and(eq(agentRuns.orderId, orderId), eq(agentRuns.triggerType, triggerType));
-  if (!isFreshStart && (await tx.$count(agentRuns, isSame)) >= MAX_RUNS) return;
+  const latest = await tx.select({ status: agentRuns.status }).from(agentRuns).where(isSame).orderBy(desc(agentRuns.createdAt)).limit(MAX_RUNS);
+  if (!isFreshStart && latest.length === MAX_RUNS && latest.every(({ status }) => status === "cancelled")) return;
   await queueEvent(tx, { tenantId, orderId, trigger: triggerType as EventTrigger });
 }
 

@@ -1,10 +1,11 @@
-import { and, asc, eq, gt, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, lte, ne, or } from "drizzle-orm";
 import { agentRuns, approvals, conversations, tenants, type BulkMessage } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { listUnclaimedMessages, requeueMessages } from "../../domain/conversations/queue.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { addNote } from "../../domain/notes/owner-notes.ts";
+import { findStartedFollowUp } from "../../domain/orders/followup.ts";
 import { env } from "../../lib/env.ts";
 import { requeueEvent } from "../runtime/events.ts";
 import { closeRun } from "../runtime/finish.ts";
@@ -121,24 +122,25 @@ function addsRecipient(asked: BulkMessage[], kept: BulkMessage[]): boolean {
   return new Set(codes).size < codes.length || codes.some((code) => !asked.some((message) => message.order_code === code));
 }
 
-// Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, percakapannya diambil alih pemilik, atau pelanggan yang
-// akan diingatkan menulis lebih dulu. Usulan Naik Kepercayaan hanya ditutup bila waktunya habis.
+// Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, percakapannya diambil alih pemilik, atau
+// pengingatnya tidak diperlukan lagi. Usulan Naik Kepercayaan hanya ditutup bila waktunya habis.
 // Satu transaksi untuk tiap kartu, jadi satu kartu yang sedang diputuskan tidak menahan yang lain.
 export async function withdrawApprovals(tenantId: string, now = new Date()) {
-  const isUnneeded = and(eq(agentRuns.triggerType, "schedule"), gt(conversations.lastCustomerMessageAt, agentRuns.startedAt));
   const isStopped = and(eq(approvals.kind, "action"), eq(tenants.agentPaused, true));
-  const isOver = or(lte(approvals.expiresAt, now), isStopped, ne(conversations.status, "agent"), isUnneeded); // Misi tidak punya percakapan.
-  const over = await withTenant(tenantId, (tx) =>
+  const isReminder = eq(agentRuns.triggerType, "schedule");
+  // Baru perkiraan: whyWithdrawn memeriksa tiap kartunya lagi. Misi tidak punya percakapan.
+  const mayBeOver = or(lte(approvals.expiresAt, now), isStopped, ne(conversations.status, "agent"), isReminder);
+  const waiting = await withTenant(tenantId, (tx) =>
     tx
       .select({ id: approvals.id })
       .from(approvals)
       .innerJoin(tenants, eq(tenants.id, approvals.tenantId))
       .leftJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
       .leftJoin(conversations, and(eq(conversations.tenantId, agentRuns.tenantId), eq(conversations.id, agentRuns.conversationId)))
-      .where(and(eq(approvals.status, "pending"), isOver))
+      .where(and(eq(approvals.status, "pending"), mayBeOver))
       .orderBy(asc(approvals.expiresAt)),
   );
-  for (const { id } of over) {
+  for (const { id } of waiting) {
     await withTenant(tenantId, async (tx) => {
       const proposal = await takeProposal(tx, id);
       if (proposal) return settleProposal(tx, proposal, { status: "expired" });
@@ -184,6 +186,8 @@ async function reject(tx: Tx, approval: Pending, { note, saveAsNote }: Rejection
 async function whyWithdrawn(tx: Tx, { run, expiresAt }: Pending, now: Date): Promise<Withdrawal | null> {
   const stopReason = await readStopReason(tx, run);
   if (stopReason) return { status: "cancelled", note: stopReason };
+  // Pesanannya telanjur dibayar, atau paketnya sampai. Kartunya tidak boleh menahan urusan yang datang sesudahnya.
+  if (run.triggerType === "schedule" && !(await findStartedFollowUp(tx, run.orderId ?? ""))) return { status: "cancelled", note: "yang ditunggu sudah terjadi" };
   return expiresAt <= now ? { status: "expired", note: "waktu restu habis" } : null;
 }
 

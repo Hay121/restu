@@ -19,7 +19,7 @@ Pelanggan yang bilang "nanti sore kubayar" sering lupa, dan pemilik juga lupa me
 
 **Kenapa menjadwalkan tidak perlu restu.** Yang dibuat hanya catatan. Tidak ada yang sampai ke pelanggan sebelum waktunya tiba, dan saat itu mesin kebijakan memeriksa setiap aksinya seperti biasa.
 
-**Pelanggan menulis lebih dulu.** Pengingatnya tidak diperlukan lagi. Jadwalnya ditutup, run-nya berhenti, dan kartu yang menunggu keputusan pemilik ditarik, jadi pesan baru itu langsung dijawab.
+**Pelanggan menulis lebih dulu.** Pengingatnya tidak diperlukan lagi. Jadwalnya ditutup, run-nya berhenti, dan kartu yang menunggu keputusan pemilik ditarik, jadi pesan baru itu langsung dijawab. Begitu juga bila pesanannya dibayar atau paketnya sampai selagi kartu pengingatnya menunggu: kartunya ditarik, lalu yang diurus pembayaran atau kirimannya.
 
 ## Cara uji
 
