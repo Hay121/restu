@@ -28,6 +28,11 @@ export function MandateForm({ initial, children }: { initial: MandateView; child
   const statusLine = useRef<HTMLParagraphElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const isChanged = JSON.stringify(settings) !== JSON.stringify(saved.settings);
+  // Versinya juga bisa naik dari luar halaman ini, lewat usulan yang disetujui di kartunya. Yang belum disimpan tidak ditimpa.
+  if (initial.version > saved.version && !isChanged) {
+    setSaved(initial);
+    setSettings(initial.settings);
+  }
 
   // Yang belum disimpan tidak hilang tanpa pemberitahuan: saat tabnya ditutup, dan saat tautan mana pun di halaman ini
   // ditekan. Tombol Kembali milik browser tidak bisa ditahan dari sini.
