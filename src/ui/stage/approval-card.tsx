@@ -4,16 +4,15 @@ import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { discountImpact, formatField } from "@/lib/money";
 import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardApproval, type CardProps } from "./card-frame";
-import { EditField, isWithinLimit } from "./edit-field";
+import { EditField, isWithinLimit, type NumberForm } from "./edit-field";
 import { RejectForm } from "./reject-form";
 import { useAction } from "@/ui/use-action";
 
 const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 
 // Kartu Restu untuk satu aksi (PRD §5.6): setujui, ubah lalu setujui, atau tolak.
-export function ApprovalCard({ onDecide, ...frame }: CardProps) {
+export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: NumberForm | null }) {
   const { card, reason, policyReason, newMessages } = frame.approval;
-  const form = card.form?.field === "answer" ? null : card.form;
   const { isSending, problem, setProblem, run } = useAction();
   const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);

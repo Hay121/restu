@@ -70,9 +70,13 @@ export type ApprovalCard = {
   quote: string | null; // Pesan pelanggan yang memicunya.
   form: ApprovalForm | null; // Yang boleh diubah pemilik sebelum menyetujui.
 };
+// Satu pesan di kiriman massal. Namanya sama dengan isian tool-nya, karena dari sanalah asalnya.
+export type BulkMessage = { order_code: string; text: string; payment_link: boolean };
+export type Recipient = { orderCode: string; customerName: string; about: string; reminded: string | null };
 export type ApprovalForm =
   | { field: "percent"; value: number; max: number; currentPct: number; subtotalIdr: number; shippingCostIdr: number; costIdr: number }
   | { field: "amount_idr"; value: number; max: number }
+  | { field: "messages"; value: BulkMessage[]; recipients: Recipient[] }
   | { field: "answer"; options: string[] };
 
 // ---------- Kolom dan aturan yang berulang ----------

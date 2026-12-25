@@ -4,7 +4,7 @@ import { useId } from "react";
 import type { ApprovalForm } from "@/db/schema";
 import { formatRupiah } from "@/lib/money";
 
-type NumberForm = Extract<ApprovalForm, { value: number }>;
+export type NumberForm = Extract<ApprovalForm, { value: number }>;
 type Props = { form: NumberForm; value: number; onChange: (value: number) => void };
 
 export const isWithinLimit = ({ max }: NumberForm, value: number) => value >= 1 && value <= max;

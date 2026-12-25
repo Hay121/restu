@@ -3,9 +3,8 @@
 import { useRef, useState } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ConsoleCard } from "@/agent/console/decisions";
-import { ApprovalCard } from "@/ui/stage/approval-card";
 import { DecidedCard } from "@/ui/stage/decided-card";
-import { QuestionCard } from "@/ui/stage/question-card";
+import { PendingCard } from "@/ui/stage/pending-card";
 import { TextLink } from "./link";
 import { useOwnerAct } from "./use-owner-act";
 
@@ -40,12 +39,15 @@ export function DecisionStack({ cards, ownerName, customerId, limit = Infinity, 
       {fresh && <DecidedCard key={fresh.id} approval={fresh} ownerName={ownerName} isFresh headingRef={decidedHeading} />}
       {pending.length === 0 && !fresh && children}
       <div className="mt-3 grid grid-cols-1 gap-3 empty:hidden">
-        {pending.slice(0, limit).map((card, index) => {
-          const Card = card.isQuestion ? QuestionCard : ApprovalCard;
-          return (
-            <Card key={card.id} approval={card} isFirst={index === 0} onDecide={(decision) => decide(card.id, decision)} source={originOf(card, openedConversationId)} />
-          );
-        })}
+        {pending.slice(0, limit).map((card, index) => (
+          <PendingCard
+            key={card.id}
+            approval={card}
+            isFirst={index === 0}
+            onDecide={(decision) => decide(card.id, decision)}
+            source={originOf(card, openedConversationId)}
+          />
+        ))}
       </div>
       {pending.length > limit && <TextLink href="/restu">Lihat {pending.length - limit} lainnya di Kotak Restu</TextLink>}
     </>

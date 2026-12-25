@@ -34,9 +34,12 @@ export function discountImpact(goods: { currentPct: number; subtotalIdr: number;
   ];
 }
 
-// Isian yang bisa diubah pemilik di Kartu Restu, ditulis seperti di tombolnya: "15%" atau "Rp65.000".
-export const formatField = (field: string, value: unknown) =>
-  field === "percent" ? `${value}%` : field === "amount_idr" ? formatRupiah(Number(value)) : String(value);
+// Isian yang bisa diubah pemilik di Kartu Restu, ditulis seperti di tombolnya: "15%", "Rp65.000", atau "2 pesan".
+export function formatField(field: string, value: unknown): string {
+  if (field === "percent") return `${value}%`;
+  if (field === "amount_idr") return formatRupiah(Number(value));
+  return Array.isArray(value) ? `${value.length} pesan` : String(value);
+}
 
 const percent = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 });
 

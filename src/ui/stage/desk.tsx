@@ -3,13 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { StageView } from "@/agent/trace/stage";
-import { ApprovalCard } from "./approval-card";
 import type { CardApproval } from "./card-frame";
 import { DecidedCard, EarlierDecisions } from "./decided-card";
 import { DeskHead } from "./desk-head";
 import { News } from "./news";
 import { OrderCard } from "./order-card";
-import { QuestionCard } from "./question-card";
+import { PendingCard } from "./pending-card";
 import { ReplyCard } from "./reply-card";
 import type { Act } from "@/ui/use-action";
 
@@ -59,18 +58,15 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
       {/* Tombol kartunya menempel di dasar panel, jadi jarak bawah panelnya ikut ditutup. */}
       <div ref={panel} className="panel-gulung min-h-0 flex-1 px-4 pb-4 [--dasar-lekat:-1rem]" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
         <div className="mt-3 grid grid-cols-1 gap-3 empty:hidden">
-          {pending.map((approval) => {
-            const Card = approval.isQuestion ? QuestionCard : ApprovalCard;
-            return (
-              <Card
-                key={approval.id}
-                approval={approval}
-                isFirst={approval.id === firstPendingId}
-                onDecide={(decision) => decide(approval.id, decision)}
-                source={<ChatButton {...approval} openedId={customerId} onOpen={onOpenChat} />}
-              />
-            );
-          })}
+          {pending.map((approval) => (
+            <PendingCard
+              key={approval.id}
+              approval={approval}
+              isFirst={approval.id === firstPendingId}
+              onDecide={(decision) => decide(approval.id, decision)}
+              source={<ChatButton {...approval} openedId={customerId} onOpen={onOpenChat} />}
+            />
+          ))}
         </div>
         {conversation?.isTakenOver && (
           <ReplyCard

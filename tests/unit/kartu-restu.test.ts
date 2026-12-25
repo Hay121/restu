@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { ApprovalView } from "@/agent/approvals/read";
 import type { Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
-import { ApprovalCard } from "@/ui/stage/approval-card";
 import type { CardApproval } from "@/ui/stage/card-frame";
 import { DecidedCard } from "@/ui/stage/decided-card";
 import { EditField } from "@/ui/stage/edit-field";
-import { QuestionCard } from "@/ui/stage/question-card";
+import { PendingCard } from "@/ui/stage/pending-card";
 import { askingLine, askingSentence } from "@/ui/stage/sentences";
 import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
@@ -241,10 +240,31 @@ describe("kartu dari misi, yang tidak punya pelanggan", () => {
   it("menyebut misimu, bukan nama yang kosong", () => {
     expect(askingLine(reminder)).toBe("Restu minta izin untuk misimu");
     expect(askingSentence({ ...reminder, isQuestion: true, card: question.card })).toBe("Restu bertanya soal misimu: Boleh dikirim sebagai kado?");
-    const shown = textOf(markupOf(ApprovalCard, { approval: reminder, ...frame }));
+    const shown = textOf(markupOf(PendingCard, { approval: reminder, ...frame }));
     expect(shown).toContain("Perintahmu: “Tagih semua yang belum bayar”");
     expect(shown).not.toMatch(/null|undefined/);
-    expect(textOf(markupOf(QuestionCard, { approval: { ...question, ...nobody }, ...frame }))).toContain("Dibaca AI untuk melanjutkan misimu.");
+    expect(textOf(markupOf(PendingCard, { approval: { ...question, ...nobody }, ...frame }))).toContain("Dibaca AI untuk melanjutkan misimu.");
+  });
+
+  it("banyak pesan: tiap penerima dan pesannya terbaca sebelum disetujui, dan tombolnya menyebut jumlahnya", () => {
+    const value = [
+      { order_code: "KTH-1012", text: "Halo Bu Ratna, pesanannya masih kami simpan.", payment_link: true },
+      { order_code: "KTH-1014", text: "Halo Kak Fajar, masih jadi pesan?", payment_link: false },
+    ];
+    const recipients = [
+      { orderCode: "KTH-1012", customerName: "Bu Ratna", about: "KTH-1012, 1 Set Seduh V60, Rp211.000, 30 jam lalu", reminded: null },
+      { orderCode: "KTH-1014", customerName: "Fajar Nugroho", about: "KTH-1014, 1 Tumbler, Rp130.000, 26 jam lalu", reminded: "Sudah diingatkan 3 jam lalu" },
+    ];
+    const card = { ...reminder.card, title: "Kirim 2 pesan ke pelanggan", button: "Kirim", impact: [], form: { field: "messages" as const, value, recipients } };
+    const html = markupOf(PendingCard, { approval: { ...reminder, card }, ...frame });
+    const shown = textOf(html);
+    for (const { text } of value) expect(shown).toContain(text);
+    for (const { customerName, about } of recipients) expect(shown).toContain(`${customerName} ${about}`);
+    expect(shown).toContain("Sudah diingatkan 3 jam lalu");
+    expect(shown.match(/Tautan bayar KTH-\d+ ditempelkan/g)).toEqual(["Tautan bayar KTH-1012 ditempelkan"]);
+    expect(shown).toContain("Kirim 2 pesan Tolak semuanya");
+    expect(shown).not.toMatch(/null|undefined|Ubah/);
+    expect(html).toContain('aria-label="Jangan kirim ke Fajar Nugroho"');
   });
 
   it("sesudah ditolak, yang disebut misinya, bukan tawaran ke pelanggan", () => {
