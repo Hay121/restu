@@ -35,7 +35,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Kartu Restu memuat aksi, alasan, aturan, dampak, bukti, dan sisa waktu. Tes: `kartu-restu`, `kartu-panel`. **Belum:** dibaca satu per satu di produksi
 - [ ] Setujui, Ubah lalu setujui, dan Tolak berfungsi. Tes: `restu`, `rute-keputusan`, `diskon`, `refund`. **Belum:** Setujui dan Ubah sudah berhasil di produksi. Tolak belum dicoba
 - [x] Agen melanjutkan ≤ 10 detik setelah keputusan. **Produksi:** mulai lagi 0,3 sampai 1,3 detik sesudah diputuskan. Dari web, seluruh pekerjaannya selesai dalam 5,4 dan 6,1 detik. Lewat Telegram, pelanggan dibalas dalam 3 detik
-- [ ] Restu kedaluwarsa batal dengan aman dan pelanggan diberi tahu. Tes: `restu`, `penyapu`
+- [x] Restu kedaluwarsa batal dengan aman dan pelanggan diberi tahu. Tes: `restu`, `penyapu`. **Produksi:** dua kartu diskon dibiarkan sampai waktunya habis. Dalam satu menit keduanya ditutup, pesanannya tetap Rp435.000 tanpa diskon, dan pelanggannya dikabari bahwa belum ada yang berubah
 - [ ] Perubahan Batas Kuasa menjadi versi baru dan langsung berlaku, juga di tengah run (ADR 0005). Tes: `batas-kuasa`, `rute-batas-kuasa`, `kepercayaan`. **Belum:** versi 2 tersimpan di produksi. Pengaruhnya ke agen belum dicoba di sana
 - [x] Jeda dan Ambil Alih menghentikan agen. Tes: `jeda`, `percakapan`, `rute-kendali`. **Produksi:** agen yang sedang bekerja berhenti dengan catatan "toko dijeda pemilik", dan yang dijeda tidak menjawab pesan baru. Percakapan diambil alih, dibalas pemilik, dilihat pelanggan, lalu dikembalikan
 - [ ] Tombol "Coba lagi" pada run yang gagal, dan pesan dari run yang gagal atau dibatalkan dijawab run berikutnya. Tes: `coba-lagi`, `jeda`. **Belum:** dicoba di produksi
