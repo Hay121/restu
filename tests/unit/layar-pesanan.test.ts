@@ -62,6 +62,14 @@ describe("pengiriman", () => {
     expect(delivery({ status: "paid", shipment: { ...shipment, status: "cancelled", note: "Tidak ada kurir yang bisa menjemput", waybill: null } })).toMatch(/Tidak ada kurir yang bisa menjemput Kurir simulasi reguler, resi menyusul/);
     expect(delivery({ shipping: null })).toContain("Alamatnya belum ada.");
   });
+
+  it.each(["cancelled", "refunded"] as const)("pesanan yang %s tidak menjanjikan pengiriman", (status) => {
+    expect(delivery({ status })).toMatch(/Bogor 16122 .*Pesanan ini tidak dikirim\./);
+    expect(delivery({ status })).not.toContain("Belum dikirim");
+    expect(delivery({ status, shipping: null })).toBe(" Pesanan ini tidak dikirim. ");
+    const shipment = { courier: "simulasi", service: "reguler", waybill: "SIM-123", status: "delivered" as const, note: null, isSimulated: true };
+    expect(delivery({ status, shipment })).toMatch(/Sudah sampai Kurir simulasi reguler, resi SIM-123/);
+  });
 });
 
 describe("garis waktu", () => {

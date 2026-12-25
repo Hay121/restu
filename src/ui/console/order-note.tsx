@@ -6,6 +6,7 @@ import { Note, NoteLine } from "./note";
 
 const RULE = "mt-3 border-t border-dashed border-garis-kuat pt-3";
 const REFUND_STATE = { pending: "sedang diproses", succeeded: "sudah dikirim", failed: "gagal dikirim" };
+const NOT_SENT = "Pesanan ini tidak dikirim.";
 const SHIPMENT_STATE = { booked: "Menunggu dijemput kurir", in_transit: "Dalam perjalanan", delivered: "Sudah sampai", cancelled: "Pengiriman dibatalkan" };
 
 // Rincian harga sebagai nota: barang, potongan, ongkir, total, lalu uang yang sudah masuk dan yang kembali.
@@ -75,8 +76,9 @@ function Bill({ status, payment, expiresAt }: OrderView) {
 }
 
 // Alamat tujuan, lalu resi dan keadaannya begitu paketnya dikirim.
-export function DeliveryNote({ order: { customer, shipping, shipment } }: { order: OrderView }) {
-  if (!shipping) return <p className="mt-2 text-tinta-2">Alamatnya belum ada. Restu menanyakannya sebelum menagih.</p>;
+export function DeliveryNote({ order: { status, customer, shipping, shipment } }: { order: OrderView }) {
+  const isOver = status === "cancelled" || status === "refunded";
+  if (!shipping) return <p className="mt-2 text-tinta-2">{isOver ? NOT_SENT : "Alamatnya belum ada. Restu menanyakannya sebelum menagih."}</p>;
   const { recipient, address } = shipping;
   return (
     <div className="mt-2 grid gap-2">
@@ -93,7 +95,7 @@ export function DeliveryNote({ order: { customer, shipping, shipment } }: { orde
           Kurir {shipment.courier} {shipment.service}, resi {shipment.waybill ? <span className="whitespace-nowrap tabular-nums">{shipment.waybill}</span> : "menyusul"}
         </p>
       ) : (
-        <p>{`Belum dikirim. Kurirnya ${shipping.courier} ${shipping.service}.`}</p>
+        <p>{isOver ? NOT_SENT : `Belum dikirim. Kurirnya ${shipping.courier} ${shipping.service}.`}</p>
       )}
       {shipment?.isSimulated && <p className="text-sm text-tinta-2">Pengiriman memakai simulasi. Tidak ada kurir yang dipesan.</p>}
     </div>
