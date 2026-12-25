@@ -3,6 +3,7 @@ import type { ChatRow, ChatView } from "@/agent/console/chats";
 import { ChatFooter, ChatNews, HolderButton } from "@/ui/console/chat-actions";
 import { ChatList } from "@/ui/console/chat-list";
 import { ChatWindow } from "@/ui/console/chat-window";
+import { CustomerOrders } from "@/ui/console/customer-orders";
 import { markupOf, textOf } from "./stage-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -55,6 +56,21 @@ describe("isi percakapan", () => {
   it("hanya tautan dari toko yang bisa ditekan", () => {
     expect(html).toContain('href="https://toko.example/bayar/1"');
     expect(html).not.toContain('href="https://jahat.example"');
+  });
+});
+
+describe("pesanan pelanggannya", () => {
+  const history = (orderCount: number, orders: ChatView["orders"]) => textOf(markupOf(CustomerOrders, { customer: { name: "Yoga Pratama", orderCount, totalSpentIdr: orderCount * 65_000 }, orders }));
+  const order = { code: "KTH-1016", totalIdr: 65_000 };
+
+  it("menyebut berapa kali ia memesan", () => {
+    expect(history(0, [])).toContain("Belum pernah memesan.");
+    expect(history(2, [{ ...order, status: "paid" }])).toContain("Sudah 2 kali memesan, belanjanya Rp130.000.");
+  });
+
+  it.each(["draft", "cancelled"] as const)("yang baru punya pesanan %s tidak disebut belum pernah memesan", (status) => {
+    expect(history(0, [{ ...order, status }])).toMatch(/Belum ada pesanan yang jadi\. .*KTH-1016/);
+    expect(history(0, [{ ...order, status }])).not.toContain("Belum pernah memesan.");
   });
 });
 

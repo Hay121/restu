@@ -7,7 +7,7 @@ import { ConsoleLink } from "./link";
 export const CustomerOrders = ({ customer, orders }: Pick<ChatView, "customer" | "orders">) => (
   <section className="mt-6">
     <h2 className="text-lg font-bold">Pesanan {customer.name}</h2>
-    <p className="text-sm text-tinta-2">{historyOf(customer)}</p>
+    <p className="text-sm text-tinta-2">{historyOf(customer, orders.length > 0)}</p>
     {orders.length > 0 && (
       <ul className="mt-2 divide-y divide-garis rounded-m border border-garis bg-permukaan">
         {orders.map(({ code, status, totalIdr }) => (
@@ -26,7 +26,8 @@ export const CustomerOrders = ({ customer, orders }: Pick<ChatView, "customer" |
   </section>
 );
 
-function historyOf({ orderCount, totalSpentIdr }: ChatView["customer"]): string {
-  if (orderCount === 0) return "Belum pernah memesan.";
+// orderCount hanya menghitung pesanan yang ditagih dan tidak batal, sedangkan daftarnya memuat semuanya.
+function historyOf({ orderCount, totalSpentIdr }: ChatView["customer"], hasOrders: boolean): string {
+  if (orderCount === 0) return hasOrders ? "Belum ada pesanan yang jadi." : "Belum pernah memesan.";
   return `Sudah ${orderCount} kali memesan${totalSpentIdr > 0 ? `, belanjanya ${formatRupiah(totalSpentIdr)}` : ""}.`;
 }
