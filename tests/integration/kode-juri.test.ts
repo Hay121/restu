@@ -220,7 +220,7 @@ it("Uji Batas di toko juri sepuluh kali lebih banyak, dan tidak dihitung per ala
 it.each([
   ["tombol pemilik", 20, (tenantId: string) => takeOwnerSlot(tenantId)],
   ["kembali ke awal", 100, takeResetSlot],
-  ["unggahan", 100, takeUploadSlot],
+  ["unggahan", 100, (tenantId: string) => takeUploadSlot({ tenantId, visitorId: "satu-kampus" })], // Tanpa batas per alamat.
 ])("%s di toko juri sepuluh kali lebih banyak", async (_name, limit, take) => {
   useSettings({ OWNER_ACTIONS_PER_HOUR: 2 });
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2031-05-01T03:00:00Z") });

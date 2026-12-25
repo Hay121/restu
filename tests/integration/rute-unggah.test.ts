@@ -1,22 +1,26 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { GET as example } from "@/app/api/files/example/route";
 import { POST as upload } from "@/app/api/files/route";
 import { files, products } from "@/db/schema";
+import { takeUploadSlot } from "@/domain/demo/limits";
 import { MAX_FILE_BYTES } from "@/domain/files/files";
+import { anonymousVisitorId } from "@/lib/http";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore } from "./agent-helpers";
 
 const { inStore, storeId } = freshStore();
 const site = "http://localhost:3000";
-let cookie = "";
+let cookie = "", address = "";
 beforeEach(async () => {
+  address = randomUUID();
   cookie = `${SESSION_COOKIE}=${await createSessionToken({ tenantId: storeId(), expiresAt: new Date(Date.now() + 60_000) })}`;
 });
 
 const send = (body: string | Buffer, name = "stok.csv", headers: Record<string, string> = {}) =>
-  upload(new NextRequest(`${site}/api/files`, { method: "POST", body: new Uint8Array(Buffer.from(body)), headers: { host: "localhost:3000", origin: site, cookie, "x-file-name": encodeURIComponent(name), ...headers } }));
+  upload(new NextRequest(`${site}/api/files`, { method: "POST", body: new Uint8Array(Buffer.from(body)), headers: { host: "localhost:3000", origin: site, cookie, "x-forwarded-for": address, "x-file-name": encodeURIComponent(name), ...headers } }));
 const saved = () => inStore((tx) => tx.select().from(files).where(eq(files.kind, "stock_csv")));
 const GOOD = "\uFEFFsku;stok\r\nKTH-GYO-200;13\r\nKTH-HLM-200;24\r\nKTH-LAIN;1";
 
@@ -75,6 +79,22 @@ describe("mengunggah berkas stok", () => {
     expect(response.status).toBe(429);
     expect((await response.json()).error).toContain("10 berkas");
     expect(await saved()).toHaveLength(10);
+  });
+
+  // Satu orang bisa membuat beberapa toko, dan ruang basis datanya dipakai bersama.
+  it("dari satu alamat juga dibatasi, dan yang ditolak karenanya tidak memotong jatah tokonya", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onTestFinished(() => void vi.useRealTimers());
+    const visitorId = anonymousVisitorId(new Request(site, { headers: { "x-forwarded-for": address } }));
+    for (let count = 0; count < 50; count++) expect(await takeUploadSlot({ tenantId: randomUUID(), visitorId })).toBeNull();
+    for (let count = 0; count < 10; count++) {
+      const response = await send(GOOD);
+      expect(response.status).toBe(429);
+      expect((await response.json()).error).toContain("Jaringan internetmu");
+    }
+    expect(await saved()).toEqual([]);
+    address = randomUUID();
+    expect((await send(GOOD)).status).toBe(200);
   });
 });
 

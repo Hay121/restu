@@ -96,7 +96,8 @@ describe("jatah yang habis baru kembali di awal jangka waktu berikutnya, dan tid
   it.each<[string, Take, number, Period, string, Partial<config.Env>]>([
     ["tombol di satu toko", (who) => takeOwnerSlot(who), 2, HOUR, "Tombol di toko ini sudah ditekan 2 kali dalam satu jam. Coba lagi di awal jam berikutnya. Jeda dan Ambil alih tetap bisa.", { OWNER_ACTIONS_PER_HOUR: 2 }],
     ["kembali ke awal di satu toko", takeResetSlot, 10, HOUR, "10 kali dalam satu jam", {}],
-    ["unggahan di satu toko", takeUploadSlot, 10, DAY, "10 berkas hari ini", {}],
+    ["unggahan di satu toko", (who) => takeUploadSlot(fromStore(who)), 10, DAY, "10 berkas hari ini", {}],
+    ["unggahan dari satu alamat", (who) => takeUploadSlot(fromAddress(who)), 50, DAY, "50 berkas sehari", {}],
     ["pesan di satu toko", (who) => takeMessageSlot(fromStore(who)), 2, MINUTE, "2 pesan per menit", { SIM_MESSAGES_PER_MINUTE: 2 }],
     ["misi di satu toko", (who) => takeMissionSlot(fromStore(who)), 2, MINUTE, "2 misi per menit", { MISSIONS_PER_MINUTE: 2 }],
     ["pesan dan misi di satu toko", (who, time) => takeAny(fromStore(who), time), 4, DAY, "4 pesan dan misi sehari", { SIM_MESSAGES_PER_DAY: 4 }],

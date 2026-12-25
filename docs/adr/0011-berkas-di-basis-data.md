@@ -20,10 +20,11 @@ PRD §5.4 menaruh `create_document`, `read_uploaded_file`, `adjust_stock`, dan `
 | Isi berkas untuk model | Dibungkus `<isi_berkas>` (§5.12) | Teks selnya tidak dikirim sama sekali. Yang sampai ke model hanya nama dan SKU dari katalog, angka yang sudah diperiksa, dan nomor baris | Teks yang tidak pernah dibaca model tidak bisa memerintahnya |
 | Batas bawah stok | Tidak boleh negatif (§5.5) | Tidak boleh kurang dari yang sudah dipesan pelanggan | Itu yang dijaga INV-07. Stok 1 dengan 2 yang sudah dipesan berarti tersedia −1 |
 | Stok yang bergeser selagi kartunya menunggu | Tidak diatur | Semua perubahannya batal, lalu agen membaca ulang berkasnya | Kalau ditimpa, penjualan di antaranya hilang dari catatan |
+| Penjualan sesudah berkasnya diunggah | Tidak diatur | Dikurangkan dari angka di berkasnya, dan yang dananya kembali sebelum dikirim ditambahkan. Kartunya menyebut barang yang angkanya disesuaikan | Angka di berkasnya benar saat diunggah. Kalau dipakai apa adanya, barang yang sudah laku kembali ke stok dan bisa terjual dua kali |
 | Banyaknya perubahan | Tidak diatur | Paling banyak 50 barang untuk satu kartu | Kartu yang lebih panjang tidak akan dibaca |
 | Pilihan di Batas Kuasa | Satu pilihan untuk tiap aksi (§7.5 S8) | "Buat dokumen" bisa dibatasi pemilik. "Perbarui stok" tidak masuk daftar, karena selalu bertanya. Batas `stock.auto_adjust_max_units` sudah ditegakkan, tetapi belum punya penggeser | §5.4 menulis "selalu perlu restu", sedangkan §5.5 memberi ambang. Selama ambangnya nol, keduanya sama |
 | Pembaca CSV | `papaparse` (§6.2) | Ditulis sendiri, sekitar 40 baris | Yang diperlukan hanya pemisah, tanda petik, dan BOM |
-| Jatah unggahan | Hanya jenis dan ukuran (§6.9) | Ditambah 10 berkas sehari untuk satu toko | Ruang basis data gratisnya terbatas |
+| Jatah unggahan | Hanya jenis dan ukuran (§6.9) | Ditambah 10 berkas sehari untuk satu toko dan 50 untuk satu alamat IP | Ruang basis data gratisnya terbatas, dan satu orang bisa membuat beberapa toko |
 | Templat misi | Skenario bernomor 1 sampai 8 (§8.4) | Dua templat baru tidak bernomor dan hanya tampil di kotak perintah | Nomor di Panggung mengikuti skenario PRD |
 
 ## Batas yang diketahui

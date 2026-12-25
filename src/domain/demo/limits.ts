@@ -8,8 +8,10 @@ const HOUR_SECONDS = 3_600;
 const DAY_SECONDS = 86_400;
 const RESETS_PER_HOUR = 10;
 const UPLOADS_PER_DAY = 10;
+const UPLOADS_PER_IP_PER_DAY = 50;
 const JUDGE_FACTOR = 10;
-const DAILY_REASON = "supaya jatah AI gratisnya cukup untuk semua pengunjung. Coba lagi sesudah pukul 07.00 WIB."; // Tengah malam UTC.
+const NEXT_DAY = "Coba lagi sesudah pukul 07.00 WIB."; // Tengah malam UTC.
+const DAILY_REASON = `supaya jatah AI gratisnya cukup untuk semua pengunjung. ${NEXT_DAY}`;
 
 type Visitor = { tenantId: string; visitorId: string };
 
@@ -79,9 +81,17 @@ export async function takeResetSlot(tenantId: string): Promise<string | null> {
   return `Toko ini sudah dikembalikan ke awal ${limit} kali dalam satu jam. Coba lagi di awal jam berikutnya.`;
 }
 
-// Berkasnya disimpan di basis data yang ruangnya terbatas, jadi jatahnya harian. Hasilnya alasan penolakan, atau null bila boleh.
-export async function takeUploadSlot(tenantId: string): Promise<string | null> {
+// Berkasnya disimpan di basis data yang ruangnya terbatas dan dipakai bersama, jadi jatahnya harian, dan alamat IP-nya ikut
+// dibatasi seperti pesan. Hasilnya alasan penolakan, atau null bila boleh.
+export async function takeUploadSlot({ tenantId, visitorId }: Visitor): Promise<string | null> {
   const limit = UPLOADS_PER_DAY * factorOf(tenantId);
-  if (await takeSlot({ scope: `unggah:${tenantId}`, limit, windowSeconds: DAY_SECONDS, now: new Date() })) return null;
-  return `Toko ini sudah mengunggah ${limit} berkas hari ini. Coba lagi sesudah pukul 07.00 WIB.`; // Tengah malam UTC.
+  const now = new Date();
+  const storeDay = { scope: `unggah:${tenantId}`, windowSeconds: DAY_SECONDS, now };
+  if (!(await takeSlot({ ...storeDay, limit }))) return `Toko ini sudah mengunggah ${limit} berkas hari ini. ${NEXT_DAY}`;
+  if (tenantId === JUDGE_STORE_ID) return null;
+  if (!(await takeSlot({ scope: `unggah-ip:${visitorId}`, limit: UPLOADS_PER_IP_PER_DAY, windowSeconds: DAY_SECONDS, now }))) {
+    await returnSlot(storeDay); // Tidak jadi disimpan, jadi jatah tokonya kembali.
+    return `Jaringan internetmu sudah mencapai batas ${UPLOADS_PER_IP_PER_DAY} berkas sehari. ${NEXT_DAY}`;
+  }
+  return null;
 }

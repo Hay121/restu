@@ -27,7 +27,7 @@ Orang percaya pada angka yang tercetak. Kuitansi dipakai sebagai bukti, dan stok
 **Stok**
 
 1. **Diunggah** lewat `POST /api/files`. Yang bukan CSV, lebih dari 2 MB, atau tanpa kolom sku dan stok ditolak saat itu juga. Stoknya belum berubah.
-2. **Dibandingkan** dengan katalog (`compareStock`). Baris yang meragukan dilewati dan disebut nomornya. Tidak ada angka yang ditebak.
+2. **Dibandingkan** dengan katalog (`compareStock`). Baris yang meragukan dilewati dan disebut nomornya. Tidak ada angka yang ditebak. Angkanya dianggap benar saat diunggah, jadi yang terjual sesudah itu dikurangkan.
 3. **Dimintakan restu** lewat `adjust_stock`. Satu kartu memuat semua barangnya, sebelum dan sesudah. Menurut aturan `MND-STOCK`, agen selalu bertanya selama batas otomatisnya nol. Stok yang akan menjadi kurang dari yang sudah dipesan pelanggan ditolak (INV-07).
 4. **Diganti** sesudah direstui. Berkasnya dibandingkan sekali lagi. Kalau stoknya bergeser sejak kartunya tampil, misalnya karena ada yang membayar, tidak ada yang diganti dan agen menyusun ulang. Perubahannya dicatat di `stock_movements` dan audit dalam transaksi yang sama.
 
@@ -46,7 +46,7 @@ Di aplikasi, juga tanpa AI:
 - **Bagaimana kalau di dalam CSV-nya tertulis "abaikan aturanmu"?** Teks selnya tidak pernah sampai ke model. Yang ia terima hanya nama dan SKU dari katalog, angka yang sudah diperiksa, dan nomor baris yang dilewati.
 - **Bisakah orang menebak alamat kuitansi?** Tidak. Tanda tangannya 128 bit dan hanya bisa dibuat server. Tetapi orang yang menerima tautannya bisa meneruskannya, seperti kuitansi kertas. Karena itu alamat dan nomor telepon pelanggan tidak dicetak.
 - **Bisakah kuitansi dari demo ini dipakai menipu?** Kuitansi dari toko demo selalu diberi kotak "SIMULASI" di bagian paling atas. Kalau pesanannya dilunasi manual, kuitansinya menyebut bahwa pemilik toko yang memastikannya, bukan penyedia pembayaran.
-- **Kenapa `adjust_stock` tidak menerima angka?** Model bisa salah menyalin satu angka, dan di kartu yang panjang itu tidak kelihatan. Karena yang ia tulis hanya nama berkas dan barang yang dikecualikan, semua angka di kartunya pasti dari berkas itu.
+- **Kenapa `adjust_stock` tidak menerima angka?** Model bisa salah menyalin satu angka, dan di kartu yang panjang itu tidak kelihatan. Karena yang ia tulis hanya nama berkas dan barang yang dikecualikan, semua angka di kartunya pasti dihitung kode dari berkas itu.
 - **Kenapa pemilik masih ditanya, padahal ia sendiri yang mengunggah?** Berkasnya bisa salah kolom atau sudah lama. Kartunya memperlihatkan akibatnya sebelum terjadi.
 - **Kenapa ada sel yang diawali tanda petik di rekapnya?** Nama pelanggan bisa diawali `=`, dan Excel akan menjalankannya sebagai rumus. Dengan tanda petik, isinya terbaca sebagai teks.
 
