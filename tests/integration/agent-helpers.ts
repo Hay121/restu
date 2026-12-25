@@ -13,6 +13,7 @@ import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { withTenant, type Tx } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { createSandbox } from "@/domain/demo/sandbox";
+import type { Picture } from "@/domain/files/files";
 import { upsertDraftOrder } from "@/domain/orders/draft";
 import { paySimulatedBill } from "@/domain/payments/simulate";
 import { saveQuotes } from "@/domain/shipping/quotes";
@@ -30,9 +31,9 @@ export function freshStore() {
   afterAll(() => cleanUp(...stores));
 
   const inStore = <T>(run: Parameters<typeof withTenant<T>>[1]) => withTenant(tenantId, run);
-  const say = (text: string, name = "Sari Wulandari") =>
+  const say = (text: string, name = "Sari Wulandari", picture?: Picture) =>
     inStore(async (tx) => {
-      return receiveCustomerMessage(tx, { tenantId, customerId: await customerId(tx, name), text });
+      return receiveCustomerMessage(tx, { tenantId, customerId: await customerId(tx, name), text, picture });
     });
   const readRun = ({ runId }: RunRef) =>
     inStore(async (tx) => {
@@ -53,8 +54,8 @@ export function freshStore() {
       const [latest] = await readApprovals();
       return decideApproval({ tenantId, approvalId: latest?.id ?? "" }, decision.kind === "approve" ? { messagesSeen: 99, ...decision } : decision, now);
     },
-    async startRun(text: string, name?: string): Promise<RunRef> {
-      const run = await startNextRun(tenantId, (await say(text, name)).conversationId);
+    async startRun(text: string, name?: string, picture?: Picture): Promise<RunRef> {
+      const run = await startNextRun(tenantId, (await say(text, name, picture)).conversationId);
       if (!run) throw new Error("Run tidak dibuat.");
       return run;
     },

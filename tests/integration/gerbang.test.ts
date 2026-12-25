@@ -23,6 +23,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   create_payment_link: { order_code: "KTH-1016" },
   book_courier: { order_code: "KTH-1015" },
   check_payment_status: { order_code: "KTH-1016" },
+  read_transfer_proof: { order_code: "KTH-1016" },
   track_shipment: { order_code: "KTH-1013" },
   schedule_followup: { order_code: "KTH-1013", hours: 24, note: "Pastikan paketnya sudah sampai." },
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
@@ -33,6 +34,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   ask_owner: { question: "Boleh dikirim sebagai kado?", options: ["Boleh", "Belum bisa"] },
   handover_to_human: {},
 };
+const PICTURE = { kind: "transfer_proof" as const, name: "bukti.png", mime: "image/png", content: Buffer.from("gambar"), meta: {} };
 const ANSWERS: Record<string, string> = { ask_owner: "Boleh" }; // Yang wajib diisi pemilik sebelum menyetujui.
 const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK", send_bulk_messages: "MND-BULK" }; // Yang perlu restu di tingkat mana pun.
 
@@ -54,7 +56,7 @@ async function startEvent() {
 }
 
 const start = ({ scopes }: Tool) => {
-  if (scopes.includes("customer")) return startRun("Halo", "Mbak Intan");
+  if (scopes.includes("customer")) return startRun("Halo", "Mbak Intan", PICTURE);
   return scopes.includes("event") ? startEvent() : startMission(storeId(), "Tagih yang belum bayar.");
 };
 

@@ -19,6 +19,7 @@ export function listUnansweredMessages(tx: Tx, conversationId?: string) {
       id: messages.id,
       conversationId: messages.conversationId,
       body: messages.body,
+      picture: messages.mediaPath,
       runId: messages.runId,
       attempts: messages.attempts,
       createdAt: messages.createdAt,

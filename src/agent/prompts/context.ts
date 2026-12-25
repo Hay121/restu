@@ -5,7 +5,7 @@ import { wrapUntrusted } from "../guards/untrusted.ts";
 
 export const CHAT_LIMIT = 12;
 
-type Message = { body: string };
+type Message = { body: string; picture?: string | null };
 type ChatMessage = Message & { sender: "customer" | "agent" | "owner" | "system" };
 type Order = {
   code: string;
@@ -117,7 +117,7 @@ const describeOrder = (order: Order) => ({
 
 // Satu pesan selalu satu baris. Tanpa ini, pelanggan bisa menulis baris baru yang diawali "Pemilik toko:".
 function describeChat(chat: ChatMessage[]) {
-  const history = chat.map(({ sender, body }) => `${SENDER[sender]}: ${JSON.stringify(body)}`).join("\n");
+  const history = chat.map((message) => `${SENDER[message.sender]}: ${JSON.stringify(textOf(message))}`).join("\n");
   return wrapUntrusted("riwayat_chat", history || "Belum ada. Ini percakapan baru.");
 }
 
@@ -143,4 +143,6 @@ export const NO_NEWS_PROMPT = {
   summary: "Agen diingatkan karena belum mengabari pelanggan",
 };
 
-const joinBodies = (messages: Message[]) => messages.map(({ body }) => body).join("\n");
+// Model agen tidak melihat gambarnya. Isinya dibaca lewat read_transfer_proof.
+const textOf = ({ body, picture }: Message) => (picture ? `[gambar terlampir] ${body}` : body);
+const joinBodies = (messages: Message[]) => messages.map(textOf).join("\n");

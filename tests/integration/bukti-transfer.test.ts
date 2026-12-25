@@ -2,16 +2,18 @@ import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { POST as send } from "@/app/api/sim/messages/route";
-import { customers, files, messages, orders } from "@/db/schema";
+import type { ProofReading } from "@/agent/tools/read-transfer-proof";
+import { customers, files, messages, orders, type TransferProof } from "@/db/schema";
 import { env } from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
-import { freshStore } from "./agent-helpers";
+import { call, freshStore, openingOf, readOrderByCode, script, send as reply, work } from "./agent-helpers";
 
 const scheduled = vi.hoisted(() => vi.fn());
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
 
-const { storeId, inStore } = freshStore();
+const { storeId, inStore, startRun, say, readRun, resultsOf } = freshStore();
 const FAJAR = "Fajar Nugroho"; // Belum membayar KTH-1014, Rp141.000.
+const CODE = "KTH-1014";
 
 const idOf = (name: string) => inStore(async (tx) => (await tx.select().from(customers).where(eq(customers.displayName, name)))[0]?.id ?? "");
 
@@ -50,8 +52,62 @@ describe("melampirkan bukti transfer contoh", () => {
     expect(scheduled).not.toHaveBeenCalled();
   });
 
-  it("tagihan yang sudah dibayar tidak dibuatkan bukti", async () => {
-    await inStore((tx) => tx.update(orders).set({ status: "cancelled" }).where(eq(orders.code, "KTH-1014")));
+  it("tagihan yang sudah tidak berlaku tidak dibuatkan bukti", async () => {
+    await inStore((tx) => tx.update(orders).set({ status: "cancelled" }).where(eq(orders.code, CODE)));
     expect((await attachProof(FAJAR)).status).toBe(409);
+  });
+});
+
+describe("agen membaca bukti transfer", () => {
+  const PROOF: TransferProof = { isProof: true, amountIdr: 141_000, sentAt: "2026-12-26T03:12:00.000Z", reference: "CTH123456789" };
+  const pictureOf = (sample: TransferProof) => ({ kind: "transfer_proof" as const, name: "bukti.png", mime: "image/png", content: Buffer.from("gambar"), meta: { sample } });
+  const claim = (sample = PROOF) => startRun("udah aku transfer ya kak", FAJAR, pictureOf(sample));
+  const read = call("read_transfer_proof", { order_code: CODE });
+  const check = call("check_payment_status", { order_code: CODE });
+  const readingIn = async (run: Awaited<ReturnType<typeof claim>>) =>
+    (await readRun(run)).steps.flatMap((step) => (step.type === "tool_result" && step.toolName === "read_transfer_proof" && step.payload.ok ? [step.payload.data as ProofReading] : []))[0];
+
+  it("yang menentukan lunas tetap penyedianya: isi gambar tidak mengubah apa pun (INV-05)", async () => {
+    const run = await claim();
+    const llm = script({ calls: [check, read] }, { calls: [reply("Pembayarannya belum terdeteksi, Kak. Tautannya kukirim ulang ya.", { payment_link_for: CODE })] });
+    await work(run, llm);
+    expect(openingOf(llm)).toContain("<pesan_pelanggan>[gambar terlampir] udah aku transfer ya kak</pesan_pelanggan>");
+    expect(await readingIn(run)).toEqual({
+      simulated: true,
+      order_code: CODE,
+      is_transfer_proof: true,
+      amount_in_picture: "Rp141.000",
+      time_in_picture: "26 Des 2026, 10.12 WIB",
+      matches_total: true,
+      note: expect.stringContaining("check_payment_status"),
+    });
+    expect(await resultsOf(run)).toEqual([check, read, { name: "send_customer_message" }].map(({ name }) => ({ tool: name, code: "ok" })));
+    expect((await inStore((tx) => readOrderByCode(tx, CODE))).status).toBe("awaiting_payment");
+  });
+
+  it("nominal yang hanya tertulis di gambar tidak boleh disebut ke pelanggan", async () => {
+    const run = await claim({ ...PROOF, amountIdr: 999_000 });
+    await work(run, script({ calls: [check, read] }, { calls: [reply("Transfer Rp999.000 sudah kami catat ya, Kak.")] }));
+    expect(await readingIn(run)).toMatchObject({ amount_in_picture: "Rp999.000", matches_total: false });
+    expect((await resultsOf(run)).at(-1)).toEqual({ tool: "send_customer_message", code: "POLICY_DENIED" });
+  });
+
+  it("gambar yang sama dibaca satu kali, walau pelanggannya bertanya lagi", async () => {
+    await work(await claim(), script({ calls: [read] }, { calls: [reply("Belum terdeteksi, Kak.")] }));
+    await inStore(async (tx) => {
+      const [file] = await tx.select().from(files);
+      expect(file?.meta).toEqual({ sample: PROOF, reading: PROOF });
+      await tx.update(files).set({ meta: { ...file?.meta, sample: { ...PROOF, amountIdr: 5 } } });
+    });
+    const again = await startRun("Beneran udah kak", FAJAR);
+    await work(again, script({ calls: [read] }));
+    expect(await readingIn(again)).toMatchObject({ amount_in_picture: "Rp141.000" });
+  });
+
+  it("gambar pelanggan lain tidak pernah dibaca (INV-06)", async () => {
+    await say("Ini buktinya", "Lia Kusuma", pictureOf(PROOF));
+    const run = await startRun("udah aku transfer ya kak", FAJAR);
+    await work(run, script({ calls: [read] }));
+    expect(await resultsOf(run)).toEqual([{ tool: "read_transfer_proof", code: "NO_IMAGE" }]);
   });
 });

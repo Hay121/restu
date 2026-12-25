@@ -183,6 +183,14 @@ it("rincian pesanan yang sudah ada boleh disebut ulang tanpa mencari harganya la
   expect(outboundProblem("Diskon 15% ya", figures)).not.toBeNull();
 });
 
+it("gambar yang dikirim pelanggan disebut di pesannya, karena model agen tidak melihat gambarnya", () => {
+  const sent = { sender: "customer" as const, body: "Ini buktinya", picture: "/api/files/1" };
+  const { prompt } = openingPrompt({ ...situation, chat: [sent], newMessages: [sent, { body: "udah ya" }] });
+  expect(prompt).toContain("<pesan_pelanggan>[gambar terlampir] Ini buktinya\nudah ya</pesan_pelanggan>");
+  expect(prompt).toContain('Pelanggan: "[gambar terlampir] Ini buktinya"');
+  expect(prompt).not.toContain("/api/files");
+});
+
 // Riwayat ditulis satu baris per pesan, jadi baris baru di dalam pesan harus dinetralkan.
 it("pelanggan tidak bisa menyamar sebagai pemilik di riwayat chat", () => {
   const { prompt } = openingPrompt({

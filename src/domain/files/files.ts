@@ -1,5 +1,5 @@
-import { eq } from "drizzle-orm";
-import { files } from "../../db/schema.ts";
+import { and, desc, eq } from "drizzle-orm";
+import { files, type FileMeta, type TransferProof } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 
 export const MAX_FILE_BYTES = 2_097_152; // PRD §6.9. Basis datanya menolak yang lebih besar.
@@ -17,4 +17,16 @@ export async function savePicture(tx: Tx, picture: Picture & { tenantId: string;
 export async function readFile(tx: Tx, id: string) {
   const [file] = await tx.select().from(files).where(eq(files.id, id));
   return file ?? null;
+}
+
+// Bukti transfer terakhir yang dikirim di satu percakapan.
+export async function findLatestProof(tx: Tx, conversationId: string) {
+  const isFromChat = and(eq(files.conversationId, conversationId), eq(files.kind, "transfer_proof"));
+  const [file] = await tx.select().from(files).where(isFromChat).orderBy(desc(files.createdAt)).limit(1);
+  return file ?? null;
+}
+
+// Yang terbaca di gambarnya disimpan, supaya jatah AI tidak terpakai dua kali untuk gambar yang sama.
+export async function saveReading(tx: Tx, { id, meta }: { id: string; meta: FileMeta }, reading: TransferProof) {
+  await tx.update(files).set({ meta: { ...meta, reading } }).where(eq(files.id, id));
 }

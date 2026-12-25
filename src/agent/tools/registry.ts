@@ -12,6 +12,7 @@ import { getCustomerContext } from "./get-customer-context.ts";
 import { handoverToHuman } from "./handover-to-human.ts";
 import { issueRefund } from "./issue-refund.ts";
 import { queryOrders } from "./query-orders.ts";
+import { readTransferProof } from "./read-transfer-proof.ts";
 import { scheduleFollowup } from "./schedule-followup.ts";
 import { searchProducts } from "./search-products.ts";
 import { sendBulkMessages } from "./send-bulk-messages.ts";
@@ -30,6 +31,7 @@ export const TOOLS: Tool[] = [
   applyDiscount,
   createPaymentLink,
   checkPaymentStatus,
+  readTransferProof,
   bookCourier,
   trackShipment,
   scheduleFollowup,
