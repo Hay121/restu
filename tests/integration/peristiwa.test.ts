@@ -17,6 +17,7 @@ import { createBill } from "@/domain/payments/bill";
 import { mockPayments } from "@/integrations/payments/mock";
 import { addHours } from "@/lib/time";
 import { call, freshStore, openingOf, saveDraft, script, send, work } from "./agent-helpers";
+import { owner } from "./helpers";
 
 // Run yang dimulai oleh pembayaran, bukan oleh pesan pelanggan.
 const { inStore, storeId, say, startRun, tryToStart, readRun, readChat, readApprovals, setMandate, pay } = freshStore();
@@ -99,19 +100,55 @@ describe("kabar pembayaran", () => {
     expect(await inbox()).toMatchObject([{ processedAt: expect.any(Date) }]);
   });
 
-  it("dicoba lagi bila penyedianya sedang tidak bisa ditanya, tetapi tidak selamanya", async () => {
-    const down = vi.spyOn(mockPayments, "getStatus").mockRejectedValue(new Error("mati"));
-    expect(await pay(REF)).toEqual([]);
-    expect(await inbox()).toMatchObject([{ attempts: 1, processedAt: null }]);
-    expect(await listUnfinishedStores(1_000)).toContain(storeId());
+  describe("yang penyedianya sedang tidak bisa ditanya", () => {
+    // Umur kabarnya diatur pemilik tabel, karena aplikasinya sendiri tidak boleh mengubah kapan kabar itu datang.
+    const setAge = (attempts: number, seconds: number) =>
+      owner`update webhook_events set attempts = ${attempts}, created_at = now() - make_interval(secs => ${seconds}) where tenant_id = ${storeId()}`;
+    const missOnce = async () => {
+      const down = vi.spyOn(mockPayments, "getStatus").mockRejectedValue(new Error("mati"));
+      expect(await pay(REF)).toEqual([]);
+      expect(await inbox()).toMatchObject([{ attempts: 1, processedAt: null }]);
+      return down;
+    };
 
-    for (let attempt = 2; attempt <= 12; attempt += 1) await processInbox(storeId());
-    expect(await inbox()).toMatchObject([{ attempts: 10, processedAt: null }]);
-    expect(await listUnfinishedStores(1_000)).not.toContain(storeId());
+    // Yang dicoba di sini dan yang dicari penyapu harus selalu sama, jadi keduanya diperiksa di setiap baris.
+    it.each([
+      [1, 1],
+      [2, 3],
+      [6, 63],
+      [11, 2_047],
+    ])("sesudah %d kali gagal, dicoba lagi begitu umurnya %d menit", async (attempts, minutes) => {
+      await missOnce();
+      await setAge(attempts, minutes * 60 - 20);
+      expect(await listUnfinishedStores(1_000)).not.toContain(storeId());
+      await processInbox(storeId());
+      expect(await inbox()).toMatchObject([{ attempts }]);
 
-    down.mockRestore();
-    await inStore((tx) => tx.update(webhookEvents).set({ attempts: 9 }));
-    expect(await processInbox(storeId())).toEqual([conversationId]);
+      await setAge(attempts, minutes * 60 + 1);
+      expect(await listUnfinishedStores(1_000)).toContain(storeId());
+      await processInbox(storeId());
+      expect(await inbox()).toMatchObject([{ attempts: attempts + 1, processedAt: null }]);
+    });
+
+    it("berhenti dicoba sesudah dua belas kali, sampai penyedianya mengirim kabar yang sama lagi", async () => {
+      const down = await missOnce();
+      await setAge(12, 90 * 24 * 3_600);
+      expect(await listUnfinishedStores(1_000)).not.toContain(storeId());
+      expect(await processInbox(storeId())).toEqual([]);
+      down.mockRestore();
+      expect(await processInbox(storeId())).toEqual([]);
+      expect(await pay(REF)).toEqual([conversationId]);
+      expect(await inbox()).toMatchObject([{ attempts: 1, processedAt: expect.any(Date) }]);
+    });
+
+    it("yang sudah selesai tidak dibuka lagi oleh kiriman ulangnya", async () => {
+      await pay(REF);
+      const [before] = await inbox();
+      const asked = vi.spyOn(mockPayments, "getStatus");
+      expect(await pay(REF)).toEqual([]);
+      expect(await inbox()).toEqual([before]);
+      expect(asked).not.toHaveBeenCalled();
+    });
   });
 
   it("tokonya dicari dari nomor rujukan, dan hanya di penyedia yang sama", async () => {

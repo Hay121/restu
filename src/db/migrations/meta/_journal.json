@@ -85,6 +85,13 @@
       "when": 1798161812337,
       "tag": "0011_hasil_evaluasi",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798165867780,
+      "tag": "0012_jeda_kabar",
+      "breakpoints": true
     }
   ]
 }
