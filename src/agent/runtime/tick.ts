@@ -10,6 +10,7 @@ import { listConversations } from "./conversations.ts";
 import { startDueFollowups } from "./events.ts";
 import { processInbox } from "./inbox.ts";
 import { findMission } from "./missions.ts";
+import { syncStoresBehind } from "./telegram.ts";
 import { CONVERSATIONS_AT_ONCE, workOn, type Lane } from "./triggers.ts";
 
 const STORES_PER_TICK = 20;
@@ -27,7 +28,10 @@ export async function tick(now = new Date()) {
       await attempt("toko gagal disapu", async () => void abandoned.push(...(await tidy(tenantId, now))), { tenantId });
     }
   });
-  await Promise.all(abandoned.slice(0, CONVERSATIONS_AT_ONCE).map((lane) => workOn(lane))); // Sisanya di menit berikutnya.
+  await Promise.all([
+    ...abandoned.slice(0, CONVERSATIONS_AT_ONCE).map((lane) => workOn(lane)), // Sisanya di menit berikutnya.
+    attempt("toko yang tertinggal di Telegram gagal dicari", () => syncStoresBehind(STORES_PER_TICK)),
+  ]);
 }
 
 // Bagian yang tidak memakai AI: kartu yang waktunya habis ditarik, stok draf dan tagihan yang ditinggal dilepas, kabar penyedia

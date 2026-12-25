@@ -2,6 +2,7 @@ import { and, asc, eq, gt, isNotNull, isNull, or } from "drizzle-orm";
 import { agentRuns, approvals, conversations, customers, telegramCards, telegramLinks, tenants } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { listUnclaimedMessages } from "../../domain/conversations/queue.ts";
+import { listStoresBehind } from "../../domain/telegram/link.ts";
 import { ProviderError } from "../../integrations/errors.ts";
 import { editMessage, sendMessage } from "../../integrations/telegram/client.ts";
 import { env } from "../../lib/env.ts";
@@ -22,6 +23,12 @@ export async function syncTelegram(tenantId: string): Promise<void> {
     // Gilirannya dibiarkan habis sendiri, jadi Telegram yang sedang bermasalah baru dicoba lagi dua menit kemudian.
     logError("kartu belum sama dengan yang di Telegram", { tenantId }, error);
   }
+}
+
+// Untuk penyapu. Bersamaan, jadi satu toko yang lambat tidak menahan yang lain.
+export async function syncStoresBehind(max: number) {
+  if (!env().FEATURE_TELEGRAM) return;
+  await Promise.all((await listStoresBehind(max)).map((tenantId) => syncTelegram(tenantId)));
 }
 
 type Job = NonNullable<Awaited<ReturnType<typeof takeJob>>>;

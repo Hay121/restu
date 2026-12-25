@@ -7,10 +7,12 @@ import { agentRuns, messages, orders, payments, products, tenants, webhookEvents
 import { purgeExpiredSandboxes } from "@/domain/demo/sandbox";
 import { mockPayments } from "@/integrations/payments/mock";
 import { listUnfinishedStores } from "@/domain/store/unfinished";
+import { listStoresBehind } from "@/domain/telegram/link";
 import * as logger from "@/lib/logger";
 import { deleteOldCounters, takeSlot } from "@/lib/ratelimit";
 import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
+import { askOwner, fakeTelegram, linkAccount, setTelegram } from "./telegram-tiruan";
 
 // Basis data ujinya dipakai banyak berkas tes sekaligus. Penyapu yang sebenarnya akan ikut mengerjakan toko milik tes
 // lain, jadi di sini ia hanya diberi toko tes ini. Fungsi yang aslinya diperiksa sendiri di bawah.
@@ -18,6 +20,7 @@ vi.mock("@/domain/store/unfinished", async (original) => {
   const real = await original<typeof import("@/domain/store/unfinished")>();
   return { listUnfinishedStores: vi.fn(real.listUnfinishedStores) };
 });
+vi.mock("@/domain/telegram/link", async (original) => ({ ...(await original<typeof import("@/domain/telegram/link")>()), listStoresBehind: vi.fn() }));
 vi.mock("@/domain/demo/sandbox", async (original) => ({ ...(await original<typeof import("@/domain/demo/sandbox")>()), purgeExpiredSandboxes: vi.fn() }));
 vi.mock("@/lib/ratelimit", async (original) => {
   const real = await original<typeof import("@/lib/ratelimit")>();
@@ -42,6 +45,36 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.clearAllMocks();
+});
+
+describe("kartu di Telegram", () => {
+  let telegram: ReturnType<typeof fakeTelegram>;
+  beforeEach(async () => {
+    telegram = fakeTelegram();
+    vi.mocked(listStoresBehind).mockImplementation(async () => [storeId()]); // Toko milik tes lain tidak ikut disapu.
+    await linkAccount(storeId());
+    return () => vi.unstubAllGlobals();
+  });
+
+  it("yang tadi gagal terkirim dikirim menyusul", async () => {
+    await askOwner({ startRun });
+    await sweep();
+    expect(telegram.messages).toMatchObject([{ text: expect.stringContaining("Boleh dibungkus kado?") }]);
+  });
+
+  it("yang waktunya habis berubah di sapuan yang sama", async () => {
+    await askOwner({ startRun });
+    await sweep();
+    await owner`update approvals set expires_at = now() - interval '1 second' where tenant_id = ${storeId()}`;
+    await sweep();
+    expect(telegram.messages).toMatchObject([{ text: expect.stringContaining("Waktunya habis sebelum diputuskan"), buttons: [] }]);
+  });
+
+  it("tidak dicari selama fiturnya mati", async () => {
+    setTelegram({ FEATURE_TELEGRAM: false });
+    await sweep();
+    expect(listStoresBehind).not.toHaveBeenCalled();
+  });
 });
 
 describe("tanpa ada yang membuka aplikasinya", () => {

@@ -22,6 +22,7 @@ import { closeRun } from "./finish.ts";
 import { appendStep, type RunRef } from "./history.ts";
 import { findMission } from "./missions.ts";
 import { claimStart, type Start } from "./start.ts";
+import { syncTelegram } from "./telegram.ts";
 
 export type ConversationRef = { tenantId: string; conversationId: string };
 // Satu jalur kerja: satu percakapan, atau misi pemilik bila conversationId-nya null. Tiap jalur hanya punya satu run aktif.
@@ -60,6 +61,7 @@ export async function workOn({ tenantId, conversationId }: Lane, { deadline = Da
   } catch (error) {
     logError("pekerjaan agen gagal", { tenantId, conversationId: conversationId ?? "misi" }, error);
   }
+  await syncTelegram(tenantId); // Kartu yang baru dibuat atau baru saja dicabut.
 }
 
 // Beberapa jalur sekaligus. Yang tidak kebagian diambil penyapu (api/sync atau tick.ts) sebentar kemudian.

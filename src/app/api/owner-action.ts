@@ -1,9 +1,11 @@
 import { after, type NextRequest } from "next/server";
 import type { z } from "zod";
+import { syncTelegram } from "@/agent/runtime/telegram";
 import { workOnAll } from "@/agent/runtime/triggers";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, withTenant } from "@/db/tenant";
 import { customerExists } from "@/domain/customers/find";
+import { env } from "@/lib/env";
 import { refuse } from "@/lib/http";
 import { ownerRequest } from "./owner-request";
 
@@ -28,6 +30,7 @@ export function ownerAction<Input extends { customerId: string }>(
       }
       const toWorkOn = await act(tenantId, input);
       if (toWorkOn.length > 0) after(() => workOnAll(tenantId, toWorkOn));
+      if (env().FEATURE_TELEGRAM) after(() => syncTelegram(tenantId)); // Tanpa menunggu agennya selesai.
       return Response.json((await readTenant(tenantId, (tx) => readStage(tx, input.customerId))).view);
     },
     params,
