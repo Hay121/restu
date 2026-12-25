@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addHours, formatAge, formatClock, formatDate, formatDuration, formatIsoDate, formatMoment, formatSheetTime, formatSpan, formatStamp, formatWib, hoursSince, startOfDate, startOfDay } from "@/lib/time";
+import { addHours, formatAge, formatClock, formatDate, formatDuration, formatIsoDate, formatMoment, formatRoughly, formatSheetTime, formatSpan, formatStamp, formatWib, hoursSince, startOfDate, startOfDay } from "@/lib/time";
 
 it("menampilkan waktu UTC sebagai WIB", () => {
   expect(formatWib(new Date("2026-12-24T04:20:00Z"))).toBe("24 Des 2026, 11.20 WIB");
@@ -33,6 +33,17 @@ it.each([
   [7_500_000, "2 jam 5 menit"],
 ])("menulis lama run %i ms sebagai %s", (ms, text) => {
   expect(formatSpan(ms)).toBe(text);
+});
+
+it.each([
+  [0, "0 detik"],
+  [40_400, "40 detik"],
+  [95_000, "2 menit"],
+  [17 * 60_000, "17 menit"],
+  [86 * 60_000, "1,4 jam"],
+  [120 * 60_000, "2 jam"],
+])("lamanya secara kasar cukup satu satuan: %d ms menjadi %s", (ms, text) => {
+  expect(formatRoughly(ms)).toBe(text);
 });
 
 it("menghitung umur dalam jam penuh", () => {

@@ -29,6 +29,14 @@ export function formatSpan(ms: number): string {
   return [hours > 0 && `${hours} jam`, minutes > 0 && `${minutes} menit`].filter(Boolean).join(" ");
 }
 
+const oneDecimal = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+
+// Lamanya dalam satu satuan saja, untuk perkiraan dan nilai tengah: 40 detik, 17 menit, 1,4 jam.
+export function formatRoughly(ms: number): string {
+  if (ms < MINUTE_MS) return `${Math.round(ms / 1_000)} detik`;
+  return ms < HOUR_MS ? `${Math.round(ms / MINUTE_MS)} menit` : `${oneDecimal.format(ms / HOUR_MS)} jam`;
+}
+
 // Jam dan menit saja, misalnya 14.02.
 export const formatClock = (date: Date) => clock.format(date);
 

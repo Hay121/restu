@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { listCards } from "@/agent/console/decisions";
+import { readImpact } from "@/agent/console/impact";
 import { listConversations } from "@/agent/runtime/conversations";
 import { listActiveRuns } from "@/agent/trace/runs";
 import type { Tx } from "@/db/tenant";
@@ -7,6 +8,7 @@ import { listActivity } from "@/domain/audit/latest";
 import { readToday } from "@/domain/store/today";
 import { ActivityList } from "@/ui/console/activity-list";
 import { DecisionStack } from "@/ui/console/decision-stack";
+import { ImpactNote } from "@/ui/console/impact-note";
 import { NothingToDecide } from "@/ui/console/nothing-to-decide";
 import { Page } from "@/ui/console/page";
 import { TodayNote } from "@/ui/console/today-note";
@@ -23,11 +25,12 @@ export default async function HomePage() {
   const opened = await readPage(readHome);
   if (!opened) return <NoStore />;
   const { store, agent, content } = opened;
-  const { now, cards, held, runs, today, activity } = content;
+  const { now, cards, held, runs, today, impact, activity } = content;
   return (
     <Page title="Beranda">
+      {/* Di layar sempit kedua kolomnya melebur menjadi satu, dengan urutan PRD: hari ini, dampak, lalu aktivitas. */}
       <div className="mt-5 grid grid-cols-1 gap-8 @2xl:grid-cols-[minmax(0,1fr)_20rem] @2xl:items-start">
-        <div className="grid grid-cols-1 gap-8">
+        <div className={COLUMN}>
           <Section title="Perlu restu">
             <DecisionStack cards={cards} ownerName={store.ownerName} customerId={store.customerId} limit={CARDS_SHOWN}>
               <NothingToDecide isPaused={agent.isPaused} />
@@ -41,14 +44,17 @@ export default async function HomePage() {
           <Section title="Sedang dikerjakan Restu">
             <WorkingList runs={runs} now={now} />
           </Section>
+          <Section title="Dampak Restu" order="order-2">
+            <ImpactNote impact={impact} />
+          </Section>
         </div>
-        <div className="grid grid-cols-1 gap-8">
-          <Section title="Hari ini">
+        <div className={COLUMN}>
+          <Section title="Hari ini" order="order-1">
             <div className="mt-2">
               <TodayNote today={today} now={now} />
             </div>
           </Section>
-          <Section title="Aktivitas terbaru">
+          <Section title="Aktivitas terbaru" order="order-3">
             <ActivityList rows={activity} now={now} />
           </Section>
         </div>
@@ -57,8 +63,10 @@ export default async function HomePage() {
   );
 }
 
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="min-w-0">
+const COLUMN = "contents @2xl:grid @2xl:grid-cols-1 @2xl:gap-8";
+
+const Section = ({ title, order = "", children }: { title: string; order?: string; children: React.ReactNode }) => (
+  <section className={`min-w-0 ${order}`}>
     <h2 className="text-lg font-bold">{title}</h2>
     {children}
   </section>
@@ -73,6 +81,7 @@ async function readHome(tx: Tx) {
     held: chats.filter(({ isTakenOver, activity }) => isTakenOver || activity === "stuck"),
     runs: await listActiveRuns(tx),
     today: await readToday(tx, now),
+    impact: await readImpact(tx, now),
     activity: await listActivity(tx),
   };
 }
