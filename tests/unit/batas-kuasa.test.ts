@@ -118,6 +118,13 @@ describe("halamannya", () => {
     expect(shown).not.toContain("Simpan"); // Belum ada yang diubah.
   });
 
+  // Yang terkunci hanya fotonya. Pemilik sendiri tetap bisa memastikan uangnya masuk (INV-05).
+  it("aturan terkunci tidak menyangkal konfirmasi bayar dari pemilik", () => {
+    const shown = textOf(htmlOf());
+    expect(shown).toContain("Yang menentukan lunas penyedia pembayaran, atau kamu lewat Kartu Restu.");
+    expect(shown).not.toMatch(/hanya penyedia pembayaran|dipastikan penyedianya/);
+  });
+
   it("bagian yang tidak ikut disimpan bersama batasnya tampil di antara aturan terkunci dan riwayat", () => {
     const shown = textOf(markupOf(MandateForm, { initial: view, children: "Bagian lain" }));
     expect(shown).toMatch(/Selalu dilarang.*Bagian lain.*Riwayat perubahan/);
