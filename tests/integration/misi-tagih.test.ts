@@ -258,6 +258,7 @@ describe("mengirim banyak pesan", () => {
     const [card] = await inStore((tx) => tx.select({ id: approvals.id }).from(approvals));
     const logged = await inStore((tx) => tx.select({ data: auditLog.data }).from(auditLog).where(eq(auditLog.action, "order.messaged")));
     expect(logged).toEqual([{ data: { approval_id: card?.id } }, { data: { approval_id: card?.id } }]);
+    expect(await inStore((tx) => tx.$count(auditLog, eq(auditLog.action, "message.sent")))).toBe(0); // Satu pesan, satu catatan.
     for (const code of ["KTH-1012", "KTH-1014"]) {
       const detail = await inStore((tx) => readOrder(tx, code));
       const events = detail?.timeline.map(({ action, isApproved }) => [action, isApproved]);

@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { auditLog, conversations, customers, orderItems, orders, payments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../audit/record.ts";
-import { openConversation, sendAgentMessage } from "../conversations/messages.ts";
+import { openConversation, saveAgentMessage } from "../conversations/messages.ts";
 
 export const ORDER_MESSAGED = "order.messaged"; // Pesan yang dimulai toko, bukan balasan.
 
@@ -55,7 +55,7 @@ type OrderMessage = { tenantId: string; runId: string; approvalId: string | null
 
 export async function messageAboutOrder(tx: Tx, { tenantId, runId, approvalId, contact: { order, customerName }, text }: OrderMessage) {
   const conversationId = await openConversation(tx, { tenantId, customerId: order.customerId });
-  await sendAgentMessage(tx, { tenantId, conversationId, runId, text });
+  await saveAgentMessage(tx, { tenantId, conversationId, runId, text });
   await recordAudit(tx, {
     tenantId,
     actorType: "agent",

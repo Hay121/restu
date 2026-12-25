@@ -203,6 +203,9 @@ describe("pada tingkat Pantau", () => {
     expect((await readRun(run)).status).toBe("completed");
     expect((await readChat()).map(({ body }) => body)).toEqual(["Halimun ada?", "Ada, Kak."]);
     expect(llm.seen).toHaveLength(2);
+    const [card] = await readApprovals();
+    const sent = await inStore((tx) => tx.select({ data: auditLog.data }).from(auditLog).where(eq(auditLog.action, "message.sent")));
+    expect(sent).toEqual([{ data: { approval_id: card?.id } }]);
   });
 
   it("pesan yang memuat nominal karangan dikembalikan ke model, bukan ditanyakan ke pemilik", async () => {

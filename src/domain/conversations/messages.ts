@@ -7,8 +7,9 @@ import { answerMessages } from "./queue.ts";
 // Jam basis data, bukan jam server aplikasi. Urutan chat tidak boleh bergantung pada jam yang berbeda-beda.
 const dbClock = sql`clock_timestamp()`;
 
-// runId kosong hanya untuk kabar tetap yang dikirim di luar run, misalnya paketnya sudah sampai.
-type AgentMessage = { tenantId: string; conversationId: string; runId: string | null; text: string; actor?: "agent" | "system" };
+// runId kosong hanya untuk kabar tetap yang dikirim di luar run, misalnya paketnya sudah sampai. approvalId terisi bila
+// pesannya dikirim atas restu pemilik.
+type AgentMessage = { tenantId: string; conversationId: string; runId: string | null; text: string; actor?: "agent" | "system"; approvalId?: string | null };
 
 // Percakapan yang sedang terbuka dengan pelanggan ini. Dibuat bila belum ada.
 export async function openConversation(tx: Tx, { tenantId, customerId }: { tenantId: string; customerId: string }): Promise<string> {
@@ -41,9 +42,9 @@ export async function receiveCustomerMessage(tx: Tx, message: { tenantId: string
   return { conversationId, messageId: saved?.id ?? "" };
 }
 
-export async function sendAgentMessage(tx: Tx, { tenantId, conversationId, runId, text, actor = "agent" }: AgentMessage) {
-  await tx.insert(messages).values({ tenantId, conversationId, runId, sender: actor, body: text, createdAt: dbClock });
-  if (actor === "agent" && runId) await answerMessages(tx, runId);
+export async function sendAgentMessage(tx: Tx, message: AgentMessage) {
+  const { tenantId, conversationId, runId, actor = "agent", approvalId = null } = message;
+  await saveAgentMessage(tx, message);
   await recordAudit(tx, {
     tenantId,
     actorType: actor,
@@ -52,7 +53,14 @@ export async function sendAgentMessage(tx: Tx, { tenantId, conversationId, runId
     entityType: "conversation",
     entityId: conversationId,
     summary: actor === "agent" ? "Agen membalas pelanggan" : "Pesan templat dikirim ke pelanggan",
+    data: { approval_id: approvalId },
   });
+}
+
+// Tanpa catatan audit. Pemanggilnya mencatatnya sendiri di transaksi yang sama, karena pesannya soal hal lain, misalnya pesanan.
+export async function saveAgentMessage(tx: Tx, { tenantId, conversationId, runId, text, actor = "agent" }: AgentMessage) {
+  await tx.insert(messages).values({ tenantId, conversationId, runId, sender: actor, body: text, createdAt: dbClock });
+  if (actor === "agent" && runId) await answerMessages(tx, runId);
 }
 
 // Balasan pemilik menjawab semua yang masih ditunggu pelanggan di percakapan itu. Kalimat yang persis sama dengan pesan

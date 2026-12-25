@@ -61,7 +61,7 @@ export const sendCustomerMessage = defineTool({
     form: null,
   }),
   async run(tx, { input, facts: { payUrl, shipment }, ctx }): Promise<MessageResult> {
-    const { tenantId, runId } = ctx;
+    const { tenantId, runId, approvalId } = ctx;
     const { conversationId } = servedBy(ctx);
     const text = textFor(input, { payUrl, shipment });
     const result: MessageResult = { sent: true, payment_link_attached: payUrl !== null, ...(shipment && { tracking_attached: true as const }) };
@@ -70,7 +70,7 @@ export const sendCustomerMessage = defineTool({
     if (latest?.sender === "agent" && latest.body === text) {
       return { ...result, note: "Pesan yang sama persis sudah terkirim sebelum ini, jadi tidak dikirim lagi." };
     }
-    await sendAgentMessage(tx, { tenantId, conversationId, runId, text });
+    await sendAgentMessage(tx, { tenantId, conversationId, runId, text, approvalId });
     return result;
   },
   describe: ({ payment_link_for: billed, tracking_for: shipped }, output) => {
