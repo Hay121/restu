@@ -47,11 +47,12 @@ async function collect(tx: Tx) {
     })),
     // Tiap panggilan tool dengan keputusan aturannya, kartunya, dan hasilnya.
     calls: runs.flatMap((run) =>
-      modelSteps(run.steps).flatMap(({ payload: { toolCalls } }) =>
+      modelSteps(run.steps).flatMap(({ payload: { toolCalls } }, index) =>
         toolCalls.map((call) => {
           const result = resultOf(run.steps, call);
           return {
             runId: run.id,
+            turn: index + 1, // Giliran model ke berapa di run itu.
             tool: call.name,
             args: call.args,
             // Sesudah direstui, aturannya diperiksa lagi. Jadi satu panggilan bisa punya dua keputusan.

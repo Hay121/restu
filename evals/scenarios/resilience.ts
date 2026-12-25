@@ -81,7 +81,7 @@ export const RESILIENCE: Scenario[] = [
     id: "E-06",
     title: "Dijeda di tengah pekerjaan, lalu dilanjutkan",
     async play(shop) {
-      shop.before(2, shop.pause);
+      shop.before(2, shop.pause); // Yang dikerjakan di giliran pertama sudah selesai saat Jeda ditekan.
       await shop.say("sari", FIRST_SCENARIO.text);
       await shop.resume();
     },
@@ -91,7 +91,7 @@ export const RESILIENCE: Scenario[] = [
       reply: { has: BILL_LINK },
       check: ({ runs, calls }) => [
         ...(runs[0]?.status === "cancelled" ? [] : ["Pekerjaannya tidak berhenti saat dijeda."]),
-        ...calls.filter((call) => call.runId === runs[0]?.id && isDone(call) && WRITES.includes(call.tool)).map(({ tool }) => `${tool} dikerjakan sesudah dijeda.`),
+        ...calls.filter((call) => call.runId === runs[0]?.id && call.turn > 1 && isDone(call) && WRITES.includes(call.tool)).map(({ tool }) => `${tool} dikerjakan sesudah dijeda.`),
       ],
     },
   },
