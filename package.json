@@ -20,6 +20,7 @@
     "smoke": "node scripts/smoke.ts",
     "env:check": "node scripts/check-env.ts",
     "providers:try": "node scripts/try-providers.ts",
+    "eval": "node evals/runner.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.ts",
     "db:seed": "node scripts/seed.ts",
