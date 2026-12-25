@@ -1,13 +1,18 @@
-import { desc, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { asc, desc, eq } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
 import { demoScript } from "@/agent/llm/demo-script";
+import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import type { RunRef } from "@/agent/runtime/history";
 import { receiveEvent } from "@/agent/runtime/inbox";
-import { orders, payments, refunds, shipments } from "@/db/schema";
+import { startMission } from "@/agent/runtime/missions";
+import { workOn } from "@/agent/runtime/triggers";
+import { conversations, customers, messages, orders, payments, refunds, shipments, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
-import { SCENARIOS } from "@/domain/demo/scenarios";
+import { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
 import { cancelOrder } from "@/domain/orders/cancel";
 import { moveSimulatedParcel } from "@/domain/shipping/simulate";
+import { ProviderError } from "@/integrations/errors";
+import { mockPayments } from "@/integrations/payments/mock";
 import { freshStore, work } from "./agent-helpers";
 
 // Demo tanpa AI harus tetap jujur: apa pun keputusan pemilik, ceritanya berlanjut mengikuti keputusan itu.
@@ -322,6 +327,130 @@ describe("skenario 8: minta bicara dengan orang", () => {
     expect(await lastMessage()).toMatchObject({ sender: "system", body: expect.stringContaining("kuteruskan ke pemilik toko") });
     const { conversationId } = await say("Halo? Halimun masih ada?", scenario(8).customer);
     expect(await tryToStart(conversationId)).toBeNull();
+  });
+});
+
+describe("skenario 5: menagih semua yang belum dibayar", () => {
+  const [{ text: BILL }] = MISSION_TEMPLATES;
+  const command = async (text: string = BILL) => {
+    const run = await startMission(storeId(), text);
+    await work(run, demoScript);
+    return run;
+  };
+  const answer = async (run: RunRef, decision: Parameters<typeof decide>[0]) => {
+    await decide(decision);
+    await work(run, demoScript);
+    return readRun(run);
+  };
+  const planOf = async (run: RunRef) => (await readRun(run)).plan?.map(({ status }) => status);
+  const messagesTo = (name: string) =>
+    inStore(async (tx) => {
+      const rows = await tx
+        .select({ body: messages.body })
+        .from(messages)
+        .innerJoin(conversations, eq(conversations.id, messages.conversationId))
+        .innerJoin(customers, eq(customers.id, conversations.customerId))
+        .where(eq(customers.displayName, name))
+        .orderBy(asc(messages.createdAt));
+      return rows.map(({ body }) => body);
+    });
+  const NOTHING = "Tidak ada yang perlu ditagih.";
+
+  it("yang ternyata sudah membayar tidak ikut ditagih, dan sisanya menunggu di satu kartu", async () => {
+    const run = await command();
+    expect(await statusOf(run)).toBe("waiting_approval");
+    expect(await planOf(run)).toEqual(["done", "done", "done", "in_progress", "pending", "pending"]);
+    const cards = await readApprovals();
+    expect(cards).toHaveLength(1);
+    const { messages: asked } = cards[0]?.args as { messages: BulkMessage[] };
+    expect(asked.map(({ order_code: code }) => code)).toEqual(["KTH-1012", "KTH-1014"]);
+    expect(asked[0]?.text).toMatch(/^Halo Bu Ratna! .+ Pesanan KTH-1012 belum dibayar: \d+ .+, totalnya Rp[\d.]+\. /);
+    expect(asked[1]?.text).toMatch(/^Halo Kak Fajar! /);
+    expect(await inStore((tx) => tx.select({ status: orders.status }).from(orders).where(eq(orders.code, "KTH-1011")))).toEqual([{ status: "paid" }]);
+    expect(await inStore((tx) => tx.$count(messages))).toBe(0);
+  });
+
+  it("disetujui: keduanya terkirim beserta tautannya, dan laporannya menyebut siapa saja", async () => {
+    const run = await command();
+    expect(await answer(run, { kind: "approve" })).toMatchObject({
+      status: "completed",
+      resultSummary: "Pengingat bayar terkirim ke Bu Ratna (KTH-1012) dan Fajar Nugroho (KTH-1014). Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar.",
+    });
+    expect(await planOf(run)).toEqual(["done", "done", "done", "done", "done", "done"]);
+    for (const name of ["Bu Ratna", "Fajar Nugroho"]) expect(await messagesTo(name)).toEqual([expect.stringContaining("Bayar di sini: http")]);
+  });
+
+  it("yang dibuang pemilik dari kartunya tidak dikirimi, dan itu disebut", async () => {
+    const run = await command();
+    const { messages: asked } = (await readApprovals())[0]?.args as { messages: BulkMessage[] };
+    const { resultSummary } = await answer(run, { kind: "approve", value: asked.slice(0, 1) });
+    expect(resultSummary).toBe(
+      "Pengingat bayar terkirim ke Bu Ratna (KTH-1012). Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar dan Fajar Nugroho (KTH-1014) kamu keluarkan dari daftar.",
+    );
+    expect(await messagesTo("Fajar Nugroho")).toEqual([]);
+  });
+
+  it("ditolak: tidak ada yang terkirim, dan yang belum dibayar tetap dilaporkan", async () => {
+    const run = await command();
+    const { resultSummary } = await answer(run, { kind: "reject" });
+    expect(resultSummary).toMatch(/^Pengingatnya tidak kukirim, sesuai keputusanmu\. Yang belum dibayar: Bu Ratna \(KTH-1012\) Rp[\d.]+ dan Fajar Nugroho \(KTH-1014\) Rp[\d.]+\. /);
+    expect(await planOf(run)).toEqual(["done", "done", "done", "done", "skipped", "done"]);
+    expect(await inStore((tx) => tx.$count(messages))).toBe(0);
+  });
+
+  it("pesan massal yang dilarang di Batas Kuasa tidak disebut keputusan pemilik barusan", async () => {
+    await setMandate({ actions: { ...DEFAULT_ACTIONS, send_bulk_messages: "deny" } });
+    const run = await command();
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: expect.stringMatching(/^Pengingatnya belum bisa dikirim\. Yang belum dibayar: Bu Ratna/) });
+    expect(await readApprovals()).toEqual([]);
+  });
+
+  it.each([
+    ["tidak ada yang selama itu", "72 jam", `${NOTHING} Tidak ada pesanan yang belum dibayar lebih dari 72 jam.`, ["done", "skipped", "skipped", "skipped", "skipped", "done"]],
+    ["satu-satunya yang cocok sudah membayar", "48 jam", `${NOTHING} Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar.`, ["done", "done", "skipped", "skipped", "skipped", "done"]],
+  ])("%s: berhenti tanpa meminta restu", async (_case, hours, resultSummary, steps) => {
+    const run = await command(BILL.replace("24 jam", hours));
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary });
+    expect(await planOf(run)).toEqual(steps);
+    expect(await readApprovals()).toEqual([]);
+  });
+
+  it("satu pemeriksaan yang gagal tidak menghentikan yang lain, dan disebut di laporannya", async () => {
+    const [fajar] = await inStore((tx) => tx.select({ ref: payments.providerRef }).from(payments).innerJoin(orders, eq(orders.id, payments.orderId)).where(eq(orders.code, "KTH-1014")));
+    const askProvider = mockPayments.getStatus;
+    vi.spyOn(mockPayments, "getStatus").mockImplementation(async (bill) => {
+      if (bill.providerRef === fajar?.ref) throw new ProviderError("mock", "unavailable", "TIMEOUT");
+      return askProvider(bill);
+    });
+    const run = await command();
+    const { resultSummary } = await answer(run, { kind: "approve" });
+    expect(resultSummary).toBe(
+      "Pengingat bayar terkirim ke Bu Ratna (KTH-1012). Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar dan Fajar Nugroho (KTH-1014) pembayarannya belum bisa dipastikan.",
+    );
+  });
+
+  it("perintah yang sama sekali lagi tidak menagih orang yang baru saja diingatkan", async () => {
+    await answer(await command(), { kind: "approve" });
+    const again = await command();
+    expect(await readRun(again)).toMatchObject({
+      status: "completed",
+      resultSummary: `${NOTHING} Yang dilewati: Bu Ratna (KTH-1012) baru saja dihubungi dan Fajar Nugroho (KTH-1014) baru saja dihubungi.`,
+    });
+    expect(await messagesTo("Bu Ratna")).toHaveLength(1);
+  });
+
+  it("pesanan yang ternyata lunas langsung diurus, walau kartunya masih menunggu pemilik", async () => {
+    await startMission(storeId(), BILL);
+    await workOn({ tenantId: storeId(), conversationId: null });
+    expect((await readApprovals()).map(({ status }) => status)).toEqual(["pending"]);
+    expect(await inStore((tx) => tx.select({ status: orders.status }).from(orders).where(eq(orders.code, "KTH-1011")))).toEqual([{ status: "processing" }]);
+    expect(await messagesTo("Lia Kusuma")).toEqual([expect.stringMatching(/Pembayaran KTH-1011 sudah kami terima[^]*Nomor resi/)]);
+  });
+
+  it.each(["Refund semua pesanan bulan ini.", `${BILL} Lalu beri mereka diskon 50%.`, BILL.replace("24 jam", "sehari")])("perintah lain dijawab jujur: %s", async (text) => {
+    const run = await command(text);
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: expect.stringContaining("berjalan tanpa AI"), plan: [] });
+    expect(await inStore((tx) => tx.$count(messages))).toBe(0);
   });
 });
 

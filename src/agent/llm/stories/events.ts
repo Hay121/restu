@@ -29,15 +29,15 @@ function sendParcel({ last, failed, isReplied, isPlanDone }: Progress, { trigger
     const question = { question: `Kurir untuk ${code} belum bisa dipesan. Mau bagaimana?`, options: ["Kupesan sendiri", "Kucoba lagi nanti"] };
     return { calls: [call("ask_owner", "Kurirnya belum bisa dipesan, jadi kelanjutannya ditentukan pemilik.", question)] };
   }
-  const failedStep = isBooked ? undefined : BOOK;
+  const outcome = { failed: isBooked ? [] : [BOOK] };
   if (!isReplied) {
     const text = isReplacing ? `Kak, kurir untuk ${code} batal mengantar.` : `Makasih, Kak! Pembayaran ${code} sudah kami terima.`;
     const message = isBooked
       ? { text: `${text} ${isReplacing ? "Sudah kami ganti dengan yang baru, ya." : "Paketnya sedang kami siapkan, ya."}`, tracking_for: code }
       : { text: `${text} Pengirimannya sedang diatur pemilik toko. Nanti kami kabari di sini, ya.` };
-    return { calls: [plan(steps, steps.indexOf(TELL), failedStep), call("send_customer_message", "Pelanggan menunggu kabar pesanannya.", message)] };
+    return { calls: [plan(steps, steps.indexOf(TELL), outcome), call("send_customer_message", "Pelanggan menunggu kabar pesanannya.", message)] };
   }
-  if (!isPlanDone) return { calls: [plan(steps, steps.length, failedStep)] };
+  if (!isPlanDone) return { calls: [plan(steps, steps.length, outcome)] };
   if (!isBooked) return { text: `${code} sudah lunas, tetapi kurirnya belum bisa dipesan. Pelanggan tahu pengirimannya masih diatur.` };
   const how = booking ? ` dengan ${booking.courier} ${booking.service}` : "";
   return { text: `Kurir ${code} sudah dipesan${how}, dan pelanggan sudah menerima nomor resinya.` };
@@ -57,7 +57,7 @@ function returnMoney({ last, failed, isReplied }: Progress, { code }: EventOrder
     const outcome = refund
       ? `Dananya, ${formatRupiah(refund.refunded_idr)}, ${refund.note ? "sedang" : "sudah"} kami kembalikan. Kalau masih mau pesan, tulis saja di sini, ya.`
       : "Pemilik toko akan mengabari kelanjutannya di sini, ya.";
-    return { calls: [plan([RETURN, TELL], 1, refund ? undefined : RETURN), call("send_customer_message", "Pelanggan perlu tahu nasib uangnya.", { text: `${late} ${outcome}` })] };
+    return { calls: [plan([RETURN, TELL], 1, { failed: refund ? [] : [RETURN] }), call("send_customer_message", "Pelanggan perlu tahu nasib uangnya.", { text: `${late} ${outcome}` })] };
   }
   return { text: refund ? `Dana ${code} sebesar ${formatRupiah(refund.refunded_idr)} sudah diurus.` : `Dana ${code} belum dikembalikan. Pelanggan menunggu kabar darimu.` };
 }

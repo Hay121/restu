@@ -27,19 +27,22 @@ export function progressOf(messages: LlmMessage[]) {
     last: <T>(tool: string) => all<T>(tool).at(-1),
     refused: failures.filter(({ code }) => REFUSALS.includes(code)).map(({ toolName }) => toolName),
     failed: failures.map(({ toolName }) => toolName), // Termasuk yang ditolak.
+    isRejected: (tool: string) => failures.some(({ toolName, code }) => toolName === tool && code === "REJECTED_BY_OWNER"),
     isBroken: failures.some(({ code }) => !REFUSALS.includes(code)),
     isReplied: all("send_customer_message").length > 0,
-    isPlanDone: latestPlan?.steps.every(({ status }) => status === "done" || status === "failed") ?? false,
+    isPlanDone: latestPlan?.steps.every(({ status }) => ["done", "failed", "skipped"].includes(status)) ?? false,
   };
 }
 
 export const call = (name: string, reason: string, args: object = {}) => ({ name, args: { reason, ...args } });
 
-// done: banyaknya langkah yang sudah lewat. Yang sesudahnya sedang dikerjakan. failed: langkah yang gagal, bila ada.
-export const plan = (titles: string[], done: number, failed?: string) =>
-  call("update_plan", "Supaya pemilik bisa mengikuti langkahnya.", {
-    steps: titles.map((title, index) => ({ title, status: index > done ? "pending" : index === done ? "in_progress" : title === failed ? "failed" : "done" })),
-  });
+// done: banyaknya langkah yang sudah lewat. Yang sesudahnya sedang dikerjakan. failed dan skipped: judul langkah yang sudah
+// lewat, tetapi gagal atau ternyata tidak perlu.
+export function plan(titles: string[], done: number, { failed = [], skipped = [] }: { failed?: string[]; skipped?: string[] } = {}) {
+  const passed = (title: string) => (failed.includes(title) ? "failed" : skipped.includes(title) ? "skipped" : "done");
+  const steps = titles.map((title, index) => ({ title, status: index > done ? "pending" : index === done ? "in_progress" : passed(title) }));
+  return call("update_plan", "Supaya pemilik bisa mengikuti langkahnya.", { steps });
+}
 
 // Isi hasil tool yang dibaca naskah.
 export type Found = { products: { sku: string; name: string; price_idr: number }[] };
