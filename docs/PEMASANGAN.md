@@ -1,6 +1,6 @@
 # Pemasangan
 
-Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Bagian 8 dikerjakan sebelum alamat situsnya dibagikan. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
+Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Bagian 8 dikerjakan sebelum alamat situsnya dibagikan, dan bagian 9 tiap kali ada migrasi baru. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
 
 ## 1. GitHub
 
@@ -209,14 +209,6 @@ Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 37 skenario di toko semen
 4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya.
 5. Untuk menampilkan hasilnya di produksi, jalankan `pnpm eval --catat=evals/report/<nama>.json` dengan `DATABASE_URL` produksi di `.env.local`, lalu kembalikan isinya.
 
-## 8. Setiap kali ada migrasi baru
-
-Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya tidak ikut berubah.
-
-1. **Sebelum** menggabungkan, jalankan `pnpm db:migrate .env.produksi` dari cabang itu. Aman, karena migrasi hanya menambah, dan versi lama tetap berjalan.
-2. Gabungkan, lalu tunggu Vercel selesai memasang.
-3. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Migrasi yang tertinggal ketahuan di sini, tidak di `/api/health`. Kalau bagian 4 belum dikerjakan, baris `agennya memakai AI, bukan naskah` memang GAGAL.
-
 ## 8. Sebelum dibagikan ke juri dan publik
 
 Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena halaman depan membacanya saat *build*.
@@ -234,3 +226,11 @@ Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena ha
    ```
 6. **Monitor.** Daftar di [UptimeRobot](https://uptimerobot.com/pricing/) dan buat monitor jenis **Keyword** ke `https://<nama-proyek>.vercel.app/api/health`, tiap 5 menit. Isi kata kuncinya `"status":"ok"` dan minta alarm bila kata itu **tidak ada**. Dengan begitu alarmnya berbunyi saat situs mati, saat basis data mati, dan saat AI-nya gagal atau kehabisan jatah. Alarm lewat surel ada di paket gratis. PRD meminta alarm ke grup Telegram, tetapi [halaman integrasinya](https://uptimerobot.com/integrations/telegram-integration/) menyebut itu baru ada mulai paket Solo. Langkah ini belum pernah dicoba.
 7. **Satu jam sebelum penjurian**, buka `/status`. Pastikan model AI tertulis "Berjalan", lihat berapa persen jatah yang sudah terpakai, lalu kembalikan toko juri ke awal.
+
+## 9. Setiap kali ada migrasi baru
+
+Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya tidak ikut berubah.
+
+1. **Sebelum** menggabungkan, jalankan `pnpm db:migrate .env.produksi` dari cabang itu. Aman, karena migrasi hanya menambah, dan versi lama tetap berjalan.
+2. Gabungkan, lalu tunggu Vercel selesai memasang.
+3. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Migrasi yang tertinggal ketahuan di sini, tidak di `/api/health`. Kalau bagian 4 belum dikerjakan, baris `agennya memakai AI, bukan naskah` memang GAGAL.

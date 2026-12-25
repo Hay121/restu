@@ -4,7 +4,7 @@ Agen yang mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat c
 
 Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*.
 
-> **Status: gerbang restu (M2).** Agen sudah menerima pesanan dan mengirim tagihan, lalu berhenti untuk diskon besar, *refund*, dan tagihan besar sampai pemilik memutuskan. Kurir dan misi menyusul, begitu juga tautan aplikasi, video, dan nama tim.
+> **Status: pembayaran, kurir, dan misi (M3).** Agen menerima pesanan, menagih, memesan kurir begitu pembayarannya masuk, dan mengerjakan misi dari pemilik. Untuk diskon besar, *refund*, tagihan besar, dan pesan massal ia berhenti sampai pemilik memutuskan. Gemini, Xendit, dan Biteship yang asli belum pernah dicoba. Tautan aplikasi, video, dan nama tim menyusul.
 
 ## Key Features
 

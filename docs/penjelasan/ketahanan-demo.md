@@ -1,12 +1,12 @@
 # Ketahanan demo
 
-Berkas: `src/domain/demo/`, `src/app/api/demo/`, `src/agent/llm/models.ts`, `src/ui/reset-demo-button.tsx`, `src/ui/judge-code-form.tsx`. Tes: `reset-demo`, `kode-juri`, dan `batas-rute` di `tests/integration/`; `tombol-reset`, `halaman-depan`, dan `rute-tulis` di `tests/unit/`.
+Berkas: `src/domain/demo/`, `src/app/api/demo/`, `src/agent/llm/models.ts`, `src/ui/reset-demo-button.tsx`, `src/ui/judge-code-form.tsx`. Tes: `reset-demo`, `kode-juri`, dan `batas-rute` di `tests/integration/`; `tombol-reset`, `bingkai-panggung`, `halaman-depan`, dan `rute-tulis` di `tests/unit/`.
 
 ## Apa
 
 Yang membuat demo tetap bisa dipakai walau dicoba banyak orang dan berulang kali.
 
-- **Kembalikan ke awal.** Satu tombol menghapus semua yang terjadi di toko, lalu mengisinya lagi seperti baru dibuat.
+- **Kembalikan ke awal.** Satu tombol di Panggung Demo menghapus semua yang terjadi di toko, lalu mengisinya lagi seperti baru dibuat.
 - **Kode Juri.** Kolom kecil di halaman depan. Kode yang benar membuka satu toko bersama untuk juri.
 - **Cadangan jatah AI.** Seperempat jatah harian tiap model hanya bisa dipakai toko juri.
 - **Batas tombol pemilik.** Satu toko boleh menekan tombolnya 200 kali sejam. Yang ditahan bukan orang, melainkan skrip.
