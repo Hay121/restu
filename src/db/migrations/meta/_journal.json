@@ -134,6 +134,13 @@
       "when": 1798184056953,
       "tag": "0018_dokumen",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798186864998,
+      "tag": "0019_kepercayaan",
+      "breakpoints": true
     }
   ]
 }

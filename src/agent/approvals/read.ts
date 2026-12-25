@@ -72,7 +72,7 @@ async function readResults(tx: Tx, cards: Approval[]) {
   const steps = await tx
     .select({ runId: agentSteps.runId, callId: agentSteps.callId, payload: agentSteps.payload })
     .from(agentSteps)
-    .where(and(inArray(agentSteps.runId, cards.map(({ runId }) => runId)), eq(agentSteps.type, "tool_result")));
+    .where(and(inArray(agentSteps.runId, cards.flatMap(({ runId }) => runId ?? [])), eq(agentSteps.type, "tool_result")));
   const resultOf = (card: Approval) => steps.find(({ runId, callId }) => runId === card.runId && callId === card.callId)?.payload;
   return new Map(cards.map((card) => [card.id, resultOf(card) as ToolResult | undefined]));
 }

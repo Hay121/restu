@@ -19,7 +19,7 @@ type Channel = NonNullable<Approval["decidedVia"]>;
 // via kosong bila bukan pemilik yang memutuskan.
 type Outcome = Pick<Approval, "finalArgs"> & { status: Exclude<Approval["status"], "pending">; note?: string; via?: Channel };
 type Run = typeof agentRuns.$inferSelect;
-type Pending = Approval & { run: Run };
+type Pending = Approval & { runId: string; run: Run };
 type Withdrawal = { status: "expired" | "cancelled"; note: string };
 
 const EXPIRED = "Maaf Kak, pemilik toko belum sempat menjawab, jadi belum ada yang berubah. Kalau masih mau dilanjutkan, balas saja di sini, ya.";
@@ -66,7 +66,7 @@ const formValue = ({ card: { form } }: Approval) => (form && "value" in form ? f
 
 // Pemilik boleh melewati ambang yang ia tulis sendiri, tetapi tidak melewati larangan (PRD §5.6). Hanya satu isian di
 // kartunya yang bisa ia ubah; sisanya tetap dari permintaan aslinya.
-async function checkEdit(tx: Tx, approval: Approval, tool: Tool, value: unknown): Promise<Record<string, unknown>> {
+async function checkEdit(tx: Tx, approval: Pending, tool: Tool, value: unknown): Promise<Record<string, unknown>> {
   const { form } = approval.card;
   if (!form) throw new BusinessError("INVALID_EDIT", "Kartu ini hanya bisa disetujui atau ditolak.");
   const finalArgs = { ...approval.args, [form.field]: value };
@@ -116,12 +116,12 @@ export async function withdrawApprovals(tenantId: string, now = new Date()) {
 // tidak menemukan run yang menunggu lagi.
 async function takePending(tx: Tx, approvalId: string): Promise<Pending | null> {
   const [card] = await tx.select({ runId: approvals.runId }).from(approvals).where(eq(approvals.id, approvalId));
-  if (!card) return null;
+  if (!card?.runId) return null;
   const waiting = and(eq(agentRuns.id, card.runId), eq(agentRuns.status, "waiting_approval"));
   const [run] = await tx.select().from(agentRuns).where(waiting).for("no key update");
   if (!run) return null;
   const [approval] = await tx.select().from(approvals).where(and(eq(approvals.id, approvalId), eq(approvals.status, "pending")));
-  return approval ? { ...approval, run } : null;
+  return approval ? { ...approval, runId: run.id, run } : null;
 }
 
 // Pemilik sudah memutuskan. Run-nya dibangunkan, dan pekerjanya yang mengerjakan atau menyampaikan hasilnya.

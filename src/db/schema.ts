@@ -53,10 +53,12 @@ export const RUN_TRIGGERS = ["customer_message", "owner_mission", "payment_event
 export const RUN_SCOPES = ["customer", "event", "mission"] as const;
 export const RUN_STATUSES = ["queued", "running", "waiting_approval", "completed", "failed", "cancelled"] as const;
 export const STEP_TYPES = ["user_message", "model", "policy", "tool_result", "system"] as const;
+export const APPROVAL_KINDS = ["action", "mandate_change"] as const;
 export const APPROVAL_STATUSES = ["pending", "approved", "edited_approved", "rejected", "expired", "cancelled"] as const;
 export const DECISION_CHANNELS = ["web", "telegram"] as const;
 // open: pesannya masih mengikuti kartunya. closed: tidak akan berubah lagi. failed: ditolak Telegram, jadi tidak pernah sampai.
 export const TELEGRAM_CARD_STATES = ["open", "closed", "failed"] as const;
+export const NOTE_SOURCES = ["written", "rejection"] as const;
 
 export type Address = { street: string; city: string; postalCode: string };
 export type OrderShipping = { recipient?: string; address: Address; courier: string; service: string; quoteId?: string };
@@ -641,12 +643,16 @@ export const approvals = pgTable(
   {
     tenantId: tenantId(),
     id: id(),
-    runId: uuid("run_id").notNull(),
+    // mandate_change: usulan Naik Kepercayaan. Bukan aksi agen, jadi tidak ada run yang menunggunya.
+    kind: text("kind", { enum: APPROVAL_KINDS }).notNull().default("action"),
+    runId: uuid("run_id"), // Kosong hanya untuk mandate_change.
     callId: text("call_id").notNull(),
     toolName: text("tool_name").notNull(),
     args: jsonb("args").$type<Record<string, unknown>>().notNull(),
     ruleId: text("rule_id").notNull(),
     policyReason: text("policy_reason").notNull(),
+    // Misalnya discount:10-15 (src/agent/trust). Kosong bila restunya diminta bukan karena batas angka.
+    patternKey: text("pattern_key"),
     card: jsonb("card").$type<ApprovalCard>().notNull(),
     status: text("status", { enum: APPROVAL_STATUSES }).notNull().default("pending"),
     // Argumen sesudah diubah pemilik. Kosong bila disetujui apa adanya.
@@ -670,6 +676,8 @@ export const approvals = pgTable(
     unique("approvals_one_per_call").on(t.tenantId, t.runId, t.callId),
     // Agen menunggu satu keputusan dulu, baru meminta yang berikutnya.
     uniqueIndex("approvals_one_pending").on(t.tenantId, t.runId).where(sql`${t.status} = 'pending'`),
+    check("approvals_kind_valid", oneOf(t.kind, APPROVAL_KINDS)),
+    check("approvals_run_matches", sql`(${t.kind} = 'mandate_change') = (${t.runId} is null) and (${t.kind} = 'action' or ${t.patternKey} is not null)`),
     check("approvals_status_valid", oneOf(t.status, APPROVAL_STATUSES)),
     check("approvals_decided_at_matches", sql`(${t.status} = 'pending') = (${t.decidedAt} is null)`),
     check("approvals_decided_via_valid", oneOf(t.decidedVia, DECISION_CHANNELS)),
@@ -730,6 +738,46 @@ export const telegramCards = pgTable(
     unique("telegram_cards_message").on(t.chatId, t.messageId),
     check("telegram_cards_state_valid", oneOf(t.state, TELEGRAM_CARD_STATES)),
     check("telegram_cards_message_matches", sql`(${t.state} = 'failed') = (${t.messageId} is null)`),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// Rekam jejak keputusan pemilik untuk tiap pola, dasar usulan Naik Kepercayaan. Hanya ditulis bersama keputusannya.
+export const trustStats = pgTable(
+  "trust_stats",
+  {
+    tenantId: tenantId(),
+    patternKey: text("pattern_key").notNull(),
+    streak: integer("streak").notNull().default(0), // Disetujui tanpa ubahan, berturut-turut.
+    approved: integer("approved").notNull().default(0),
+    edited: integer("edited").notNull().default(0),
+    rejected: integer("rejected").notNull().default(0),
+    lastRejectedAt: timestamp("last_rejected_at", { withTimezone: true }),
+    proposalOpen: boolean("proposal_open").notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.patternKey] }),
+    check("trust_stats_counts_valid", sql`least(${t.streak}, ${t.approved}, ${t.edited}, ${t.rejected}) >= 0`),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// Preferensi pemilik yang dibaca agen. Dihapus berarti tidak aktif lagi, jadi riwayatnya tetap ada.
+export const ownerNotes = pgTable(
+  "owner_notes",
+  {
+    tenantId: tenantId(),
+    id: id(),
+    text: text("text").notNull(),
+    source: text("source", { enum: NOTE_SOURCES }).notNull(), // Ditulis langsung, atau dari alasan penolakan yang ia simpan.
+    isActive: boolean("is_active").notNull().default(true),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.id] }),
+    check("owner_notes_text_valid", sql`length(${t.text}) between 1 and 200`),
+    check("owner_notes_source_valid", oneOf(t.source, NOTE_SOURCES)),
     onlyCurrentTenant(t.tenantId),
   ],
 );

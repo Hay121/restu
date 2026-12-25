@@ -35,7 +35,7 @@ export default async function MissionPage() {
 async function readMissions(tx: Tx) {
   const now = new Date();
   const [latest, ...past] = await listMissions(tx);
-  const isOfLatest = ({ runId }: { runId: string }) => runId === latest?.id;
+  const isOfLatest = ({ runId }: { runId: string | null }) => runId === latest?.id;
   const cards = (await listCards(tx, now)).filter(isOfLatest);
   const decisions = [...(await listHistory(tx, "diputuskan")), ...(await listHistory(tx, "kedaluwarsa"))].filter(isOfLatest);
   return { now, latest, past, cards, decisions };

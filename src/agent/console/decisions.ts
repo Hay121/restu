@@ -47,7 +47,7 @@ export async function listHistory(tx: Tx, tab: HistoryTab) {
   const results = await tx
     .select({ runId: agentSteps.runId, callId: agentSteps.callId, payload: agentSteps.payload })
     .from(agentSteps)
-    .where(and(inArray(agentSteps.runId, rows.map(({ approval }) => approval.runId)), eq(agentSteps.type, "tool_result")));
+    .where(and(inArray(agentSteps.runId, rows.flatMap(({ approval }) => approval.runId ?? [])), eq(agentSteps.type, "tool_result")));
 
   return rows.flatMap(({ approval, runStatus, ...origin }) => {
     const { id, status, runId, callId, card, decisionNote, decidedAt } = approval;

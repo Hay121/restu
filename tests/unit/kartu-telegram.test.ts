@@ -11,12 +11,14 @@ beforeEach(() => void use());
 const approval: Approval = {
   tenantId: "7c1f5f0e-0d5e-4c39-9f53-0d1f6f3a1c11",
   id: "0a9f1f6e-52c6-4a57-8a34-5f6c1a6d2b22",
+  kind: "action",
   runId: "33333333-3333-4333-8333-333333333333",
   callId: "panggilan-1",
   toolName: "apply_discount",
   args: { order_code: "KTH-1016", percent: 20, reason: "Pelanggan sudah langganan." },
   ruleId: "MND-DISC",
   policyReason: "Di atas batas diskon otomatis 10%.",
+  patternKey: "discount:15-20",
   card: {
     title: "Beri diskon 20% untuk pesanan KTH-1016",
     button: "Setujui diskon",

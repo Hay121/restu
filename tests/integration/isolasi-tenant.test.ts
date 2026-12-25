@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { customers, orders, payments, products, tenants } from "@/db/schema";
+import { approvals, customers, orders, ownerNotes, payments, products, tenants } from "@/db/schema";
 import { withoutTenant, withTenant } from "@/db/tenant";
 import { cleanUp, createStore, owner, type Store } from "./helpers";
 
@@ -207,11 +207,42 @@ describe("susunan basis data", () => {
 
   it("Kartu Restu yang sudah dibuat hanya bisa diisi keputusannya, tidak bisa diganti isinya atau dihapus", async () => {
     const run = (statement: string) => withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
-    for (const column of ["args", "card", "tool_name", "call_id", "run_id", "rule_id", "expires_at"]) {
+    for (const column of ["kind", "args", "card", "tool_name", "call_id", "run_id", "rule_id", "pattern_key", "expires_at"]) {
       await expect(run(`update approvals set ${column} = ${column}`)).rejects.toMatchObject({ cause: { code: "42501" } });
     }
     await expect(run("delete from approvals")).rejects.toMatchObject({ cause: { code: "42501" } });
     await run("update approvals set status = status, final_args = final_args, seal = seal, decided_at = decided_at, decided_via = decided_via");
+  });
+
+  it("Catatan Pemilik hanya bisa dinonaktifkan, dan hitungan kepercayaan tidak bisa dipindah ke pola lain atau dihapus", async () => {
+    const run = (statement: string) => withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
+    const refused = [
+      ...["text", "source", "created_by", "created_at"].map((column) => `update owner_notes set ${column} = ${column}`),
+      "update trust_stats set pattern_key = pattern_key",
+      "delete from owner_notes",
+      "delete from trust_stats",
+    ];
+    for (const statement of refused) await expect(run(statement), statement).rejects.toMatchObject({ cause: { code: "42501" } });
+    await run("update owner_notes set is_active = is_active");
+    await run("update trust_stats set streak = streak, approved = approved, edited = edited, rejected = rejected, last_rejected_at = last_rejected_at, proposal_open = proposal_open");
+  });
+
+  // Kartu tanpa run tidak dikerjakan siapa pun, jadi aksi agen tidak boleh sampai kehilangan run-nya.
+  it.each([
+    ["aksi agen tanpa run", { kind: "action" as const, runId: null, patternKey: "discount:10-15" }],
+    ["usulan yang menempel di sebuah run", { kind: "mandate_change" as const, runId: randomUUID(), patternKey: "discount:10-15" }],
+    ["usulan tanpa pola", { kind: "mandate_change" as const, runId: null, patternKey: null }],
+  ])("menolak kartu %s", async (_case, change) => {
+    const card = { title: "Uji", button: "Uji", risk: "sedang" as const, undo: "", impact: [], evidence: [], quote: null, form: null };
+    const attempt = withTenant(a.id, (tx) =>
+      tx.insert(approvals).values({ tenantId: a.id, callId: "uji", toolName: "uji", args: {}, ruleId: "UJI", policyReason: "", card, seal: "", expiresAt: new Date(), ...change }),
+    );
+    await expect(attempt).rejects.toMatchObject({ cause: { constraint_name: "approvals_run_matches" } });
+  });
+
+  it.each([["kosong", ""], ["lebih dari 200 huruf", "a".repeat(201)]])("menolak Catatan Pemilik yang %s", async (_case, text) => {
+    const attempt = withTenant(a.id, (tx) => tx.insert(ownerNotes).values({ tenantId: a.id, text, source: "written", createdBy: "owner" }));
+    await expect(attempt).rejects.toMatchObject({ cause: { constraint_name: "owner_notes_text_valid" } });
   });
 
   it("refund dan kabar penyedia yang sudah tercatat hanya bisa diperbarui keadaannya", async () => {
