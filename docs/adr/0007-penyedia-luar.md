@@ -53,7 +53,19 @@ Pengunjung demo bisa menerbitkan tagihan dan memesan kurir. Karena itu aplikasin
 
 ## Menunggu tim
 
-**Penyedia mana yang dipakai di situs yang dibuka juri?** Pembayarannya harus simulasi: tombol **Pelanggan membayar** hanya melunasi tagihan simulasi, dan cara membayar tagihan uji Xendit belum diketahui. Untuk kurir, simulasi disarankan sampai pemesanan Biteship pernah dicoba sampai resinya keluar. Akibatnya, layanan luar yang asli (PRD §10.3 M3) ditunjukkan terpisah, misalnya di video.
+**Penyedia mana yang dipakai di situs yang dibuka juri?** Pembayarannya harus simulasi: tombol **Pelanggan membayar** hanya melunasi tagihan simulasi, dan tagihan uji Xendit hanya bisa dilunasi lewat API-nya. Untuk kurir, simulasi disarankan sampai pemesanan Biteship pernah dicoba sampai resinya keluar. Akibatnya, layanan luar yang asli (PRD §10.3 M3) ditunjukkan terpisah, misalnya di video.
+
+## Yang sudah terjawab
+
+Dicoba ke Xendit mode uji pada 25 Desember 2026, lewat kode yang dipakai aplikasi.
+
+| Pertanyaan | Jawabannya |
+|---|---|
+| Apakah tautan yang berlaku 96 jam diterima? | Ya |
+| Bagaimana membayar tagihan Payment Session di mode uji? | Pilih QRIS di halaman bayarnya, lalu kirim [simulasi](https://docs.xendit.co/apidocs/simulate-payment-test-mode.md) dengan `latest_payment_request_id` dari sesinya. Statusnya menjadi `COMPLETED` dalam hitungan detik |
+| Apakah *refund* jalan di mode uji? | Ya, untuk QRIS. Jawaban pertamanya `PENDING`, lalu `SUCCEEDED` beberapa detik kemudian. Yang melebihi sisanya ditolak dengan `REFUND_AMOUNT_EXCEEDED` |
+| Apakah *refund* dengan rujukan yang sama dikenali? | **Tidak.** Dua permintaan yang sama persis menghasilkan dua *refund*. Jadi larangan mengirim ulang di bagian 3 memang diperlukan |
+| Apakah tagihan dengan rujukan yang sama ditolak? | Tidak. Terbentuk tagihan kedua |
 
 ## Yang belum diketahui
 
@@ -61,11 +73,8 @@ Dokumentasinya tidak menjawab hal-hal ini. Yang bertanda ✓ ikut terjawab oleh 
 
 | Pertanyaan | Kenapa penting |
 |---|---|
-| ✓ Apakah Xendit menerima tautan yang berlaku 96 jam? | Ada batasnya, tetapi angkanya tidak disebut. Bila muncul `INVALID_EXPIRY_DATE`, `INVOICE_TTL_HOURS` bisa dikecilkan sampai 74. Di bawah itu, tagihan contoh di toko demo ikut kedaluwarsa |
 | ✓ Apakah satu kurir yang belum aktif menggagalkan semua tarif? | Bila ya, muncul kode 40001070. Aktifkan kurirnya atau keluarkan dari `SHIPPING_COURIERS` |
 | Bisakah sesi yang sudah ditutup punya pembayaran yang berhasil? | Misalnya pelanggan membayar tepat saat tagihannya habis. Restu menanyakan pembayarannya, jadi uangnya tetap tercatat, apa pun jawabannya |
-| Apakah *refund* jalan di mode uji Xendit? | Menentukan apakah skenario *refund* bisa didemokan dengan Xendit |
-| Bagaimana membayar tagihan Payment Session di mode uji? | PRD menyebut tombol simulasi di halaman Invoice. Untuk Payment Session tidak ada keterangannya |
 | Apakah mengecek ongkir di mode uji berbayar? | PRD menyebut berbayar. [Halaman mode uji](https://biteship.com/id/docs/sandbox) kini menyebut tidak dihitung ke kuota bulanan, dan halaman biayanya tidak bisa dibuka |
 | Apakah kunci asli Xendit selalu diawali `xnd_production_`? | Hanya awalan itu yang ditolak, dan ia tidak ditemukan di halaman yang dibaca |
 

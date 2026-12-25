@@ -68,7 +68,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5). Tes: `demo-start`, `rute-pesan`, `batas-rute`, `kode-juri`, `rute-tulis`, `rute-kendali` (misi), `rute-unggah` (berkas stok)
 - [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Tes: `kuota`, `kode-juri`. Sebelum `DEMO_JUDGE_CODE` dipasang, alamat produksi tidak dibagikan ke luar tim
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali. Tes: `rute-webhook`, `peristiwa`, `evaluasi` (E-04), dan `rute-telegram` untuk yang dari Telegram. Yang badannya terlalu besar ditolak: `batas-rute`
-- [ ] Penyedia nyata yang gagal diganti simulasi berlabel (`ALLOW_SIM_FALLBACK=true` di Vercel). Tes: `cadangan-simulasi`, `pilih-penyedia`. Xendit dan Biteship yang asli belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 6)
+- [ ] Penyedia nyata yang gagal diganti simulasi berlabel (`ALLOW_SIM_FALLBACK=true` di Vercel). Tes: `cadangan-simulasi`, `pilih-penyedia`. Xendit mode uji sudah dicoba dari laptop, Biteship yang asli belum ([PEMASANGAN.md](PEMASANGAN.md) bagian 6)
 - [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`). Tes: `header-keamanan`, dan `pnpm smoke` memeriksanya di versi produksi (`pnpm build`, lalu `pnpm start`)
 - [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`). Tes: `penyapu`, `rute-penyapu`. Pemanggilnya di Supabase berjalan tiap menit dan dijawab 202; penghapusannya belum diperiksa di sana
 - [ ] Pemindaian rahasia aktif di GitHub

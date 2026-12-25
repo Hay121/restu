@@ -160,9 +160,9 @@ Untuk menghentikannya: `select cron.unschedule('restu-tick');`. Riwayat tugas ti
 
 ## 6. Xendit dan Biteship
 
-Tanpa bagian ini, pembayaran dan kurir memakai simulasi. Langkahnya disusun dari dokumentasi [Xendit](https://docs.xendit.co/llms.txt) dan [Biteship](https://biteship.com/id/docs) dan **belum pernah dicoba**, jadi letak menunya bisa berbeda. Pakai **mode uji** saja; kunci aslinya tidak pernah diperlukan.
+Tanpa bagian ini, pembayaran dan kurir memakai simulasi. Langkahnya disusun dari dokumentasi [Xendit](https://docs.xendit.co/llms.txt) dan [Biteship](https://biteship.com/id/docs). Xendit dicoba dari laptop pada 25 Desember 2026: tagihan dari aplikasi, pembayaran, penutupan, dan *refund* ([hasilnya](adr/0007-penyedia-luar.md#yang-sudah-terjawab)). *Webhook* yang dikirim Xendit sendiri (langkah 5) dan Biteship **belum pernah dicoba**, jadi letak menunya bisa berbeda. Pakai **mode uji** saja; kunci aslinya tidak pernah diperlukan.
 
-**Untuk situs yang dibuka juri, biarkan `PAYMENT_PROVIDER=mock`.** Tombol **Pelanggan membayar** hanya bisa melunasi tagihan simulasi, dan cara membayar tagihan uji Xendit belum diketahui. Dengan Xendit, juri berhenti di langkah 4. Perekam Mode Tur juga memerlukannya, dan `pnpm test:e2e` memerlukan keduanya simulasi. Penyedia yang asli dicoba di laptop, atau di produksi sebelum hari penjurian lalu dikembalikan.
+**Untuk situs yang dibuka juri, biarkan `PAYMENT_PROVIDER=mock`.** Tombol **Pelanggan membayar** hanya bisa melunasi tagihan simulasi, dan halaman QRIS uji milik Xendit tidak punya tombol untuk melunasinya. Dengan Xendit, juri berhenti di langkah 4. Perekam Mode Tur juga memerlukannya, dan `pnpm test:e2e` memerlukan keduanya simulasi. Penyedia yang asli dicoba di laptop, atau di produksi sebelum hari penjurian lalu dikembalikan.
 
 Kurirnya boleh Biteship, tetapi resinya baru muncul sesudah statusnya diubah dari dasbor Biteship. Selama pemesanannya belum pernah dicoba sampai resinya keluar, `SHIPPING_PROVIDER=mock` lebih aman. Keputusannya menunggu tim ([ADR 0007](adr/0007-penyedia-luar.md)).
 
@@ -190,7 +190,7 @@ Kurirnya boleh Biteship, tetapi resinya baru muncul sesudah statusnya diubah dar
 
 5. **Webhook Xendit.** Di **Settings → Webhooks**, isi `https://<nama-proyek>.vercel.app/api/webhooks/xendit` untuk empat kejadian: **Payment Session – Completed**, **Payment Session – Expired**, **Unified Refunds – Refund Request Succeeded**, dan **Unified Refunds – Refund Request Failed**. Tekan **Test & Save** di masing-masing.
 6. **Webhook Biteship.** Di halaman integrasi, buka **Pengaturan → Tambah Webhook**. Isi alamat `https://<nama-proyek>.vercel.app/api/webhooks/biteship`, pilih `order.status` dan `order.waybill_id`, tulis `x-restu-biteship` sebagai *signature key*, dan isi `BITESHIP_WEBHOOK_SECRET` sebagai *secret*. Sesudah tersimpan, nyalakan percobaan ulang tiga kali di [Atur Retry](https://dashboard.biteship.com/integrations/webhook); bawaannya mati.
-7. **Uji dari dasbornya.** Selama **Mode Testing** menyala, tombol kuning di tiap pesanan Biteship mengubah statusnya dan mengirim *webhook*. Untuk Xendit, cara membayar di halaman tagihan uji tidak diterangkan. Yang patut dicoba adalah [kartu uji](https://docs.xendit.co/docs/cards-simulate-card-scenarios.md) `4000 0000 0000 1000`, dengan masa berlaku di masa depan dan CVV bebas.
+7. **Uji dari dasbornya.** Selama **Mode Testing** menyala, tombol kuning di tiap pesanan Biteship mengubah statusnya dan mengirim *webhook*. Untuk Xendit, buka tautan bayarnya, pilih QRIS, lalu tekan **Pay with QRIS**. Sesudah itu `GET /sessions/{nomor tagihan}` memuat `latest_payment_request_id`, dan tagihannya dilunasi lewat [API simulasi](https://docs.xendit.co/apidocs/simulate-payment-test-mode.md) dengan nomor itu. Cara ini sudah berhasil. Yang belum dicoba adalah [kartu uji](https://docs.xendit.co/docs/cards-simulate-card-scenarios.md) `4000 0000 0000 1000`, dengan masa berlaku di masa depan dan CVV bebas.
 
 Untuk memakai keduanya di aplikasi yang berjalan di laptop, isi variabel langkah 4 di `.env.local`. *Webhook* tidak bisa sampai ke laptop, jadi di sana pembayaran baru diketahui saat agen mengeceknya.
 
