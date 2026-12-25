@@ -5,7 +5,8 @@ import { AgentSwitch } from "@/ui/stage/agent-switch";
 import { CallBar } from "@/ui/stage/call-bar";
 import { Phone } from "@/ui/stage/phone";
 import { pausedNote } from "@/ui/stage/sentences";
-import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
+import { isTooQuiet, quietFor } from "@/ui/stage/use-stage";
+import { calmStage, deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
 const run = (change: Partial<Trace>): Trace => ({
   id: "r1", trigger: "customer_message", goal: "Menjawab pesan Dimas", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
@@ -91,6 +92,27 @@ describe("balasan pemilik", () => {
     const shown = showDesk({ awaitingReply });
     expect(shown).toContain("Sari Wulandari menunggu balasanmu Buka percakapan");
     expect(shown).not.toContain("Dimas Aryo menunggu balasanmu");
+  });
+});
+
+// Tab yang ditinggal tidak boleh menghabiskan jatah gratis Vercel.
+describe("kapan layar berhenti bertanya", () => {
+  const stage = (change: Partial<StageView>): StageView => ({ ...calmStage, ...change });
+  const pending = [{ status: "pending" }] as StageView["approvals"];
+  const minutes = (count: number) => count * 60_000;
+
+  it("menghitung lamanya tanpa kabar baru, menurut jarak antarpertanyaannya", () => {
+    expect(quietFor(minutes(1), stage({ askAgainMs: 0 }), stage({ askAgainMs: 0 }))).toBe(minutes(1) + 20_000); // Jawabannya ditahan server.
+    expect(quietFor(minutes(1), stage({ askAgainMs: 5_000 }), stage({ askAgainMs: 5_000 }))).toBe(minutes(1) + 5_000);
+    expect(quietFor(minutes(1), stage({ askAgainMs: 0, cursor: 1 }), stage({ askAgainMs: 0, cursor: 2 }))).toBe(0);
+    expect(quietFor(minutes(1), stage({ askAgainMs: 0 }), stage({ askAgainMs: null }))).toBe(0);
+  });
+
+  it("sesudah 10 menit, kecuali ada kartu: kartunya pasti habis waktu", () => {
+    expect(isTooQuiet(stage({ askAgainMs: 5_000 }), minutes(10) - 1)).toBe(false);
+    expect(isTooQuiet(stage({ askAgainMs: 5_000 }), minutes(10))).toBe(true);
+    expect(isTooQuiet(stage({ askAgainMs: 0 }), minutes(10))).toBe(true);
+    expect(isTooQuiet(stage({ askAgainMs: 5_000, approvals: pending }), minutes(30))).toBe(false);
   });
 });
 

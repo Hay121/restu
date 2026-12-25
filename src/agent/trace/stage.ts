@@ -18,7 +18,7 @@ import { readStuckRun } from "./runs.ts";
 
 const MESSAGES_SHOWN = 50;
 const RUNS_SHOWN = 3;
-const CARD_CHECK_MS = 5_000;
+const CHECK_MS = 5_000;
 
 export type StageView = Awaited<ReturnType<typeof readStage>>["view"];
 
@@ -45,9 +45,11 @@ export async function readStage(tx: Tx, customerId: string) {
   // sempat menunggu restu.
   runs.sort((one, other) => isRunning(other) - isRunning(one) || lastChange(other) - lastChange(one));
   const chat = opened ? await listLatestMessages(tx, opened.id, MESSAGES_SHOWN) : [];
-  const orders = await listRecentOrders(tx, customerId);
-  const secrets = collectSecrets([customer, orders]);
+  const recentOrders = await listRecentOrders(tx, customerId);
+  const orders = await describeOrders(tx, recentOrders);
+  const secrets = collectSecrets([customer, recentOrders]);
   const cards = await listApprovals(tx);
+  const isAwaitingNews = cards.some(({ status }) => status === "pending") || orders.some(({ awaitsProvider }) => awaitsProvider);
 
   return {
     // Di seluruh toko, bukan hanya pada pelanggan yang sedang dibuka. null berarti misinya.
@@ -64,12 +66,12 @@ export async function readStage(tx: Tx, customerId: string) {
       awaitingReply: conversations
         .filter(({ isTakenOver, unanswered }) => isTakenOver && unanswered.length > 0)
         .map(({ customerId: id, customerName }) => ({ customerId: id, customerName })),
-      // Kapan layar bertanya lagi. 0: langsung, dan jawabannya ditahan sampai ada kabar dari agen. Selama hanya kartu yang
-      // menunggu, cukup sesekali: yang ditunggu keputusan pemilik atau habisnya waktu. null: tidak ada yang ditunggu.
-      askAgainMs: isAgentBusy ? 0 : cards.some(({ status }) => status === "pending") ? CARD_CHECK_MS : null,
+      // Kapan layar bertanya lagi. 0: langsung, dan jawabannya ditahan sampai ada kabar dari agen. Cukup sesekali selama yang
+      // ditunggu keputusan pemilik, habisnya waktu, atau kabar dari penyedia asli. null: tidak ada yang ditunggu.
+      askAgainMs: isAgentBusy ? 0 : isAwaitingNews ? CHECK_MS : null,
       approvals: cards,
       chat: chat.map(({ id, sender, body, createdAt }) => ({ id, sender, text: body, time: formatClock(createdAt) })),
-      orders: await describeOrders(tx, orders),
+      orders,
       runs: await Promise.all(runs.map((run) => readTrace(tx, run, secrets))),
       stuckRun: opened ? await readStuckRun(tx, opened, secrets) : null, // Yang dikabarkan selama percakapannya macet.
       contents: await readStoreContents(tx),
@@ -117,9 +119,13 @@ async function describeOrders(tx: Tx, orders: Awaited<ReturnType<typeof listRece
       shipment: shipment && { courier: `${shipment.courier} ${shipment.service}`, waybill: shipment.waybill, isSimulated: shipment.provider === "mock" },
       payUrl: bill?.url ?? null,
       demoSteps: demoStepsFor(bill, shipment),
+      // Penyedia asli mengabari lewat webhook, kadang beberapa detik sesudah pembelinya kembali dari halaman bayar.
+      awaitsProvider: isElsewhere(bill) || (isElsewhere(shipment) && NEXT_PARCEL_STEPS[shipment.status].length > 0),
     };
   });
 }
+
+const isElsewhere = <Record extends { provider: string }>(record: Record | null | undefined): record is Record => record != null && record.provider !== "mock";
 
 // Yang bisa dimainkan lewat tombol. Hanya untuk penyedia simulasi: pembayaran dan kurir sungguhan tidak bisa dipura-purakan.
 function demoStepsFor(bill: { provider: string } | undefined, shipment: Awaited<ReturnType<typeof listRecentOrders>>[number]["shipment"]): DemoStep[] {

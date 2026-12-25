@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { decideApproval } from "@/agent/approvals/decide";
 import { readChat } from "@/agent/console/chats";
@@ -9,7 +9,7 @@ import { appendStep } from "@/agent/runtime/history";
 import { startMission } from "@/agent/runtime/missions";
 import { startNextRun, answerCustomer, workOn } from "@/agent/runtime/triggers";
 import { readStage } from "@/agent/trace/stage";
-import { agentRuns, auditLog, customers, orders, payments, products, tenants } from "@/db/schema";
+import { agentRuns, auditLog, customers, orders, payments, products, shipments, tenants } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { createSandbox } from "@/domain/demo/sandbox";
@@ -242,6 +242,25 @@ describe("yang macet", () => {
     expect((await stageOf(sari)).view).toMatchObject({ activity: "stuck", stuckRun: { trigger: "customer_message", status: "failed", goal: "Menjawab pesan Sari Wulandari" } });
     expect((await stageOf(await customerNamed("Yoga Pratama"))).view.stuckRun).toBeNull();
   });
+});
+
+// Kabarnya datang lewat webhook, bisa beberapa detik sesudah pembelinya kembali dari halaman bayar.
+it("selama penyedia asli ditunggu kabarnya, layar bertanya sesekali", async () => {
+  await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
+  const askAgain = async (customerId = sari) => (await stageOf(customerId)).view.askAgainMs;
+  const isMine = inArray(payments.orderId, await inStore(async (tx) => (await tx.select({ id: orders.id }).from(orders).where(eq(orders.code, "KTH-1016"))).map(({ id }) => id)));
+  await inStore((tx) => tx.update(payments).set({ provider: "xendit" }).where(isMine));
+  expect(await askAgain()).toBe(5_000);
+  expect(await askAgain(await customerNamed("Yoga Pratama"))).toBeNull();
+  await inStore((tx) => tx.update(payments).set({ status: "expired" }).where(isMine));
+  expect(await askAgain()).toBeNull();
+
+  const dimas = await customerNamed("Dimas Aryo"); // KTH-1010 miliknya sedang di jalan.
+  expect(await askAgain(dimas)).toBeNull();
+  await inStore((tx) => tx.update(shipments).set({ provider: "biteship" }).where(eq(shipments.status, "in_transit")));
+  expect(await askAgain(dimas)).toBe(5_000);
+  await inStore((tx) => tx.update(shipments).set({ status: "delivered" }).where(eq(shipments.status, "in_transit")));
+  expect(await askAgain(dimas)).toBeNull();
 });
 
 it("pesan beruntun menunggu yang terakhir, lalu dijawab dalam satu run", async () => {

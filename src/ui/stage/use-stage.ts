@@ -5,23 +5,30 @@ import type { StageView } from "@/agent/trace/stage";
 import type { Act } from "@/ui/use-action";
 
 const RETRY_MS = 2_000;
-// Setiap jawaban tanpa kabar baru memakan kira-kira 20 detik. Sesudah 10 menit layar berhenti bertanya, supaya
-// tab yang ditinggal tidak menghabiskan jatah gratis Vercel.
-const MAX_QUIET_ANSWERS = 30;
+const HELD_MS = 20_000; // Kira-kira selama itu jawaban yang ditahan server, bila tidak ada kabar baru.
+const QUIET_LIMIT_MS = 10 * 60_000;
 const OFFLINE = "Sambungan terputus. Mencoba lagi…";
-const GAVE_UP = "Belum ada kabar dari agen. Muat ulang halamannya untuk mengecek lagi.";
+const GAVE_UP = "Belum ada kabar baru. Muat ulang halamannya untuk mengecek lagi.";
 
 // Belum terbaca: kursor -1 pasti berbeda dari milik server, jadi permintaan pertamanya langsung dijawab.
 const unread = { cursor: -1, activity: "idle" as const, askAgainMs: 0, conversation: null, chat: [], orders: [], runs: [], stuckRun: null };
 
+// Sudah berapa lama layar bertanya tanpa ada kabar baru.
+export const quietFor = (quietMs: number, before: StageView, next: StageView) =>
+  next.askAgainMs === null || next.cursor !== before.cursor ? 0 : quietMs + (next.askAgainMs || HELD_MS);
+
+// Sesudah 10 menit layar berhenti bertanya, supaya tab yang ditinggal tidak menghabiskan jatah gratis Vercel. Selama ada
+// kartu ia tetap bertanya, karena kartunya pasti habis waktu.
+export const isTooQuiet = ({ approvals }: StageView, quietMs: number) => quietMs >= QUIET_LIMIT_MS && !approvals.some(({ status }) => status === "pending");
+
 // Menjaga isi panggung tetap sama dengan server. Selama agen bekerja, satu permintaan selalu menunggu di
-// /api/sync, dan jawabannya memicu permintaan berikutnya. Selama hanya kartu yang menunggu, layar bertanya sesekali.
+// /api/sync, dan jawabannya memicu permintaan berikutnya. Selama hanya kartu atau penyedia yang ditunggu, layar bertanya sesekali.
 // Jaraknya ditentukan server lewat askAgainMs. Tab yang tersembunyi tidak meminta apa pun.
 export function useStage(initial: StageView) {
   const [stage, setStage] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const [sendProblem, setSendProblem] = useState<string | null>(null);
-  const [quietAnswers, setQuietAnswers] = useState(0);
+  const [quietMs, setQuietMs] = useState(0);
   const [isVisible, setVisible] = useState(true);
   const [isStale, setStale] = useState(true); // Baru dibuka (bisa lewat tombol kembali) atau pernah tersembunyi.
   const [attempt, setAttempt] = useState(0);
@@ -29,14 +36,16 @@ export function useStage(initial: StageView) {
   useEffect(() => {
     const update = () => {
       setVisible(!document.hidden);
-      if (document.hidden) setStale(true);
+      if (!document.hidden) return;
+      setStale(true);
+      setQuietMs(0); // Yang kembali ke tabnya ingin tahu lagi.
     };
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
   const { customerId, cursor, askAgainMs } = stage;
-  const hasGivenUp = askAgainMs === 0 && quietAnswers >= MAX_QUIET_ANSWERS;
+  const hasGivenUp = askAgainMs !== null && isTooQuiet(stage, quietMs);
   const shouldAsk = isVisible && (isStale || (askAgainMs !== null && !hasGivenUp));
   const waitMs = isStale ? 0 : (askAgainMs ?? 0);
   useEffect(() => {
@@ -47,7 +56,7 @@ export function useStage(initial: StageView) {
         .then(readAnswer)
         .then((next) => {
           setStage(next);
-          setQuietAnswers((count) => (next.askAgainMs === 0 && next.cursor === cursor ? count + 1 : 0));
+          setQuietMs((total) => quietFor(total, stage, next));
           setStale(false);
           setProblem(null);
         })
@@ -68,7 +77,7 @@ export function useStage(initial: StageView) {
   // Bisa saja sudah pindah pelanggan sebelum jawabannya datang.
   function show(next: StageView) {
     setProblem(null);
-    setQuietAnswers(0);
+    setQuietMs(0);
     setStage((current) => (current.customerId === next.customerId ? next : current));
   }
 
@@ -100,7 +109,7 @@ export function useStage(initial: StageView) {
     if (nextId === customerId) return;
     setProblem(null);
     setSendProblem(null);
-    setQuietAnswers(0);
+    setQuietMs(0);
     setStage({ ...stage, ...unread, customerId: nextId }); // Isi tokonya sama untuk semua pelanggan.
   };
 
@@ -109,7 +118,7 @@ export function useStage(initial: StageView) {
     problem: problem ?? (hasGivenUp ? GAVE_UP : null),
     sendProblem,
     isLoading: cursor < 0,
-    isSlow: quietAnswers > 0,
+    isSlow: askAgainMs === 0 && quietMs > 0,
     send,
     act,
     open,
