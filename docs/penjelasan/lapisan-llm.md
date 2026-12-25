@@ -23,7 +23,7 @@ Satu antarmuka, `generate()`, untuk meminta satu giliran ke model AI. Di belakan
 
 ## Cara uji
 
-`pnpm test:unit llm` dan `pnpm test:integration kuota`. Jawaban modelnya buatan, jadi tidak memakan jatah. Dicoba dengan Gemini asli di laptop pada 25 Desember 2026, dengan `gemini-3.5-flash-lite`. Di situs produksi, malam yang sama, model cadangannya pernah ikut menjawab. Cara mengulanginya ada di [PEMASANGAN.md](../PEMASANGAN.md) bagian 4.
+`pnpm test:unit llm` dan `pnpm test:integration kuota`. Jawaban modelnya buatan, jadi tidak memakan jatah. Dicoba dengan Gemini asli di laptop pada 25 Desember 2026, dengan `gemini-3.5-flash-lite`. Di situs produksi, malam yang sama, model utamanya habis dan `gemini-helium` menyelesaikan satu pembayaran sampai kuitansinya, dalam 69 detik. Cara mengulanginya ada di [PEMASANGAN.md](../PEMASANGAN.md) bagian 4.
 
 ## Pertanyaan yang mungkin diajukan juri
 

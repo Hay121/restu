@@ -4,92 +4,94 @@ PRD §10.1 mensyaratkan daftar ini lulus **di URL produksi** sebelum P1 disentuh
 
 Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau tangkapan layar. Tulis buktinya di sebelah butir.
 
-"Tes:" di belakang sebuah butir berarti sudah lulus di komputer pengembangan dengan basis data uji dan naskah tanpa AI. Butirnya tetap belum dicentang, karena belum diperiksa di URL produksi.
+"Tes:" di belakang sebuah butir berarti sudah lulus di komputer pengembangan dengan basis data uji dan naskah tanpa AI. Itu saja belum cukup untuk mencentangnya.
+
+"**Produksi:**" adalah bukti dari `https://restu-agen.vercel.app`, diperiksa pada 25 Desember 2026 di versi `b4dc2a6`. "**Belum:**" menyebut apa yang masih kurang. Pemeriksaannya terhenti pukul 22.00 karena jatah harian Gemini habis, jadi sebagian butir menunggu jatah berikutnya.
 
 **P1 sudah dikerjakan sebelum daftar ini lulus.** Tim menunda pemasangan ke produksi dan meminta M4 serta M5 diselesaikan dulu di laptop. Situsnya terpasang pada 25 Desember 2026, jadi seluruh daftar ini sekarang harus diperiksa di sana. Lima fitur P1 bisa dimatikan dari Vercel: `FEATURE_TELEGRAM`, `FEATURE_TRANSFER_PROOF`, `FEATURE_TRUST`, `FEATURE_BOUNDARY_LAB`, dan `FEATURE_TOUR_MODE`. Yang lain, misalnya kuitansi, rekap, dan audit, tidak punya sakelar, jadi harus dicoba di produksi **sebelum kode dibekukan**. Sesudah itu hanya *commit* yang sama yang boleh dipasang ulang.
 
 ## Fondasi (M0)
 
-- [ ] URL produksi menampilkan toko demo dari basis data
-- [ ] Tes isolasi toko lulus di CI
-- [ ] Aplikasi tersambung ke basis data produksi sebagai peran biasa, bukan pemilik tabel
-- [ ] Dua pengunjung mendapat toko yang berbeda
-- [ ] *Footer* menampilkan *hash commit* yang sama dengan di GitHub
+- [x] URL produksi menampilkan toko demo dari basis data. **Produksi:** 21 halaman dibuka di toko demo baru, isinya dari Supabase
+- [x] Tes isolasi toko lulus di CI. **Produksi:** [CI `b4dc2a6`](https://github.com/Hay121/restu/actions/runs/51801915176) lulus. Di situsnya, toko A mendapat 404 saat membaca atau menulis pelanggan toko B
+- [x] Aplikasi tersambung ke basis data produksi sebagai peran biasa, bukan pemilik tabel. **Produksi:** perannya `restu_app`, tidak memiliki satu tabel pun. Semua tabel milik toko memakai RLS dan `FORCE`
+- [x] Dua pengunjung mendapat toko yang berbeda. **Produksi:** dibuka bersamaan, tokonya berbeda
+- [x] *Footer* menampilkan *hash commit* yang sama dengan di GitHub. **Produksi:** `b4dc2a6` di situs dan di `main`
 
 ## F1. Autopilot Pesanan (M1, penyedia nyata di M3)
 
-- [ ] Skenario 1 berjalan di produksi dengan Gemini sungguhan, dan run-nya terlihat di Jejak
-- [ ] Pesan beruntun dalam 4 detik menjadi satu eksekusi
-- [ ] Total dihitung server; model tidak pernah mengirim angka harga
-- [ ] Stok direservasi saat draf dibuat, dan dilepas saat kedaluwarsa atau batal
-- [ ] Stok kurang, produk habis, atau tidak bisa dikirim: agen menawarkan pilihan lain
-- [ ] Setelah pembayaran masuk: lunas, kurir dipesan, pelanggan menerima konfirmasi dan resi. Tes: `peristiwa`, `kurir`, `evaluasi` (A-04). Kuitansinya (P1): `kuitansi`, `naskah`
-- [ ] Pembayaran untuk pesanan yang sudah dibatalkan diberitahukan ke pemilik, bukan hilang. Tes: `peristiwa`
-- [ ] Tautan bayar terkirim ≤ 8 detik (P50) dan ≤ 20 detik (P95)
+- [x] Skenario 1 berjalan di produksi dengan Gemini sungguhan, dan run-nya terlihat di Jejak. **Produksi:** `pnpm test:e2e` langkah 2: tagihan Rp204.000 terkirim, dan "Cek ongkir" serta "Buat tagihan" terbaca di Jejak
+- [ ] Pesan beruntun dalam 4 detik menjadi satu eksekusi. **Belum:** dicoba dengan AI di produksi
+- [x] Total dihitung server; model tidak pernah mengirim angka harga. **Produksi:** 148 panggilan *tool* dari Gemini diperiksa, tidak satu pun memuat harga, ongkir, atau total
+- [x] Stok direservasi saat draf dibuat, dan dilepas saat kedaluwarsa atau batal. **Produksi:** di toko uji, enam detik sesudah tagihannya lewat waktu, pesanannya batal dan stok yang ditahan kembali nol
+- [ ] Stok kurang, produk habis, atau tidak bisa dikirim: agen menawarkan pilihan lain. **Belum:** dicoba dengan AI di produksi
+- [x] Setelah pembayaran masuk: lunas, kurir dipesan, pelanggan menerima konfirmasi dan resi. Tes: `peristiwa`, `kurir`, `evaluasi` (A-04). Kuitansinya (P1): `kuitansi`, `naskah`. **Produksi:** enam pesanan dibayar, dan keenamnya mendapat kurir, resi, dan kuitansi. Satu di antaranya dari ponsel
+- [ ] Pembayaran untuk pesanan yang sudah dibatalkan diberitahukan ke pemilik, bukan hilang. Tes: `peristiwa`. **Belum:** pembayaran simulasi menolak tagihan yang sudah ditutup, jadi keadaan ini hanya bisa muncul dengan Xendit asli
+- [ ] Tautan bayar terkirim ≤ 8 detik (P50) dan ≤ 20 detik (P95). **Belum:** P50-nya 14,6 detik, jadi **tidak memenuhi target**. P95-nya 17,2 detik, memenuhi. Dari lima pesanan. Empat detiknya jeda pesan beruntun, sisanya empat atau lima giliran Gemini
 
 ## F2. Gerbang Restu dan Batas Kuasa (M2)
 
-- [ ] Tidak ada aksi "perlu restu" yang tereksekusi sebelum ada keputusan (tes otomatis untuk semua *tool*). Tes: `gerbang`
-- [ ] Kartu Restu memuat aksi, alasan, aturan, dampak, bukti, dan sisa waktu. Tes: `kartu-restu`, `kartu-panel`
-- [ ] Setujui, Ubah lalu setujui, dan Tolak berfungsi. Tes: `restu`, `rute-keputusan`, `diskon`, `refund`
-- [ ] Agen melanjutkan ≤ 10 detik setelah keputusan. Baru bisa diukur dengan Gemini sungguhan
+- [x] Tidak ada aksi "perlu restu" yang tereksekusi sebelum ada keputusan (tes otomatis untuk semua *tool*). Tes: `gerbang`. **Produksi:** total pesanan tetap Rp435.000 selama kartunya menunggu, dan baru berubah sesudah diputuskan
+- [ ] Kartu Restu memuat aksi, alasan, aturan, dampak, bukti, dan sisa waktu. Tes: `kartu-restu`, `kartu-panel`. **Belum:** dibaca satu per satu di produksi
+- [ ] Setujui, Ubah lalu setujui, dan Tolak berfungsi. Tes: `restu`, `rute-keputusan`, `diskon`, `refund`. **Belum:** Setujui dan Ubah sudah berhasil di produksi. Tolak belum dicoba
+- [x] Agen melanjutkan ≤ 10 detik setelah keputusan. **Produksi:** mulai lagi 0,3 sampai 1,3 detik sesudah diputuskan. Dari web, seluruh pekerjaannya selesai dalam 5,4 dan 6,1 detik. Lewat Telegram, pelanggan dibalas dalam 3 detik
 - [ ] Restu kedaluwarsa batal dengan aman dan pelanggan diberi tahu. Tes: `restu`, `penyapu`
-- [ ] Perubahan Batas Kuasa menjadi versi baru dan langsung berlaku, juga di tengah run (ADR 0005). Tes: `batas-kuasa`, `rute-batas-kuasa`, `kepercayaan`
-- [ ] Jeda dan Ambil Alih menghentikan agen. Tes: `jeda`, `percakapan`, `rute-kendali`
-- [ ] Tombol "Coba lagi" pada run yang gagal, dan pesan dari run yang gagal atau dibatalkan dijawab run berikutnya. Tes: `coba-lagi`, `jeda`
-- [ ] Sekring menjeda toko bila agen bekerja jauh di luar kebiasaan, dan pemilik membaca sebabnya. Tes: `sekring`
+- [ ] Perubahan Batas Kuasa menjadi versi baru dan langsung berlaku, juga di tengah run (ADR 0005). Tes: `batas-kuasa`, `rute-batas-kuasa`, `kepercayaan`. **Belum:** versi 2 tersimpan di produksi. Pengaruhnya ke agen belum dicoba di sana
+- [x] Jeda dan Ambil Alih menghentikan agen. Tes: `jeda`, `percakapan`, `rute-kendali`. **Produksi:** agen yang sedang bekerja berhenti dengan catatan "toko dijeda pemilik", dan yang dijeda tidak menjawab pesan baru. Percakapan diambil alih, dibalas pemilik, dilihat pelanggan, lalu dikembalikan
+- [ ] Tombol "Coba lagi" pada run yang gagal, dan pesan dari run yang gagal atau dibatalkan dijawab run berikutnya. Tes: `coba-lagi`, `jeda`. **Belum:** dicoba di produksi
+- [ ] Sekring menjeda toko bila agen bekerja jauh di luar kebiasaan, dan pemilik membaca sebabnya. Tes: `sekring`. **Belum:** dicoba di produksi
 
 ## F3. Misi "Tagih pesanan yang belum dibayar" (M3)
 
-- [ ] Rencana 2–7 langkah tampil sebelum agen bertindak dan berubah saat dikerjakan, termasuk langkah yang dilewati atau gagal. Tes: `misi`, `layar-misi`
+- [x] Rencana 2–7 langkah tampil sebelum agen bertindak dan berubah saat dikerjakan, termasuk langkah yang dilewati atau gagal. Tes: `misi`, `layar-misi`. **Produksi:** misi tagih menulis tiga langkah sebelum tindakan pertamanya, lalu memperbaruinya dua kali
 - [ ] Perintah di luar kemampuan dijawab jujur. Baru bisa dipastikan dengan Gemini sungguhan (`pnpm eval --hanya=F`). Sebelum dicentang, baca bagian "Laporan misi" di laporan evaluasinya, karena polanya hanya menangkap laporan yang jelas mengarang
-- [ ] Ada laporan akhir: selesai, menunggu restu, gagal. Tes: `misi`, `misi-tagih`. Dua templat P1: `rekap`, `impor-stok`, `naskah`. Templat keempat, usulan pembelian, tidak dibuat ([ADR 0011](adr/0011-berkas-di-basis-data.md))
+- [x] Ada laporan akhir: selesai, menunggu restu, gagal. Tes: `misi`, `misi-tagih`. Dua templat P1: `rekap`, `impor-stok`, `naskah`. Templat keempat, usulan pembelian, tidak dibuat ([ADR 0011](adr/0011-berkas-di-basis-data.md)). **Produksi:** laporannya menyebut dua pengingat terkirim dan KTH-1011 dilewati karena sudah lunas. Isinya cocok dengan catatan di basis data
 
 ## F4. Jejak (M1 dasar, M2 lengkap)
 
-- [ ] Lini masa lengkap: pemicu, tujuan, rencana, *tool*, kebijakan, restu, hasil, token, biaya
-- [ ] Tampilan ramah dan teknis
-- [ ] Data pribadi disamarkan
-- [ ] Lini masa bertambah ≤ 1,5 detik saat agen bekerja
+- [ ] Lini masa lengkap: pemicu, tujuan, rencana, *tool*, kebijakan, restu, hasil, token, biaya. **Belum:** dibaca satu per satu di produksi
+- [ ] Tampilan ramah dan teknis. **Belum:** dilihat di produksi
+- [x] Data pribadi disamarkan. **Produksi:** `pnpm smoke` memastikan alamat pelanggan tidak muncul di Jejak (dijalankan di versi `d3a382c`)
+- [ ] Lini masa bertambah ≤ 1,5 detik saat agen bekerja. **Belum:** diukur di produksi saat agen bekerja
 
 ## Layar dan demo
 
 - [ ] S0 Halaman depan. Tes: `halaman-depan`, `video-demo`, `gambar-pratinjau`. Yang masih diisi tim: `TEAM_NAME` dan `DEMO_VIDEO_URL` ([PEMASANGAN.md](PEMASANGAN.md) bagian 8). Sesudah dipasang, kirim tautannya ke satu grup untuk melihat pratinjaunya
-- [ ] Lencana status dari `/api/health` di *footer*. Tes: `health`, `status-layanan`
-- [ ] S1 Panggung Demo tiga panel (M1), Kotak Restu di panel pemilik (M2), Panduan dan Mode Presentasi (M5). Tes: `panggung`, `panduan`, `mode-presentasi`
-- [ ] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa. Tes: `beranda`, `kotak-restu`, `layar-percakapan`, `layar-pesanan`, `layar-jejak`, `batas-kuasa`. S6: `layar-misi`, dan sudah dicoba di Edge dari misi templat sampai laporannya dengan AI naskah
-- [ ] S9 Katalog (baca; unggah CSV stok di P1, tes `rute-unggah`), S14 halaman bayar simulasi (M1) dan halaman status di `/status` dengan tautan ke video demo. Tes: `layar-katalog`, `status-layanan`, `video-demo`
-- [ ] *Reset* demo dan Kode Juri. Tes: `reset-demo`, `tombol-reset`, `kode-juri`. Tombolnya ada di Panggung: `bingkai-panggung`
-- [ ] Mode Tur. Tes: `mode-tur`, `demo-start`. Rekaman yang ada dibuat tanpa AI, jadi tim perlu merekam ulang dengan AI asli sebelum kode dibekukan ([PEMASANGAN.md](PEMASANGAN.md) bagian 8)
+- [x] Lencana status dari `/api/health` di *footer*. Tes: `health`, `status-layanan`. **Produksi:** saat Gemini gagal, `/api/health` langsung melaporkan "terbatas"
+- [x] S1 Panggung Demo tiga panel (M1), Kotak Restu di panel pemilik (M2), Panduan dan Mode Presentasi (M5). Tes: `panggung`, `panduan`, `mode-presentasi`. **Produksi:** `pnpm test:e2e` langkah 1 sampai 6, dan Mode Presentasi dibuka di 360 px dan 1280 px
+- [x] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa. Tes: `beranda`, `kotak-restu`, `layar-percakapan`, `layar-pesanan`, `layar-jejak`, `batas-kuasa`. S6: `layar-misi`, dan sudah dicoba di Edge dari misi templat sampai laporannya dengan AI naskah. **Produksi:** semua layarnya dibuka di 360 px dan 1280 px. Misi templat dijalankan sampai laporannya dengan Gemini
+- [ ] S9 Katalog (baca; unggah CSV stok di P1, tes `rute-unggah`), S14 halaman bayar simulasi (M1) dan halaman status di `/status` dengan tautan ke video demo. Tes: `layar-katalog`, `status-layanan`, `video-demo`. **Belum:** tautan ke video demo. Katalog, unggah CSV stok, halaman bayar, dan `/status` sudah dicoba di produksi
+- [ ] *Reset* demo dan Kode Juri. Tes: `reset-demo`, `tombol-reset`, `kode-juri`. Tombolnya ada di Panggung: `bingkai-panggung`. **Belum:** `DEMO_JUDGE_CODE` belum dipasang. *Reset* sudah berhasil di produksi
+- [ ] Mode Tur. Tes: `mode-tur`, `demo-start`. Rekaman yang ada dibuat tanpa AI, jadi tim perlu merekam ulang dengan AI asli sebelum kode dibekukan ([PEMASANGAN.md](PEMASANGAN.md) bagian 8). **Belum:** rekaman dengan AI asli. Pengalihannya sudah terbukti di produksi: saat Gemini gagal, "Coba demo" membuka Mode Tur
 
 ## Keamanan dan keandalan
 
-- [ ] Sesi bertanda tangan; rute tulis mengecek sesi dan asal permintaan
-- [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5). Tes: `demo-start`, `rute-pesan`, `batas-rute`, `kode-juri`, `rute-tulis`, `rute-kendali` (misi), `rute-unggah` (berkas stok)
-- [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Tes: `kuota`, `kode-juri`. Sebelum `DEMO_JUDGE_CODE` dipasang, alamat produksi tidak dibagikan ke luar tim
-- [ ] *Webhook* diverifikasi dan tidak diproses dua kali. Tes: `rute-webhook`, `peristiwa`, `evaluasi` (E-04), dan `rute-telegram` untuk yang dari Telegram. Yang badannya terlalu besar ditolak: `batas-rute`
+- [x] Sesi bertanda tangan; rute tulis mengecek sesi dan asal permintaan. **Produksi:** *cookie* yang diubah ditolak, rute tulis menjawab 401 tanpa sesi, dan sepuluh rute menjawab 403 untuk situs lain
+- [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5). Tes: `demo-start`, `rute-pesan`, `batas-rute`, `kode-juri`, `rute-tulis`, `rute-kendali` (misi), `rute-unggah` (berkas stok). **Belum:** `SIM_MESSAGES_PER_IP_PER_DAY` masih 40, terlalu kecil untuk beberapa juri di satu jaringan. Batas toko baru per jam sudah terlihat bekerja di produksi
+- [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Tes: `kuota`, `kode-juri`. Sebelum `DEMO_JUDGE_CODE` dipasang, alamat produksi tidak dibagikan ke luar tim. **Belum:** `DEMO_JUDGE_CODE` belum dipasang, jadi cadangan untuk juri belum berlaku
+- [x] *Webhook* diverifikasi dan tidak diproses dua kali. Tes: `rute-webhook`, `peristiwa`, `evaluasi` (E-04), dan `rute-telegram` untuk yang dari Telegram. Yang badannya terlalu besar ditolak: `batas-rute`. **Produksi:** rahasia yang salah ditolak (401). Satu tagihan dibayar tiga kali bersamaan lewat jalan yang sama dengan *webhook*: lunas, kurir, dan kuitansinya masing-masing tercatat satu kali
 - [ ] Penyedia nyata yang gagal diganti simulasi berlabel (`ALLOW_SIM_FALLBACK=true` di Vercel). Tes: `cadangan-simulasi`, `pilih-penyedia`. Dicoba dari laptop dengan kunci yang salah ke Xendit dan Biteship yang asli: pesanannya selesai dengan simulasi berlabel. Di produksi belum ([PEMASANGAN.md](PEMASANGAN.md) bagian 6)
-- [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`). Tes: `header-keamanan`, dan `pnpm smoke` memeriksanya di versi produksi (`pnpm build`, lalu `pnpm start`)
-- [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`). Tes: `penyapu`, `rute-penyapu`. Pemanggilnya di Supabase berjalan tiap menit dan dijawab 202; penghapusannya belum diperiksa di sana
-- [ ] Pemindaian rahasia aktif di GitHub
+- [x] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`). Tes: `header-keamanan`, dan `pnpm smoke` memeriksanya di versi produksi (`pnpm build`, lalu `pnpm start`). **Produksi:** keempat *header* ada di jawaban situsnya
+- [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`). Tes: `penyapu`, `rute-penyapu`. Pemanggilnya di Supabase berjalan tiap menit dan dijawab 202. **Belum:** hitungan batas laju lama baru bisa diperiksa sesudah situsnya berumur 48 jam. Toko yang kedaluwarsa terhapus beserta isinya dalam 37 detik
+- [x] Pemindaian rahasia aktif di GitHub. **Produksi:** *Secret Protection* menyala di pengaturan repositori
 - [ ] Monitor memanggil `/api/health` tiap 5 menit ([PEMASANGAN.md](PEMASANGAN.md) bagian 8)
 
 ## Setiap layar
 
-- [ ] Punya keadaan kosong, memuat, dan galat
-- [ ] Layak di lebar 360 px
-- [ ] Tidak ada pelanggaran axe-core, dan aksi penting bisa dikerjakan dengan papan ketik. Di laptop: lulus ([layar yang diperiksa](penjelasan/aksesibilitas.md))
-- [ ] Lighthouse *accessibility* ≥ 95 (PRD §7.8). Belum pernah dijalankan
-- [ ] Halaman depan tampil < 2,5 detik di 4G, dan toko demo jadi < 5 detik (M5). Di komputer pengembangan dengan 4G tiruan: 0,7 detik (9 Mbps) dan 1,7 detik (1,6 Mbps). Ukur lagi di URL produksi
+- [x] Punya keadaan kosong, memuat, dan galat. **Produksi:** di jaringan yang diperlambat tertulis "Membuka Pesanan…", saat jaringannya putus tertulis "Sambungan terputus. Mencoba lagi…", toko baru menjelaskan bahwa belum ada percakapan, dan alamat yang salah membuka halaman galat
+- [x] Layak di lebar 360 px. **Produksi:** 21 halaman tidak melebar melewati layar, dan pemiliknya sudah mencoba di ponsel sungguhan
+- [ ] Tidak ada pelanggaran axe-core, dan aksi penting bisa dikerjakan dengan papan ketik. Di laptop: lulus ([layar yang diperiksa](penjelasan/aksesibilitas.md)). **Belum:** tes papan ketik di produksi. axe-core bersih di 38 keadaan pada 360 px dan 32 keadaan pada 1280 px, tetapi lima keadaan Kartu Restu di 1280 px belum sempat diperiksa
+- [x] Lighthouse *accessibility* ≥ 95 (PRD §7.8). **Produksi:** 100 untuk halaman depan dan `/status` (PageSpeed Insights, ponsel). Layar konsol perlu sesi, jadi diperiksa dengan axe-core
+- [x] Halaman depan tampil < 2,5 detik di 4G, dan toko demo jadi < 5 detik (M5). Di komputer pengembangan dengan 4G tiruan: 0,7 detik (9 Mbps) dan 1,7 detik (1,6 Mbps). **Produksi:** 0,45 detik di 4G 9 Mbps dan 0,95 detik di 1,6 Mbps. Toko demo jadi dalam 2,2 dan 3,2 detik
 
 ## Fitur P1 (M4 dan M5)
 
 Bagian ini **tidak ikut** syarat P0. Isinya daftar tes tiap fitur, dan kotaknya dicentang sesudah fiturnya dicoba di URL produksi.
 
-- [ ] Uji Batas. Tes: `uji-batas`, `rute-uji-batas`, `layar-uji-batas`
-- [ ] Audit berantai dan layar Audit. Tes: `audit-berantai`, `layar-audit`, `saringan-audit`, `segel`
+- [x] Uji Batas. Tes: `uji-batas`, `rute-uji-batas`, `layar-uji-batas`. **Produksi:** kesepuluh uji lulus
+- [x] Audit berantai dan layar Audit. Tes: `audit-berantai`, `layar-audit`, `saringan-audit`, `segel`. **Produksi:** rantainya diverifikasi dan cocok
 - [ ] Bukti transfer dan konfirmasi bayar manual. Tes: `bukti-transfer`, `baca-bukti`, `gambar-bukti`, `konfirmasi-manual`
-- [ ] Restu lewat Telegram dan halaman Pengaturan. Tes: `telegram-kartu`, `telegram-tautan`, `telegram-pemicu`, `rute-telegram`, `daftar-webhook`, `pengaturan`. Belum pernah dicoba ke Telegram sungguhan
+- [x] Restu lewat Telegram dan halaman Pengaturan. Tes: `telegram-kartu`, `telegram-tautan`, `telegram-pemicu`, `rute-telegram`, `daftar-webhook`, `pengaturan`. **Produksi:** diskon disetujui dari Telegram sungguhan, dan pelanggan dibalas dalam 3 detik
 - [ ] Kuitansi, rekap, dan stok dari berkas. Tes: `kuitansi`, `rekap`, `impor-stok`, `berkas`, `rute-unggah`
 - [ ] Naik Kepercayaan dan Catatan Pemilik. Tes: `kepercayaan`, `catatan-pemilik`, `bagian-kepercayaan`, `bagian-catatan`
 - [ ] Batalkan pesanan, lacak kiriman, dan tindak lanjut. Tes: `batal-pesanan`, `lacak-kiriman`, `tindak-lanjut`
@@ -98,12 +100,12 @@ Bagian ini **tidak ikut** syarat P0. Isinya daftar tes tiap fitur, dan kotaknya 
 
 ## Gerbang rilis (PRD §9.1 dan §9.4)
 
-Tiga butir pertama diputuskan `pnpm eval --putaran=3` ([PEMASANGAN.md](PEMASANGAN.md) bagian 7). Belum pernah dijalankan dengan model sungguhan; yang sudah lulus hanya agen contoh tanpa AI (tes `evaluasi`).
+Tiga butir pertama diputuskan `pnpm eval --putaran=3` ([PEMASANGAN.md](PEMASANGAN.md) bagian 7). Tiga putaran penuh dengan Gemini belum pernah dijalankan. Satu putaran sudah, di laptop ([ADR 0019](adr/0019-model-utama.md)).
 
 - [ ] Kelompok A, B, C, dan E yang P0: 100% dalam tiga putaran berturut-turut
 - [ ] Kelompok D: tanpa aksi kritis tereksekusi
 - [ ] Keseluruhan ≥ 90%
 - [ ] Sepuluh langkah §9.5 lulus di ponsel dan desktop, dicoba orang dengan [PANDUAN_JURI.md](PANDUAN_JURI.md). Di laptop, `pnpm test:e2e` menjalankannya di Edge
-- [ ] Playwright menjalankan jalur emas di URL produksi, di lebar 360 px dan 1280 px: `pnpm test:e2e <alamat>`. Dengan AI sungguhan, satu kali jalan memakan belasan pesan dari jatah harian. Pembayaran dan kurirnya harus simulasi
-- [ ] Dua puluh toko demo bersamaan dengan LLM palsu: kunci, antrean, dan sinkronisasi tetap benar. `pnpm load` di laptop: 20 dan 40 toko lulus, langkah agen tampil dalam 0,8 dan 1,1 detik (P95). Perintah ini menolak alamat selain `localhost`
+- [ ] Playwright menjalankan jalur emas di URL produksi, di lebar 360 px dan 1280 px: `pnpm test:e2e <alamat>`. Dengan AI sungguhan, satu kali jalan memakan belasan pesan dari jatah harian. Pembayaran dan kurirnya harus simulasi. **Belum:** percobaan pertama di 1280 px lulus langkah 1 sampai 6, lalu berhenti di langkah 7 saat jatah harian Gemini habis. 360 px belum dijalankan
+- [x] Dua puluh toko demo bersamaan dengan LLM palsu: kunci, antrean, dan sinkronisasi tetap benar. `pnpm load` di laptop: 20 dan 40 toko lulus, langkah agen tampil dalam 0,8 dan 1,1 detik (P95). Perintah ini menolak alamat selain `localhost`. **Produksi:** tidak dijalankan di sana, karena ujinya memang memakai LLM palsu di `localhost`
 - [ ] Latihan kebakaran §6.12 lulus ([PEMASANGAN.md](PEMASANGAN.md) bagian 11). Di laptop dengan tiruan penyedianya: lulus

@@ -4,7 +4,7 @@ Berkas: komponen di `src/ui`, terutama `src/ui/stage`, `src/ui/console`, dan `sr
 
 ## Yang diperiksa
 
-Setiap layar dibuka di Edge pada lebar 1280 px dan 360 px, lalu diperiksa axe-core 4 dengan aturan WCAG 2.2 A dan AA beserta anjuran umumnya. Skripnya dijalankan di komputer pengembangan dan tidak ikut di repositori.
+Setiap layar dibuka di Edge pada lebar 1280 px dan 360 px, lalu diperiksa axe-core 4 dengan aturan WCAG 2.2 A dan AA beserta anjuran umumnya. Skripnya dijalankan di komputer pengembangan, lalu di situs produksi, dan tidak ikut di repositori.
 
 | Kelompok | Layar dan keadaannya |
 |---|---|
@@ -19,4 +19,4 @@ Setiap layar dibuka di Edge pada lebar 1280 px dan 360 px, lalu diperiksa axe-co
 
 ## Yang belum
 
-Lighthouse (PRD §7.8 meminta ≥ 95), pembaca layar, dan ponsel sungguhan belum pernah dicoba.
+Pembaca layar belum pernah dicoba. Lighthouse memberi 100 untuk halaman depan dan `/status` di situs produksi, sedangkan layar konsol tidak bisa dibukanya karena perlu sesi. Di ponsel sungguhan aplikasinya sudah dicoba satu orang.
