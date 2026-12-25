@@ -8,7 +8,7 @@ import { seedDemoStore } from "@/db/seed";
 import { withTenant } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { JUDGE_STORE_ID, openJudgeStore } from "@/domain/demo/judge";
-import { takeMessageSlot } from "@/domain/demo/limits";
+import { takeMessageSlot, takeOwnerSlot } from "@/domain/demo/limits";
 import { createSandbox, purgeExpiredSandboxes } from "@/domain/demo/sandbox";
 import * as config from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -187,6 +187,12 @@ describe("jatah pesan", () => {
       vi.useRealTimers();
     }
   });
+});
+
+it("tombol pemilik di toko juri boleh ditekan sepuluh kali lebih sering", async () => {
+  useSettings({ OWNER_ACTIONS_PER_HOUR: 2 });
+  const presses = await Promise.all(Array.from({ length: 21 }, () => takeOwnerSlot(JUDGE_STORE_ID, new Date("2031-05-01T03:00:00Z"))));
+  expect(presses.filter((refusal) => refusal === null)).toHaveLength(20);
 });
 
 // Jatah model ini 5 sehari dan 40%-nya, yaitu 2, disisihkan untuk juri. Pengunjung biasa berhenti di 3.

@@ -55,3 +55,7 @@ Run yang sedang berjalan tidak perlu dihentikan dulu. Id run-nya sudah tidak ada
 PRD §6.10 meminta `/api/health` memanggil AI dengan panggilan kecil yang disimpan 60 detik. Tidak diikuti: monitor yang datang tiap lima menit saja sudah memakan 288 permintaan sehari, sedangkan jatah gratis model terbesar sekitar 500 menurut laporan pengguna. Sebagai gantinya, setiap panggilan agen yang berhasil atau gagal meninggalkan catatan, dan itulah yang dilaporkan beserta jamnya. Kalau situsnya sepi, keadaannya bisa sudah lama; halamannya mengatakan begitu.
 
 Kode 503 tetap hanya untuk basis data mati atau RLS yang tidak berlaku. AI yang gagal dijawab 200 dengan `"status":"terbatas"`, jadi tim yang juga ingin alarm untuk itu bisa meminta monitornya mencari teks `"status":"ok"`.
+
+### 6. Batas tombol pemilik dihitung per toko
+
+PRD §6.9 hanya menyebut angka untuk pesan, misi, dan toko baru. Untuk tombol pemilik dipilih 200 kali sejam per toko: jauh di atas pemakaian orang, dan cukup untuk menahan skrip. Alamat IP tidak dipakai, karena satu kampus bisa berbagi satu alamat. Jeda dan Ambil alih dikecualikan. Keduanya tombol untuk menghentikan agen, dan menekannya dua kali tidak menulis apa pun.

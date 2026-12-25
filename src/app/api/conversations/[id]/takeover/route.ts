@@ -15,4 +15,5 @@ export const POST = (request: NextRequest, { params }: { params: Promise<{ id: s
       return [];
     },
     params,
+    { isAlwaysAllowed: true },
   );

@@ -65,7 +65,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 ## Keamanan dan keandalan
 
 - [ ] Sesi bertanda tangan; rute tulis mengecek sesi dan asal permintaan
-- [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5)
+- [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5). Tes: `demo-start`, `rute-pesan`, `batas-rute`, `kode-juri`, `rute-tulis`. Rute misi menyusul bersama misinya
 - [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Tes: `kuota`, `kode-juri`. Sebelum `DEMO_JUDGE_CODE` dipasang, alamat produksi tidak dibagikan ke luar tim
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali. Tes: `rute-webhook`, `peristiwa`, `evaluasi` (E-04)
 - [ ] Penyedia nyata yang gagal diganti simulasi berlabel (`ALLOW_SIM_FALLBACK=true` di Vercel). Tes: `cadangan-simulasi`, `pilih-penyedia`. Xendit dan Biteship yang asli belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 6)

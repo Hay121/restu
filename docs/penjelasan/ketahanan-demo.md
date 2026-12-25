@@ -1,6 +1,6 @@
 # Ketahanan demo
 
-Berkas: `src/domain/demo/`, `src/app/api/demo/`, `src/agent/llm/models.ts`, `src/ui/reset-demo-button.tsx`, `src/ui/judge-code-form.tsx`. Tes: `tests/integration/reset-demo.test.ts`, `tests/integration/kode-juri.test.ts`, `tests/unit/tombol-reset.test.ts`, `tests/unit/halaman-depan.test.ts`.
+Berkas: `src/domain/demo/`, `src/app/api/demo/`, `src/agent/llm/models.ts`, `src/ui/reset-demo-button.tsx`, `src/ui/judge-code-form.tsx`. Tes: `reset-demo`, `kode-juri`, dan `batas-rute` di `tests/integration/`; `tombol-reset`, `halaman-depan`, dan `rute-tulis` di `tests/unit/`.
 
 ## Apa
 
@@ -9,6 +9,7 @@ Yang membuat demo tetap bisa dipakai walau dicoba banyak orang dan berulang kali
 - **Kembalikan ke awal.** Satu tombol menghapus semua yang terjadi di toko, lalu mengisinya lagi seperti baru dibuat.
 - **Kode Juri.** Kolom kecil di halaman depan. Kode yang benar membuka satu toko bersama untuk juri.
 - **Cadangan jatah AI.** Seperempat jatah harian tiap model hanya bisa dipakai toko juri.
+- **Batas tombol pemilik.** Satu toko boleh menekan tombolnya 200 kali sejam. Yang ditahan bukan orang, melainkan skrip.
 
 ## Kenapa
 
@@ -34,9 +35,11 @@ Batasnya 10 kali per jam untuk tiap toko, dan 100 untuk toko juri. Hitungan jata
 
 **Cadangan AI** (`models.ts`): hitungan jatah tiap model tetap satu untuk semua toko. Toko biasa berhenti di 75% (`LLM_JUDGE_RESERVE_PCT=25`), toko juri di 100%. Aturannya baru berlaku bila `DEMO_JUDGE_CODE` diisi.
 
+**Batas tombol pemilik** (`limits.ts`): dihitung per toko (`OWNER_ACTIONS_PER_HOUR`), tidak pernah per alamat IP, jadi orang-orang di satu jaringan tidak saling menghalangi. Pemeriksaannya ada di `ownerRequest`, kerangka yang dipakai semua tombol pemilik. Jeda dan Ambil alih tidak pernah ditolak, karena keduanya menghentikan agen. Satu tes membaca semua rute dan gagal bila ada rute tulis baru tanpa batas laju atau rahasia.
+
 ## Cara uji
 
-`pnpm test:integration reset-demo kode-juri` dan `pnpm test:unit tombol-reset halaman-depan`. `pnpm db:reset-judge` mengembalikan toko juri dari terminal.
+`pnpm test:integration reset-demo kode-juri batas-rute` dan `pnpm test:unit tombol-reset halaman-depan rute-tulis`. `pnpm db:reset-judge` mengembalikan toko juri dari terminal.
 
 ## Pertanyaan yang mungkin diajukan juri
 

@@ -7,7 +7,13 @@ const schema = z.object({ customerId: z.uuid() });
 
 // Jeda: agen berhenti di seluruh toko.
 export const POST = (request: NextRequest) =>
-  ownerAction(request, schema, async (tenantId) => {
-    await pauseAgent(tenantId);
-    return [];
-  });
+  ownerAction(
+    request,
+    schema,
+    async (tenantId) => {
+      await pauseAgent(tenantId);
+      return [];
+    },
+    null,
+    { isAlwaysAllowed: true },
+  );

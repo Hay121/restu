@@ -17,6 +17,7 @@ export function ownerAction<Input extends { customerId: string }>(
   schema: z.ZodType<Input>, // customerId: pelanggan yang sedang dibuka di layar.
   act: Act<Input>,
   params: Promise<{ id: string }> | null = null,
+  limit: { isAlwaysAllowed?: boolean } = {},
 ) {
   return ownerRequest(
     request,
@@ -30,5 +31,6 @@ export function ownerAction<Input extends { customerId: string }>(
       return Response.json((await readTenant(tenantId, (tx) => readStage(tx, input.customerId))).view);
     },
     params,
+    limit,
   );
 }

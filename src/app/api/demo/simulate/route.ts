@@ -2,6 +2,7 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { simulatePayment } from "@/agent/runtime/simulate";
 import { workOnAll } from "@/agent/runtime/triggers";
+import { takeOwnerSlot } from "@/domain/demo/limits";
 import { isSameOrigin } from "@/lib/http";
 import { logError } from "@/lib/logger";
 import { readSession } from "@/lib/session";
@@ -22,6 +23,8 @@ export async function POST(request: NextRequest) {
   try {
     if (session) {
       const { tenantId } = session;
+      const tooMany = await takeOwnerSlot(tenantId);
+      if (tooMany) return new NextResponse(tooMany, { status: 429 });
       const toWorkOn = await simulatePayment(tenantId, providerRef);
       if (toWorkOn.length > 0) after(() => workOnAll(tenantId, toWorkOn));
     }

@@ -193,5 +193,6 @@ it("memberi nilai bawaan untuk naskah, toko demo, dan pesanan", () => {
     SIM_MESSAGES_PER_MINUTE: 10,
     SIM_MESSAGES_PER_DAY: 20,
     SIM_MESSAGES_PER_IP_PER_DAY: 40,
+    OWNER_ACTIONS_PER_HOUR: 200,
   });
 });

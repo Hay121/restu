@@ -49,6 +49,13 @@ async function takeAiSlot({ tenantId, visitorId }: Visitor, kind: "pesan" | "mis
   return null;
 }
 
+// Semua tombol pemilik di satu toko. Angkanya jauh di atas pemakaian orang: yang ditahan skrip yang menulis tanpa henti.
+export async function takeOwnerSlot(tenantId: string, now = new Date()): Promise<string | null> {
+  const limit = env().OWNER_ACTIONS_PER_HOUR * factorOf(tenantId);
+  if (await takeSlot({ scope: `tombol:${tenantId}`, limit, windowSeconds: HOUR_SECONDS, now })) return null;
+  return `Tombol di toko ini sudah ditekan ${limit} kali dalam satu jam. Coba lagi di awal jam berikutnya. Jeda dan Ambil alih tetap bisa.`;
+}
+
 // Mengembalikan toko ke awal sama beratnya dengan membuat toko baru. Hasilnya alasan penolakan, atau null bila boleh.
 export async function takeResetSlot(tenantId: string): Promise<string | null> {
   const limit = RESETS_PER_HOUR * factorOf(tenantId);
