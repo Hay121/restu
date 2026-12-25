@@ -40,6 +40,16 @@ export async function readBody(request: Request, maxBytes: number): Promise<stri
 // Jawaban galat untuk rute yang dipanggil JavaScript. Isinya kalimat yang langsung ditampilkan ke pengunjung.
 export const refuse = (status: number, error: string) => Response.json({ error }, { status });
 
+// Berkas yang tersimpan, untuk dibuka di peramban (inline) atau langsung diunduh (attachment).
+export const fileResponse = ({ name, mime, content }: { name: string; mime: string; content: Uint8Array }, disposition: "inline" | "attachment") =>
+  new Response(new Uint8Array(content), {
+    headers: {
+      "Content-Type": mime,
+      "Content-Disposition": `${disposition}; filename="${name}"`,
+      "Cache-Control": "private, max-age=3600", // Isinya tidak pernah berubah.
+    },
+  });
+
 // Pengenal pengunjung untuk batas laju. Alamat IP diacak lebih dulu, jadi tidak pernah tersimpan.
 // Vercel menimpa x-forwarded-for dengan alamat yang sebenarnya, jadi tidak bisa dipalsukan di sana.
 export function anonymousVisitorId(request: Request): string {

@@ -1,7 +1,42 @@
-import { describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
+import { describe, expect, it, onTestFinished } from "vitest";
 import type { Receipt } from "@/domain/files/receipt";
+import { readReceiptToken, receiptPath } from "@/domain/files/receipt-link";
 import { drawReceipt } from "@/domain/files/receipt-pdf";
+import { env } from "@/lib/env";
 import { readPdf } from "./pdf-text";
+
+describe("alamat kuitansi", () => {
+  const ids = { tenantId: "0b1f3c52-7a53-4f0e-9d57-0c6f0f3a1e11", id: "f3a9c0de-1234-4abc-8def-00112233aabb" };
+  const tokenOf = (file: { tenantId: string; id: string }) => receiptPath(file).replace("/kuitansi/", "");
+
+  it("terbaca kembali menjadi toko dan berkas yang sama, dan aman ditaruh di alamat", () => {
+    for (const file of [ids, { tenantId: randomUUID(), id: randomUUID() }]) {
+      expect(receiptPath(file)).toMatch(/^\/kuitansi\/[\w-]{64}$/);
+      expect(readReceiptToken(tokenOf(file))).toEqual({ tenantId: file.tenantId, fileId: file.id });
+    }
+  });
+
+  it("satu huruf saja yang diubah, di mana pun, membuatnya tidak dikenali", () => {
+    const token = tokenOf(ids);
+    const changed = [...token].map((char, index) => `${token.slice(0, index)}${char === "A" ? "B" : "A"}${token.slice(index + 1)}`);
+    expect(changed).toHaveLength(64);
+    expect(changed.map(readReceiptToken)).toEqual(changed.map(() => null));
+  });
+
+  // Node melewati huruf yang bukan base64, jadi tanpa pemeriksaan bentuknya satu kuitansi punya banyak alamat.
+  it.each(["", "abc", `${tokenOf(ids)}A`, tokenOf(ids).slice(0, -1), `${tokenOf(ids)}==`, `${tokenOf(ids).slice(0, 10)}%${tokenOf(ids).slice(10)}`, ` ${tokenOf(ids)}`])("%j ditolak", (token) => {
+    expect(readReceiptToken(token)).toBeNull();
+  });
+
+  it("alamat dari server dengan rahasia lain tidak berlaku", () => {
+    const token = tokenOf(ids);
+    const { SESSION_SECRET } = env();
+    onTestFinished(() => void (env().SESSION_SECRET = SESSION_SECRET));
+    env().SESSION_SECRET = "rahasia-lain-yang-juga-cukup-panjang-untuk-tes";
+    expect(readReceiptToken(token)).toBeNull();
+  });
+});
 
 // Skenario 1: 2 Halimun dan 1 keripik talas ke Tebet. 2 x 85.000 + 22.000 = 192.000, ditambah ongkir 12.000 = 204.000.
 const RECEIPT: Receipt = {
