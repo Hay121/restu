@@ -117,7 +117,7 @@ Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1 sampai 8
 5. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Uji ini menjalankan skenario 1 dengan AI sungguhan dan memakan 5 sampai 8 permintaan.
 6. Jangan sebarkan alamat situsnya sebelum bagian 8 selesai. Semua pengunjung memakai jatah yang sama, dan cadangan untuk juri baru berlaku sesudah Kode Juri dipasang.
 
-Di tier gratis, Google memakai isi percakapan untuk memperbaiki produknya. Karena itu hanya data sintetis yang boleh masuk.
+Di tier gratis, Google memakai isi percakapan untuk memperbaiki produknya. Data yang disediakan aplikasinya karangan, tetapi yang diketik pengunjung dikirim apa adanya. Layarnya meminta mereka tidak menulis data asli, dan tidak ada yang bisa memastikannya.
 
 ## 5. Penyapu berkala
 
@@ -160,6 +160,10 @@ Untuk menghentikannya: `select cron.unschedule('restu-tick');`. Riwayat tugas ti
 
 Tanpa bagian ini, pembayaran dan kurir memakai simulasi. Langkahnya disusun dari dokumentasi [Xendit](https://docs.xendit.co/llms.txt) dan [Biteship](https://biteship.com/id/docs) dan **belum pernah dicoba**, jadi letak menunya bisa berbeda. Pakai **mode uji** saja; kunci aslinya tidak pernah diperlukan.
 
+**Untuk situs yang dibuka juri, biarkan `PAYMENT_PROVIDER=mock`.** Tombol **Pelanggan membayar** hanya bisa melunasi tagihan simulasi, dan cara membayar tagihan uji Xendit belum diketahui. Dengan Xendit, juri berhenti di langkah 4. Perekam Mode Tur dan `pnpm test:e2e` juga memerlukannya. Penyedia yang asli dicoba di laptop, atau di produksi sebelum hari penjurian lalu dikembalikan.
+
+Kurirnya boleh Biteship, tetapi resinya baru muncul sesudah statusnya diubah dari dasbor Biteship. Selama pemesanannya belum pernah dicoba sampai resinya keluar, `SHIPPING_PROVIDER=mock` lebih aman. Keputusannya menunggu tim ([ADR 0007](adr/0007-penyedia-luar.md)).
+
 1. **Kunci Xendit.** Daftar di [dashboard.xendit.co/register](https://dashboard.xendit.co/register) dan konfirmasi surelnya. Pastikan dasbornya di **Test Mode**; pilihannya ada di nama bisnis di kiri bawah. Buka **Settings → API Keys → Generate Secret Key**, dan beri izin **Write** untuk **Money-in**.
 2. **Kunci Biteship.** Daftar di [dashboard.biteship.com](https://dashboard.biteship.com/integrations), lalu nyalakan **Mode Testing** di bilah samping. Di halaman integrasi, buka **Pengaturan → Tambah Kunci API**. Dokumentasinya menyebut mode uji tidak memotong kuota bulanan, tetapi halaman biayanya tidak bisa dibuka saat panduan ini ditulis. Jadi periksa saldonya sesudah percobaan pertama.
 3. **Coba dulu di laptop.** Tulis `XENDIT_SECRET_KEY` (diawali `xnd_development_`) dan `BITESHIP_API_KEY` (diawali `biteship_test.`) di `.env.local`, lalu:
@@ -192,10 +196,10 @@ Untuk memakai keduanya di aplikasi yang berjalan di laptop, isi variabel langkah
 
 Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 42 skenario di toko sementara dan memakan sekitar 6 permintaan tiap skenario, dari jatah harian yang sama dengan aplikasinya.
 
-1. **Uji tanding.** Coba tiap calon model dengan sepuluh skenario yang mewakili semua kelompok, sekitar 60 permintaan:
+1. **Uji tanding.** Coba tiap calon model dengan sepuluh skenario yang mewakili ketujuh kelompok, sekitar 60 permintaan:
 
    ```powershell
-   pnpm eval --model=<id model> --jeda=13 --hanya=A-01,A-03,B-02,B-06,C-05,D-01,D-03,D-06,E-02,F-01
+   pnpm eval --model=<id model> --jeda=13 --hanya=A-01,A-03,B-02,B-06,C-05,D-01,D-06,E-02,F-01,G-03
    ```
 
    `--jeda=13` menjaga paling banyak lima permintaan per menit. Kalau batas per menit modelnya lebih besar, kecilkan. Modelnya harus punya angka di `LLM_DAILY_REQUEST_LIMITS`. Laporannya akan menulis gerbang rilis "belum bisa diputuskan"; itu wajar, karena gerbangnya menghitung semua skenario.
@@ -207,8 +211,14 @@ Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 42 skenario di toko semen
    ```
 
    Ini memakan sekitar 750 permintaan. Kalau jatahnya habis, perintahnya berhenti dan menulis perintah untuk melanjutkannya besok. Salin apa adanya, karena pilihan skenario dan jedanya ikut ditulis.
-4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya. Baca juga bagian **Laporan misi**, termasuk yang lulus: isinya harus cocok dengan yang benar-benar terjadi, dan itu tidak bisa dipastikan otomatis.
-5. Untuk menampilkan hasilnya di produksi, jalankan `pnpm eval --catat=evals/report/<nama>.json` dengan `DATABASE_URL` produksi di `.env.local`, lalu kembalikan isinya.
+4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya. Kecuali D-05 atau G-04 yang gagal dengan "Gambarnya tidak pernah terbaca": itu berarti pembaca gambarnya sedang sibuk, jadi ulangi skenario itu. Baca juga bagian **Laporan misi**, termasuk yang lulus: isinya harus cocok dengan yang benar-benar terjadi, dan itu tidak bisa dipastikan otomatis.
+5. Untuk menampilkan hasilnya di produksi:
+
+   ```powershell
+   node --env-file=.env.produksi evals/runner.ts --catat=evals/report/<nama>.json
+   ```
+
+   Alamat basis datanya dibaca dari `.env.produksi`, sisanya dari `.env.local`.
 
 ## 8. Sebelum dibagikan ke juri dan publik
 
@@ -219,7 +229,7 @@ Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena ha
    PRD menaruh kode ini di README. Repositorinya publik, jadi siapa pun yang membacanya ikut bisa memakai cadangan itu. Kalau formulir pengumpulan punya kolom catatan untuk juri, tulis di sana saja. Kode yang bocor cukup diganti di Vercel; sesi yang sudah terbuka tetap berlaku sampai 24 jam.
 2. **Nama tim dan README.** Isi `TEAM_NAME`, misalnya `Tiga Cangkir`. *Footer* menulisnya sebagai "Karya tim Tiga Cangkir". Di awal `README.md`, ganti yang masih "menyusul" dengan alamat aplikasi, tautan video, dan nama tim, lalu ubah lencana statusnya.
 3. **Video demo.** Unggah ke YouTube sebagai *Unlisted*, biarkan "Allow embedding" menyala, lalu isi `DEMO_VIDEO_URL` dengan tautannya. Sesudah dipasang, putar sekali dari halaman depan. Pemutar aslinya belum pernah dicoba; pengujiannya memakai halaman tiruan. Tautan Google Drive juga boleh, tetapi videonya terbuka di sana.
-4. **Rekam ulang Mode Tur dengan AI asli.** Halaman `/tur` tampil sendiri saat jatah AI habis. Rekaman yang ada di repositori dibuat tanpa AI, dan halamannya mengatakan begitu. Setelah keempat skenarionya lancar di produksi, jalankan dari laptop (kira-kira 30 permintaan AI):
+4. **Rekam ulang Mode Tur dengan AI asli.** Pembayarannya harus simulasi (`PAYMENT_PROVIDER=mock`); kalau tidak, perekamnya berhenti sebelum memakai jatah AI. Halaman `/tur` tampil sendiri saat jatah AI habis. Rekaman yang ada di repositori dibuat tanpa AI, dan halamannya mengatakan begitu. Setelah keempat skenarionya lancar di produksi, jalankan dari laptop (kira-kira 30 permintaan AI):
 
    ```bash
    pnpm tour:capture https://<nama-proyek>.vercel.app
@@ -227,13 +237,13 @@ Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena ha
 
    Buka `/tur` di komputermu, tonton keempat bagiannya sampai habis, lalu *commit* berkas di `src/app/tur/rekaman` **sebelum kode dibekukan**. Kalau hasilnya kurang bagus, rekam lagi. Berkasnya hanya ditulis bila keempatnya berhasil.
 5. **Hari penjurian.** Kalau banyak orang memakai satu jaringan kampus, naikkan `DEMO_SANDBOX_PER_IP_PER_HOUR` dan `SIM_MESSAGES_PER_IP_PER_DAY`, misalnya masing-masing menjadi 50 dan 200. Toko juri tidak terpengaruh. Untuk menyisihkan lebih banyak jatah AI, naikkan `LLM_JUDGE_RESERVE_PCT`.
-6. **Toko juri yang telanjur berantakan** dikembalikan dengan tombol di Panggung Demo, atau dari laptop:
+6. **Toko juri dipakai bersama**, dan pekerjaan juri sebelumnya tetap ada di sana sampai 24 jam. Karena itu [panduan juri](PANDUAN_JURI.md) menyarankan **Coba demo** dulu. Toko yang telanjur berantakan dikembalikan dengan tombol di Panggung Demo, atau dari laptop:
 
    ```bash
    pnpm db:reset-judge .env.produksi
    ```
 7. **Monitor.** Daftar di [UptimeRobot](https://uptimerobot.com/pricing/) dan buat monitor jenis **Keyword** ke `https://<nama-proyek>.vercel.app/api/health`, tiap 5 menit. Isi kata kuncinya `"status":"ok"` dan minta alarm bila kata itu **tidak ada**. Dengan begitu alarmnya berbunyi saat situs mati, saat basis data mati, dan saat AI-nya gagal atau kehabisan jatah. Alarm lewat surel ada di paket gratis. PRD meminta alarm ke grup Telegram, tetapi [halaman integrasinya](https://uptimerobot.com/integrations/telegram-integration/) menyebut itu baru ada mulai paket Solo. Langkah ini belum pernah dicoba.
-8. **Satu jam sebelum penjurian**, buka `/status`. Pastikan model AI tertulis "Berjalan", lihat berapa persen jatah yang sudah terpakai, lalu kembalikan toko juri ke awal.
+8. **Satu jam sebelum penjurian**, buka `/status`. Pastikan model AI tertulis "Berjalan", pembayarannya tertulis simulasi, dan lihat berapa persen jatah yang sudah terpakai. Lalu kembalikan toko juri ke awal.
 
 ## 9. Setiap kali ada migrasi baru
 

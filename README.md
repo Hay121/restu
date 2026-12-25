@@ -20,7 +20,7 @@ Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Dev
 | **4. Jejak.** Setiap langkah agen tercatat bersama alasannya, aturan yang dipakai, dan hasilnya. | <img src="docs/gambar/fitur-jejak.webp" width="360" alt="Panel Jejak berisi langkah agen dengan label Otomatis dan Perlu restu"> |
 | **5. Naik Kepercayaan.** Sesudah lima persetujuan beruntun, Restu mengusulkan batas yang lebih longgar. Pemilik yang memutuskan. | <img src="docs/gambar/fitur-kepercayaan.webp" width="360" alt="Kartu usulan menaikkan batas diskon otomatis sesudah lima persetujuan"> |
 
-Pelengkapnya: restu lewat Telegram, kuitansi PDF, rekap penjualan, bukti transfer yang dibaca tetapi tidak dipercaya, audit berantai, Uji Batas, dan Mode Tur. Bukti tiap fitur ada di [daftar periksa](docs/CHECKLIST_P0.md).
+Pelengkapnya: restu lewat Telegram, kuitansi PDF, rekap penjualan, bukti transfer yang dibaca tetapi tidak dipercaya, audit berantai, Uji Batas, dan Mode Tur. Tes tiap fitur ditulis di [daftar periksa](docs/CHECKLIST_P0.md).
 
 ## Tech Stack
 
@@ -122,17 +122,31 @@ Cara membuat nilai acak ada di awal `.env.example`. `pnpm env:check` menyebut ya
 Untuk memeriksa bahwa semuanya benar:
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test:unit   # tanpa basis data
-pnpm test:integration                           # dengan basis data uji
-pnpm smoke                                      # saat aplikasi berjalan
-pnpm test:e2e                                   # sepuluh langkah juri di Microsoft Edge
+pnpm lint
+pnpm typecheck
+pnpm test:unit
+pnpm test:integration
+```
+
+Hanya yang terakhir yang memerlukan basis data uji. Dua pemeriksaan berikutnya memakai versi produksi. Hentikan dulu `pnpm dev`, karena portnya sama, lalu:
+
+```bash
+pnpm build
+pnpm start
+```
+
+Selagi aplikasinya berjalan, buka terminal lain. Yang kedua mengerjakan sepuluh langkah juri di Microsoft Edge:
+
+```bash
+pnpm smoke
+pnpm test:e2e
 ```
 
 Untuk memahami kodenya, mulai dari [docs/penjelasan](docs/penjelasan/README.md).
 
 ## Usage Example
 
-Sepuluh langkah, kira-kira lima menit. Versi lengkapnya, beserta apa yang perlu dilihat di tiap langkah, ada di [panduan juri](docs/PANDUAN_JURI.md).
+Sepuluh langkah, kira-kira lima menit. Versi lengkapnya, beserta apa yang perlu dilihat di tiap langkah dan letak tombolnya di ponsel, ada di [panduan juri](docs/PANDUAN_JURI.md).
 
 1. Buka aplikasinya di jendela penyamaran dan tekan **Coba demo**. Kamu mendapat toko *Kopi Tepi Hujan* sendiri, dan memainkan pelanggan sekaligus pemiliknya.
 2. Tekan **1. Pesanan biasa**, lalu **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan tiap langkah dan alasannya.
@@ -159,12 +173,12 @@ Sepuluh langkah, kira-kira lima menit. Versi lengkapnya, beserta apa yang perlu 
 - **Tanpa login.** Tekan **Coba demo**; tiap pengunjung mendapat tokonya sendiri selama 24 jam.
 - **Kode Juri** dikirim lewat formulir pengumpulan, tidak ditulis di sini, karena siapa pun yang memilikinya memakai jatah AI yang disisihkan untuk juri.
 - **Mengulang dari awal:** tombol **Kembalikan ke awal** di Panggung Demo, atau `pnpm db:reset-judge` untuk toko juri.
-- Semua toko, orang, pesanan, dan uang di dalamnya **data sintetis**.
+- Semua toko, orang, pesanan, dan uang yang sudah tersedia di dalamnya **data sintetis**. Yang kamu ketik dikirim ke model AI apa adanya, jadi jangan menulis data asli.
 
 ## License & Acknowledgments
 
 - Kode berlisensi [MIT](LICENSE).
-- Pustaka, huruf (Plus Jakarta Sans dan JetBrains Mono, OFL-1.1), dan ikon (Lucide, ISC) beserta lisensinya ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+- Pustaka, huruf (Plus Jakarta Sans, JetBrains Mono, dan Geist, OFL-1.1), dan ikon (Lucide, ISC) beserta lisensinya ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - Data demo dikarang untuk proyek ini. Satu-satunya angka dari luar ada di pembuka Mode Presentasi, dari BPS, [Statistik E-Commerce 2024](https://www.bps.go.id/id/publication/2025/11/28/647323224ecc656c2933571b/statistik-e-commerce-2024.html).
 - Pemakaian AI, baik saat menulis kode maupun di dalam produk, dinyatakan di [docs/DEKLARASI_AI.md](docs/DEKLARASI_AI.md).
 
@@ -195,7 +209,7 @@ Dijalankan 25 Desember 2026 di komputer pengembangan (Windows 11, basis data lok
 | Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik |
 | Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,8 detik (P95) |
 | Latihan kebakaran: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
-| Aksesibilitas (axe-core, 39 keadaan layar) | Tidak ada pelanggaran. Dua alarm palsunya sudah diperiksa satu per satu |
+| Aksesibilitas (axe-core, 39 keadaan layar) | Tidak ada pelanggaran. Dua alarm palsunya sudah diperiksa satu per satu ([layar yang diperiksa](docs/penjelasan/aksesibilitas.md)). Lighthouse belum dijalankan |
 | Evaluasi dengan model AI sungguhan | **Belum dijalankan.** Ke-42 skenarionya siap ([cara menjalankannya](docs/PEMASANGAN.md#7-memilih-model-dengan-evaluasi)) |
 
 ## Batasan yang diketahui

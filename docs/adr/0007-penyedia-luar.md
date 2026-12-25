@@ -51,6 +51,10 @@ Pengunjung demo bisa menerbitkan tagihan dan memesan kurir. Karena itu aplikasin
 - *Refund* Xendit didukung untuk kartu, dompet digital, debit langsung, dan QR, tergantung kanalnya. *Virtual account* dan gerai tidak disebut. Bila ditolak, pemilik diberi tahu apa adanya, tidak disamarkan dengan simulasi.
 - Xendit hanya menerima jumlah dan kode pesanan. Biteship menerima nama, telepon, dan alamat, karena kurirnya memerlukan itu.
 
+## Menunggu tim
+
+**Penyedia mana yang dipakai di situs yang dibuka juri?** Pembayarannya harus simulasi: tombol **Pelanggan membayar** hanya melunasi tagihan simulasi, dan cara membayar tagihan uji Xendit belum diketahui. Untuk kurir, simulasi disarankan sampai pemesanan Biteship pernah dicoba sampai resinya keluar. Akibatnya, layanan luar yang asli (PRD §10.3 M3) ditunjukkan terpisah, misalnya di video.
+
 ## Yang belum diketahui
 
 Dokumentasinya tidak menjawab hal-hal ini. Yang bertanda ✓ ikut terjawab oleh `pnpm providers:try` ([PEMASANGAN.md](../PEMASANGAN.md) bagian 6).

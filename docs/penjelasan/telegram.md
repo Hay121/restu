@@ -35,6 +35,6 @@ Tanpa bot (`FEATURE_TELEGRAM=false`) halaman Pengaturan mengatakan belum disiapk
 - **Bagaimana kalau kartunya diputuskan di web dan di Telegram bersamaan, atau Telegram mengirim kabar yang sama dua kali?** Baris run dikunci dulu. Yang pertama berlaku, dan yang kedua dijawab "Kartu ini sudah diputuskan atau dibatalkan."
 - **Pelanggan menulis lagi saat kartunya menunggu?** Pesannya diperbarui dengan tulisan itu dan tombol baru. Tombol lama ditolak, supaya pemilik tidak menyetujui sesuatu yang belum ia baca.
 - **Kalau Telegram mati?** Agen dan web tetap jalan. Penyapu mencoba pesannya lagi, paling cepat dua menit kemudian.
-- **Data pelanggan apa yang sampai ke Telegram?** Yang tertulis di kartu yang masih menunggu: nama, kutipan chat, riwayat belanja, dan alamat kirim di kartu tagihan dan kurir. Begitu kartunya selesai, pesannya tinggal judul dan hasilnya. Di demo semuanya fiktif.
+- **Data pelanggan apa yang sampai ke Telegram?** Yang tertulis di kartu yang masih menunggu: nama, kutipan chat, riwayat belanja, dan alamat kirim di kartu tagihan dan kurir. Begitu kartunya selesai, pesannya tinggal judul dan hasilnya. Data yang disediakan demo fiktif, tetapi chat dan alamat yang diketik pengunjung ikut terkirim.
 - **Kenapa toko juri tidak bisa ditautkan?** Toko itu dipakai bersama. Satu akun akan memutuskan kartu untuk semua juri.
 - **Kenapa tidak memakai `grammy`, seperti di PRD?** Yang dipakai hanya enam metode, dan jalan ke layanan luar sudah ada ([ADR 0010](../adr/0010-restu-lewat-telegram.md)).

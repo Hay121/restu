@@ -32,5 +32,5 @@ Yang masuk galat dan log hanya kode galatnya. Isi jawaban dan kuncinya tidak per
 - **Kalau kurir sudah dipesan tetapi jawabannya hilang?** Permintaan yang sama dikirim lagi dengan nomor rujukan yang sama. Biteship menolak nomor yang sudah dipakai sambil menyebut pemesanan lamanya, dan itulah yang dipakai.
 - **Kenapa isi *webhook* tidak dipercaya?** Siapa pun yang memegang rahasianya bisa mengarang isinya. Dengan bertanya balik ke penyedia, kabar palsu paling jauh membuat Restu bertanya sekali lagi.
 - **Kenapa bukan Invoice, seperti di PRD?** Xendit sudah menyebutnya *legacy* dan menyarankan Payment Session ([ADR 0007](../adr/0007-penyedia-luar.md)).
-- **Data pelanggan apa yang keluar dari Restu?** Xendit hanya menerima jumlah dan kode pesanan. Biteship menerima nama, telepon, dan alamat, karena kurir memerlukannya. Di demo semuanya fiktif.
+- **Data pelanggan apa yang keluar dari Restu?** Xendit hanya menerima jumlah dan kode pesanan. Biteship menerima nama, telepon, dan alamat, karena kurir memerlukannya. Data yang disediakan demo fiktif, tetapi alamat yang diketik pengunjung ikut terkirim bila kurirnya Biteship.
 - **Kenapa cold brew tidak bisa lewat Biteship?** Kurir instan membutuhkan titik peta, sedangkan Restu hanya menyimpan kode pos.

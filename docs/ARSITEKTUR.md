@@ -97,8 +97,9 @@ Selama kartunya menunggu, tidak ada proses yang hidup. Run bisa dilanjutkan serv
 | `src/integrations` | Xendit, Biteship, Telegram, dan simulasinya | `lib` |
 | `src/db` | Skema, migrasi, dan `withTenant` | `lib` |
 | `src/ui` | Komponen tampilan | `lib`, dan tipe dari modul lain |
+| `src/lib` | Konfigurasi, sesi, log, uang, waktu, dan batas laju | tidak ada, kecuali `ratelimit.ts` yang memakai `db` |
 
-ESLint menolak impor yang melanggar tabel ini. `domain` tidak mengenal `agent`, jadi aturan uang dan stok tetap berlaku siapa pun yang memanggilnya.
+Tiga batas yang paling penting dijaga ESLint: klien basis data hanya dipakai `src/db`, `domain` tidak mengimpor `agent`, dan *tool* tidak mengimpor kode yang memutuskan restu atau mengubah wewenang. Baris lainnya dijaga saat meninjau kode. `domain` tidak mengenal `agent`, jadi aturan uang dan stok tetap berlaku siapa pun yang memanggilnya.
 
 ## Keputusan yang paling menentukan
 

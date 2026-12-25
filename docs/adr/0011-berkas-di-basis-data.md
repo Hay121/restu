@@ -26,6 +26,7 @@ PRD §5.4 menaruh `create_document`, `read_uploaded_file`, `adjust_stock`, dan `
 | Pembaca CSV | `papaparse` (§6.2) | Ditulis sendiri, sekitar 40 baris | Yang diperlukan hanya pemisah, tanda petik, dan BOM |
 | Jatah unggahan | Hanya jenis dan ukuran (§6.9) | Ditambah 10 berkas sehari untuk satu toko dan 50 untuk satu alamat IP | Ruang basis data gratisnya terbatas, dan satu orang bisa membuat beberapa toko |
 | Templat misi | Skenario bernomor 1 sampai 8 (§8.4) | Dua templat baru tidak bernomor dan hanya tampil di kotak perintah | Nomor di Panggung mengikuti skenario PRD |
+| Templat "Cek stok menipis dan usulkan pembelian" | Salah satu dari tiga templat P1 (§4.4) | Tidak dibuat | *Tool*-nya, `propose_purchase_order`, termasuk P2 |
 
 ## Batas yang diketahui
 

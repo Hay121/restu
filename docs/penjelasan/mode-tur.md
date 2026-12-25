@@ -14,7 +14,7 @@ Jatah AI gratisnya terbatas dan dipakai bersama semua pengunjung. Tanpa halaman 
 
 **Merekam** (`pnpm tour:capture <alamat>`):
 
-1. Skripnya bertindak seperti pengunjung: membuka toko demo, mengirim pesan, membayar, memberi perintah, dan memutuskan Kartu Restu. Diskon 20% diubahnya jadi 15%.
+1. Skripnya memeriksa `/api/health` dulu dan berhenti bila pembayarannya bukan simulasi, karena hanya tagihan simulasi yang bisa dilunasinya. Lalu ia bertindak seperti pengunjung: membuka toko demo, mengirim pesan, membayar, memberi perintah, dan memutuskan Kartu Restu. Diskon 20% diubahnya jadi 15%.
 2. Setiap kali isi layarnya berubah, yang disimpan hanya bagian yang berubah beserta waktunya. Bentuknya sama dengan yang dikirim `/api/sync` ke Panggung.
 3. Alamat tagihan dibuang, dan nama model yang benar-benar menjawab ikut dicatat.
 4. Berkasnya baru ditulis bila keempat skenario berhasil.

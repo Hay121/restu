@@ -24,13 +24,13 @@ Juri perlu melihat bahwa agen benar-benar bekerja, bukan memutar rekaman. Karena
 
 **Panduan tiga menit** (`guide.tsx`) menampilkan satu langkah berikutnya. Sisanya, sembilan langkah, ada di dialognya. Tanda selesainya dihitung `listDoneSteps` dari catatan toko, misalnya diskon yang sudah diputuskan atau paket yang sudah dipesan. Menekan tombolnya saja tidak memberi centang.
 
-**Mode Presentasi** (`/demo?presentasi=1`, atau tombol di Panduan) menambah satu kalimat besar yang menceritakan langkah terakhir agen, untuk video demo. Kalimatnya dirakit `caption.ts` dari isi layar yang sama, jadi tidak bisa berbeda dari Jejak. Tiap kalimat tampil sedikitnya 1,5 detik. Tanpa AI, naikkan `LLM_FAKE_TURN_MS` menjadi 1500 supaya tidak ada langkah yang terlewat ([ADR 0018](../adr/0018-panduan-dan-presentasi.md)).
+**Mode Presentasi** (`/demo?presentasi=1`, atau tombol di Panduan) menambah satu kalimat besar yang menceritakan langkah terakhir agen, untuk video demo. Kalimatnya dirakit `caption.ts` dari isi layar yang sama. Aksi yang gagal, belum pasti, atau masih menunggu tidak disebut selesai. Tiap kalimat tampil sedikitnya 1,5 detik. Tanpa AI, naikkan `LLM_FAKE_TURN_MS` menjadi 1500 supaya tidak ada langkah yang terlewat ([ADR 0018](../adr/0018-panduan-dan-presentasi.md)).
 
 Layar yang tersembunyi tidak bertanya. Kalau sambungan putus, layar memberi tahu dan mencoba lagi.
 
 ## Cara uji
 
-`pnpm test:integration panggung rute-pesan`, lalu `pnpm smoke` saat aplikasi berjalan.
+`pnpm test:integration panggung rute-pesan`. Lalu `pnpm build` dan `pnpm start`, dan jalankan `pnpm smoke` di terminal lain.
 
 ## Pertanyaan yang mungkin diajukan juri
 

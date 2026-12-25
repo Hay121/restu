@@ -36,15 +36,17 @@ Bahan untuk Surat Pernyataan Orisinalitas dan *pitch deck* (PRD §11.5). Ditulis
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis Panduan tiga menit, Mode Presentasi, dan Mode Tur beserta perekamnya dan tesnya | _diisi tim setelah membaca dan menggabungkan_ |
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis uji sepuluh langkah juri di peramban, uji beban dua puluh toko, dan pemeriksaan aksesibilitas, lalu menjalankan latihan kebakaran dengan tiruan penyedianya | _diisi tim setelah membaca dan menggabungkan_ |
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Menulis README, gambaran arsitektur, dan panduan juri | _diisi tim setelah membaca dan menggabungkan_ |
+| 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Meninjau seluruh kode M4 dan M5 dengan beberapa agen AI, menguji tesnya dengan mutasi, lalu membetulkan 50 temuan | _diisi tim setelah membaca dan menggabungkan_ |
 
 **Diisi tim:** alat AI lain yang dipakai, misalnya untuk menyusun PRD, proposal, poster, atau video.
 
 ## Model AI di dalam produk
 
-Gemini API dari Google, dipanggil lewat AI SDK. Agen memakainya untuk memahami chat pelanggan, memilih *tool*, dan menulis balasan. Harga, total, stok, dan izin tidak pernah diputuskan model.
+Gemini API dari Google, dipanggil lewat AI SDK. Agen memakainya untuk memahami chat pelanggan, menyusun rencana misi pemilik, memilih *tool*, menulis balasan, dan membaca gambar bukti transfer. Harga, total, stok, dan izin tidak pernah diputuskan model.
 
 - Modelnya diatur lewat konfigurasi dan belum dikunci. Calonnya `gemini-3.5-flash-lite`, `gemini-3.8-flash`, dan `gemini-helium`; urutannya ditentukan jatah harian dan hasil uji tanding.
-- Yang dikirim ke Google: isi chat demo dan data toko, semuanya sintetis.
+- Yang dikirim ke Google: data toko demo, chat pelanggan, perintah misi, Catatan Pemilik, dan gambar bukti transfer. Data tokonya karangan, dan gambarnya selalu contoh buatan server. Teks yang diketik pengunjung dikirim apa adanya. Layar chatnya meminta mereka tidak menulis data asli, tetapi itu tidak bisa dipastikan.
+- Di tier gratis, isi yang dikirim bisa dipakai Google untuk memperbaiki produknya.
 - Tanpa kunci (`LLM_MODE=fake`), balasan berasal dari naskah tanpa AI, dan layarnya mengatakan begitu.
 
 ## Kode dan aset dari luar

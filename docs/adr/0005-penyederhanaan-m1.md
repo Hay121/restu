@@ -29,7 +29,7 @@ Beberapa bagian PRD dirancang untuk tier berbayar atau untuk skala yang lebih be
 | Perubahan Batas Kuasa | Berlaku untuk eksekusi berikutnya (§4.4) | Langsung berlaku, juga di tengah run | Pemilik yang menurunkan batas tidak perlu menunggu agennya selesai |
 | Pesanan terbuka | Tidak diatur | Satu per pelanggan; pesanan baru menggantikan tagihan yang belum dibayar | Pelanggan tidak memegang dua tautan bayar yang sama-sama hidup |
 | Tautan dan nominal di pesan | Tautan hanya ke domain tertentu (§6.9) | Tautan ditempelkan server; nominal harus pernah diberikan server ke model | Lebih ketat dan lebih mudah diperiksa |
-| Alamat di Jejak | Disamarkan (§6.9) | Yang tersimpan sebagai data pelanggan selalu disamarkan. Yang baru diketik di chat dikenali dari bentuknya | Alamat bisa ditulis dengan banyak cara, jadi sebagian bisa lolos. Semua data demo sintetis |
+| Alamat di Jejak | Disamarkan (§6.9) | Yang tersimpan sebagai data pelanggan selalu disamarkan. Yang baru diketik di chat dikenali dari bentuknya | Alamat bisa ditulis dengan banyak cara, jadi sebagian bisa lolos. Data yang disediakan demo sintetis |
 | Batas pesan demo | 10 per menit (§6.9) | Ditambah 20 per hari per toko dan 40 per hari per alamat IP | Satu alamat IP boleh membuat 5 toko per jam. Tanpa batas kedua, satu orang bisa mengirim 100 pesan sejam dan menghabiskan jatah AI semua orang |
 
 ## Ditunda ke M2
