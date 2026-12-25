@@ -15,7 +15,7 @@ Kabar dari luar bisa datang dua kali, terlambat, atau palsu. AI-nya pun bisa sed
 1. **Kabar diterima.** Xendit atau Biteship memanggil `/api/webhooks/…`. Rahasianya dicocokkan, tokonya dicari dari nomor rujukan, kabarnya disimpan di `webhook_events`, lalu penyedianya langsung dijawab.
 2. **Isinya tidak dipercaya.** `processInbox` bertanya balik ke penyedia: tagihan ini sudah dibayar atau belum? Hanya jawaban itu yang dipakai (INV-05).
 3. **Pelunasan dan tugas agen satu transaksi** (`settlePayment`). Pesanan menjadi lunas, stoknya terjual, dan satu run berjenis *event* antre di percakapan pelanggannya.
-4. **Agen bekerja**: memastikan pembayaran, memanggil `book_courier`, lalu mengabari pelanggan. Nomor resinya ditempelkan sistem. Pesan yang memuat nomor resi tulisan model ditolak.
+4. **Agen bekerja**: memastikan pembayaran, memanggil `book_courier`, membuat kuitansi ([berkas.md](berkas.md)), lalu mengabari pelanggan. Nomor resi dan tautan kuitansinya ditempelkan sistem. Pesan yang memuat nomor resi tulisan model ditolak.
 5. **Kabar paket** (`settleParcel`) disampaikan dengan kalimat tetap, tanpa AI, walau pelanggannya sudah berhari-hari tidak menulis. Agen baru dipanggil lagi bila kurirnya batal, karena di situ ada yang harus diputuskan.
 
 **Kapan kurir perlu restu.** Bila ongkirnya sekarang lebih mahal dari yang dibayar pelanggan melebihi toleransi, paketnya pernah dibawa lalu batal, kurirnya sudah batal dua kali, atau kurirnya dibatalkan toko karena uangnya akan dikembalikan. Pesanan yang belum lunas selalu ditolak (INV-04).

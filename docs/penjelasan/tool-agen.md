@@ -4,12 +4,12 @@ Berkas: `src/agent/tools/`, `src/agent/runtime/calls.ts`, `src/agent/guards/`. T
 
 ## Apa
 
-*Tool* adalah satu-satunya cara agen berbuat sesuatu. Ada dua puluh:
+*Tool* adalah satu-satunya cara agen berbuat sesuatu. Ada dua puluh empat:
 
 | Jenis | *Tool* |
 |---|---|
-| Membaca | Cari produk, lihat riwayat pelanggan, cek ongkir, cek pembayaran, baca bukti transfer, lacak kiriman, cari pesanan |
-| Mengubah data toko | Simpan draf pesanan, beri diskon, batalkan pesanan |
+| Membaca | Cari produk, lihat riwayat pelanggan, cek ongkir, cek pembayaran, baca bukti transfer, lacak kiriman, cari pesanan, ringkasan penjualan, baca berkas stok |
+| Mengubah data toko | Simpan draf pesanan, beri diskon, batalkan pesanan, perbarui stok, buat dokumen |
 | Uang | Buat tagihan, konfirmasi bayar manual, *refund*, pesan kurir |
 | Komunikasi | Kirim pesan, kirim banyak pesan, serahkan ke pemilik, tanya pemilik |
 | Lainnya | Susun rencana, jadwalkan tindak lanjut |
@@ -18,7 +18,7 @@ Tiap run hanya mendapat *tool* untuk tugasnya. Yang melayani pelanggan tidak bis
 
 ## Kenapa
 
-Model bahasa bisa salah atau dibujuk pelanggan. Karena itu model hanya memilih *tool* dan mengisi argumennya. Harga, ongkir, total, jumlah *refund*, dan pelanggannya selalu diisi kode dari basis data. Barang, jumlah, alamat, dan persen diskon dipilih model, jadi masih bisa salah.
+Model bahasa bisa salah atau dibujuk pelanggan. Karena itu model hanya memilih *tool* dan mengisi argumennya. Harga, ongkir, total, jumlah *refund*, dan pelanggannya selalu diisi kode dari basis data, begitu juga angka di kuitansi dan rekap. Stok baru dibaca kode dari berkas pemilik ([berkas.md](berkas.md)). Barang, jumlah, alamat, dan persen diskon dipilih model, jadi masih bisa salah.
 
 ## Alur satu panggilan (`handleCall`)
 

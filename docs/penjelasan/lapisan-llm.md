@@ -19,7 +19,7 @@ Satu antarmuka, `generate()`, untuk meminta satu giliran ke model AI. Di belakan
 4. `ai-sdk.ts` menerjemahkan pesan kita ke bentuk AI SDK dan sebaliknya. Jawaban teks hanya diterima bila tidak kosong dan ditandai selesai oleh Gemini (`stop`). Yang terpotong atau ditahan penyaring Google dianggap gagal, lalu model berikutnya dicoba.
 5. Kalau semua model gagal, langkah berikutnya bergantung pada sebabnya. Ada yang jawabannya rusak: langsung coba lagi. Ada yang penuh, terganggu, atau terlalu lama menjawab: tunggu 30 detik, lalu coba lagi. Paling banyak dua kali untuk tiap giliran. Kalau tetap gagal, jatahnya habis, atau kunci API-nya salah, run ditutup sebagai gagal dan pelanggan menerima pesan maaf, kecuali tautan bayarnya sudah terkirim.
 
-**Tanpa AI.** Dengan `LLM_MODE=fake`, `demo-script.ts` memutar naskah untuk skenario 1, 2, 4, 6, dan 8 (folder `stories/`). Harga, stok, kebijakan, dan restunya tetap berjalan sungguhan. Pesan lain dijawab jujur bahwa demonya tanpa AI. Layarnya menulis "Sedang tanpa AI".
+**Tanpa AI.** Dengan `LLM_MODE=fake`, `demo-script.ts` memutar naskah untuk kedelapan skenario dan ketiga misi siap pakai (folder `stories/`). Harga, stok, kebijakan, dan restunya tetap berjalan sungguhan. Pesan lain dijawab jujur bahwa demonya tanpa AI. Layarnya menulis "Sedang tanpa AI".
 
 ## Cara uji
 

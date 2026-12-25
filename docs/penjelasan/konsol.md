@@ -45,5 +45,5 @@ Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu kep
 - **Dari mana angka "Dampak Restu"?** Dari catatan yang sudah ada: audit, pesan, restu, dan keputusan mesin kebijakan (`src/agent/console/impact.ts`). Hanya perkiraan waktu yang memakai anggapan, yaitu menit per langkah bila dikerjakan sendiri. Anggapannya tampil di bawah angkanya, dan harus diganti dengan hasil uji waktu. Aturan menghitungnya ada di [ADR 0014](../adr/0014-audit-berantai.md).
 - **Apa akibatnya kalau pelanggan diblokir?** Pesannya tetap masuk, tetapi tidak dikerjakan Restu, dan semua pesan Restu untuknya ditolak. Pemilik masih bisa membalas sendiri. Begitu blokirnya dibuka, pesan yang belum terjawab langsung dikerjakan.
 - **Kapan stok disebut menipis?** Kalau yang tersedia kurang dari ambang barangnya, bawaannya 5. Yang sudah dipesan tidak dihitung tersedia.
-- **Kenapa katalognya hanya bisa dibaca?** PRD §7.5 menaruh perubahan katalog di P1.
+- **Apa yang bisa diubah di Katalog?** Stoknya, lewat berkas CSV yang menunggu restu ([berkas.md](berkas.md)). Nama dan harga barang belum bisa diubah dari layar.
 - **Apakah layarnya bisa dipakai tanpa melihat warna?** Bisa. Setiap keadaan punya ikon dan teks, dan kartu yang baru masuk dibacakan pembaca layar.

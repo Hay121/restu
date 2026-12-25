@@ -28,5 +28,5 @@ Satu tempat yang membaca dan memeriksa semua pengaturan yang dipakai aplikasi sa
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Kenapa `DATABASE_URL` harus memakai peran `restu_app`?** Peran bawaan Supabase, `postgres`, punya hak melewati RLS, yaitu pemisah antartoko di basis data ([isolasi-tenant.md](isolasi-tenant.md)). Bila aplikasi memakainya, satu toko bisa membaca toko lain tanpa ada galat. Di sini yang diperiksa hanya nama perannya. Haknya diperiksa `/api/health`.
-- **Kenapa rahasia minimal 32 byte?** Rahasia yang lebih pendek lebih mudah ditebak. `SESSION_SECRET` menandatangani sesi, `APPROVAL_HMAC_SECRET` menyegel Kartu Restu, dan `INTERNAL_CRON_SECRET` menjaga penyapu berkala. Dua yang pertama dipakai HMAC-SHA256, yang keluarannya 32 byte.
+- **Kenapa rahasia minimal 32 byte?** Rahasia yang lebih pendek lebih mudah ditebak. `SESSION_SECRET` menandatangani sesi dan alamat kuitansi, `APPROVAL_HMAC_SECRET` menyegel Kartu Restu, dan `INTERNAL_CRON_SECRET` menjaga penyapu berkala. Dua yang pertama dipakai HMAC-SHA256, yang keluarannya 32 byte.
 - **Bagaimana kalau kunci Xendit belum diisi atau dihapus dari konfigurasi?** Bila `ALLOW_SIM_FALLBACK=true`, aplikasi tetap menyala dengan pembayaran simulasi.

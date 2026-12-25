@@ -46,7 +46,7 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 |---|---|---|
 | `APP_URL` | Ya | Alamat aplikasi, misalnya `http://localhost:3000` |
 | `DATABASE_URL` | Ya | Basis data untuk aplikasi, peran `restu_app` |
-| `SESSION_SECRET` | Ya | Menandatangani *cookie* sesi, minimal 32 byte |
+| `SESSION_SECRET` | Ya | Menandatangani *cookie* sesi dan alamat kuitansi, minimal 32 byte |
 | `INTERNAL_CRON_SECRET` | Ya | Melindungi rute internal, minimal 32 byte |
 | `APPROVAL_HMAC_SECRET` | Ya | Menandatangani permintaan restu, minimal 32 byte |
 | `DIRECT_DATABASE_URL` | Untuk migrasi | Basis data dengan peran pemilik tabel. Jangan dipasang di Vercel |
@@ -109,12 +109,13 @@ Untuk memahami kodenya, mulai dari [docs/penjelasan](docs/penjelasan/README.md).
 
 1. Tekan **1. Pesanan biasa**. Pesan Sari terisi: dua bungkus kopi Halimun dan satu keripik talas, dikirim ke Tebet.
 2. Tekan **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan setiap langkah dan alasannya.
-3. Buka tautan bayarnya, tekan **Bayar sekarang** (simulasi), lalu kembali. Pesanannya sudah lunas dan stoknya berkurang.
+3. Buka tautan bayarnya, tekan **Bayar sekarang** (simulasi), lalu kembali. Pesanannya sudah lunas dan stoknya berkurang. Sebentar kemudian pelanggan menerima nomor resi dan kuitansi PDF-nya.
 4. Sekarang tekan **2. Minta diskon besar**, lalu **Kirim**. Diskon 20% melewati batasmu, jadi agen berhenti dan sebuah **Kartu Restu** muncul di Meja pemilik.
 5. Setujui, ubah menjadi 15%, atau tolak. Agen melanjutkan sesuai keputusanmu.
 6. Buka **Batas Kuasa** untuk mengubah apa saja yang boleh dikerjakan agen tanpa bertanya.
+7. Di **Misi**, kirim **Rekap penjualan hari ini**, lalu unduh CSV-nya dari laporannya. Untuk mencoba stok, unggah berkas contoh di **Katalog**, lalu tekan **Lanjut ke Misi**.
 
-Tanpa kunci Gemini (`LLM_MODE=fake`), balasannya berasal dari naskah untuk skenario 1, 2, 4, 6, dan 8, dan layarnya mengatakan begitu. Harga, stok, kebijakan, dan restunya tetap berjalan sungguhan.
+Tanpa kunci Gemini (`LLM_MODE=fake`), balasannya berasal dari naskah untuk kedelapan skenario dan ketiga misi siap pakai, dan layarnya mengatakan begitu. Harga, stok, kebijakan, dan restunya tetap berjalan sungguhan.
 
 Untuk mencoba semuanya sekaligus dari terminal saat aplikasi berjalan:
 

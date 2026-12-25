@@ -20,6 +20,8 @@ Pekerjaan seperti menagih memakan waktu karena harus dicek satu per satu. Yang b
 6. **Menjadwalkan pemeriksaan ulang** untuk yang baru dikirimi, 24 jam lagi ([tindak-lanjut.md](tindak-lanjut.md)).
 7. **Melapor**: siapa yang dikirimi, siapa yang dilewati, dan kenapa.
 
+**Dua templat lain** memakai alur yang sama: rencana, pekerjaan, restu bila perlu, lalu laporan. "Rekap penjualan hari ini" menghasilkan CSV yang bisa diunduh dari laporannya. "Perbarui stok dari berkas CSV" membaca berkas yang diunggah di Katalog, lalu meminta satu restu untuk semua perubahannya ([berkas.md](berkas.md)).
+
 ## Cara uji
 
 `pnpm test:integration misi`. Di aplikasi: menu **Misi**, atau tombol skenario 5 di Panggung Demo.

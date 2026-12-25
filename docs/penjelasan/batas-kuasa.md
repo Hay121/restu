@@ -41,5 +41,6 @@ Diskon dan *refund* yang sudah direstui pemilik tidak dihitung, karena sudah dit
 - **Siapa yang bisa mengubah halaman ini?** Hanya sesi pemilik lewat `PUT /api/mandate`. Tidak ada *tool* untuk itu (INV-09).
 - **Apa yang tidak bisa diubah pemilik?** Invarian, misalnya harga dari katalog dan *refund* paling banyak sebesar pembayarannya. Halamannya menampilkan lima di antaranya di bagian "Selalu dilarang".
 - **Kenapa mengirim pesan tidak bisa dilarang?** Agen yang bekerja tanpa bisa menjawab membuat pelanggan menunggu tanpa kabar. Untuk itu ada Jeda, dan untuk satu percakapan ada Ambil alih.
+- **Kenapa "Perbarui stok" dan "Konfirmasi bayar manual" tidak ada di daftar pilihannya?** Keduanya selalu minta restu, di tingkat mana pun. Jadi tidak ada yang berjalan tanpa dibaca pemilik.
 - **Apakah batas sekringnya selalu tepat?** Tidak. Dua percakapan yang dikerjakan bersamaan bisa melewatinya satu aksi. Yang tidak boleh meleset dijaga invarian.
 - **Bisakah satu pelanggan yang cerewet menghentikan seluruh toko?** Bisa, kalau agen harus membalasnya lebih dari 30 kali dalam sejam. PRD §5.5 memilih berhenti daripada terus berjalan. Pilihan yang lebih lunak ada di [ADR 0006](../adr/0006-penyederhanaan-m2.md).
