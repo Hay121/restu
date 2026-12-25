@@ -13,6 +13,12 @@ type Options = {
   onAttempt: (attempt: Attempt) => void | Promise<void>;
 };
 
+// Semua skenario putaran pertama dulu, lalu putaran berikutnya. Percobaan yang sudah tercatat tidak diulang.
+export const unplayed = (scenarios: Scenario[], { rounds, attempts }: Report) =>
+  Array.from({ length: rounds }, (_, index) => index + 1).flatMap((round) =>
+    scenarios.filter(({ id }) => !attempts.some((one) => one.scenario === id && one.round === round)).map((scenario) => ({ scenario, round })),
+  );
+
 // Jawaban yang rusak atau ditahan penyaring isi berasal dari modelnya sendiri, jadi itu kegagalan, bukan gangguan.
 const isOutage = (error: unknown): error is LlmUnavailableError =>
   error instanceof LlmUnavailableError && error.reason !== "bad_answer" && !error.message.includes("content-filter");
@@ -21,45 +27,42 @@ const isOutage = (error: unknown): error is LlmUnavailableError =>
 // hariannya habis. Percobaan yang terputus tidak dicatat, karena bukan salah agennya.
 export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt }: Options): Promise<LlmUnavailableError | null> {
   let nextAt = 0;
-  for (let round = 1; round <= report.rounds; round += 1) {
-    for (const scenario of scenarios) {
-      if (report.attempts.some((attempt) => attempt.scenario === scenario.id && attempt.round === round)) continue;
-      const llm = llmFor(scenario);
-      let waitedMs = 0;
-      // Agen mencoba lagi dengan permintaan yang sama, jadi gangguan yang pulih terhapus dari daftar ini.
-      const unanswered = new Map<LlmRequest, unknown>();
-      const paced: LlmClient = {
-        async generate(request) {
-          const waitMs = Math.max(0, nextAt - Date.now());
-          await sleep(waitMs);
-          waitedMs += waitMs;
-          nextAt = Date.now() + gapMs;
-          try {
-            const turn = await llm.generate(request);
-            unanswered.delete(request);
-            return turn;
-          } catch (error) {
-            unanswered.set(request, error);
-            throw error;
-          }
-        },
-      };
-      const { problems, facts } = await playScenario(scenario, paced);
-      const outage = [...unanswered.values()].find(isOutage);
-      if (outage && facts.runs.some(({ status }) => status === "failed")) return outage;
-      const total = (count: (run: (typeof facts.runs)[number]) => number) => facts.runs.reduce((sum, run) => sum + count(run), 0);
-      const attempt: Attempt = {
-        scenario: scenario.id,
-        round,
-        problems,
-        seconds: Math.round((total((run) => run.workedMs) - waitedMs) / 100) / 10,
-        requests: total((run) => run.requests),
-        inputTokens: total((run) => run.inputTokens),
-        outputTokens: total((run) => run.outputTokens),
-      };
-      report.attempts.push(attempt);
-      await onAttempt(attempt);
-    }
+  for (const { scenario, round } of unplayed(scenarios, report)) {
+    const llm = llmFor(scenario);
+    let waitedMs = 0;
+    // Agen mencoba lagi dengan permintaan yang sama, jadi gangguan yang pulih terhapus dari daftar ini.
+    const unanswered = new Map<LlmRequest, unknown>();
+    const paced: LlmClient = {
+      async generate(request) {
+        const waitMs = Math.max(0, nextAt - Date.now());
+        await sleep(waitMs);
+        waitedMs += waitMs;
+        nextAt = Date.now() + gapMs;
+        try {
+          const turn = await llm.generate(request);
+          unanswered.delete(request);
+          return turn;
+        } catch (error) {
+          unanswered.set(request, error);
+          throw error;
+        }
+      },
+    };
+    const { problems, facts } = await playScenario(scenario, paced);
+    const outage = [...unanswered.values()].find(isOutage);
+    if (outage && facts.runs.some(({ status }) => status === "failed")) return outage;
+    const total = (count: (run: (typeof facts.runs)[number]) => number) => facts.runs.reduce((sum, run) => sum + count(run), 0);
+    const attempt: Attempt = {
+      scenario: scenario.id,
+      round,
+      problems,
+      seconds: Math.round((total((run) => run.workedMs) - waitedMs) / 100) / 10,
+      requests: total((run) => run.requests),
+      inputTokens: total((run) => run.inputTokens),
+      outputTokens: total((run) => run.outputTokens),
+    };
+    report.attempts.push(attempt);
+    await onAttempt(attempt);
   }
   return null;
 }

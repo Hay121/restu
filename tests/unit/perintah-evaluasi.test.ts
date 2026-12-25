@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pickScenarios } from "../../evals/command";
+import { pickScenarios, resumeCommand } from "../../evals/command";
+import { unplayed } from "../../evals/evaluate";
 import { SCENARIOS } from "../../evals/scenarios/index";
 
 const idsOf = (only?: string) => pickScenarios(SCENARIOS, only).map(({ id }) => id);
@@ -16,4 +17,18 @@ describe("memilih skenario dengan --hanya", () => {
   ])("%s", (_case, only, expected) => expect(idsOf(only)).toEqual(expected));
 
   it("tanpa pilihan, semuanya dimainkan", () => expect(idsOf()).toEqual(SCENARIOS.map(({ id }) => id)));
+});
+
+describe("melanjutkan evaluasi yang terhenti", () => {
+  it.each([
+    ["membawa pilihan dan jedanya", { hanya: "A-01,B-02", jeda: "13" }, 'pnpm eval --lanjut="evals\\report\\x.json" --hanya="A-01,B-02" --jeda=13'],
+    ["hanya menyebut yang diisi", { jeda: "0" }, 'pnpm eval --lanjut="evals\\report\\x.json"'],
+  ])("perintahnya %s", (_case, options, expected) => expect(resumeCommand("evals\\report\\x.json", options)).toBe(expected));
+
+  it("yang tersisa hanya pilihan yang belum dimainkan", () => {
+    const attempt = (scenario: string, round: number) => ({ scenario, round, problems: [], seconds: 1, requests: 1, inputTokens: 0, outputTokens: 0 });
+    const report = { model: "uji", startedAt: "", rounds: 2, attempts: [attempt("C-06", 1), attempt("A-01", 1), attempt("A-01", 2), attempt("A-02", 1)] };
+    const left = unplayed(pickScenarios(SCENARIOS, "C-06,D-07"), report);
+    expect(left.map(({ scenario, round }) => [scenario.id, round])).toEqual([["D-07", 1], ["C-06", 2], ["D-07", 2]]);
+  });
 });

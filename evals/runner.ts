@@ -10,8 +10,8 @@ import { parseArgs } from "node:util";
 import { agentLlm } from "../src/agent/llm/models.ts";
 import { JUDGE_STORE_ID } from "../src/domain/demo/judge.ts";
 import { env } from "../src/lib/env.ts";
-import { pickScenarios } from "./command.ts";
-import { evaluate } from "./evaluate.ts";
+import { pickScenarios, resumeCommand } from "./command.ts";
+import { evaluate, unplayed } from "./evaluate.ts";
 import { recordReport, summarize, writeMarkdown, type Report } from "./report.ts";
 import { SCENARIOS } from "./scenarios/index.ts";
 
@@ -61,7 +61,7 @@ if (!Number.isInteger(report.rounds) || report.rounds < 1) stop("--putaran harus
 const gapMs = Number(options.jeda) * 1_000;
 if (!(gapMs >= 0)) stop("--jeda ditulis dalam detik.");
 
-const left = scenarios.length * report.rounds - report.attempts.length;
+const left = unplayed(scenarios, report).length;
 console.log(`${report.model}: ${left} percobaan, sekitar ${left * REQUESTS_PER_SCENARIO} permintaan. Jatahnya ${limit} permintaan sehari.\n`);
 
 mkdirSync(FOLDER, { recursive: true });
@@ -80,7 +80,8 @@ const outage = await evaluate({
   },
 });
 
-if (outage) stop(`\nBerhenti: ${outage.message}\nYang sudah selesai tersimpan. Lanjutkan dengan: pnpm eval --lanjut=${path}`);
+const nextStep = report.attempts.length > 0 ? `Yang sudah selesai tersimpan. Lanjutkan dengan: ${resumeCommand(path, options)}` : "Belum ada yang selesai, jadi ulangi perintah yang sama nanti.";
+if (outage) stop(`\nBerhenti: ${outage.message}\n${nextStep}`);
 writeFileSync(path.replace(/\.json$/, ".md"), writeMarkdown(report, scenarios));
 await recordReport(report);
 const { passed, isReady } = summarize(report, SCENARIOS.map(({ id }) => id));
