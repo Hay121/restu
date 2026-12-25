@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import { discountImpact, formatField } from "@/lib/money";
@@ -75,6 +76,7 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
 
   return (
     <CardFrame {...frame} badge="Perlu restu" problem={problem} actions={actions}>
+      {card.picture && <SentPicture {...card.picture} />}
       <Impact lines={form?.field === "percent" ? discountImpact(form, value) : card.impact} />
       {isEditing && form && <EditField form={form} value={value} onChange={change} />}
       <Reason title="Alasan Restu" text={reason} />
@@ -82,6 +84,17 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
     </CardFrame>
   );
 }
+
+// Gambarnya di samping yang terbaca di dalamnya, supaya pemilik bisa mencocokkannya dengan rekeningnya.
+const SentPicture = ({ url, caption }: NonNullable<CardApproval["card"]["picture"]>) => (
+  <a href={url} target="_blank" className="mt-3 flex items-center gap-3 rounded-s border border-garis p-2 text-sm hover:bg-manual-lembut">
+    <Image src={url} alt="" width={640} height={860} unoptimized className="h-24 w-auto shrink-0 rounded-s border border-garis" />
+    <span>
+      <span className="block font-semibold underline underline-offset-4">Lihat gambar dari pelanggan</span>
+      {caption}
+    </span>
+  </a>
+);
 
 const Impact = ({ lines }: { lines: CardApproval["card"]["impact"] }) => (
   <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2">

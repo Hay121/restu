@@ -1,8 +1,9 @@
 "use client";
 
-import { LoaderCircle, SendHorizontal, Store } from "lucide-react";
+import { LoaderCircle, Paperclip, SendHorizontal, Store } from "lucide-react";
 import type { RefObject, SubmitEvent } from "react";
 import type { StageView } from "@/agent/trace/stage";
+import { ChatPicture } from "@/ui/chat-picture";
 import { LinkedText } from "@/ui/linked-text";
 
 type Message = StageView["chat"][number];
@@ -20,6 +21,8 @@ type Props = {
   onDraft: (text: string) => void;
   onSend: () => void;
   isSending: boolean;
+  proof: "unavailable" | "available" | "attached"; // Bukti transfer contoh yang bisa ikut dikirim.
+  onProof: (isAttached: boolean) => void;
 };
 
 const LOOK: Record<Message["sender"], { name: string; bubble: string }> = {
@@ -29,7 +32,7 @@ const LOOK: Record<Message["sender"], { name: string; bubble: string }> = {
   system: { name: "Pesan otomatis", bubble: "border border-garis" },
 };
 
-export function Phone({ storeName, customerName, chat, isTakenOver, activity, isLoading, isSlow, problem, sendRef, draft, onDraft, onSend, isSending }: Props) {
+export function Phone({ storeName, customerName, chat, isTakenOver, activity, isLoading, isSlow, problem, sendRef, draft, onDraft, onSend, isSending, proof, onProof }: Props) {
   const progress = {
     working: isSlow ? "Masih dikerjakan. Model AI sedang lambat." : "Restu sedang bekerja",
     stopping: "Restu sedang berhenti",
@@ -37,6 +40,7 @@ export function Phone({ storeName, customerName, chat, isTakenOver, activity, is
     stuck: null,
     idle: null,
   }[activity];
+  const isAttached = proof === "attached";
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -82,6 +86,15 @@ export function Phone({ storeName, customerName, chat, isTakenOver, activity, is
             {problem}
           </p>
         )}
+        {proof !== "unavailable" && (
+          <p className={`mb-2 flex flex-wrap items-center gap-x-2 rounded-s px-2 text-sm ${isAttached ? "bg-manual-lembut font-semibold" : ""}`}>
+            <Paperclip size={16} strokeWidth={1.75} aria-hidden />
+            {isAttached ? "Bukti transfer contoh terlampir" : "Bukti transfer contoh"}
+            <button type="button" onClick={() => onProof(!isAttached)} className="ml-auto min-h-11 cursor-pointer px-2 font-semibold underline underline-offset-4">
+              {isAttached ? "Lepas" : "Lampirkan"}
+            </button>
+          </p>
+        )}
         <div className="flex items-end gap-2">
           <textarea
             aria-label={`Pesan dari ${customerName}`}
@@ -118,11 +131,12 @@ export function Phone({ storeName, customerName, chat, isTakenOver, activity, is
   );
 }
 
-function Bubble({ sender, text, time }: Message) {
+function Bubble({ sender, text, picture, time }: Message) {
   const { name, bubble } = LOOK[sender];
   return (
     <div className={`w-fit max-w-[88%] rounded-m px-3 py-2 ${bubble}`}>
       <p className={sender === "customer" ? "sr-only" : "text-xs font-semibold"}>{name}</p>
+      {picture && <ChatPicture url={picture} />}
       <p className="wrap-anywhere whitespace-pre-line text-wrap">{sender === "customer" ? text : <LinkedText text={text} />}</p>
       <p className="mt-1 text-right text-xs opacity-80">{time}</p>
     </div>

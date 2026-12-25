@@ -7,6 +7,7 @@ import { readStoreContents } from "../../domain/demo/store.ts";
 import { listRecentOrders } from "../../domain/orders/find.ts";
 import { listWaitingFollowUps } from "../../domain/orders/followup.ts";
 import { NEXT_PARCEL_STEPS } from "../../domain/shipping/simulate.ts";
+import { env } from "../../lib/env.ts";
 import { formatClock, formatWib } from "../../lib/time.ts";
 import { listApprovals } from "../approvals/read.ts";
 import { parseMandate } from "../policy/mandate.ts";
@@ -72,6 +73,7 @@ export async function readStage(tx: Tx, customerId: string) {
       askAgainMs: isAgentBusy ? 0 : isAwaitingNews ? CHECK_MS : null,
       approvals: cards,
       chat: chat.map(({ id, sender, body, picture, createdAt }) => ({ id, sender, text: body, picture, time: formatClock(createdAt) })),
+      canAttachProof: env().FEATURE_TRANSFER_PROOF && orders.some(({ status }) => status === "awaiting_payment"), // Hanya gambar contoh buatan server.
       orders,
       runs: await Promise.all(runs.map((run) => readTrace(tx, run, secrets))),
       stuckRun: opened ? await readStuckRun(tx, opened, secrets) : null, // Yang dikabarkan selama percakapannya macet.

@@ -26,6 +26,10 @@ type Props = {
   children: React.ReactNode; // Pemberitahuan di bawah kepala halaman.
 };
 
+// Yang sedang ditulis untuk satu pelanggan.
+type Draft = { text: string; hasProof: boolean };
+const EMPTY: Draft = { text: "", hasProof: false };
+
 const TABS = { phone: "Pelanggan", desk: "Pemilik", trace: "Jejak" };
 type Tab = keyof typeof TABS;
 const tabs = Object.keys(TABS) as Tab[];
@@ -33,7 +37,7 @@ const tabs = Object.keys(TABS) as Tab[];
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
 export function Stage({ initial, storeName, ownerName, isShared, scenarios, missions, header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
-  const [drafts, setDrafts] = useState<Record<string, string>>({}); // Yang sedang ditulis, menurut pelanggannya.
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({}); // Menurut pelanggannya.
   const [command, setCommand] = useState(""); // Perintah misi yang sedang ditulis pemilik.
   const [isSending, setSending] = useState(false);
   const [tab, setTab] = useState<Tab>("phone");
@@ -45,8 +49,11 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
   const { customers } = contents;
   const customerName = customers.find((customer) => customer.id === customerId)?.name ?? "";
   const pending = approvals.filter(({ status }) => status === "pending");
-  const draft = drafts[customerId] ?? "";
-  const setDraft = (id: string, change: (typed: string) => string) => setDrafts((current) => ({ ...current, [id]: change(current[id] ?? "") }));
+  const draft = drafts[customerId] ?? EMPTY;
+  const setDraft = (id: string, change: (typed: Draft) => Partial<Draft>) => setDrafts((current) => ({ ...current, [id]: { ...EMPTY, ...current[id], ...change(current[id] ?? EMPTY) } }));
+  // Selama pesanannya belum terbaca, lampirannya dipertahankan. Server yang memastikan tagihannya memang ada.
+  const canAttach = isLoading || stage.canAttachProof;
+  const hasProof = draft.hasProof && canAttach;
 
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
   function prepare(chip: Scenario | Mission) {
@@ -56,7 +63,7 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
     } else {
       const id = customers.find(({ name }) => name === chip.customer)?.id ?? customerId;
       open(id);
-      setDraft(id, () => chip.text);
+      setDraft(id, () => ({ text: chip.text, hasProof: "hasProof" in chip }));
     }
     setTab(isMission ? "desk" : "phone");
     const { current: button } = isMission ? commandButton : sendButton;
@@ -75,10 +82,10 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
   // Kotaknya langsung kosong supaya bisa dipakai lagi. Bila gagal, isinya kembali di atas ketikan yang baru, dan
   // tab Pelanggan dibuka karena sebabnya tampil di sana.
   async function sendDraft() {
-    setDraft(customerId, () => "");
+    setDraft(customerId, () => EMPTY);
     setSending(true);
-    if (!(await send(draft))) {
-      setDraft(customerId, (typed) => (typed ? `${draft}\n${typed}` : draft));
+    if (!(await send(draft.text, hasProof))) {
+      setDraft(customerId, (typed) => ({ text: typed.text ? `${draft.text}\n${typed.text}` : draft.text, hasProof: hasProof || typed.hasProof }));
       setTab("phone");
     }
     setSending(false);
@@ -96,10 +103,12 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
         isSlow={isSlow}
         problem={sendProblem}
         sendRef={sendButton}
-        draft={draft}
-        onDraft={(text) => setDraft(customerId, () => text)}
+        draft={draft.text}
+        onDraft={(text) => setDraft(customerId, () => ({ text }))}
         onSend={sendDraft}
         isSending={isSending}
+        proof={hasProof ? "attached" : stage.canAttachProof ? "available" : "unavailable"}
+        onProof={(isAttached) => setDraft(customerId, () => ({ hasProof: isAttached }))}
       />
     ),
     desk: (

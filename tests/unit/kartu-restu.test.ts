@@ -42,6 +42,14 @@ const refund: ApprovalView["card"] = {
   impact: [{ label: "Dibayar pelanggan", after: "Rp148.000" }],
   form: { field: "amount_idr", value: 148_000, max: 148_000 },
 };
+const manual: ApprovalView["card"] = {
+  ...pending.card,
+  title: "Tandai KTH-1014 lunas",
+  button: "Tandai lunas",
+  impact: [{ label: "Status bayar", before: "Belum dibayar menurut penyedianya", after: "Lunas menurutmu" }],
+  form: null,
+  picture: { url: "/api/files/f1", caption: "Tertulis Rp141.000, sama dengan totalnya" },
+};
 const question: ApprovalView = {
   ...pending,
   isQuestion: true,
@@ -112,6 +120,13 @@ describe("kartu yang menunggu", () => {
     const shown = show([{ ...pending, card: refund }]);
     for (const text of ["Kembalikan Rp148.000 Ubah jumlahnya Tolak", "Dibayar pelanggan Rp148.000"]) expect(shown).toContain(text);
     expect(shown).not.toMatch(/persen|Margin/);
+  });
+
+  it("gambar dari pelanggan tampil di kartunya, bersama yang terbaca di dalamnya", () => {
+    const html = deskMarkup({ approvals: [{ ...pending, card: manual }] });
+    expect(html).toMatch(/<a href="\/api\/files\/f1" target="_blank"[^>]*>.*<img[^>]+src="\/api\/files\/f1"/s);
+    expect(textOf(html)).toMatch(/Lihat gambar dari pelanggan Tertulis Rp141\.000, sama dengan totalnya .*Belum dibayar menurut penyedianya .*Tandai lunas Tolak/);
+    expect(deskMarkup({ approvals: [pending] })).not.toContain("<img");
   });
 
   it("isian jumlah menyebut batasnya, dan ditandai salah bila di luar batas", () => {

@@ -11,7 +11,7 @@ const OFFLINE = "Sambungan terputus. Mencoba lagi…";
 const GAVE_UP = "Belum ada kabar baru. Muat ulang halamannya untuk mengecek lagi.";
 
 // Belum terbaca: kursor -1 pasti berbeda dari milik server, jadi permintaan pertamanya langsung dijawab.
-const unread = { cursor: -1, activity: "idle" as const, askAgainMs: 0, conversation: null, chat: [], orders: [], runs: [], stuckRun: null };
+const unread = { cursor: -1, activity: "idle" as const, askAgainMs: 0, conversation: null, chat: [], canAttachProof: false, orders: [], runs: [], stuckRun: null };
 
 // Sudah berapa lama layar bertanya tanpa ada kabar baru.
 export const quietFor = (quietMs: number, before: StageView, next: StageView) =>
@@ -82,9 +82,9 @@ export function useStage(initial: StageView) {
   }
 
   // Mengembalikan false bila pesannya belum terkirim. Sebabnya ada di sendProblem.
-  async function send(text: string): Promise<boolean> {
+  async function send(text: string, attachProof: boolean): Promise<boolean> {
     try {
-      show(await post("/api/sim/messages", { customerId, text }));
+      show(await post("/api/sim/messages", { customerId, text, attachProof }));
       setSendProblem(null);
       return true;
     } catch (error) {

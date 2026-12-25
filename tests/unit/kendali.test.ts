@@ -228,6 +228,7 @@ it("ponsel pelanggan menyebut siapa yang melayaninya, dan apa yang sedang terjad
       markupOf(Phone, {
         storeName: "Kopi Tepi Hujan", customerName: "Dimas Aryo", chat: [{ id: "m1", sender: "customer", text: "Halo", picture: null, time: "12.00" }], isTakenOver, activity,
         isLoading: false, isSlow, problem: null, sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false,
+        proof: "unavailable", onProof: () => {},
       }),
     );
   expect(show(false, "working")).toMatch(/Dilayani Restu, asisten AI .*Restu sedang bekerja/);

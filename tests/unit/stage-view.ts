@@ -16,6 +16,7 @@ export const calmStage: StageView = {
   askAgainMs: null,
   approvals: [],
   chat: [],
+  canAttachProof: false,
   orders: [],
   runs: [],
   stuckRun: null,

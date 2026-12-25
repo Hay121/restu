@@ -1,5 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { decideApproval } from "@/agent/approvals/decide";
 import { readChat } from "@/agent/console/chats";
 import { LlmUnavailableError } from "@/agent/llm/chain";
@@ -15,6 +15,7 @@ import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { FIRST_SCENARIO, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { findSimulatedBill } from "@/domain/payments/simulate";
+import { env } from "@/lib/env";
 import { call, pay, send } from "./agent-helpers";
 import { cleanUp, owner } from "./helpers";
 
@@ -86,6 +87,15 @@ it("skenario 1 terlihat utuh: chat, pesanan dengan tautan bayar, dan Jejak tanpa
   const shown = JSON.stringify(view.runs);
   for (const secret of ["Jl. Contoh No. 7", "0812-0000"]) expect(shown).not.toContain(secret);
   expect(shown).toContain("(disamarkan)");
+});
+
+it("bukti transfer contoh hanya bisa dilampirkan selama ada tagihan yang belum dibayar", async () => {
+  const config = env();
+  onTestFinished(() => void (config.FEATURE_TRANSFER_PROOF = true));
+  const canAttach = async (name: string) => (await stageOf(await customerNamed(name))).view.canAttachProof;
+  expect([await canAttach("Fajar Nugroho"), await canAttach("Mbak Intan"), await canAttach("Pembeli Iseng")]).toEqual([true, false, false]);
+  config.FEATURE_TRANSFER_PROOF = false;
+  expect(await canAttach("Fajar Nugroho")).toBe(false);
 });
 
 it("naskah mengenali teks cepatnya walau didahului sapaan", async () => {

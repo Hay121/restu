@@ -1,4 +1,5 @@
 import type { ChatView } from "@/agent/console/chats";
+import { ChatPicture } from "@/ui/chat-picture";
 import { LinkedText } from "@/ui/linked-text";
 import { lookOf } from "@/ui/trace/look";
 import { ConsoleLink } from "./link";
@@ -30,11 +31,12 @@ export const ChatWindow = ({ customerName, timeline, children }: Props) => (
   </section>
 );
 
-function Bubble({ sender, text, time, customerName }: Message & { customerName: string }) {
+function Bubble({ sender, text, picture, time, customerName }: Message & { customerName: string }) {
   const { name, bubble } = LOOK[sender];
   return (
     <div className={`w-fit max-w-[88%] rounded-m px-3 py-2 sm:max-w-[75%] ${bubble}`}>
       <p className={name ? "text-xs font-semibold" : "sr-only"}>{name || customerName}</p>
+      {picture && <ChatPicture url={picture} />}
       <p className="wrap-anywhere whitespace-pre-line text-wrap">{sender === "customer" ? text : <LinkedText text={text} />}</p>
       <p className="mt-1 text-right text-xs text-tinta-2">{time}</p>
     </div>
