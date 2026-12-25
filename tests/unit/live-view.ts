@@ -13,6 +13,9 @@ export function useState(initial: unknown) {
   return [cells[cell], (value: unknown) => void (cells[cell] = typeof value === "function" ? value(cells[cell]) : value)];
 }
 
+// Di server React memakai nilai penggantinya. Di sini dibaca isi yang sebenarnya, seperti sesudah halamannya hidup.
+export const useSyncExternalStore = <T>(_subscribe: unknown, read: () => T) => read();
+
 // Menggambar hal yang sama berkali-kali dengan state yang sama.
 export function remembered<T>(draw: () => T): () => T {
   const start = cells.length;

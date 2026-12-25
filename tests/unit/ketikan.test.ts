@@ -11,8 +11,13 @@ import type { CardApproval } from "@/ui/stage/card-frame";
 import { QuestionCard } from "@/ui/stage/question-card";
 import { RejectForm } from "@/ui/stage/reject-form";
 import { useDraft } from "@/ui/use-draft";
+import { remembered } from "./live-view";
 import { markupOf, textOf } from "./stage-view";
 
+vi.mock("react", async (original) => {
+  const { useState, useSyncExternalStore } = await import("./live-view");
+  return { ...(await original<object>()), useState, useSyncExternalStore };
+});
 // Layarnya tidak pernah selesai dimuat ulang, seperti saat penyegarannya gagal.
 vi.mock("@/ui/console/use-refresh", () => ({ useRefresh: () => () => new Promise<void>(() => {}) }));
 vi.mock("@/ui/use-draft", async (importOriginal) => {
@@ -46,8 +51,15 @@ describe("ketikan yang belum terkirim", () => {
     expect([...stored.keys()][0]).toContain("percakapan-2");
   });
 
-  it("tanpa kunci tidak disimpan", () => {
-    writerOf()("Halo");
+  it("tampil lagi sesudah halamannya dimuat ulang", () => {
+    writerOf("percakapan-1")("Halo Dimas");
+    expect(resultOf(() => useDraft("percakapan-1"))[0]).toBe("Halo Dimas");
+  });
+
+  it("tanpa kunci hanya ada di layarnya, tidak disimpan", () => {
+    const field = remembered(() => resultOf(() => useDraft()));
+    field()[1]("Halo");
+    expect(field()[0]).toBe("Halo");
     expect(stored.size).toBe(0);
   });
 
@@ -57,7 +69,9 @@ describe("ketikan yang belum terkirim", () => {
         throw new DOMException("Diblokir", "SecurityError");
       },
     });
-    expect(() => writerOf("percakapan-1")("Halo")).not.toThrow();
+    const field = remembered(() => resultOf(() => useDraft("percakapan-1")));
+    field()[1]("Halo");
+    expect(field()[0]).toBe("Halo");
   });
 });
 

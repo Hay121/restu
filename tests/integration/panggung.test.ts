@@ -253,6 +253,18 @@ describe("yang macet", () => {
     expect((await stageOf(sari)).view).toMatchObject({ activity: "stuck", stuckRun: { trigger: "customer_message", status: "failed", goal: "Menjawab pesan Sari Wulandari" } });
     expect((await stageOf(await customerNamed("Yoga Pratama"))).view.stuckRun).toBeNull();
   });
+
+  // Pesannya tetap belum terjawab walau pembayaran yang masuk sesudahnya berhasil diurus.
+  it("yang dibawa kegagalan terakhir miliknya sendiri, bukan run yang lebih baru", async () => {
+    await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
+    const { orders: [order] } = (await stageOf(sari)).view;
+    for (const text of ["Halo", "Halo?"]) await workOn({ tenantId, ...(await say(text)) }, { llm: broken });
+    const lastFailure = (await stageOf(sari)).view.runs[0]?.id;
+    await workOn({ tenantId, ...(await say("Halo", await customerNamed("Yoga Pratama"))) }, { llm: broken });
+    const [conversationId = ""] = await pay(tenantId, order?.payUrl?.replace("/bayar/", "") ?? "");
+    await workOn({ tenantId, conversationId });
+    expect((await stageOf(sari)).view).toMatchObject({ activity: "stuck", stuckRun: { id: lastFailure, status: "failed" }, runs: [{ trigger: "payment_event", status: "completed" }, {}, {}] });
+  });
 });
 
 // Kabarnya datang lewat webhook, bisa beberapa detik sesudah pembelinya kembali dari halaman bayar.
@@ -272,6 +284,16 @@ it("selama penyedia asli ditunggu kabarnya, layar bertanya sesekali", async () =
   expect(await askAgain(dimas)).toBe(5_000);
   await inStore((tx) => tx.update(shipments).set({ status: "delivered" }).where(eq(shipments.status, "in_transit")));
   expect(await askAgain(dimas)).toBeNull();
+});
+
+// Pembayaran dan kurir sungguhan tidak bisa dipura-purakan.
+it("tombol simulasi hanya ada selama penyedianya simulasi", async () => {
+  const [fajar, dimas] = [await customerNamed("Fajar Nugroho"), await customerNamed("Dimas Aryo")];
+  const steps = async () => [await stageOf(fajar), await stageOf(dimas)].map(({ view }) => view.orders.flatMap(({ demoSteps }) => demoSteps));
+  expect(await steps()).toEqual([["pay"], ["delivered", "cancelled"]]);
+  await inStore((tx) => tx.update(payments).set({ provider: "xendit" }));
+  await inStore((tx) => tx.update(shipments).set({ provider: "biteship" }));
+  expect(await steps()).toEqual([[], []]);
 });
 
 it("pesan beruntun menunggu yang terakhir, lalu dijawab dalam satu run", async () => {

@@ -137,6 +137,9 @@ describe("kode yang salah", () => {
   });
 
   it("dibatasi 20 kali per jam untuk satu alamat IP. Kode yang benar tidak memotongnya", async () => {
+    const hour = new Date(new Date().setUTCMinutes(0, 0, 0));
+    vi.useFakeTimers({ toFake: ["Date"], now: hour });
+    onTestFinished(() => void vi.useRealTimers());
     const ip = randomUUID();
     for (let time = 1; time <= 3; time += 1) expect((await enter(CODE, ip)).location).toBe("/demo");
     const wrong = await Promise.all(Array.from({ length: 24 }, () => enter("tebakan-asal", ip)));
@@ -144,6 +147,8 @@ describe("kode yang salah", () => {
     expect(wrong.filter(({ location }) => location === "/tertunda?alasan=kode-batas")).toHaveLength(4);
     expect(await enter(CODE, ip)).toMatchObject({ location: "/tertunda?alasan=kode-batas", session: null });
     expect((await enter(CODE)).location).toBe("/demo");
+    vi.setSystemTime(addHours(hour, 1));
+    expect((await enter(CODE, ip)).location).toBe("/demo");
     expect(await owner`select 1 from usage_counters where scope like ${`%${ip}%`}`).toHaveLength(0);
   });
 });

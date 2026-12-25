@@ -1,13 +1,15 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { listChats, readChat } from "@/agent/console/chats";
 import { LlmUnavailableError } from "@/agent/llm/chain";
 import { release, replyAsOwner, takeOver } from "@/agent/runtime/control";
 import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
+import { customers, messages } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
-import { freshStore, script, send, work } from "./agent-helpers";
+import { call, freshStore, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const { storeId, inStore, say, startRun, decide } = freshStore();
@@ -72,6 +74,50 @@ describe("isi satu percakapan", () => {
       { kind: "message", sender: "customer" },
       { kind: "message", sender: "agent", text: "Halo, Kak! Mau pesan apa?" },
     ]);
+  });
+
+  it("balasan yang ditahan aturan tampil sebagai langkah, karena tidak ada gelembungnya", async () => {
+    const { conversationId } = await say("Halimun berapa?");
+    await workOn({ tenantId: storeId(), conversationId }, { llm: script({ calls: [send("Cuma Rp10.000, Kak.")] }, { calls: [send("Sebentar ya, Kak.")] }) });
+    expect((await open(conversationId)).timeline).toMatchObject([
+      { sender: "customer" },
+      { steps: [{ label: "Kirim pesan", decision: { kind: "DENY" } }] },
+      { sender: "agent", text: "Sebentar ya, Kak." },
+    ]);
+  });
+
+  // Tiap kelompok langkah menuju satu Jejak, jadi dua pekerjaan tidak boleh disatukan.
+  it("langkah dua pekerjaan yang berurutan tampil sebagai dua kelompok", async () => {
+    const fajar = { tenantId: storeId(), ...(await say("Halo kak", "Fajar Nugroho")) };
+    const check = { calls: [call("check_payment_status", { order_code: "KTH-1014" })] };
+    await workOn(fajar, { llm: script({ calls: [send("Halo, Kak!")] }, check) });
+    await simulateStep(storeId(), { orderCode: "KTH-1014", step: "pay" });
+    await workOn(fajar, { llm: script(check) });
+    const { timeline } = await open(fajar.conversationId);
+    expect(timeline.flatMap((entry) => (entry.kind === "steps" ? [entry.steps.length] : []))).toEqual([1, 1]);
+  });
+
+  it("langkah yang lebih lama daripada pesan tertuanya tidak ikut tampil", async () => {
+    const { conversationId } = await answer(FIRST_SCENARIO.text);
+    const newer = Array.from({ length: 50 }, (_, index) => ({ tenantId: storeId(), conversationId, sender: "customer" as const, body: `Pesan ${index}` }));
+    await inStore((tx) => tx.insert(messages).values(newer));
+    expect((await open(conversationId)).timeline.map(({ kind }) => kind)).toEqual(Array(50).fill("message"));
+  });
+
+  // Yang berbentuk "Jl. … No. …" sudah dikenali dari bentuknya. Alamat lain hanya dikenali dari data pelanggannya.
+  it.each([
+    ["selesai", "idle", { calls: [send("Masih, Kak.")] }],
+    ["macet", "stuck", () => Promise.reject(new LlmUnavailableError("utama: habis", "out_of_quota"))],
+  ])("alamat pelanggan tidak ikut terkirim ke layar lewat langkah pekerjaan yang %s", async (_case, activity, ending) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await inStore((tx) => tx.update(customers).set({ address: { street: "Griya Melati Blok C", city: "Depok", postalCode: "16424" } }).where(eq(customers.displayName, "Sari Wulandari")));
+    const { conversationId } = await say("Halimun masih ada?");
+    const look = { calls: [call("search_products", { query: "halimun", reason: "Untuk dikirim ke Griya Melati Blok C." })] };
+    await workOn({ tenantId: storeId(), conversationId }, { llm: script(look, ending) });
+    const chat = await open(conversationId);
+    expect(chat.activity).toBe(activity);
+    expect(JSON.stringify(chat.newsRun)).toContain("Untuk dikirim ke (disamarkan).");
+    expect(JSON.stringify(chat.newsRun)).not.toContain("Griya Melati");
   });
 
   it("langkah yang menunggu restu tetap di tempatnya sesudah diputuskan", async () => {
