@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GUIDE } from "@/domain/demo/scenarios";
 import { Guide } from "@/ui/stage/guide";
+import { openScreen } from "./live-view";
 import { markupOf, textOf } from "./stage-view";
+
+vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./live-view")).useState }));
 
 // Bilahnya saja, tanpa isi daftar periksanya.
 const markup = (done: number[], steps = GUIDE) => markupOf(Guide, { steps, done, onPick: () => {} });
@@ -23,6 +26,26 @@ describe("bilah Panduan", () => {
   it("langkah yang fiturnya dimatikan tidak ikut dihitung, walau pernah dikerjakan", () => {
     expect(bar([1, 7], GUIDE.filter(({ number }) => number !== 7))).toContain("Panduan 1/8");
   });
+
+  it("langkah yang dipilih dari daftarnya tetap ditawarkan sampai selesai", () => {
+    const props = { steps: GUIDE, done: [1], onPick: vi.fn() };
+    const { html, press } = openScreen(Guide, props);
+    const offered = () => textOf(html()).match(/\d\. (.*?) Panduan/)?.[1];
+    expect(offered()).toBe(GUIDE[1]?.title);
+    press("untuk langkah 4");
+    expect(props.onPick.mock.calls).toEqual([[GUIDE[3]]]);
+    expect(offered()).toBe(GUIDE[3]?.title);
+    props.done = [1, 4];
+    expect(offered()).toBe(GUIDE[1]?.title);
+  });
+});
+
+it.each([
+  ["mati", false, "/demo?presentasi=1", "Nyalakan Mode Presentasi"],
+  ["menyala", true, "/demo", "Matikan Mode Presentasi"],
+])("selama Mode Presentasi %s, tautannya menuju sebaliknya", (_state, isPresenting, address, name) => {
+  const html = markupOf(Guide, { steps: GUIDE, done: [], onPick: () => {}, isPresenting });
+  expect(html.match(/<a [^>]*href="([^"]*)"[^>]*>([^<]*Mode Presentasi)</)?.slice(1)).toEqual([address, name]);
 });
 
 describe("daftar periksa", () => {

@@ -69,6 +69,7 @@ describe("teks penjelas", () => {
     ["ditolak aturan", [call("issue_refund", { label: "Refund", decision: decision("DENY", "Belum dibayar.") })], "Selesai. Aksi “Refund” ditolak aturan di server, jadi tidak dijalankan."],
     ["balasannya sempat ditahan", [call("send_customer_message", { decision: decision("DENY", "Angkanya karangan.") }), call("send_customer_message")], "Selesai tanpa pemilik perlu turun tangan."],
     ["diserahkan", [call("handover_to_human")], "Percakapannya sekarang dipegang pemilik. Restu diam di sana."],
+    ["gagal diserahkan", [call("handover_to_human", { state: "failed" })], "Selesai tanpa pemilik perlu turun tangan."],
   ])("akhirnya: %s", (_case, events, expected) => {
     expect(caption(events, { status: "completed" }, { activity: "idle" })).toBe(expected);
   });
@@ -78,6 +79,7 @@ describe("teks penjelas", () => {
     expect(caption([], {}, { agent: { ...agent, isPaused: true } })).toBe("Pemilik menekan Jeda. Restu berhenti sebelum langkah berikutnya.");
     expect(caption([], {}, { agent: { ...agent, isPaused: true, blownBecause: "Refund otomatis hari ini sudah 5 kali." } })).toContain("Sekring putus");
     expect(caption([], { status: "failed", error: "model AI tidak menjawab" }, { activity: "stuck" })).toBe("Restu berhenti karena model AI tidak menjawab.");
+    expect(caption([], { status: "cancelled", error: "percakapan diambil alih pemilik" }, { activity: "idle" })).toBe("Restu berhenti karena percakapan diambil alih pemilik.");
     expect(caption([], { status: "completed" })).toBe("Ada yang baru masuk. Restu mulai bekerja.");
     expect(captionOf(calmStage)).toBe("Satu toko dari tiga sisi: pelanggan, pemilik, dan langkah Restu.");
   });

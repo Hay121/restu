@@ -16,13 +16,17 @@ import { freshStore, saveDraft, work } from "./agent-helpers";
 const { inStore, storeId, say, startRun, tryToStart, readRun, decide, pay } = freshStore();
 const done = () => inStore(listDoneSteps);
 
-async function start(number: number) {
+async function begin(number: number) {
   const { customer, text = "", hasProof } = GUIDE.find((step) => step.number === number) ?? {};
   const [sender] = await inStore((tx) => tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, customer ?? "")));
-  const run = await startRun(text, customer, (hasProof && (await makeSampleProof(storeId(), sender?.id ?? ""))) || undefined);
+  return startRun(text, customer, (hasProof && (await makeSampleProof(storeId(), sender?.id ?? ""))) || undefined);
+}
+async function start(number: number) {
+  const run = await begin(number);
   await work(run, demoScript);
   return run;
 }
+const beginMission = () => startMission(storeId(), GUIDE.find(({ number }) => number === 5)?.text ?? "");
 async function approve(run: RunRef, value?: unknown) {
   await decide({ kind: "approve", value });
   await work(run, demoScript);
@@ -60,7 +64,7 @@ it("tiap langkah tercentang begitu terjadi, bukan begitu teksnya terkirim", asyn
   await start(4);
   expect(await done()).toEqual([1, 2, 3, 4]);
 
-  const mission = await startMission(storeId(), GUIDE.find(({ number }) => number === 5)?.text ?? "");
+  const mission = await beginMission();
   await work(mission, demoScript);
   expect(await done()).toEqual([1, 2, 3, 4]); // Pesan massalnya masih menunggu pemilik.
   await approve(mission);
@@ -96,6 +100,26 @@ it("diskon yang ditolak pemilik tetap dihitung, karena pemiliklah yang memutuska
   await decide({ kind: "reject" });
   await work(run, demoScript);
   expect(await done()).toEqual([2]);
+});
+
+// Dimas juga mendapat tagihan sesudah diskonnya disetujui, padahal langkah pertama milik Sari.
+it("diskon yang disetujui apa adanya hanya mencentang langkah diskon", async () => {
+  await approve(await start(2));
+  expect(await done()).toEqual([2]);
+});
+
+it("kartu yang direstui untuk hal lain bukan langkah diskon", async () => {
+  const mission = await beginMission();
+  await work(mission, demoScript);
+  await approve(mission);
+  expect(await done()).toEqual([5]);
+});
+
+it.each([4, 6, 7])("langkah %s belum tercentang selama Restu masih mengerjakannya", async (number) => {
+  const run = await begin(number);
+  expect(await done()).toEqual([]);
+  await work(run, demoScript);
+  expect(await done()).toEqual([number]);
 });
 
 it("langkahnya bernomor urut, dan yang fiturnya dimatikan ikut hilang", () => {

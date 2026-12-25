@@ -126,6 +126,11 @@ describe("model AI, tanpa memanggilnya", () => {
     expect((await checkHealth(addHours(now, 24))).checks.llm).toBe("ok");
   });
 
+  it("tanpa jatah sama sekali untuk pengunjung juga disebut habis", async () => {
+    useSettings({ LLM_JUDGE_RESERVE_PCT: 100 });
+    expect(await checkHealth(now)).toMatchObject({ status: "terbatas", checks: { llm: "jatah habis" }, llm: { quotaUsedPct: 100 } });
+  });
+
   it("cadangan satu model yang dipakai juri tidak dianggap memakan jatah pengunjung di model lain", async () => {
     useSettings();
     await use("gemini-sehat-a", 8); // Semuanya, termasuk 2 milik juri.
