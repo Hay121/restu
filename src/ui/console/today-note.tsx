@@ -42,7 +42,7 @@ export const TodayNote = ({ today: { newOrders, incomeIdr, awaiting, toShip }, n
               {toShip.slice(0, CODES_SHOWN).map(({ code, customerName }) => (
                 <TextLink key={code} href={`/pesanan/${code}`}>{`${code} untuk ${customerName}`}</TextLink>
               ))}
-              {toShip.length > CODES_SHOWN && <TextLink href="/pesanan?status=paid">{`${toShip.length - CODES_SHOWN} lainnya`}</TextLink>}
+              {toShip.length > CODES_SHOWN && <TextLink href="/pesanan">{`Lihat ${toShip.length - CODES_SHOWN} lainnya di Pesanan`}</TextLink>}
             </span>
           )
         }

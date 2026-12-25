@@ -35,8 +35,9 @@ describe("nota hari ini", () => {
     const toShip = ["KTH-1015", "KTH-1016", "KTH-1017", "KTH-1018"].map((code) => ({ code, customerName: "Mbak Intan" }));
     const html = markup({ toShip });
     expect(textOf(html)).toContain("Siap dikirim 4 pesanan");
-    expect(textOf(html)).toContain("1 lainnya");
     expect(textOf(html)).not.toContain("KTH-1018");
+    // Yang siap dikirim bisa berstatus lunas atau disiapkan, jadi daftarnya tidak boleh disaring menurut satu status.
+    expect(html).toMatch(/href="\/pesanan"[^>]*>Lihat 1 lainnya di Pesanan/);
   });
 });
 
