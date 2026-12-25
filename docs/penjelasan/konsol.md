@@ -18,6 +18,7 @@ Layar tempat pemilik mengurus tokonya sehari-hari. Panggung Demo memperlihatkan 
 | Pelanggan | Siapa dia, apa yang pernah ia pesan, dan apakah Restu boleh melayaninya? |
 | Audit | Apa saja yang pernah terjadi, dan apakah catatannya masih utuh? ([audit.md](audit.md)) |
 | Batas Kuasa | Apa yang boleh dikerjakan tanpa bertanya? ([batas-kuasa.md](batas-kuasa.md)) |
+| Pengaturan | Akun Telegram mana yang ikut menerima kartu, dan layanan apa yang dipakai? ([telegram.md](telegram.md)) |
 
 ## Kenapa
 

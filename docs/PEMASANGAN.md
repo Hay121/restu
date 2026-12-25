@@ -1,6 +1,6 @@
 # Pemasangan
 
-Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Bagian 8 dikerjakan sebelum alamat situsnya dibagikan, dan bagian 9 tiap kali ada migrasi baru. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
+Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Bagian 8 dikerjakan sebelum alamat situsnya dibagikan, dan bagian 9 tiap kali ada migrasi baru. Bagian 10 hanya perlu kalau pemilik mau memutuskan lewat Telegram. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
 
 ## 1. GitHub
 
@@ -235,3 +235,30 @@ Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya t
 1. **Sebelum** menggabungkan, jalankan `pnpm db:migrate .env.produksi` dari cabang itu. Aman, karena migrasi hanya menambah, dan versi lama tetap berjalan.
 2. Gabungkan, lalu tunggu Vercel selesai memasang.
 3. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Migrasi yang tertinggal ketahuan di sini, tidak di `/api/health`. Kalau bagian 4 belum dikerjakan, baris `agennya memakai AI, bukan naskah` memang GAGAL.
+
+## 10. Telegram
+
+Tanpa bagian ini, Kartu Restu hanya menunggu di web, dan halaman Pengaturan mengatakan Telegram belum disiapkan. Langkahnya disusun dari dokumentasi Telegram ([BotFather](https://core.telegram.org/bots/features#botfather), [Bot API](https://core.telegram.org/bots/api#setwebhook)) dan **belum pernah dicoba**, jadi tulisan di tombolnya bisa berbeda. Kerjakan bagian 9 lebih dulu, karena tabelnya datang dari migrasi baru.
+
+1. **Buat botnya.** Di Telegram, buka [@BotFather](https://t.me/BotFather) dan kirim `/newbot`. Tulis nama tampilannya, misalnya `Restu`, lalu nama penggunanya. Nama pengguna harus berakhiran `bot` dan tidak bisa diganti. BotFather membalas dengan tokennya. Siapa pun yang memegang token itu menguasai botnya, jadi perlakukan seperti kata sandi. Kalau bocor, kirim `/token` untuk membuat yang baru.
+2. **Tutup dari grup.** Kirim `/setjoingroups`, pilih botnya, lalu matikan. Restu hanya membaca chat pribadi.
+3. **Isi variabel di Vercel**, lalu pasang ulang. Tulis juga ketiga isian `TELEGRAM_` dengan nilai yang sama di `.env.local`, untuk langkah 4. Di laptop, `FEATURE_TELEGRAM` tetap `false`.
+
+   | Variabel | Nilai |
+   |---|---|
+   | `FEATURE_TELEGRAM` | `true` |
+   | `TELEGRAM_BOT_TOKEN` | Token dari langkah 1 |
+   | `TELEGRAM_BOT_USERNAME` | Nama pengguna botnya |
+   | `TELEGRAM_WEBHOOK_SECRET` | Nilai acak buatan sendiri, dengan perintah di `.env.example` |
+
+4. **Beri tahu Telegram alamatnya:**
+
+   ```bash
+   pnpm telegram:webhook https://<nama-proyek>.vercel.app
+   ```
+
+   Perintah ini mencocokkan token dengan nama botnya, mencoba rahasianya ke aplikasi, baru mendaftarkan. Kalau ada yang GAGAL, sebabnya ikut ditulis. Ulangi setiap kali token, rahasia, atau alamatnya diganti.
+5. **Coba sekali.** Buka situsnya, tekan **Coba demo**, lalu buka **Pengaturan** dan tekan **Tautkan Telegram**. Tekan **Mulai** di chat yang terbuka; bot menyebut nama tokonya. Kembali ke Panggung Demo dan jalankan nomor 2, permintaan diskon 20%. Kartunya datang ke Telegram. Tekan **Setujui**: pesannya berubah menjadi "Direstui lewat Telegram", dan agen melanjutkan di Panggung.
+6. **Coba arah sebaliknya.** Jalankan nomor 5, misi menagih pesanan yang belum dibayar. Kartunya memuat beberapa pesan sekaligus, jadi di Telegram hanya ada tombol **Buka di Restu**. Putuskan di web, dan pesannya ikut berubah.
+
+Kalau tidak ada yang datang, jalankan lagi perintah di langkah 4. Dua baris terakhirnya memuat berapa kabar yang masih menunggu dan masalah terakhir yang dicatat Telegram. Untuk mematikannya, ubah `FEATURE_TELEGRAM` menjadi `false` di Vercel, lalu pasang ulang. *Webhook* tidak bisa sampai ke laptop, jadi penautannya hanya bisa dicoba di alamat Vercel.

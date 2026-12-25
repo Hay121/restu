@@ -17,7 +17,7 @@ M2 menambahkan Kartu Restu, *refund*, serah-terima, Jeda, Batas Kuasa, sekring, 
 | Urutan pemeriksaan | Invarian, status agen, tingkat otonomi, baru aturan mandat (§5.5) | Larangan dari aturan *tool*, termasuk yang dari mandat, diperiksa sebelum status dan tingkat | Hasilnya sama ketat, karena yang paling ketat selalu menang. Yang berbeda hanya alasan yang dibaca pemilik: "melewati diskon tertinggi" lebih berguna daripada "di tingkat Pantau semua perlu restu" |
 | Isi tabel `approvals` | Kolom untuk judul, alasan, dampak, bukti, dan risiko (§6.4) | Satu kolom `card`, sebagian dari `args` | Kartunya disegel sebagai satu kesatuan dan tidak pernah dicari per kolom |
 | `args_hash`, `executed_at`, `execution_status` | Kolom (§6.4) | `args_hash` menjadi `seal` (HMAC atas seluruh kartu). Hasilnya dibaca dari `agent_steps` | HMAC tidak bisa dibuat ulang tanpa rahasia server. Hasil yang disimpan dua kali bisa berbeda |
-| Siapa dan lewat apa (`decided_by`, `decided_via`) | Kolom (§6.4) | Hanya di audit | Baru ada satu pemilik dan satu kanal. Diperlukan saat restu lewat Telegram ditambahkan |
+| Siapa dan lewat apa (`decided_by`, `decided_via`) | Kolom (§6.4) | Hanya di audit | Baru ada satu pemilik dan satu kanal. Kolom `decided_via` menyusul bersama restu lewat Telegram ([ADR 0010](0010-restu-lewat-telegram.md)) |
 
 ## *Tool*
 

@@ -13,7 +13,7 @@ Uang yang sudah dikembalikan dan pesan yang sudah terkirim tidak bisa ditarik. K
 ## Alur
 
 1. **Meminta** (`request.ts`). Kartunya, kabar "Sebentar ya, Kak", dan status run `waiting_approval` disimpan dalam satu transaksi. Sesudah itu tidak ada proses yang menunggu.
-2. **Memutuskan** (`decide.ts`). Menolak selalu boleh. Menyetujui gagal bila pelanggan baru saja menulis lagi dan pesannya belum tampil di layar pemilik. Yang bisa diubah hanya satu isian, misalnya persen diskon. Pemilik boleh melewati ambang yang ia tulis sendiri, tetapi tidak melewati larangan seperti diskon tertinggi.
+2. **Memutuskan** (`decide.ts`), dari web atau dari Telegram ([telegram.md](telegram.md)). Menolak selalu boleh. Menyetujui gagal bila pelanggan baru saja menulis lagi dan pesannya belum tampil di layar pemilik. Yang bisa diubah hanya satu isian, misalnya persen diskon. Pemilik boleh melewati ambang yang ia tulis sendiri, tetapi tidak melewati larangan seperti diskon tertinggi.
 3. **Mengerjakan** (`calls.ts`). Tombolnya hanya mencatat keputusan dan membangunkan run. Sebelum bertindak, agen memeriksa aturannya lagi dan menghitung ulang dampaknya. Kalau hasilnya berbeda dari isi kartu, aksinya batal (`STALE`) dan agen menyusun ulang.
 4. **Tidak diputuskan.** Sesudah 30 menit kartunya kedaluwarsa. Tidak ada yang dikerjakan, pelanggan dikabari dengan kalimat tetap, dan run-nya ditutup. Penyapu berkala (`runtime/tick.ts`) mengurusnya walau tidak ada layar yang terbuka.
 5. **Jeda atau Ambil alih.** Kartunya ditarik dan pesan pelanggannya kembali ke antrean.

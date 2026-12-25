@@ -14,7 +14,7 @@ Lewat internet ada kegagalan yang tidak ada di basis data: permintaannya sampai 
 
 ## Alur
 
-1. **Satu jalan** (`http.ts`). Setiap permintaan ditunggu 10 detik, dan wajib menyebut akibatnya: hanya membaca, aman diulang, atau hanya boleh sekali.
+1. **Satu jalan** (`http.ts`), dipakai juga oleh [Telegram](telegram.md). Setiap permintaan ditunggu 10 detik, dan wajib menyebut akibatnya: hanya membaca, aman diulang, atau hanya boleh sekali.
 2. **Mengulang.** Dua yang pertama dicoba lagi paling banyak dua kali, dan hanya untuk gangguan sesaat. *Refund* tidak pernah.
 3. **Menerjemahkan kegagalan.** *Pasti belum dikerjakan*, misalnya kuncinya salah atau saldonya habis. *Ditolak*, misalnya metode bayarnya tidak mendukung *refund*. *Belum pasti*, bila tidak ada jawaban saat menulis sesuatu.
 4. **Pindah ke simulasi** (`fallback.ts`), bila diizinkan `ALLOW_SIM_FALLBACK`. Kurir hanya diganti bila yang asli pasti belum dipesan, juga saat dicoba lagi. *Refund* tidak pernah diganti. Nama penyedia yang benar-benar mengerjakan ikut disimpan dan diberi label di layar.

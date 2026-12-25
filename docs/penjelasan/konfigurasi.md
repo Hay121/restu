@@ -16,7 +16,7 @@ Satu tempat yang membaca dan memeriksa semua pengaturan yang dipakai aplikasi sa
 
 1. Saat server menyala, Next.js memanggil `register()` di `src/instrumentation.ts`, yang memanggil `env()`.
 2. Variabel kosong dibuang, supaya `KUNCI=` dianggap belum diisi.
-3. Kunci penyedia diperiksa. Kunci hanya wajib bila yang dipilih penyedia asli, bukan simulasi. Bila `ALLOW_SIM_FALLBACK=true`, Xendit atau Biteship yang belum punya kunci diganti simulasi dan muncul peringatan di log. LLM tidak pernah diganti diam-diam. Dengan `LLM_MODE=live`, kunci, nama model, dan jatah harian tiap modelnya wajib diisi. Kalau `LLM_MODE` dikosongkan, nilainya `fake`: agen memakai naskah, dan layarnya menulis "Sedang tanpa AI".
+3. Kunci penyedia diperiksa. Kunci hanya wajib bila yang dipilih penyedia asli, bukan simulasi. Bila `ALLOW_SIM_FALLBACK=true`, Xendit atau Biteship yang belum punya kunci diganti simulasi dan muncul peringatan di log. LLM tidak pernah diganti diam-diam. Telegram juga tidak punya simulasi: `FEATURE_TELEGRAM=true` tanpa token, rahasia, dan nama bot membuat aplikasinya tidak menyala. Dengan `LLM_MODE=live`, kunci, nama model, dan jatah harian tiap modelnya wajib diisi. Kalau `LLM_MODE` dikosongkan, nilainya `fake`: agen memakai naskah, dan layarnya menulis "Sedang tanpa AI".
 4. Zod memeriksa bentuk tiap nilai. Bila ada yang salah, semua masalah disebut sekaligus dengan nama variabelnya, tanpa nilainya. Satu masalah disebut belakangan, sesudah yang lain benar: model yang belum diberi jatah harian.
 5. Sebelum *build* di Vercel, `scripts/check-env.ts` menjalankan pemeriksaan yang sama. Bila gagal, versi lama tetap hidup.
 

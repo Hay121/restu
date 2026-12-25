@@ -37,7 +37,7 @@ Dua istilah dipakai di semua halaman:
 | Inti agen | [Siklus agen](siklus-agen.md), [Mesin kebijakan](mesin-kebijakan.md), [Gerbang restu](restu.md), [Batas Kuasa dan sekring](batas-kuasa.md), [*Tool* agen](tool-agen.md), [Lapisan LLM](lapisan-llm.md) |
 | Pekerjaan agen | [Pembayaran masuk sampai paket tiba](pengiriman.md), [Misi pemilik](misi.md), [Tindak lanjut](tindak-lanjut.md), [Evaluasi agen](evaluasi.md), [Uji Batas](uji-batas.md) |
 | Aturan toko | [Pesanan, ongkir, dan stok](pesanan-dan-stok.md), [Tagihan dan pembayaran](pembayaran.md), [Bukti transfer](bukti-transfer.md) |
-| Layanan luar | [Xendit dan Biteship](integrasi.md) |
+| Layanan luar | [Xendit dan Biteship](integrasi.md), [Restu lewat Telegram](telegram.md) |
 | Layar | [Halaman depan](halaman-depan.md), [Panggung Demo](panggung-demo.md), [Konsol pemilik](konsol.md) |
 
 Alasan di balik keputusan besar ada di [docs/adr](../adr/README.md).

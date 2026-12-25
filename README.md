@@ -70,6 +70,8 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 | `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Tidak (`mock`) | Pembayaran; kunci dan token *webhook* wajib bila `xendit` |
 | `SHIPPING_PROVIDER`, `BITESHIP_API_KEY`, `BITESHIP_WEBHOOK_SECRET` | Tidak (`mock`) | Kurir; kunci dan rahasia *webhook* wajib bila `biteship` |
 | `BITESHIP_WEBHOOK_HEADER`, `SHIPPING_COURIERS` | Tidak (`x-restu-biteship`, empat kurir) | Nama *header* rahasia *webhook*, dan kurir yang ditanyakan ongkirnya |
+| `FEATURE_TELEGRAM` | Tidak (`false`) | Mengirim Kartu Restu ke Telegram pemilik juga |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_BOT_USERNAME` | Bila `FEATURE_TELEGRAM=true` | Token bot, rahasia *webhook*, dan nama pengguna botnya |
 
 ## Getting Started
 

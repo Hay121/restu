@@ -24,7 +24,7 @@ Pesan pelanggan adalah teks dari orang tak dikenal, dan pesan itu tampil di laya
 2. `experimental.externalBrowserRuntime` membuat Next menaruh datanya di elemen `<template>`, bukan di skrip sisipan. Karena itu `script-src` cukup berisi `'self'`, dan halaman depan tetap statis. `htmlLimitedBots: /.*/` menutup satu sisanya, yaitu skrip pemindah ikon yang muncul bila judul halaman datang terlambat.
 3. Satu-satunya sumber luar yang bisa diizinkan adalah pemutar video demo, menurut `DEMO_VIDEO_URL` (`src/lib/demo-video.ts`). Untuk YouTube yang dibuka hanya `https://www.youtube-nocookie.com`, dan pemutarnya baru dimuat sesudah sampulnya ditekan.
 4. Rute tulis juga memeriksa asal permintaan (`isSameOrigin`), jadi situs lain tidak bisa menekan tombol atas nama pemilik.
-5. *Webhook* dan formulir halaman depan terbuka untuk siapa saja. Isinya dibaca sepotong demi sepotong (`readBody`) dan diputus begitu melewati batasnya: 100.000 byte untuk *webhook*, 1.000 untuk formulir. *Webhook* yang rahasianya salah tidak dibaca sama sekali.
+5. *Webhook* dan formulir halaman depan terbuka untuk siapa saja. Isinya dibaca sepotong demi sepotong (`readBody`) dan diputus begitu melewati batasnya: 100.000 byte untuk *webhook* penyedia, 200.000 untuk Telegram, dan 1.000 untuk formulir. *Webhook* yang rahasianya salah tidak dibaca sama sekali.
 
 ## Cara uji
 
