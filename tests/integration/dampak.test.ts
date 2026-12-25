@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readImpact } from "@/agent/console/impact";
 import { release, replyAsOwner, takeOver } from "@/agent/runtime/control";
 import { startMission } from "@/agent/runtime/missions";
-import { simulateStep } from "@/agent/runtime/simulate";
+import { simulateStep, type DemoStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import type { AuditAction } from "@/domain/audit/actions";
 import { recordAudit } from "@/domain/audit/record";
@@ -17,9 +17,9 @@ const { storeId, inStore, say, decide, startRun, readApprovals } = freshStore();
 const impact = (now = new Date()) => inStore((tx) => readImpact(tx, now));
 const chatWith = async (text: string, name?: string) => ({ tenantId: storeId(), ...(await say(text, name)) });
 
-// Dari dibayar sampai paketnya diterima.
-async function finish(orderCode: string) {
-  for (const step of ["pay", "in_transit", "delivered"] as const) {
+// Memainkan yang terjadi di luar toko, lalu Restu mengurusnya. Bawaannya dari dibayar sampai paketnya diterima.
+async function finish(orderCode: string, steps: DemoStep[] = ["pay", "in_transit", "delivered"]) {
+  for (const step of steps) {
     for (const conversationId of await simulateStep(storeId(), { orderCode, step })) await workOn({ tenantId: storeId(), conversationId });
   }
 }
@@ -72,13 +72,13 @@ it("waktu yang dihemat: tiap balasan, dan tiap langkah sekali untuk satu pesanan
 });
 
 it("hari ini dimulai tengah malam WIB, dan 7 hari sudah termasuk hari ini", async () => {
-  // Sari selesai tanpa pemilik, Dimas dengan diskon yang direstui, lalu Dimas meminta diskon di atas batas.
+  // Sari selesai tanpa pemilik. Dimas dengan diskon yang direstui selagi pesanan Sari berjalan, lalu meminta diskon di atas batas.
   await workOn(await chatWith(FIRST_SCENARIO.text));
-  await finish("KTH-1016");
   const dimas = await chatWith(DISCOUNT_SCENARIO.text, "Dimas Aryo");
   await workOn(dimas);
   await decide({ kind: "approve" });
   await workOn(dimas);
+  await finish("KTH-1016");
   await finish("KTH-1017");
   await owner`update approvals set created_at = decided_at - interval '40 seconds' where tenant_id = ${storeId()}`;
   const tooMuch = call("apply_discount", { order_code: "KTH-1017", percent: 40 });
@@ -105,8 +105,9 @@ describe("pesanan yang selesai tanpa pemilik", () => {
 
   it("dihitung begitu paketnya sampai", async () => {
     await workOn(await chatWith(FIRST_SCENARIO.text));
+    await finish("KTH-1016", ["pay", "in_transit"]);
     expect(await finished()).toEqual({ total: 0, alone: 0 });
-    await finish("KTH-1016");
+    await finish("KTH-1016", ["delivered"]);
     expect(await finished()).toEqual({ total: 1, alone: 1 });
   });
 
