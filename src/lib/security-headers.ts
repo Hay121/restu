@@ -1,5 +1,7 @@
+import type { DemoVideo } from "./demo-video.ts";
+
 // Header keamanan untuk semua halaman dan rute, dipasang next.config.ts. Alasan tiap pilihan ada di docs/adr/0009.
-export function securityHeaders({ isDevelopment }: { isDevelopment: boolean }) {
+export function securityHeaders({ isDevelopment, video = null }: { isDevelopment: boolean; video?: DemoVideo | null }) {
   const policy = {
     "default-src": ["'none'"],
     // `next dev` masih menyisipkan satu skrip dan memakai eval untuk pesan galatnya. Hasil `next build` tidak.
@@ -13,6 +15,8 @@ export function securityHeaders({ isDevelopment }: { isDevelopment: boolean }) {
     "form-action": ["'self'"],
     "base-uri": ["'none'"],
     "frame-ancestors": ["'none'"],
+    // Hanya alamat pemutar video demo, dan hanya bila DEMO_VIDEO_URL diisi.
+    ...(video?.player && { [video.player.tag === "iframe" ? "frame-src" : "media-src"]: [new URL(video.player.src).origin] }),
   };
   return [
     { key: "Content-Security-Policy", value: Object.entries(policy).map(([name, sources]) => [name, ...sources].join(" ")).join("; ") },

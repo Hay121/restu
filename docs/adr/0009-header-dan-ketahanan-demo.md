@@ -59,3 +59,7 @@ Kode 503 tetap hanya untuk basis data mati atau RLS yang tidak berlaku. AI yang 
 ### 6. Batas tombol pemilik dihitung per toko
 
 PRD §6.9 hanya menyebut angka untuk pesan, misi, dan toko baru. Untuk tombol pemilik dipilih 200 kali sejam per toko: jauh di atas pemakaian orang, dan cukup untuk menahan skrip. Alamat IP tidak dipakai, karena satu kampus bisa berbagi satu alamat. Jeda dan Ambil alih dikecualikan. Keduanya tombol untuk menghentikan agen, dan menekannya dua kali tidak menulis apa pun.
+
+### 7. Video demo dimuat sesudah ditekan
+
+PRD §7.5 meminta video tertanam di halaman depan. Pemutar YouTube langsung memuat skrip dan gambarnya sendiri, walau videonya tidak ditonton. Jadi yang tampil lebih dulu hanya sampul buatan sendiri. CSP membuka tepat satu alamat menurut `DEMO_VIDEO_URL`: `https://www.youtube-nocookie.com` untuk YouTube, atau situs penyimpan berkasnya. YouTube [mewajibkan](https://developers.google.com/youtube/terms/required-minimum-functionality) *header* `Referer` dari halaman yang menyematkan, dan nilai `Referrer-Policy` di bagian 2 memenuhinya.

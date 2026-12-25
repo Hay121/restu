@@ -1,6 +1,6 @@
 # Keamanan web
 
-Berkas: `src/lib/security-headers.ts`, `next.config.ts`, `src/lib/http.ts`. Tes: `tests/unit/header-keamanan.test.ts`, `tests/unit/http.test.ts`, `tests/integration/batas-rute.test.ts`, `scripts/smoke.ts`.
+Berkas: `src/lib/security-headers.ts`, `next.config.ts`, `src/lib/http.ts`. Tes: `tests/unit/header-keamanan.test.ts`, `tests/unit/video-demo.test.ts`, `tests/unit/http.test.ts`, `tests/integration/batas-rute.test.ts`, `scripts/smoke.ts`.
 
 ## Apa
 
@@ -22,8 +22,9 @@ Pesan pelanggan adalah teks dari orang tak dikenal, dan pesan itu tampil di laya
 
 1. `next.config.ts` memasang *header* yang sama untuk semua alamat (`/:path*`).
 2. `experimental.externalBrowserRuntime` membuat Next menaruh datanya di elemen `<template>`, bukan di skrip sisipan. Karena itu `script-src` cukup berisi `'self'`, dan halaman depan tetap statis.
-3. Rute tulis juga memeriksa asal permintaan (`isSameOrigin`), jadi situs lain tidak bisa menekan tombol atas nama pemilik.
-4. *Webhook* dan formulir halaman depan terbuka untuk siapa saja. Isinya dibaca sepotong demi sepotong (`readBody`) dan diputus begitu melewati batasnya: 100.000 byte untuk *webhook*, 1.000 untuk formulir. *Webhook* yang rahasianya salah tidak dibaca sama sekali.
+3. Satu-satunya sumber luar yang bisa diizinkan adalah pemutar video demo, menurut `DEMO_VIDEO_URL` (`src/lib/demo-video.ts`). Untuk YouTube yang dibuka hanya `https://www.youtube-nocookie.com`, dan pemutarnya baru dimuat sesudah sampulnya ditekan.
+4. Rute tulis juga memeriksa asal permintaan (`isSameOrigin`), jadi situs lain tidak bisa menekan tombol atas nama pemilik.
+5. *Webhook* dan formulir halaman depan terbuka untuk siapa saja. Isinya dibaca sepotong demi sepotong (`readBody`) dan diputus begitu melewati batasnya: 100.000 byte untuk *webhook*, 1.000 untuk formulir. *Webhook* yang rahasianya salah tidak dibaca sama sekali.
 
 ## Cara uji
 

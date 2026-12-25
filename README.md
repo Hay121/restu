@@ -56,6 +56,7 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 | `SIM_MESSAGES_PER_MINUTE`, `SIM_MESSAGES_PER_DAY` | Tidak (10, 20) | Jumlah pesan pelanggan per toko demo |
 | `SIM_MESSAGES_PER_IP_PER_DAY` | Tidak (40) | Jumlah pesan pelanggan per alamat IP per hari |
 | `OWNER_ACTIONS_PER_HOUR` | Tidak (200) | Berapa kali tombol pemilik di satu toko boleh ditekan |
+| `DEMO_VIDEO_URL` | Tidak | Video demo di halaman depan. Dibaca saat *build* |
 | `DEMO_JUDGE_CODE`, `LLM_JUDGE_RESERVE_PCT` | Tidak (kosong, 25) | Kode Juri minimal 10 karakter, dan persen jatah AI yang disisihkan untuk toko juri |
 | `DRAFT_TTL_HOURS` | Tidak (2) | Umur draf pesanan yang belum ditagih |
 | `INVOICE_TTL_HOURS` | Tidak (96) | Masa berlaku tagihan |

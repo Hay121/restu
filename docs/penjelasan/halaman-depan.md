@@ -1,10 +1,12 @@
 # Halaman depan dan bukti versi
 
-Berkas: `src/app/page.tsx`, `src/app/tertunda/page.tsx`, `src/ui/`, `next.config.ts`. Tes: `scripts/smoke.ts`.
+Berkas: `src/app/page.tsx`, `src/app/tertunda/page.tsx`, `src/lib/demo-video.ts`, `src/ui/`, `next.config.ts`. Tes: `halaman-depan` dan `video-demo` di `tests/unit/`, dan `scripts/smoke.ts`.
 
 ## Apa
 
 Halaman depan menjelaskan Restu dan punya satu tombol, **Coba demo**. Tombol itu membuat toko untuk pengunjung, atau membuka lagi toko yang masih ia punya ([sesi-sandbox.md](sesi-sandbox.md)). Sesudah itu Panggung Demo terbuka ([panggung-demo.md](panggung-demo.md)).
+
+Kalau `DEMO_VIDEO_URL` diisi, di sampingnya ada sampul video demo. Pemutar YouTube baru dimuat sesudah sampulnya ditekan, jadi pengunjung lain tidak menunggu dan tidak menghubungi YouTube. Tanpa JavaScript, sampulnya tetap tautan biasa.
 
 ## Kenapa
 
@@ -31,4 +33,5 @@ Jalankan `pnpm build`, `pnpm start`, lalu `pnpm smoke` di terminal lain. Uji asa
 
 - **Bagaimana kami tahu ini bukan data tempelan?** Di Panggung Demo, umur pesanan dihitung dari saat tokomu dibuat, dan kode tokonya berbeda untuk tiap pengunjung. Mengubah satu baris di basis data mengubah isinya. Tiga contoh di halaman depan memang ditulis tetap di kode.
 - **Apakah semua janji di halaman depan sudah jalan?** Belum. Membalas pelanggan, membuat tagihan, dan menunggu restu untuk diskon besar atau pengembalian uang sudah jalan. Pemesanan kurir menyusul di M3, dan halamannya mengatakan begitu.
+- **Kenapa video dari Google Drive tidak diputar di halaman?** Cara menyematkannya tidak ada di dokumentasi resmi Google, dan sebagian orang melaporkan sematannya ditolak. Tautannya dibuka di Drive.
 - **Apa arti lencana di *footer*?** Keadaan layanan saat ini, dari [`/api/health`](status-layanan.md). Lencananya bertanya sesudah halaman tampil, jadi halaman depan tidak menunggunya.

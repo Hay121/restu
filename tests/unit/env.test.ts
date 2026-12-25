@@ -171,6 +171,14 @@ describe("Kode Juri", () => {
     expect(() => parseEnv({ ...CORE, DEMO_JUDGE_CODE: "juri-2027" })).toThrow("DEMO_JUDGE_CODE: minimal 10 karakter");
   });
 
+  it("alamat video demo boleh kosong, tetapi harus https", () => {
+    expect(parseEnv(CORE).values.DEMO_VIDEO_URL).toBeUndefined();
+    expect(parseEnv({ ...CORE, DEMO_VIDEO_URL: "https://youtu.be/a1B2c3D4e5_" }).values.DEMO_VIDEO_URL).toBe("https://youtu.be/a1B2c3D4e5_");
+    for (const url of ["youtu.be/a1B2c3D4e5_", "http://youtu.be/a1B2c3D4e5_", "javascript:alert(1)"]) {
+      expect(() => parseEnv({ ...CORE, DEMO_VIDEO_URL: url }), url).toThrow("DEMO_VIDEO_URL: harus alamat lengkap yang diawali https://");
+    }
+  });
+
   it("cadangannya seperempat jatah AI, dan bisa diatur dari 0 sampai 100 persen", () => {
     expect(parseEnv(CORE).values.LLM_JUDGE_RESERVE_PCT).toBe(25);
     expect(parseEnv({ ...CORE, LLM_JUDGE_RESERVE_PCT: "0" }).values.LLM_JUDGE_RESERVE_PCT).toBe(0);

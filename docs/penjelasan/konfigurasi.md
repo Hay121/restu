@@ -4,7 +4,7 @@ Berkas: `src/lib/env.ts`, `src/instrumentation.ts`, `scripts/check-env.ts`, `.en
 
 ## Apa
 
-Satu tempat yang membaca dan memeriksa semua pengaturan yang dipakai aplikasi saat berjalan (*environment variable*). Nomor versi di *footer* dan skrip migrasi membaca variabelnya sendiri. Kode lain memanggil `env()` dan menerima nilai yang sudah pasti benar bentuknya.
+Satu tempat yang membaca dan memeriksa semua pengaturan yang dipakai aplikasi saat berjalan (*environment variable*). Skrip migrasi membaca variabelnya sendiri. Isi halaman depan yang bisa berubah, seperti video demo dan nomor versi, ditanam `next.config.ts` saat *build* supaya halamannya tetap statis; mengubahnya perlu *build* ulang. Kode lain memanggil `env()` dan menerima nilai yang sudah pasti benar bentuknya.
 
 ## Kenapa
 

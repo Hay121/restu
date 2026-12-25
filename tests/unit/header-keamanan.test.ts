@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { readDemoVideo } from "@/lib/demo-video";
 import { securityHeaders } from "@/lib/security-headers";
 import nextConfig from "../../next.config";
 
@@ -32,6 +33,24 @@ it("di versi yang dipasang, skrip dan sumber lain hanya boleh dari situs sendiri
     "base-uri": "'none'",
     "frame-ancestors": "'none'",
   });
+});
+
+it.each([
+  ["YouTube", "https://youtu.be/a1B2c3D4e5_", { "frame-src": "https://www.youtube-nocookie.com" }],
+  ["berkas video", "https://berkas.example/demo.mp4", { "media-src": "https://berkas.example" }],
+  ["tautan biasa", "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view", {}],
+])("video demo dari %s hanya membuka satu alamat itu", (_, url, added) => {
+  const policy = policyOf(securityHeaders({ isDevelopment: false, video: readDemoVideo(url) }));
+  expect(policy).toEqual({ ...policyOf(production), ...added });
+});
+
+it("alamat videonya diambil dari DEMO_VIDEO_URL saat build", async () => {
+  vi.stubEnv("DEMO_VIDEO_URL", "https://youtu.be/a1B2c3D4e5_");
+  vi.resetModules();
+  const { default: config } = await import("../../next.config");
+  vi.unstubAllEnvs();
+  const [rule] = (await config.headers?.()) ?? [];
+  expect(policyOf(rule?.headers ?? [])["frame-src"]).toBe("https://www.youtube-nocookie.com");
 });
 
 it("jenis berkas, asal rujukan, bingkai, dan izin perangkat juga dibatasi", () => {

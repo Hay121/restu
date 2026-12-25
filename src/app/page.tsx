@@ -1,36 +1,42 @@
 import { Bot } from "lucide-react";
+import { readDemoVideo } from "@/lib/demo-video";
+import { DemoVideo } from "@/ui/demo-video";
 import { JudgeCodeForm } from "@/ui/judge-code-form";
 import { Logo } from "@/ui/logo";
 import { StampMark } from "@/ui/stamp-mark";
 import { StartDemoButton } from "@/ui/start-demo-button";
 
 export default function HomePage() {
+  const video = readDemoVideo(process.env.DEMO_VIDEO_URL);
   return (
     <main className="mx-auto w-full max-w-6xl px-5 pt-4 pb-16">
       <Logo />
 
-      <section className="mt-8 max-w-2xl md:mt-16">
-        <h1 className="text-2xl font-bold md:text-3xl">
-          Agen AI yang mengurus pesanan toko chat, dan selalu minta restu untuk keputusan penting
-        </h1>
-        <p className="mt-4 text-lg text-tinta-2">
-          Restu membalas pelanggan, membuat tagihan, dan memesan kurir. Untuk diskon besar atau pengembalian uang, ia
-          berhenti dan menunggu keputusanmu.
-        </p>
-        <div className="mt-8">
-          <StartDemoButton />
+      <section className={`mt-8 grid max-w-2xl items-start gap-12 md:mt-16 ${video ? "xl:max-w-none xl:grid-cols-[1fr_30rem]" : ""}`}>
+        <div>
+          <h1 className="text-2xl font-bold md:text-3xl">
+            Agen AI yang mengurus pesanan toko chat, dan selalu minta restu untuk keputusan penting
+          </h1>
+          <p className="mt-4 text-lg text-tinta-2">
+            Restu membalas pelanggan, membuat tagihan, dan memesan kurir. Untuk diskon besar atau pengembalian uang, ia
+            berhenti dan menunggu keputusanmu.
+          </p>
+          <div className="mt-8">
+            <StartDemoButton />
+          </div>
+          <p className="mt-4 text-sm text-tinta-2">
+            Tanpa daftar. Kamu mendapat toko contoh sendiri yang nanti terhapus otomatis, jadi jangan masukkan data
+            pribadi asli. Di versi ini agen sudah menerima pesanan, membuat tagihan, dan meminta restumu; kurir menyusul.
+          </p>
+          {process.env.HAS_JUDGE_CODE && (
+            <details className="mt-2 text-sm">
+              <summary className="min-h-11 cursor-pointer content-center font-semibold">Punya Kode Juri?</summary>
+              <p className="mb-3 text-tinta-2">Kodenya membuka satu toko yang dipakai bersama oleh para juri.</p>
+              <JudgeCodeForm />
+            </details>
+          )}
         </div>
-        <p className="mt-4 text-sm text-tinta-2">
-          Tanpa daftar. Kamu mendapat toko contoh sendiri yang nanti terhapus otomatis, jadi jangan masukkan data
-          pribadi asli. Di versi ini agen sudah menerima pesanan, membuat tagihan, dan meminta restumu; kurir menyusul.
-        </p>
-        {process.env.HAS_JUDGE_CODE && (
-          <details className="mt-2 text-sm">
-            <summary className="min-h-11 cursor-pointer content-center font-semibold">Punya Kode Juri?</summary>
-            <p className="mb-3 text-tinta-2">Kodenya membuka satu toko yang dipakai bersama oleh para juri.</p>
-            <JudgeCodeForm />
-          </details>
-        )}
+        {video && <DemoVideo {...video} />}
       </section>
 
       <section aria-label="Cara Restu bekerja" className="mt-16 grid grid-cols-1 gap-12 md:mt-24 lg:grid-cols-3 lg:gap-8">
