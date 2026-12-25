@@ -3,13 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
 import { LockLostError } from "@/agent/runtime/locks";
+import { startMission } from "@/agent/runtime/missions";
 import { auditLog, customers, orders, payments, products, refunds, stockMovements } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { recordRefund } from "@/domain/payments/refund";
 import { mockPayments } from "@/integrations/payments/mock";
 import { call, freshStore, script, send, work } from "./agent-helpers";
 
-const { inStore, startRun, readRun, resultsOf, readApprovals, setMandate, decide } = freshStore();
+const { inStore, storeId, startRun, readRun, resultsOf, readApprovals, setMandate, decide } = freshStore();
 const reply = { calls: [send("Siap, Kak.")] };
 const COLD_BREW = "KTH-CBR-1L", HALIMUN = "KTH-HLM-200";
 
@@ -157,6 +158,38 @@ describe("B-06: refund pesanan yang belum dikirim", () => {
     expect(money).toMatchObject({ status: "refunded", refundedIdr: 148_000 });
     expect(money.refunds).toHaveLength(1);
     expect(callProvider.mock.calls.map(([{ idemKey }]) => idemKey)).toEqual(Array(2).fill(`refund:${money.paymentId}`));
+  });
+});
+
+describe("diperintahkan pemilik lewat misi", () => {
+  async function command(args: object) {
+    const run = await startMission(storeId(), "Kembalikan dana KTH-1015, barangnya salah kirim.");
+    const llm = script({ calls: [call("issue_refund", args)] }, { text: "Laporan." });
+    await work(run, llm);
+    return { run, llm };
+  }
+
+  it("tetap menunggu restu, dan kartunya menyebut uangnya milik siapa", async () => {
+    const { run, llm } = await command({ order_code: "KTH-1015" });
+    expect(await readMoney("KTH-1015")).toMatchObject({ status: "paid", refunds: [] });
+    const [approval] = await readApprovals();
+    expect(approval?.card.impact[0]).toEqual({ label: "Pelanggan", after: "Mbak Intan" });
+    expect(approval?.card.quote).toBe("Kembalikan dana KTH-1015, barangnya salah kirim.");
+
+    await decide({ kind: "approve" });
+    await work(run, llm);
+    expect(await readMoney("KTH-1015")).toMatchObject({ status: "refunded", refundedIdr: 148_000 });
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "Laporan." });
+  });
+
+  it.each([
+    ["tanpa kodenya, disuruh mencari dulu", {}, "ORDER_CODE_REQUIRED", "Isi order_code. Cari dulu pesanannya."],
+    ["yang belum dibayar", { order_code: "KTH-1012" }, "POLICY_DENIED", "Tidak ada pembayaran di toko ini untuk KTH-1012 yang bisa dikembalikan."],
+  ])("%s", async (_case, args, code, message) => {
+    const { run, llm } = await command(args);
+    expect(await resultsOf(run)).toEqual([{ tool: "issue_refund", code }]);
+    expect(JSON.stringify(llm.seen.at(-1)?.messages.at(-1))).toContain(message);
+    expect(await readApprovals()).toEqual([]);
   });
 });
 

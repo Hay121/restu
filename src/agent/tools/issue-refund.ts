@@ -27,11 +27,11 @@ export const issueRefund = defineTool({
   label: "Refund",
   description:
     "Mengembalikan dana pesanan yang sudah dibayar, seluruhnya atau untuk sebagian barang. Jumlahnya dihitung sistem. " +
-    "Pakai bila pelanggan meminta uangnya kembali dan masalahnya sudah jelas. Satu pembayaran hanya bisa dikembalikan satu kali.",
+    "Pakai bila pelanggan meminta uangnya kembali dan masalahnya sudah jelas, atau bila pemilik memerintahkannya. Satu pembayaran hanya bisa dikembalikan satu kali.",
   input: asked as z.ZodType<Input>,
   ownerInput: asked.extend({ amount_idr: z.number().int().min(1) }),
   risk: "money_out",
-  scopes: ["customer", "event"],
+  scopes: ["customer", "event", "mission"],
   source: "pembayaran",
   load: (tx, { order_code: code, items }, ctx) => planRefund(tx, { reach: reachOf(ctx), code, items }),
   rule({ input, facts, ctx }) {
@@ -41,13 +41,14 @@ export const issueRefund = defineTool({
   },
   usage: async (tx, { ctx }) => ({ fuse: "refunds_per_day", total: (await countRefunds(tx, ctx.now)) + 1 }),
   card({ facts, ctx }) {
-    const { order, payment, goods, amountIdr, isWhole, courier, isInStore, history } = allowed(facts);
+    const { order, payment, goods, amountIdr, isWhole, courier, isInStore, history, customerName } = allowed(facts);
     return {
       title: `Kembalikan ${formatRupiah(amountIdr)} untuk pesanan ${order.code}`,
       button: "Kembalikan",
       risk: "tinggi",
       undo: "Tidak bisa dibatalkan.",
       impact: [
+        ...(ctx.serving ? [] : [{ label: "Pelanggan", after: customerName }]), // Selain di misi, kartunya sudah menyebutnya.
         goodsLine(goods.map(({ qty, name }) => ({ qty, name, note: null }))),
         { label: "Dibayar pelanggan", after: formatRupiah(payment.amountIdr) },
         { label: "Stok", after: isInStore ? "Barangnya kembali ke stok, karena belum dikirim" : "Tidak berubah, karena barangnya sudah keluar dari toko" },

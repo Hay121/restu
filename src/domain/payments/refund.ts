@@ -5,6 +5,7 @@ import type { Tx } from "../../db/tenant.ts";
 import { applyDiscount, formatRupiah } from "../../lib/money.ts";
 import { recordAudit } from "../audit/record.ts";
 import { returnToStock } from "../catalog/stock.ts";
+import { findCustomer } from "../customers/find.ts";
 import { BusinessError } from "../errors.ts";
 import { isWithin, listOrderItems, type OrderReach } from "../orders/find.ts";
 import { moveOrder } from "../orders/status.ts";
@@ -25,18 +26,21 @@ export type RefundPlan = {
   courier: Shipment | null; // Sudah dipesan, tetapi paketnya belum dijemput.
   isInStore: boolean; // Barangnya belum pernah keluar, jadi bisa kembali ke stok.
   history: Awaited<ReturnType<typeof readRefundHistory>>;
+  customerName: string;
 };
 
 // Rencana refund, atau problem bila tidak ada pembayaran yang boleh dikembalikan (INV-03).
 export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: string; items?: Wanted[] }): Promise<RefundPlan | { problem: string }> {
   const { reach, code, items } = request;
+  const isWholeStore = reach === "whole_store";
+  if (isWholeStore && !code) throw new BusinessError("ORDER_CODE_REQUIRED", "Isi order_code. Cari dulu pesanannya.");
   const paid = await listPaid(tx, reach);
   const open = paid.filter(({ payment }) => payment.refundedIdr === 0);
   if (!code && open.length > 0) throw new BusinessError("ORDER_CODE_REQUIRED", await askWhichOrder(tx, open));
 
   // Pesanan orang lain, pesanan karangan, dan pesanan yang belum dibayar dijawab dengan kalimat yang sama (INV-06).
   const bill = paid.find(({ order }) => order.code === code);
-  if (!bill) return { problem: `Tidak ada pembayaran pelanggan ini${code ? ` untuk ${code}` : ""} yang bisa dikembalikan.` };
+  if (!bill) return { problem: `Tidak ada pembayaran ${isWholeStore ? "di toko ini" : "pelanggan ini"}${code ? ` untuk ${code}` : ""} yang bisa dikembalikan.` };
   const { order, payment } = bill;
   if (payment.refundedIdr > 0) {
     const problem = `Dana ${order.code} sudah pernah dikembalikan ${formatRupiah(payment.refundedIdr)}. Satu pembayaran hanya bisa dikembalikan satu kali.`;
@@ -56,6 +60,7 @@ export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: st
     courier: order.status === "processing" ? await findActiveShipment(tx, order.id) : null,
     isInStore: await isInStore(tx, order),
     history: await readRefundHistory(tx, order),
+    customerName: (await findCustomer(tx, order.customerId)).displayName,
   };
 }
 
