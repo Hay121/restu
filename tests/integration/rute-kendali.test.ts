@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { listConversations } from "@/agent/runtime/conversations";
 import { readStage } from "@/agent/trace/stage";
 import { POST as pause } from "@/app/api/agent/pause/route";
@@ -60,6 +60,11 @@ const buttons = {
 };
 const names = Object.keys(buttons) as (keyof typeof buttons)[];
 const setStatus = (status: "agent" | "human") => inStore((tx) => tx.update(conversations).set({ status }).where(eq(conversations.id, conversationId)));
+// Batasnya dihitung menurut menit jam dinding, jadi tanpa ini tesnya gagal bila menitnya berganti di tengah jalan.
+const freezeClock = () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => void vi.useRealTimers());
+};
 const workScheduled = async () => {
   for (const [job] of scheduled.mock.calls) await job();
   return inStore((tx) => tx.select().from(agentRuns));
@@ -169,6 +174,7 @@ it("yang dikembalikan sebelum dibalas langsung dijadwalkan untuk agen", async ()
 });
 
 it("Coba lagi memotong jatah pesan, dan berhenti begitu jatahnya habis", async () => {
+  freezeClock();
   const exhaust = () => inStore((tx) => tx.update(messages).set({ attempts: 3 }));
   await exhaust();
   expect(await (await buttons["Coba lagi"]()).json()).toMatchObject({ activity: "working" });
@@ -181,6 +187,7 @@ it("Coba lagi memotong jatah pesan, dan berhenti begitu jatahnya habis", async (
 });
 
 it("Kirim misi: dikerjakan sesudah jawabannya sampai, dan jatahnya terpisah dari jatah pesan per menit", async () => {
+  freezeClock();
   const text = "Tagih yang belum bayar.";
   expect(await (await buttons["Kirim misi"]({ text: `  ${text}  ` })).json()).toMatchObject({ customerId: sari, askAgainMs: 0 });
   expect(scheduled).toHaveBeenCalledTimes(1);
