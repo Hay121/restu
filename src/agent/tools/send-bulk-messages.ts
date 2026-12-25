@@ -107,11 +107,11 @@ function problemNow({ payment_link: wantsLink }: BulkMessage, contact: Contact):
 const recipientsOn = (card: ApprovalCard | null): Recipient[] => (card?.form?.field === "messages" ? card.form.recipients : []);
 
 // Pesannya ditulis untuk keadaan saat itu, dan sistem tidak menebak maksud kalimatnya. Pesanan lunas yang lalu disiapkan atau
-// dikirim masih wajar dikabari. Yang dilewati: yang tadinya belum dibayar, yang batal atau dananya kembali, dan yang isinya lain.
+// dikirim masih wajar dikabari. Yang dilewati: yang tadinya belum dibayar, yang dananya kembali, dan yang isinya lain.
 function whyOutdated({ order: { status, totalIdr } }: Contact, asked: Recipient | undefined): string | null {
   if (!asked) return null;
   const wasUnpaid = asked.status === "draft" || asked.status === "awaiting_payment";
-  if (status !== asked.status && (wasUnpaid || status === "cancelled" || status === "refunded")) {
+  if (status !== asked.status && (wasUnpaid || status === "refunded")) {
     return `statusnya berubah jadi ${STATUS_TEXT[status]} sejak pesannya ditulis`;
   }
   return totalIdr === asked.totalIdr ? null : "isi pesanannya berubah sejak pesannya ditulis";

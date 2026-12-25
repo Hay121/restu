@@ -5,13 +5,13 @@ import type { Tx } from "../../db/tenant.ts";
 type Event = typeof webhookEvents.$inferSelect;
 export type ProviderEvent = Pick<Event, "provider" | "eventId" | "kind" | "providerRef">;
 
-// Kabar dari penyedia (webhook) yang sudah diperiksa pengirimnya. Penyedia mengulang kabar yang sama sampai dijawab, jadi
-// yang sudah selesai dilewati (PRD §6.9). Yang belum selesai mendapat jatah percobaan baru.
+// Kabar dari penyedia (webhook) yang sudah diperiksa pengirimnya. Penyedia mengulang kabar yang sama sampai dijawab. Yang
+// kembar tidak disimpan dua kali (PRD §6.9), hanya mendapat jatah percobaan baru.
 export async function saveEvent(tx: Tx, tenantId: string, event: ProviderEvent) {
   await tx
     .insert(webhookEvents)
     .values({ tenantId, ...event })
-    .onConflictDoUpdate({ target: [webhookEvents.provider, webhookEvents.eventId], set: { attempts: 0 }, setWhere: isNull(webhookEvents.processedAt) });
+    .onConflictDoUpdate({ target: [webhookEvents.provider, webhookEvents.eventId], set: { attempts: 0 } });
 }
 
 // Dari yang paling lama. Kapan boleh dicoba lagi, dan kapan berhenti, diatur fungsi yang juga dipakai penyapu
