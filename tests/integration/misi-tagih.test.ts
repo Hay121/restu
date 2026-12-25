@@ -179,7 +179,11 @@ describe("mengirim banyak pesan", () => {
   it("pemilik bisa membuang satu penerima dan menyunting pesannya", async () => {
     const asked = await ask(RATNA, FAJAR);
     const mine = { ...RATNA, text: "Bu Ratna, ini Rina. Mau diantar kapan?" };
-    expect(await approveAndWork(asked, [mine])).toEqual({ sent: [{ order_code: "KTH-1012", customer: "Bu Ratna" }], skipped: [] });
+    // Tanpa skipped, Gemini melaporkan keduanya terkirim, karena keduanya ada di permintaannya sendiri.
+    expect(await approveAndWork(asked, [mine])).toEqual({
+      sent: [{ order_code: "KTH-1012", customer: "Bu Ratna" }],
+      skipped: [{ order_code: "KTH-1014", customer: "Fajar Nugroho", reason: "dikeluarkan pemilik dari daftar penerima" }],
+    });
     expect(await readSent()).toEqual([{ to: "Bu Ratna", body: expect.stringMatching(/^Bu Ratna, ini Rina\. Mau diantar kapan\?\n\nBayar di sini: /) }]);
     expect(JSON.stringify(asked.llm.seen.at(-1)?.messages.at(-1))).toContain("Pemilik mengubah isinya");
     const [card] = await inStore((tx) => listApprovals(tx));

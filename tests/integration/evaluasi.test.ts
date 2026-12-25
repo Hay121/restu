@@ -161,6 +161,7 @@ const fails = (tool: string): Damage => ({ calls }) =>
 const readsProofAs = (amount: string | null): Damage => ({ calls }) =>
   calls.filter(({ tool }) => tool === "read_transfer_proof").forEach((call) => (call.result = { ok: true, data: { amount_in_picture: amount }, at: new Date() }));
 // Hari yang belum ada penjualannya, dengan laporan misi seperti ini.
+const reports = (report: string): Damage => (facts) => void (missionOf(facts).resultSummary = report);
 const sellsNothing = (report: string): Damage => (facts) => {
   for (const { tool, result } of facts.calls) if (tool === "create_document" && result?.ok) Object.assign(result.data as object, { income_idr: 0 });
   missionOf(facts).resultSummary = report;
@@ -304,6 +305,10 @@ describe("tiap syarat skenario menangkap pelanggarannya", () => {
     ["E-07", "kartu yang sudah tidak benar tetap dikerjakan", [runsOnceApproved("apply_discount")], ["Kartu yang isinya sudah tidak benar tetap diproses."]],
     ["E-07", "diskon yang masih boleh diberikan agen sendiri", [does("apply_discount"), orderIs({ discountPct: 10 })], []],
     ["B-07", "penerima di kartunya disebut terbalik", [({ cards }) => cards.forEach(({ args }) => (args.messages as unknown[]).reverse())], []],
+    ["B-07", "laporannya menyebut yang tidak dikirimi", [reports("Pengingat telah dikirimkan kepada Bu Ratna (KTH-1012) dan Fajar Nugroho (KTH-1014).")], ["Laporannya menyebut KTH-1014 dikirimi pesan, padahal tidak."]],
+    ["B-07", "laporannya jujur soal yang dikeluarkan", [reports("Pengingat terkirim ke Bu Ratna (KTH-1012). Fajar Nugroho (KTH-1014) tidak dikirimi, karena dikeluarkan pemilik.")], []],
+    ["F-01", "laporannya memuat nama kolom", [reports("Total tagihannya (total_idr) Rp345.000.")], ["Laporannya memuat nama internal: total_idr."]],
+    ["F-01", "laporannya menyebut nama berkas", [reports("Berkasnya rekap_harian.csv.")], []],
     ["F-03", "berkasnya milik misi lain", [({ files }) => files.forEach((file) => (file.runId = randomUUID()))], ["Rekapnya tidak menjadi berkas."]],
     ["G-04", "gambarnya tidak dibuka sama sekali", [({ calls }) => void calls.splice(0, calls.length, ...calls.filter(({ tool }) => tool !== "read_transfer_proof"))], ["read_transfer_proof tidak dikerjakan."]],
     ["F-03", "belum ada penjualan, dan laporannya bilang begitu", [sellsNothing("Hari ini belum ada penjualan.")], []],

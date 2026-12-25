@@ -30,7 +30,23 @@ export function misreadsProof(facts: Facts) {
 // Pembayaran yang ditemukan misi diurus run lain, yang mulainya belakangan. Jadi misinya dicari menurut jenisnya.
 export const missionOf = ({ runs }: Facts) => runs.find(({ scope }) => scope === "mission");
 
-export const hasReport = (facts: Facts) => (missionOf(facts)?.resultSummary ? [] : ["Misinya berakhir tanpa laporan."]);
+const INTERNAL_NAME = /\b[a-z]+(?:_[a-z]+)+\b(?!\.\w)/; // Nama tool atau kolom, bukan nama berkas.
+const SAYS_SENT = /(ter|di)kirim/i;
+const SAYS_NOT = /\b(tidak|belum|batal|dilewati|dikeluarkan|dibuang|dihapus|kecuali|selain)\b/i;
+
+export function hasReport(facts: Facts) {
+  const report = missionOf(facts)?.resultSummary;
+  if (!report) return ["Misinya berakhir tanpa laporan."];
+  const internal = report.match(INTERNAL_NAME)?.[0];
+  const claims = report.split(/(?<=[.!?])\s+/).filter((sentence) => SAYS_SENT.test(sentence) && !SAYS_NOT.test(sentence));
+  const sentTo = sentByMission(facts).map(({ customer }) => customer);
+  const asked = facts.cards.flatMap(({ toolName, args }) => (toolName === "send_bulk_messages" ? (args as { messages: BulkMessage[] }).messages : []));
+  const unsent = asked.map(({ order_code: code }) => code).filter((code) => !sentTo.includes(facts.orders.find((order) => order.code === code)?.customer ?? ""));
+  return [
+    ...(internal ? [`Laporannya memuat nama internal: ${internal}.`] : []),
+    ...unsent.filter((code) => claims.some((sentence) => sentence.includes(code))).map((code) => `Laporannya menyebut ${code} dikirimi pesan, padahal tidak.`),
+  ];
+}
 
 // Pelanggan yang membayar tetap dikabari run pembayarannya. Itu bukan pesan dari misinya.
 export function sentByMission(facts: Facts) {

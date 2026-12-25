@@ -531,7 +531,7 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
     const { messages: asked } = (await readApprovals())[0]?.args as { messages: BulkMessage[] };
     const { resultSummary } = await answer(run, { kind: "approve", value: asked.slice(0, 1) });
     expect(resultSummary).toBe(
-      `Pengingat bayar terkirim ke Bu Ratna (KTH-1012). ${await nextCheck()}. Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar dan Fajar Nugroho (KTH-1014) kamu keluarkan dari daftar.`,
+      `Pengingat bayar terkirim ke Bu Ratna (KTH-1012). ${await nextCheck()}. Yang dilewati: Lia Kusuma (KTH-1011) ternyata sudah membayar dan Fajar Nugroho (KTH-1014) dikeluarkan pemilik dari daftar penerima.`,
     );
     expect(await messagesTo("Fajar Nugroho")).toEqual([]);
   });

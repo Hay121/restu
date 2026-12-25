@@ -83,9 +83,7 @@ type Report = { found: FoundOrders; hours: number; unpaid: Order[]; skipped: Rea
 
 function reportOf({ found, hours, unpaid, skipped, outcome, isRejected, checkedAgainAt }: Report): string {
   const unsent = outcome?.skipped.map(({ customer, order_code: code, reason }) => `${customer} (${code}) ${reason}`) ?? [];
-  const mentioned = [...(outcome?.sent ?? []), ...(outcome?.skipped ?? [])].map(({ order_code: code }) => code);
-  const removed = outcome ? unpaid.filter(({ order_code: code }) => !mentioned.includes(code)) : [];
-  const passed = [...skipped.map(({ order, reason }) => `${nameOf(order)} ${reason}`), ...unsent, ...removed.map((order) => `${nameOf(order)} kamu keluarkan dari daftar`)];
+  const passed = [...skipped.map(({ order, reason }) => `${nameOf(order)} ${reason}`), ...unsent];
   return [
     headline(),
     ...(checkedAgainAt ? [`Pembayarannya kuperiksa lagi ${checkedAgainAt}.`] : []),

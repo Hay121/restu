@@ -58,6 +58,8 @@ it("tiap jenis run hanya membaca tugas dan tool-nya sendiri", () => {
   expect(event).toContain("book_courier");
   for (const tool of ["upsert_draft_order", "apply_discount", "create_payment_link", "handover_to_human"]) expect(event).not.toContain(tool);
   expect(mission).toContain("query_orders");
+  expect(mission).toContain("Yang selesai hanya yang disebut hasil tool, bukan semua yang kamu minta");
+  for (const text of [customer, mission]) expect(text).toContain("tanpa nama tool atau nama kolom");
   expect(mission).toContain("Menulis pesan untuk pelanggan (hanya lewat send_bulk_messages)");
   for (const [scope, text] of [["customer", customer], ["event", event], ["mission", mission]] as const) {
     const usable = TOOLS.filter(({ scopes }) => scopes.includes(scope)).map(({ name }) => name);

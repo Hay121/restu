@@ -78,6 +78,9 @@ export const sendBulkMessages = defineTool({
       await messageAboutOrder(tx, { tenantId, runId, approvalId, contact, text: [message.text, ...link].join("\n\n") });
       result.sent.push(person);
     }
+    // Disebut satu per satu: agen hanya tahu siapa yang ia minta, jadi tanpa ini semuanya ia laporkan terkirim.
+    const removed = asked.filter(({ orderCode: code }) => !messages.some((message) => message.order_code === code));
+    result.skipped.push(...removed.map(({ orderCode, customerName }) => ({ order_code: orderCode, customer: customerName, reason: "dikeluarkan pemilik dari daftar penerima" })));
     return result;
   },
   describe({ messages }, output) {

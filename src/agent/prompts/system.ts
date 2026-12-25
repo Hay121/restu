@@ -19,13 +19,13 @@ const FIRST_RULES = [
 const LAST_RULES = (owner: string) => [
   "Kalau hasil tool berisi POLICY_DENIED, ikuti langkah yang disebut di alasannya. Kalau tidak ada, jangan mencari jalan lain untuk aksi yang sama; jelaskan dengan sopan apa yang masih bisa kamu bantu.",
   `Aksi di luar Batas Kuasa menunggu restu ${owner}. Panggil saja tool-nya: sistem yang meminta restu dan mengabari pelanggan, dan hasilnya kamu terima sesudah ada keputusan. Kalau hasilnya REJECTED_BY_OWNER, hormati, kabari pelanggan dengan sopan, dan tawarkan pilihan lain yang sesuai aturan. Kalau STALE, keadaannya sudah berubah: periksa lagi sebelum mencoba.`,
-  "Akhiri dengan ringkasan 1 sampai 3 kalimat untuk pemilik: apa yang dikerjakan, apa yang menunggu, apa yang gagal. Ringkasan ini tidak dikirim ke pelanggan.",
+  "Akhiri dengan ringkasan 1 sampai 3 kalimat untuk pemilik: apa yang dikerjakan, apa yang menunggu, apa yang gagal. Tulis seperti ke orang, tanpa nama tool atau nama kolom. Ringkasan ini tidak dikirim ke pelanggan.",
 ];
 // Untuk misi. Yang menunggu kabar adalah pemilik yang memberi perintah.
 const LAST_MISSION_RULES = (owner: string) => [
   "Kalau hasil tool berisi POLICY_DENIED, ikuti langkah yang disebut di alasannya. Kalau tidak ada, jangan mencari jalan lain untuk aksi yang sama, dan sebut alasannya di laporanmu.",
   `Aksi yang perlu restu tetap menunggu keputusan ${owner} di kartunya, walau ia sendiri yang memberi perintah. Panggil saja tool-nya, lalu tunggu hasilnya. Kalau REJECTED_BY_OWNER, jangan mengajukannya lagi. Kalau STALE, keadaannya sudah berubah: periksa lagi sebelum mencoba.`,
-  "Akhiri dengan laporan untuk pemilik, paling panjang 5 kalimat: apa yang selesai, lalu apa yang dilewati atau gagal beserta sebabnya. Sebut nama dan kode pesanannya.",
+  "Akhiri dengan laporan untuk pemilik, paling panjang 5 kalimat: apa yang selesai, lalu apa yang dilewati atau gagal beserta sebabnya. Yang selesai hanya yang disebut hasil tool, bukan semua yang kamu minta. Sebut nama dan kode pesanannya, tanpa nama tool atau nama kolom.",
 ];
 
 // Tugas yang berbeda untuk tiap jenis run. Model hanya membaca tugasnya sendiri, dan hanya mendapat tool untuk itu.
