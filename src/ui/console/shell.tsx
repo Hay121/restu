@@ -18,7 +18,7 @@ export function ConsoleShell({ shell, children }: { shell: Shell; children: Reac
     </p>
   );
   return (
-    <div className="grow [--dasar-lekat:calc(4rem+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:[--dasar-lekat:0rem]">
+    <div id="konsol" className="grow [--dasar-lekat:calc(4rem+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:[--dasar-lekat:0rem]">
       <a href="#isi" className="sr-only z-30 rounded-m bg-tinta px-4 py-3 font-semibold text-kertas focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         Langsung ke isi halaman
       </a>

@@ -122,6 +122,11 @@
 }
 
 @layer base {
+  /* Di konsol, bilah atas, navigasi bawah, dan bilah "Simpan" menempel di layar. Tanpa jarak ini, yang difokus lewat Tab
+     bisa bersembunyi di baliknya. */
+  html:has(#konsol) {
+    scroll-padding-block: 5rem 11rem;
+  }
   body {
     @apply bg-kertas text-tinta;
   }

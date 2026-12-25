@@ -17,7 +17,7 @@ export function MissionSheet({ mission, cards, decisions, now, ownerName, custom
   const hasPlan = plan.length > 0;
   return (
     <section aria-label="Misi terakhir">
-      <h2 tabIndex={-1} className="scroll-mt-20 text-xl leading-snug font-bold text-pretty wrap-anywhere">
+      <h2 tabIndex={-1} className="text-xl leading-snug font-bold text-pretty wrap-anywhere">
         {goal}
       </h2>
       <p className="mt-1 text-sm text-tinta-2">

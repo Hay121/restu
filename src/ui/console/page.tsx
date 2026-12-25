@@ -11,7 +11,7 @@ type PageProps = {
 
 // Judul dan lebar yang sama untuk semua halaman konsol.
 export const Page = ({ title, back, action, note, children }: PageProps) => (
-  <main id="isi" tabIndex={-1} className={`mx-auto w-full max-w-5xl scroll-mt-20 px-5 pb-12 outline-none lg:px-8 ${back ? "pt-2 lg:pt-3" : "pt-5 lg:pt-7"}`}>
+  <main id="isi" tabIndex={-1} className={`mx-auto w-full max-w-5xl px-5 pb-12 outline-none lg:px-8 ${back ? "pt-2 lg:pt-3" : "pt-5 lg:pt-7"}`}>
     {back && (
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         <ConsoleLink href={back.href} className="-ml-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-tinta-2 underline-offset-4 hover:underline">
