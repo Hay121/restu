@@ -28,9 +28,9 @@ export const DecisionHistory = ({ decisions, ownerName, isAtOrigin = false }: { 
   </ol>
 );
 
-function howOf({ status, isQuestion }: Decision): string {
+function howOf({ status, isQuestion, via }: Decision): string {
   if (status === "expired") return "waktunya habis";
   if (status === "cancelled") return "dibatalkan";
-  if (!isQuestion) return "diputuskan lewat web";
-  return status === "rejected" ? "dilewati lewat web" : "dijawab lewat web";
+  const verb = isQuestion ? (status === "rejected" ? "dilewati" : "dijawab") : "diputuskan";
+  return `${verb} lewat ${via === "telegram" ? "Telegram" : "web"}`;
 }

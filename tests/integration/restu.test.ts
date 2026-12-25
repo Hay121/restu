@@ -142,6 +142,26 @@ describe("saat agen meminta restu", () => {
   });
 });
 
+describe("lewat mana pemilik memutuskan", () => {
+  it.each([
+    ["web", undefined, "Disetujui pemilik: Tagih Rp107.000 untuk pesanan KTH-1016"],
+    ["telegram", "telegram" as const, "Disetujui pemilik lewat Telegram: Tagih Rp107.000 untuk pesanan KTH-1016"],
+  ])("%s, tercatat di kartunya dan di audit", async (recorded, via, summary) => {
+    const { run } = await askToBill();
+    const [asked] = await readApprovals();
+    await decideApproval({ tenantId: run.tenantId, approvalId: asked?.id ?? "", via }, { kind: "approve", messagesSeen: 0 });
+    expect(await readApprovals()).toMatchObject([{ status: "approved", decidedVia: recorded }]);
+    expect(await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "approval.approved")))).toMatchObject([{ actorType: "owner", summary }]);
+  });
+
+  it("kosong bila waktunya yang habis, bukan pemilik yang memutuskan", async () => {
+    const { run } = await askToBill();
+    const [asked] = await readApprovals();
+    await decideApproval({ tenantId: run.tenantId, approvalId: asked?.id ?? "", via: "telegram" }, { kind: "reject" }, new Date(Date.now() + HOUR_MS));
+    expect(await readApprovals()).toMatchObject([{ status: "expired", decidedVia: null }]);
+  });
+});
+
 describe("kartu yang lewat waktunya", () => {
   const later = () => new Date(Date.now() + HOUR_MS);
 

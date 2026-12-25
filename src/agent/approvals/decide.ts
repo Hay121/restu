@@ -15,7 +15,9 @@ import { canonical, isQuestion, isSealed, sealOf, type Approval } from "./seal.t
 // value: isian di kartunya, misalnya persen diskon atau daftar pesannya. Kosong berarti disetujui apa adanya. Untuk pertanyaan, isinya jawabannya.
 // messagesSeen: banyaknya pesan susulan pelanggan yang sudah tampil saat pemilik menekan tombolnya.
 export type OwnerDecision = { kind: "approve"; value?: unknown; messagesSeen: number } | { kind: "reject"; note?: string };
-type Outcome = Pick<Approval, "finalArgs"> & { status: Exclude<Approval["status"], "pending">; note?: string };
+type Channel = NonNullable<Approval["decidedVia"]>;
+// via kosong bila bukan pemilik yang memutuskan.
+type Outcome = Pick<Approval, "finalArgs"> & { status: Exclude<Approval["status"], "pending">; note?: string; via?: Channel };
 type Run = typeof agentRuns.$inferSelect;
 type Pending = Approval & { run: Run };
 type Withdrawal = { status: "expired" | "cancelled"; note: string };
@@ -32,15 +34,16 @@ const VERB: Record<Approval["status"], string> = {
 };
 const ANSWER_VERB: Partial<typeof VERB> = { approved: "Dijawab pemilik", rejected: "Tidak dijawab pemilik" };
 
-// Keputusan pemilik. Hanya dipanggil rute yang sudah memeriksa sesinya, tidak pernah oleh tool (INV-09).
+// Keputusan pemilik. Hanya dipanggil yang sudah memeriksa wewenangnya, yaitu sesi di web atau akun yang tertaut di Telegram,
+// dan tidak pernah oleh tool (INV-09).
 // Aksinya tidak dikerjakan di sini: run-nya dibangunkan, lalu memeriksa ulang keadaan sebelum mengerjakannya.
-export function decideApproval(ref: { tenantId: string; approvalId: string }, decision: OwnerDecision, now = new Date()) {
-  return withTenant(ref.tenantId, async (tx) => {
-    const approval = await takePending(tx, ref.approvalId);
+export function decideApproval({ tenantId, approvalId, via = "web" }: { tenantId: string; approvalId: string; via?: Channel }, decision: OwnerDecision, now = new Date()) {
+  return withTenant(tenantId, async (tx) => {
+    const approval = await takePending(tx, approvalId);
     if (!approval) throw new BusinessError("ALREADY_DECIDED", "Kartu ini sudah diputuskan atau dibatalkan.");
     const withdrawal = await whyWithdrawn(tx, approval, now);
     if (withdrawal) return withdraw(tx, approval, withdrawal);
-    if (decision.kind === "reject") return wake(tx, approval, { status: "rejected", finalArgs: null, note: decision.note });
+    if (decision.kind === "reject") return wake(tx, approval, { status: "rejected", finalArgs: null, note: decision.note, via });
 
     const tool = findTool(approval.toolName);
     if (!isSealed(approval) || !tool) {
@@ -53,9 +56,9 @@ export function decideApproval(ref: { tenantId: string; approvalId: string }, de
     }
     const { value } = decision;
     // Jawaban bukan ubahan atas permintaan aslinya, jadi statusnya tetap disetujui. Tanpa jawaban, pemeriksaannya gagal.
-    if (isQuestion(approval)) return wake(tx, approval, { status: "approved", finalArgs: await checkEdit(tx, approval, tool, value) });
-    if (value === undefined || canonical(value) === canonical(formValue(approval))) return wake(tx, approval, { status: "approved", finalArgs: null });
-    return wake(tx, approval, { status: "edited_approved", finalArgs: await checkEdit(tx, approval, tool, value) });
+    if (isQuestion(approval)) return wake(tx, approval, { status: "approved", finalArgs: await checkEdit(tx, approval, tool, value), via });
+    if (value === undefined || canonical(value) === canonical(formValue(approval))) return wake(tx, approval, { status: "approved", finalArgs: null, via });
+    return wake(tx, approval, { status: "edited_approved", finalArgs: await checkEdit(tx, approval, tool, value), via });
   });
 }
 
@@ -149,12 +152,12 @@ async function withdraw(tx: Tx, approval: Pending, { status, note }: Withdrawal)
   return { status, conversationId };
 }
 
-async function record(tx: Tx, approval: Approval, { status, finalArgs, note }: Outcome) {
+async function record(tx: Tx, approval: Approval, { status, finalArgs, note, via }: Outcome) {
   const { tenantId, id } = approval;
   const verb = (isQuestion(approval) && ANSWER_VERB[status]) || VERB[status];
   await tx
     .update(approvals)
-    .set({ status, finalArgs, decisionNote: note ?? null, decidedAt: new Date(), seal: sealOf({ ...approval, status, finalArgs }) })
+    .set({ status, finalArgs, decisionNote: note ?? null, decidedAt: new Date(), decidedVia: via ?? null, seal: sealOf({ ...approval, status, finalArgs }) })
     .where(eq(approvals.id, id));
   await recordAudit(tx, {
     tenantId,
@@ -162,7 +165,7 @@ async function record(tx: Tx, approval: Approval, { status, finalArgs, note }: O
     action: `approval.${status}`,
     entityType: "approval",
     entityId: id,
-    summary: `${verb}: ${approval.card.title}`,
+    summary: `${verb}${via === "telegram" ? " lewat Telegram" : ""}: ${approval.card.title}`,
     data: note ? { note } : {},
   });
 }

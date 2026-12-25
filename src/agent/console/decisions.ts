@@ -63,6 +63,7 @@ export async function listHistory(tx: Tx, tab: HistoryTab) {
       isQuestion: isQuestion(approval),
       decidedAt: formatWib(decidedAt),
       time: formatClock(decidedAt),
+      via: approval.decidedVia,
       change: changeOf(approval),
       note: decisionNote,
       outcome: outcomeOf(approval, result, isRunOver),

@@ -16,7 +16,7 @@ const pending: ConsoleCard = {
 };
 const fromMission = { customerId: null, customerName: null, conversationId: null };
 const decision: Decision = {
-  id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", title: card.title, isQuestion: false, decidedAt: "25 Des 2026, 14.02 WIB", time: "14.02",
+  id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", title: card.title, isQuestion: false, decidedAt: "25 Des 2026, 14.02 WIB", time: "14.02", via: "web",
   change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" }, runId: "r1", conversationId: "c1",
 };
 const stack = (cards: ConsoleCard[], change: { limit?: number; isAtOrigin?: boolean; history?: Decision[] } = {}) =>
@@ -84,6 +84,11 @@ describe("riwayat keputusan", () => {
   it("di halaman asalnya sendiri, asal dan jalan ke Jejaknya tidak disebut lagi", () => {
     const html = markupOf(DecisionHistory, { decisions: [decision], ownerName: "Rina", isAtOrigin: true });
     expect(textOf(html)).not.toMatch(/Dimas Aryo|Jejak/);
+  });
+
+  it("yang diputuskan lewat Telegram menyebutnya", () => {
+    expect(textOf(show({ via: "telegram" }))).toContain("Dimas Aryo, diputuskan lewat Telegram 25 Des 2026");
+    expect(textOf(show({ via: "telegram", isQuestion: true, status: "rejected" }))).toContain("dilewati lewat Telegram");
   });
 
   it("yang dari misi menyebut misinya", () => {

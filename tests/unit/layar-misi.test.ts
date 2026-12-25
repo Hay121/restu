@@ -21,7 +21,7 @@ const pending: ConsoleCard = {
 };
 const decision: Decision = {
   id: "a1", status: "approved", customerId: null, customerName: null, conversationId: null, runId: "m1", title: pending.card.title, isQuestion: false,
-  decidedAt: "25 Des 2026, 14.01 WIB", time: "14.01", change: null, note: null, outcome: { isDone: true, text: "2 pesan terkirim" },
+  decidedAt: "25 Des 2026, 14.01 WIB", time: "14.01", via: "web", change: null, note: null, outcome: { isDone: true, text: "2 pesan terkirim" },
 };
 
 describe("misi yang dibuka", () => {
