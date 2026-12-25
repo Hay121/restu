@@ -9,8 +9,9 @@ import { SCRIPT_MODEL_ID } from "../src/agent/llm/demo-script.ts";
 import type { StageView } from "../src/agent/trace/stage.ts";
 import { GUIDE, type GuideStep } from "../src/domain/demo/scenarios.ts";
 import { changeBetween, type Frame, type Recording } from "../src/lib/recording.ts";
+import { visitorOf, type Visit } from "./visitor.ts";
 
-const site = new URL(process.argv[2] ?? "http://localhost:3000").origin;
+const { visit, stageOf } = visitorOf(new URL(process.argv[2] ?? "http://localhost:3000").origin);
 const folder = new URL("../src/app/tur/rekaman/", import.meta.url);
 // Ponsel siapa yang terlihat. Misi tagihnya mengirim pesan ke Fajar, jadi hasilnya ikut tampil.
 const PHONES: Record<number, string> = { 1: "Sari Wulandari", 2: "Dimas Aryo", 3: "Sari Wulandari", 5: "Fajar Nugroho" };
@@ -18,23 +19,6 @@ const OWNERS_DISCOUNT = 15; // Yang diminta 20%. Pemilik mengubahnya, seperti di
 const LOOK_MS = 2_000; // Penonton melihat keadaan awalnya dulu.
 const THINK_MS = 5_000; // Pemilik membaca kartunya sebelum memutuskan.
 const LIMIT_MS = 4 * 60_000;
-
-async function call(path: string, cookie: string, body?: object): Promise<StageView> {
-  const options = body && { method: "POST", headers: { origin: site, cookie, "content-type": "application/json" }, body: JSON.stringify(body) };
-  const response = await fetch(site + path, options ?? { headers: { cookie } });
-  if (!response.ok) throw new Error(`${path} dijawab ${response.status}: ${await response.text()}`);
-  return response.json();
-}
-
-async function openStore() {
-  const response = await fetch(`${site}/api/demo/start`, { method: "POST", headers: { origin: site }, redirect: "manual" });
-  const target = response.headers.get("location");
-  if (target !== "/demo") throw new Error(`Toko demonya tidak terbuka, malah diarahkan ke ${target}.`);
-  const [cookie = ""] = (response.headers.getSetCookie()[0] ?? "").split(";");
-  const page = await (await fetch(`${site}/demo`, { headers: { cookie } })).text();
-  const customers = new Map([...page.matchAll(/<option value="([^"]+)"[^>]*>([^<]+)</g)].map(([, id, name]) => [name, id]));
-  return { cookie, customers };
-}
 
 // Yang tidak dipakai layar tayangan tidak ikut disimpan, termasuk pekerjaan sebelum rekaman ini (known). Tautan dan berkasnya
 // dibuang, karena tokonya nanti terhapus.
@@ -46,12 +30,15 @@ function clean(view: StageView, known: string[]): StageView {
   return JSON.parse(JSON.stringify(lean).replaceAll(/https?:\/\/[^\s"\\]+/g, (link) => (link.includes("/kuitansi/") ? "(tautan kuitansi)" : "(tautan bayar)")));
 }
 
-async function record({ number, text }: GuideStep, { cookie, customers }: Awaited<ReturnType<typeof openStore>>): Promise<Recording<StageView>> {
-  const customerId = customers.get(PHONES[number] ?? "");
-  const read = (after: number) => call(`/api/sync?customer=${customerId}&after=${after}`, cookie);
-  const press = (path: string, body: object) => call(`/api/${path}`, cookie, { customerId, ...body });
+async function record({ number, text }: GuideStep, store: Visit): Promise<Recording<StageView>> {
+  const stage = stageOf(store, PHONES[number] ?? "");
+  const press = async (path: string, body: object): Promise<StageView> => {
+    const response = await stage.press(path, body);
+    if (!response.ok) throw new Error(`${path} dijawab ${response.status}: ${await response.text()}`);
+    return response.json();
+  };
 
-  let view = await read(-1);
+  let view = await stage.sync(-1);
   const known = view.runs.map(({ id }) => id);
   const unpaid = view.orders.find(({ demoSteps }) => demoSteps.includes("pay"));
 
@@ -82,14 +69,15 @@ async function record({ number, text }: GuideStep, { cookie, customers }: Awaite
       view = await press(`approvals/${card.id}/decide`, { decision: { kind: "approve", value, messagesSeen: card.newMessages.length } });
     } else {
       await sleep(view.askAgainMs ?? 1_000);
-      view = await read(view.cursor);
+      view = await stage.sync(view.cursor);
     }
   }
   const models = [...new Set(view.runs.flatMap((run) => (known.includes(run.id) ? [] : run.models)))];
   return { step: number, recordedAt: new Date(startedAt).toISOString(), models, frames };
 }
 
-const store = await openStore();
+const store = await visit();
+if (store.location !== "/demo") throw new Error(`Toko demonya tidak terbuka, malah diarahkan ke ${store.location}.`);
 const recordings: Recording<StageView>[] = [];
 for (const step of GUIDE.filter(({ number }) => number in PHONES)) {
   const recording = await record(step, store);

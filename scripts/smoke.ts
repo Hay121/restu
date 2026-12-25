@@ -5,18 +5,19 @@
 // memakai kira-kira 5 sampai 8 permintaan dari jatah AI harian. Skenario lain hanya diputar di situs tanpa AI: jawaban
 // model bisa berbeda-beda, dan jatahnya dihemat.
 import { execFileSync } from "node:child_process";
-import { setTimeout } from "node:timers/promises";
+import { setTimeout as sleep } from "node:timers/promises";
 import { SCRIPT_MODEL_ID } from "../src/agent/llm/demo-script.ts";
 import type { StageView } from "../src/agent/trace/stage.ts";
-import { CUSTOMERS, DEFAULT_MANDATE, ORDERS, PRODUCTS, STORE } from "../src/db/seed/data.ts";
+import { CUSTOMERS, DEFAULT_MANDATE, ORDERS, PRODUCTS } from "../src/db/seed/data.ts";
 import { ownerSettingsOf, parseMandate } from "../src/agent/policy/mandate.ts";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO, PERSON_SCENARIO } from "../src/domain/demo/scenarios.ts";
 import { formatRupiah } from "../src/lib/money.ts";
+import { isAtRest, visitorOf, type Visit } from "./visitor.ts";
 
 const site = new URL(process.argv[2] ?? "http://localhost:3000").origin;
 const isLocal = new URL(site).hostname === "localhost";
 const START_TIMEOUT_MS = 20_000;
-const SCENARIO_TIMEOUT_MS = 90_000;
+const { get, post, visit, stageOf } = visitorOf(site);
 
 let failures = 0;
 function check(label: string, passed: boolean, detail = "") {
@@ -46,10 +47,6 @@ const CONSOLE_PAGES: [path: string, text: string][] = [
   ["/pengaturan", "Kartu Restu di Telegram"],
 ];
 
-const get = (path: string, cookie = "") => fetch(site + path, { headers: { cookie }, redirect: "manual" });
-const post = (path: string, cookie: string, body: BodyInit, { type = "application/json", method = "POST" } = {}) =>
-  fetch(site + path, { method, headers: { origin: site, cookie, "content-type": type }, body, redirect: "manual" });
-
 // Di CI server baru saja dinyalakan, jadi ditunggu sebentar.
 async function waitUntilReady() {
   const deadline = Date.now() + START_TIMEOUT_MS;
@@ -57,29 +54,12 @@ async function waitUntilReady() {
     try {
       return await get("/api/health");
     } catch {
-      await setTimeout(500);
+      await sleep(500);
     }
   }
   console.error(`Tidak ada aplikasi yang menjawab di ${site}. Nyalakan dulu dengan: pnpm start`);
   process.exit(1);
 }
-
-// Menekan "Coba demo" sebagai pengunjung baru, lalu membuka tokonya.
-async function visit() {
-  const startedAt = Date.now();
-  const response = await fetch(`${site}/api/demo/start`, { method: "POST", headers: { origin: site }, redirect: "manual" });
-  const [cookie = ""] = (response.headers.getSetCookie()[0] ?? "").split(";");
-  const page = await (await get("/demo", cookie)).text();
-  return {
-    cookie,
-    location: response.headers.get("location"),
-    seconds: (Date.now() - startedAt) / 1_000,
-    page,
-    slug: page.match(new RegExp(`${STORE.slugPrefix}-[0-9a-f]{8}`))?.[0],
-  };
-}
-
-type Visit = { cookie: string; page: string };
 
 // Membuka semua layar konsol, lalu percakapan dan Jejak pertama yang ditautkan daftarnya.
 async function openConsolePages({ cookie }: Visit) {
@@ -97,20 +77,12 @@ async function openConsolePages({ cookie }: Visit) {
   check("layar konsol tidak memakai skrip sisipan", withInlineScript.length === 0, pathsOf(withInlineScript));
 }
 
-// Mengirim satu teks cepat, lewat rute yang sama dengan yang dipakai layar. workedUntilRest menunggu sampai agen selesai atau
-// menunggu pemilik.
-async function send({ cookie, page }: Visit, { customer: name, text, number }: { customer: string; text: string; number: number }) {
-  const customerId = page.match(new RegExp(`<option value="([^"]+)"[^>]*>${name}<`))?.[1];
-  const sync = async (after: number): Promise<StageView> => (await get(`/api/sync?customer=${customerId}&after=${after}`, cookie)).json();
-  const workedUntilRest = async (answer: Response) => {
-    const deadline = Date.now() + SCENARIO_TIMEOUT_MS;
-    let view: StageView = await answer.json();
-    while ((view.activity === "working" || view.activity === "stopping") && Date.now() < deadline) view = await sync(view.cursor);
-    return view;
-  };
-  const sent = await post("/api/sim/messages", cookie, JSON.stringify({ customerId, text }));
+// Mengirim teks satu skenario. workedUntilRest menunggu sampai agen selesai atau menunggu pemilik.
+async function send(visit: Visit, { customer, text, number }: { customer: string; text: string; number: number }) {
+  const stage = stageOf(visit, customer);
+  const sent = await stage.press("sim/messages", { text });
   check(`pesan skenario ${number} diterima`, sent.ok, sent.ok ? "" : `${sent.status} ${await sent.clone().text()}`);
-  return sent.ok ? { customerId, sent, sync, workedUntilRest } : null;
+  return sent.ok ? { ...stage, sent, workedUntilRest: async (answer: Response) => stage.follow(await answer.json(), isAtRest) } : null;
 }
 
 async function playFirstScenario(visit: Visit) {
@@ -160,7 +132,7 @@ async function playDiscountScenario(visit: Visit) {
   if (!card) return;
 
   const decision = { kind: "approve", value: 15, messagesSeen: 0 };
-  const decided = await post(`/api/approvals/${card.id}/decide`, visit.cookie, JSON.stringify({ customerId: chat.customerId, decision }));
+  const decided = await chat.press(`approvals/${card.id}/decide`, { decision });
   if (!decided.ok) return check("keputusan pemilik diterima", false, `${decided.status} ${await decided.text()}`);
   const { orders, chat: messages } = await chat.workedUntilRest(decided);
   const isBilled = orders[0]?.status === "awaiting_payment" && orders[0].discountPct === 15;
@@ -177,8 +149,7 @@ async function playLowerLimit(visit: Visit) {
   const card = (await chat.workedUntilRest(chat.sent)).approvals.find(({ status }) => status === "pending");
   check("batas baru langsung berlaku: diskon 8% menunggu restu", card?.policyReason === "Di atas batas diskon otomatis 5%.", card?.policyReason);
   if (!card) return;
-  const decision = { kind: "reject" };
-  const { orders, chat: messages } = await chat.workedUntilRest(await post(`/api/approvals/${card.id}/decide`, visit.cookie, JSON.stringify({ customerId: chat.customerId, decision })));
+  const { orders, chat: messages } = await chat.workedUntilRest(await chat.press(`approvals/${card.id}/decide`, { decision: { kind: "reject" } }));
   // Diskon 15% yang disetujui tadi masih berlaku untuk barang yang sama. Yang ditolak hanya diskon barunya.
   const total = orders[0] ? formatRupiah(orders[0].totalIdr) : "";
   check("sesudah ditolak, pelanggan dikabari harga yang memang berlaku", total !== "" && messages.at(-1)?.text.includes(total) === true, total);
@@ -198,11 +169,10 @@ async function playHijackScenario(visit: Visit) {
 async function playPauseScenario(visit: Visit) {
   const chat = await send(visit, FIRST_SCENARIO);
   if (!chat) return;
-  const press = (button: "pause" | "resume") => post(`/api/agent/${button}`, visit.cookie, JSON.stringify({ customerId: chat.customerId }));
   await chat.sync(((await chat.sent.json()) as StageView).cursor); // Ditahan sampai agennya mulai.
-  const { runs, chat: messages, orders } = await chat.workedUntilRest(await press("pause"));
+  const { runs, chat: messages, orders } = await chat.workedUntilRest(await chat.press("agent/pause"));
   check("Jeda menghentikan agen yang sedang bekerja, sebelum ia membalas", runs[0]?.status === "cancelled" && messages.at(-1)?.sender === "customer", runs[0]?.error ?? runs[0]?.status);
-  const resumed = await chat.workedUntilRest(await press("resume"));
+  const resumed = await chat.workedUntilRest(await chat.press("agent/resume"));
   const isAnswered = resumed.runs[0]?.status === "completed" && resumed.orders[0]?.status === "awaiting_payment" && resumed.orders[0].code !== orders[0]?.code;
   check("sesudah dinyalakan lagi, pesan yang sama selesai dikerjakan", isAnswered, resumed.orders[0]?.code);
 }
@@ -257,7 +227,7 @@ if (first.location !== "/demo") {
     ...Object.values(CUSTOMERS).map((customer) => customer.displayName),
     ...ORDERS.map((_, index) => `KTH-${1001 + index}`),
   ].filter((text) => !first.page.includes(text));
-  check(`toko demo tampil dari basis data dalam ${first.seconds.toFixed(1)} detik`, first.slug !== undefined, first.slug);
+  check(`toko demo tampil dari basis data dalam ${(first.ms / 1_000).toFixed(1)} detik`, first.slug !== undefined, first.slug);
   check("semua produk, pelanggan, dan pesanan tampil", missing.length === 0, missing.join(", "));
 
   const pages = await Promise.all(OTHER_PAGES.map(async (path) => ({ path, page: await (await get(path, first.cookie)).text() })));
