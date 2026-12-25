@@ -44,8 +44,9 @@ export const reasonOf = (args: unknown): string | null => z.object({ reason: z.s
 // Kalimat untuk pemilik tentang satu panggilan. output kosong bila belum, atau tidak berhasil, dikerjakan.
 export function describeCall(name: string, args: unknown, output: unknown): string {
   const tool = findTool(name);
-  const input = tool?.input.safeParse(args);
-  return tool && input?.success ? tool.describe(input.data, output) : "Panggilannya tidak bisa dibaca";
+  if (!tool) return "Restu tidak punya alat ini";
+  const input = tool.input.safeParse(args);
+  return input.success ? tool.describe(input.data, output) : "Panggilannya tidak bisa dibaca";
 }
 
 // Yang diceritakan ke model tentang tiap tool. Model hanya diberi tool untuk jenis run-nya.
