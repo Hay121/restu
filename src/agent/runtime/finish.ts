@@ -82,8 +82,9 @@ async function finishEvent(tx: Tx, run: EventRun, ending: Ending): Promise<boole
 }
 
 // Kabar dengan kalimat tetap, selama pelanggannya belum tahu: nomor resinya, atau bila kurirnya belum dipesan, bahwa
-// uangnya sudah diterima.
+// uangnya sudah diterima. Tindak lanjut bermula dari agennya sendiri, jadi pelanggannya tidak sedang menunggu kabar.
 export async function sendEventNotice(tx: Tx, { tenantId, id: runId, conversationId, orderId, triggerType }: EventRun) {
+  if (triggerType === "schedule") return;
   const order = await readOrder(tx, orderId ?? "");
   const { shipment } = order;
   const isTold = shipment ? shipment.announcedAt !== null : await hasRunWritten(tx, runId);

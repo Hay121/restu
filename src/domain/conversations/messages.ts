@@ -99,6 +99,7 @@ export async function readRecipient(tx: Tx, conversationId: string) {
     .select({
       isBlocked: customers.isBlocked,
       status: conversations.status,
+      lastWroteAt: conversations.lastCustomerMessageAt,
       agentPaused: tenants.agentPaused,
     })
     .from(conversations)

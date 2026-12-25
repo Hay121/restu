@@ -5,8 +5,9 @@ import { listLatestMessages } from "../../domain/conversations/messages.ts";
 import { findCustomer } from "../../domain/customers/find.ts";
 import { readStoreContents } from "../../domain/demo/store.ts";
 import { listRecentOrders } from "../../domain/orders/find.ts";
+import { listWaitingFollowUps } from "../../domain/orders/followup.ts";
 import { NEXT_PARCEL_STEPS } from "../../domain/shipping/simulate.ts";
-import { formatClock } from "../../lib/time.ts";
+import { formatClock, formatWib } from "../../lib/time.ts";
 import { listApprovals } from "../approvals/read.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import { listConversations } from "../runtime/conversations.ts";
@@ -104,8 +105,10 @@ async function describeOrders(tx: Tx, orders: Awaited<ReturnType<typeof listRece
     .select({ orderId: payments.orderId, url: payments.url, provider: payments.provider })
     .from(payments)
     .where(and(inArray(payments.orderId, orders.map((order) => order.id)), eq(payments.status, "pending")));
+  const followUps = await listWaitingFollowUps(tx, orders.map((order) => order.id));
   return orders.map(({ id, code, status, items, discountPct, discountIdr, shippingCostIdr, totalIdr, refund, shipping, shipment }) => {
     const bill = bills.find(({ orderId }) => orderId === id);
+    const followUp = followUps.find(({ orderId }) => orderId === id);
     return {
       code,
       status,
@@ -118,7 +121,8 @@ async function describeOrders(tx: Tx, orders: Awaited<ReturnType<typeof listRece
       delivery: shipping && `${shipping.courier} ${shipping.service} ke ${shipping.address.city} ${shipping.address.postalCode}`,
       shipment: shipment && { courier: `${shipment.courier} ${shipment.service}`, waybill: shipment.waybill, isSimulated: shipment.provider === "mock" },
       payUrl: bill?.url ?? null,
-      demoSteps: demoStepsFor(bill, shipment),
+      followUpAt: followUp ? formatWib(followUp.at) : null,
+      demoSteps: [...demoStepsFor(bill, shipment), ...(followUp ? (["follow_up"] as const) : [])],
       // Penyedia asli mengabari lewat webhook, kadang beberapa detik sesudah pembelinya kembali dari halaman bayar.
       awaitsProvider: isElsewhere(bill) || (isElsewhere(shipment) && NEXT_PARCEL_STEPS[shipment.status].length > 0),
     };

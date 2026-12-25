@@ -7,6 +7,7 @@ import { deleteOldCounters } from "../../lib/ratelimit.ts";
 import { withdrawApprovals } from "../approvals/decide.ts";
 import { closeOldBills } from "./bills.ts";
 import { listConversations } from "./conversations.ts";
+import { startDueFollowups } from "./events.ts";
 import { processInbox } from "./inbox.ts";
 import { findMission } from "./missions.ts";
 import { CONVERSATIONS_AT_ONCE, workOn, type Lane } from "./triggers.ts";
@@ -29,14 +30,16 @@ export async function tick(now = new Date()) {
   await Promise.all(abandoned.slice(0, CONVERSATIONS_AT_ONCE).map((lane) => workOn(lane))); // Sisanya di menit berikutnya.
 }
 
-// Bagian yang tidak memakai AI: kartu yang waktunya habis ditarik, stok draf dan tagihan yang ditinggal dilepas, dan kabar
-// penyedia yang tertinggal diproses. Hasilnya yang masih harus dikerjakan agen.
+// Bagian yang tidak memakai AI: kartu yang waktunya habis ditarik, stok draf dan tagihan yang ditinggal dilepas, kabar penyedia
+// yang tertinggal diproses, dan tindak lanjut yang waktunya tiba diantrekan. Hasilnya yang masih harus dikerjakan agen.
 async function tidy(tenantId: string, now: Date): Promise<Lane[]> {
   await withdrawApprovals(tenantId, now);
   await withTenant(tenantId, (tx) => cancelExpiredDrafts(tx, tenantId, now));
-  const paid = [...(await closeOldBills(tenantId, now)), ...(await processInbox(tenantId))];
+  const woken = [...(await closeOldBills(tenantId, now)), ...(await processInbox(tenantId))];
+  // Sesudah kabar penyedianya, supaya yang baru saja membayar tidak ditindaklanjuti.
+  woken.push(...(await withTenant(tenantId, (tx) => startDueFollowups(tx, { tenantId, now }))));
   const conversations = await withTenant(tenantId, (tx) => listConversations(tx, now.getTime()));
-  const toWorkOn: Lane[] = conversations.filter(({ id, isAbandoned }) => isAbandoned || paid.includes(id)).map(({ id }) => ({ tenantId, conversationId: id }));
+  const toWorkOn: Lane[] = conversations.filter(({ id, isAbandoned }) => isAbandoned || woken.includes(id)).map(({ id }) => ({ tenantId, conversationId: id }));
   const mission = await withTenant(tenantId, (tx) => findMission(tx, now.getTime()));
   return mission?.isAbandoned ? [...toWorkOn, { tenantId, conversationId: null }] : toWorkOn;
 }

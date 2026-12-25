@@ -7,7 +7,8 @@ import { claimMessages, isQueued, listUnansweredMessages, listUnclaimedMessages 
 import { findCustomer } from "../../domain/customers/find.ts";
 import { cancelExpiredDrafts } from "../../domain/orders/cancel.ts";
 import { listActiveOrders, readOrder } from "../../domain/orders/find.ts";
-import { findLatestPayment, isOwed } from "../../domain/payments/bill.ts";
+import { findStartedFollowUp } from "../../domain/orders/followup.ts";
+import { findLatestPayment } from "../../domain/payments/bill.ts";
 import { findCancelledShipment } from "../../domain/shipping/shipment.ts";
 import { logError } from "../../lib/logger.ts";
 import { withdrawApprovals } from "../approvals/decide.ts";
@@ -16,7 +17,7 @@ import { agentLlm } from "../llm/models.ts";
 import { CHAT_LIMIT, eventPrompt, openingPrompt } from "../prompts/context.ts";
 import { advance } from "./advance.ts";
 import { closeOldBills } from "./bills.ts";
-import { listQueuedConversations } from "./events.ts";
+import { isEventNeeded, listQueuedConversations } from "./events.ts";
 import { closeRun } from "./finish.ts";
 import { appendStep, type RunRef } from "./history.ts";
 import { findMission } from "./missions.ts";
@@ -111,7 +112,7 @@ async function nextEvent(tx: Tx, tenantId: string, conversationId: string) {
   const isWaiting = and(eq(agentRuns.conversationId, conversationId), eq(agentRuns.status, "queued"));
   for (const run of await tx.select().from(agentRuns).where(isWaiting).orderBy(asc(agentRuns.createdAt))) {
     const order = await readOrder(tx, run.orderId ?? "");
-    if (isOwed({ ...order, payment: await findLatestPayment(tx, order.id) })) return { run, order };
+    if (await isEventNeeded(tx, run, { ...order, payment: await findLatestPayment(tx, order.id) })) return { run, order };
     await closeRun(tx, { tenantId, runId: run.id }, { status: "completed", note: "Sudah beres sebelum sempat dikerjakan." });
   }
   return null;
@@ -123,7 +124,8 @@ async function startEventRun(tx: Tx, { tenantId, conversationId }: ConversationR
   const ref = { tenantId, runId: run.id };
   const chat = await listLatestMessages(tx, conversationId, CHAT_LIMIT);
   const cancelled = run.triggerType === "shipment_event" ? await findCancelledShipment(tx, order.id) : null;
-  await appendStep(tx, ref, { type: "user_message", payload: eventPrompt({ customer, order, chat, cancelled }) });
+  const followUp = run.triggerType === "schedule" ? await findStartedFollowUp(tx, order.id) : null;
+  await appendStep(tx, ref, { type: "user_message", payload: eventPrompt({ customer, order, chat, cancelled, followUp }) });
   return ref;
 }
 

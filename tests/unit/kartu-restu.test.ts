@@ -71,6 +71,7 @@ const order: StageView["orders"][number] = {
   delivery: "simulasi instan ke Bogor 16122",
   shipment: null,
   payUrl: null,
+  followUpAt: null,
   demoSteps: [], awaitsProvider: false,
 };
 const decided = (change: Partial<ApprovalView>): ApprovalView => ({ ...pending, status: "approved", decidedAt: "14.02", minutesLeft: 0, ...change });

@@ -65,7 +65,7 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
   if (run.status === "failed" || run.status === "cancelled") {
     // Yang dikabari hanya pelanggan yang run-nya gagal atau kartunya habis waktu. Yang dihentikan pemilik tidak.
     const isExpired = run.trigger === "customer_message" && calls.some(({ approval }) => approval?.status === "expired");
-    const isTold = (run.status === "failed" || isExpired) && chat.at(-1)?.sender === "system";
+    const isTold = (run.status === "failed" || isExpired) && run.trigger !== "schedule" && chat.at(-1)?.sender === "system";
     const next = run.trigger === "owner_mission" ? " Kirim lagi perintahnya kalau masih perlu." : isTold ? " Pelanggan sudah diberi tahu." : "";
     const text = `Restu berhenti karena ${run.error}.${next}`;
     if (run.status === "failed") return { icon: CircleX, tone: "text-tinta", title: "Belum berhasil", text, time };

@@ -2,6 +2,7 @@ import { and, desc, eq, ne } from "drizzle-orm";
 import { agentRuns, mandates, orders, payments, shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { openConversation } from "../../domain/conversations/messages.ts";
+import { findStartedFollowUp, takeDueFollowUps } from "../../domain/orders/followup.ts";
 import { isOwed, markPaid } from "../../domain/payments/bill.ts";
 import { parseMandate } from "../policy/mandate.ts";
 
@@ -9,10 +10,11 @@ import { parseMandate } from "../policy/mandate.ts";
 // hanya mengurus lanjutannya. Karena itu pembayaran tetap tercatat walau AI-nya sedang mati.
 
 type EventRun = Pick<typeof agentRuns.$inferSelect, "tenantId" | "triggerType" | "orderId">;
-export type EventTrigger = "payment_event" | "shipment_event";
+type EventRunLike = Pick<EventRun, "triggerType" | "orderId">;
+export type EventTrigger = "payment_event" | "shipment_event" | "schedule";
 
 const MAX_RUNS = 3;
-const GOAL: Record<EventTrigger, string> = { payment_event: "Mengurus pembayaran", shipment_event: "Mengurus kiriman" };
+const GOAL: Record<EventTrigger, string> = { payment_event: "Mengurus pembayaran", shipment_event: "Mengurus kiriman", schedule: "Menindaklanjuti" };
 
 // Penyedia sudah memastikan tagihannya dibayar. Pelunasan dan tugas untuk agennya satu transaksi, jadi tidak ada pembayaran
 // yang tidak diurus, dan tidak ada yang diurus dua kali. Hasilnya percakapan yang harus dikerjakan agen, atau null bila
@@ -20,6 +22,14 @@ const GOAL: Record<EventTrigger, string> = { payment_event: "Mengurus pembayaran
 export async function settlePayment(tx: Tx, { tenantId, orderId, now }: { tenantId: string; orderId: string; now: Date }): Promise<string | null> {
   const outcome = await markPaid(tx, { tenantId, orderId, now });
   return outcome && queueEvent(tx, { tenantId, orderId, trigger: "payment_event" });
+}
+
+// Tindak lanjut yang waktunya tiba menjadi tugas agen. Yang sudah beres, misalnya karena pesanannya sudah dibayar, dilewati
+// tanpa memanggil AI. Hasilnya percakapan yang harus dikerjakan.
+export async function startDueFollowups(tx: Tx, { tenantId, now }: { tenantId: string; now: Date }): Promise<string[]> {
+  const woken: string[] = [];
+  for (const orderId of await takeDueFollowUps(tx, { tenantId, now })) woken.push(await queueEvent(tx, { tenantId, orderId, trigger: "schedule" }));
+  return woken;
 }
 
 // Antre di percakapan pelanggannya, supaya tidak bertabrakan dengan run yang sedang membalasnya. triggers.ts yang memulainya.
@@ -52,6 +62,7 @@ export async function listQueuedConversations(tx: Tx): Promise<string[]> {
 // pemilik yang memutuskan lewat "Coba lagi".
 export async function requeueEvent(tx: Tx, { tenantId, orderId, triggerType }: EventRun, { isFreshStart = false } = {}) {
   if (!orderId) throw new Error("Run peristiwa tidak punya pesanan.");
+  if (triggerType === "schedule" && !(await findStartedFollowUp(tx, orderId))) return; // Pelanggannya menulis lebih dulu.
   const isSame = and(eq(agentRuns.orderId, orderId), eq(agentRuns.triggerType, triggerType));
   if (!isFreshStart && (await tx.$count(agentRuns, isSame)) >= MAX_RUNS) return;
   await queueEvent(tx, { tenantId, orderId, trigger: triggerType as EventTrigger });
@@ -68,7 +79,14 @@ export async function listStuckEvents(tx: Tx) {
     .leftJoin(shipments, and(eq(shipments.tenantId, orders.tenantId), eq(shipments.orderId, orders.id), ne(shipments.status, "cancelled")))
     .where(eq(agentRuns.scope, "event"))
     .orderBy(agentRuns.orderId, desc(agentRuns.createdAt));
-  const isStuck = ({ run, ...order }: (typeof latest)[number]) =>
-    run.status === "completed" ? order.status === "paid" : (run.status === "failed" || run.status === "cancelled") && isOwed(order);
-  return latest.filter(isStuck).map(({ run }) => run);
+  const stuck: (typeof latest)[number]["run"][] = [];
+  for (const { run, ...order } of latest) {
+    const hasStopped = run.status === "failed" || run.status === "cancelled";
+    if (run.status === "completed" ? order.status === "paid" : hasStopped && (await isEventNeeded(tx, run, order))) stuck.push(run);
+  }
+  return stuck;
 }
+
+// Apakah kejadiannya masih perlu diurus agen, atau sementara itu sudah beres.
+export const isEventNeeded = async (tx: Tx, { triggerType, orderId }: EventRunLike, order: Parameters<typeof isOwed>[0]): Promise<boolean> =>
+  triggerType === "schedule" ? (await findStartedFollowUp(tx, orderId ?? "")) !== null : isOwed(order);

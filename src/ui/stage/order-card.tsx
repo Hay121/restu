@@ -9,7 +9,7 @@ import { useAction, type Act } from "@/ui/use-action";
 type Order = StageView["orders"][number];
 
 export function OrderCard({ order, act }: { order: Order; act: Act }) {
-  const { code, status, items, totalIdr, refund, delivery, shipment, payUrl, demoSteps } = order;
+  const { code, status, items, totalIdr, refund, delivery, shipment, payUrl, followUpAt, demoSteps } = order;
   return (
     <li className="rounded-m border border-garis bg-permukaan p-4">
       <p className="flex flex-wrap items-center justify-between gap-x-3">
@@ -38,6 +38,7 @@ export function OrderCard({ order, act }: { order: Order; act: Act }) {
           {shipment.waybill ? <span className="font-semibold whitespace-nowrap">{shipment.waybill}</span> : "menyusul"}
         </p>
       )}
+      {followUpAt && <p className="mt-2 text-sm text-pretty text-tinta-2">{`Restu memeriksanya lagi ${followUpAt}.`}</p>}
       {payUrl && (
         <a href={payUrl} target="_blank" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
           Buka halaman bayar
@@ -70,6 +71,7 @@ const STEP: Record<Order["demoSteps"][number], string> = {
   in_transit: "Kurir membawa paketnya",
   delivered: "Paketnya sampai",
   cancelled: "Kurir batal",
+  follow_up: "Waktu tindak lanjut tiba",
 };
 
 // Yang di dunia nyata terjadi di luar toko. Garisnya putus-putus, supaya jelas ini bukan tombol milik pemilik toko.

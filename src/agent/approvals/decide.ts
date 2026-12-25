@@ -1,4 +1,4 @@
-import { and, asc, eq, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, lte, ne, or } from "drizzle-orm";
 import { agentRuns, approvals, conversations, tenants, type BulkMessage } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
@@ -84,10 +84,12 @@ function addsRecipient(asked: BulkMessage[], kept: BulkMessage[]): boolean {
   return new Set(codes).size < codes.length || codes.some((code) => !asked.some((message) => message.order_code === code));
 }
 
-// Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, atau percakapannya diambil alih pemilik.
+// Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, percakapannya diambil alih pemilik, atau pelanggan yang
+// akan diingatkan menulis lebih dulu.
 // Satu transaksi untuk tiap kartu, jadi satu kartu yang sedang diputuskan tidak menahan yang lain.
 export async function withdrawApprovals(tenantId: string, now = new Date()) {
-  const isOver = or(lte(approvals.expiresAt, now), eq(tenants.agentPaused, true), ne(conversations.status, "agent")); // Misi tidak punya percakapan.
+  const isUnneeded = and(eq(agentRuns.triggerType, "schedule"), gt(conversations.lastCustomerMessageAt, agentRuns.startedAt));
+  const isOver = or(lte(approvals.expiresAt, now), eq(tenants.agentPaused, true), ne(conversations.status, "agent"), isUnneeded); // Misi tidak punya percakapan.
   const over = await withTenant(tenantId, (tx) =>
     tx
       .select({ id: approvals.id })

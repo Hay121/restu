@@ -64,10 +64,11 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
 
   // 3. Giliran model tanpa panggilan tool berarti pekerjaannya selesai. Agen yang lupa membalas pelanggan diingatkan
   //    satu kali untuk tiap pertanyaan dan tiap keputusan pemilik; kalau tetap tidak membalas, itu keputusannya.
-  //    Misi tidak melayani satu pelanggan: teks terakhirnya sudah laporan untuk pemilik.
+  //    Misi dan tindak lanjut tidak bermula dari pelanggan yang menunggu: teks terakhirnya sudah laporan untuk pemilik.
   const last = steps.at(-1);
+  const isAwaited = state.run.scope !== "mission" && state.run.triggerType !== "schedule";
   if (last?.type === "model") {
-    if (state.run.scope === "mission" || sinceNews(state).some((step) => isReply(step) || step.type === "system")) {
+    if (!isAwaited || sinceNews(state).some((step) => isReply(step) || step.type === "system")) {
       return finish(lock, { status: "completed", note: last.payload.text });
     }
     const reminder = state.run.scope === "event" ? NO_NEWS_PROMPT : NO_REPLY_PROMPT;
