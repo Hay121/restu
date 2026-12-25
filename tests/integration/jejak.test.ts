@@ -72,6 +72,7 @@ describe("satu Jejak", () => {
     const [run] = await inStore(listRuns);
     const trace = await inStore((tx) => openTrace(tx, run?.id ?? ""));
     expect(trace).toMatchObject({ goal: "Menjawab pesan Sari Wulandari", conversationId, customerName: "Sari Wulandari", status: "completed" });
+    expect(trace?.time).toMatch(/^\d+ \w+ \d{4}, \d\d\.\d\d WIB, selama .* detik$/);
     const [customer] = await owner`select address ->> 'street' as street, phone from customers where tenant_id = ${storeId()} and display_name = 'Sari Wulandari'`;
     expect(JSON.stringify(trace)).not.toContain(customer?.street);
     expect(JSON.stringify(trace)).not.toContain(customer?.phone);
@@ -79,7 +80,7 @@ describe("satu Jejak", () => {
 
   it("misi tidak punya percakapan", async () => {
     const mission = await saveRun({ triggerType: "owner_mission", scope: "mission" });
-    expect(await inStore((tx) => openTrace(tx, mission.id))).toMatchObject({ trigger: "owner_mission", conversationId: null, customerName: null });
+    expect(await inStore((tx) => openTrace(tx, mission.id))).toMatchObject({ trigger: "owner_mission", conversationId: null, customerName: null, time: expect.stringMatching(/WIB$/) });
   });
 
   it("milik toko lain dan yang tidak ada sama-sama tidak ditemukan", async () => {

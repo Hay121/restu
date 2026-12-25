@@ -36,7 +36,7 @@ describe("satu Jejak", () => {
   };
   const trace: OpenedTrace = {
     id: "r1", trigger: "customer_message", goal: "Menjawab pesan Sari", status: "completed", plan: [{ title: "Cek ongkir", status: "done" }], mandateVersion: 3, summary: null, error: null,
-    startedAt: "2026-12-25T07:00:00.000Z", finishedAt: "2026-12-25T07:00:04.000Z", models: ["uji"], tokens: 1_200, events: [event], conversationId: "c1", customerName: "Sari",
+    startedAt: "2026-12-25T07:00:00.000Z", finishedAt: "2026-12-25T07:00:04.000Z", models: ["uji"], tokens: 1_200, events: [event], time: "25 Des 2026, 14.00 WIB, selama 4,0 detik", conversationId: "c1", customerName: "Sari",
   };
   const view = (change: Partial<OpenedTrace> = {}) => textOf(markupOf(TraceView, { trace: { ...trace, ...change } }));
 

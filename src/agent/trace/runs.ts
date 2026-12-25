@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { agentRuns, agentSteps, approvals, conversations, customers, orders } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { formatSpan, formatWib } from "../../lib/time.ts";
 import { isQuestion } from "../approvals/seal.ts";
 import { collectSecrets, maskPrivate } from "./mask.ts";
 import { readTrace } from "./read.ts";
@@ -56,7 +57,14 @@ export async function openTrace(tx: Tx, id: string) {
         .innerJoin(customers, and(eq(customers.tenantId, conversations.tenantId), eq(customers.id, conversations.customerId)))
         .where(eq(conversations.id, conversationId))
     : [];
-  return { ...(await readTrace(tx, run, await secretsOf(tx, customer?.id))), conversationId, customerName: customer?.name ?? null };
+  const { startedAt, finishedAt } = run;
+  return {
+    ...(await readTrace(tx, run, await secretsOf(tx, customer?.id))),
+    // Ditulis di server, karena bentuk tanggal bisa sedikit berbeda antarperamban.
+    time: `${formatWib(startedAt)}${finishedAt ? `, selama ${formatSpan(finishedAt.getTime() - startedAt.getTime())}` : ""}`,
+    conversationId,
+    customerName: customer?.name ?? null,
+  };
 }
 
 // Alamat dan nomor yang disamarkan: milik satu pelanggan, atau semuanya untuk misi yang bisa menyentuh siapa saja.
