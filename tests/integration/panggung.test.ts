@@ -223,7 +223,8 @@ describe("yang macet", () => {
     const { orders: [order] } = (await stageOf(sari)).view;
     const [conversationId = ""] = await pay(tenantId, order?.payUrl?.replace("/bayar/", "") ?? "");
     await workOn({ tenantId, conversationId }, { llm: broken });
-    for (const text of ["Halo", "Buka jam berapa?", "Makasih ya"]) await workOn({ tenantId, ...(await say(text)) });
+    await workOn({ tenantId, ...(await say("Halo")) }, { llm: broken });
+    for (const text of ["Buka jam berapa?", "Makasih ya"]) await workOn({ tenantId, ...(await say(text)) });
 
     const { view } = await stageOf(sari);
     expect(view.runs.map(({ trigger }) => trigger)).toEqual(Array(3).fill("customer_message"));
