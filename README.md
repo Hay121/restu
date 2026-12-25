@@ -205,16 +205,16 @@ Dijalankan 25 Desember 2026 di komputer pengembangan (Windows 11, basis data lok
 
 | Yang diuji | Hasil |
 |---|---|
-| Tes unit dan integrasi | 3.289 lulus |
+| Tes unit dan integrasi | 3.296 lulus |
 | Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik |
 | Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,8 detik (P95) |
 | Latihan kebakaran: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
 | Aksesibilitas (axe-core, 40 keadaan layar di 1280 px dan 41 di 360 px) | Tidak ada pelanggaran. Dua alarm palsunya sudah diperiksa satu per satu ([layar yang diperiksa](docs/penjelasan/aksesibilitas.md)). Lighthouse belum dijalankan |
-| Evaluasi dengan model AI sungguhan | **Belum dijalankan.** Ke-42 skenarionya siap ([cara menjalankannya](docs/PEMASANGAN.md#7-memilih-model-dengan-evaluasi)) |
+| Evaluasi dengan Gemini asli (`gemini-3.5-flash-lite`) | Ke-42 skenario sudah lulus, sesudah dua kekeliruan yang ditemukannya dibetulkan ([ADR 0019](docs/adr/0019-model-utama.md)). Gerbang rilisnya, tiga putaran penuh, **belum dijalankan** |
 
 ## Batasan yang diketahui
 
-- **Gemini, Xendit, Biteship, dan Telegram yang asli belum pernah dicoba.** Penyambungnya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan.
+- **Xendit, Biteship, dan Telegram yang asli belum pernah dicoba**, dan Gemini asli baru dicoba di laptop. Penyambungnya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan.
 - Hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan desktop, belum di ponsel sungguhan, Safari, atau pembaca layar.
 - Tanpa AI, agen hanya mengenali pesan di Panduan. Pesan lain dijawab jujur bahwa demonya sedang tanpa AI.
 - Satu toko satu pemilik. Akun pengguna, banyak pegawai, dan chat WhatsApp sungguhan tidak dibuat.

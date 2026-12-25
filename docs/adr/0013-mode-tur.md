@@ -21,7 +21,7 @@ Kegagalan AI sekarang dihitung 15 menit, sebelumnya 60 ([ADR 0009](0009-header-d
 
 ## Yang perlu diketahui
 
-- **Rekaman yang sekarang ada dibuat tanpa AI**, karena kunci Gemini belum ada. Halamannya mengatakan begitu. Tim perlu merekam ulang di situs yang memakai AI asli sebelum kode dibekukan ([PEMASANGAN.md](../PEMASANGAN.md) bagian 8), karena sesudah itu berkasnya tidak boleh berubah.
+- **Rekaman yang sekarang ada dibuat tanpa AI**, sebelum kunci Gemini ada. Halamannya mengatakan begitu. Tim perlu merekam ulang di situs yang memakai AI asli sebelum kode dibekukan ([PEMASANGAN.md](../PEMASANGAN.md) bagian 8), karena sesudah itu berkasnya tidak boleh berubah.
 - Kalau `StageView` berubah, rekamannya harus dibuat ulang. Tes `mode-tur` gagal bila bentuknya sudah tidak cocok.
 - Halamannya 458 KB, atau 26 KB sesudah dimampatkan.
 - Jatah yang habis di tengah percakapan tetap berakhir dengan pesan maaf ke pelanggan. Di Meja pemilik muncul tautan ke tayangan ulang.

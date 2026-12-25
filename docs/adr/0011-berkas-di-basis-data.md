@@ -30,7 +30,7 @@ PRD §5.4 menaruh `create_document`, `read_uploaded_file`, `adjust_stock`, dan `
 
 ## Batas yang diketahui
 
-- **Belum pernah dicoba dengan Gemini sungguhan.** Skenario evaluasinya A-04 (kuitansi) dan F-03 (rekap). Impor stok belum punya skenario evaluasi.
+- Kuitansi (A-04) dan rekap (F-03) lulus sekali dengan Gemini asli. Impor stok belum punya skenario evaluasi, jadi **belum pernah dicoba dengan AI asli**.
 - Kuitansi yang sudah dibuat tidak ikut berubah. Kalau dananya dikembalikan sesudah itu, kuitansinya tetap bertulisan LUNAS.
 - Mengganti `SESSION_SECRET` mematikan semua tautan kuitansi yang sudah terkirim. Tautannya juga mati bersama tokonya; toko demo berumur 24 jam.
 - CSV buatan Restu memakai koma. Excel dengan pengaturan wilayah Indonesia bisa menaruh satu baris di satu kolom; pakai Google Sheets, atau impor lewat menu Data. Berkas yang diunggah boleh memakai koma, titik koma, atau tab.

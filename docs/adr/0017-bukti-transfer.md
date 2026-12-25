@@ -22,6 +22,6 @@ PRD §5.4 menaruh `read_transfer_proof` dan `confirm_payment_manually` di P1, da
 
 ## Batas yang diketahui
 
-- Membaca gambar **belum pernah dicoba dengan Gemini sungguhan**. Tanpa AI, isinya diambil dari data gambar contohnya, dan Jejak memberi label simulasi.
+- Membaca gambar baru dicoba dengan Gemini asli pada gambar contoh buatan kita sendiri (D-05 dan G-04). Foto bukti transfer sungguhan **belum pernah dicoba**. Tanpa AI, isinya diambil dari data gambar contohnya, dan Jejak memberi label simulasi.
 - Permintaan untuk membaca gambar ikut dihitung di jatah harian, tetapi token-nya tidak tampil di Jejak.
 - `FEATURE_TRANSFER_PROOF=false` hanya menghilangkan lampiran dan skenario 7. Konfirmasi manual tetap ada, karena pelanggan bisa mentransfer langsung ke rekening toko.

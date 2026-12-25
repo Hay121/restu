@@ -22,5 +22,6 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | [0016](0016-tool-pesanan-m4.md) | Batalkan, lacak, dan tindak lanjuti pesanan | **Menunggu tim** |
 | [0017](0017-bukti-transfer.md) | Bukti transfer dibaca, tetapi tidak dipercaya | **Menunggu tim** |
 | [0018](0018-panduan-dan-presentasi.md) | Satu langkah berikutnya sebagai ganti deretan teks cepat, dan Mode Presentasi | **Menunggu tim** |
+| [0019](0019-model-utama.md) | `gemini-3.5-flash-lite` sebagai model utama, dan hasil evaluasi pertamanya | **Menunggu tim** |
 
 Yang menunggu tim sudah dipakai di cabang `m1/…` sampai `m5/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.

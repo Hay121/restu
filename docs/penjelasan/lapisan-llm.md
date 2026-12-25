@@ -23,7 +23,7 @@ Satu antarmuka, `generate()`, untuk meminta satu giliran ke model AI. Di belakan
 
 ## Cara uji
 
-`pnpm test:unit llm` dan `pnpm test:integration kuota`. Jawaban modelnya buatan, jadi tidak memakan jatah. Dengan Gemini sungguhan kodenya belum pernah dicoba. Langkahnya ada di [PEMASANGAN.md](../PEMASANGAN.md) bagian 4.
+`pnpm test:unit llm` dan `pnpm test:integration kuota`. Jawaban modelnya buatan, jadi tidak memakan jatah. Dicoba dengan Gemini asli di laptop pada 25 Desember 2026, dengan `gemini-3.5-flash-lite`. Rantai cadangan dan galat asli Google belum pernah terlihat. Cara mengulanginya ada di [PEMASANGAN.md](../PEMASANGAN.md) bagian 4.
 
 ## Pertanyaan yang mungkin diajukan juri
 

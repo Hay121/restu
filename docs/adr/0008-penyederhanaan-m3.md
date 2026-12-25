@@ -50,4 +50,4 @@ M3 menambahkan pembayaran dan kurir yang bekerja lewat kabar dari luar, misi pem
 - *Refund* lewat misi tidak otomatis dikabarkan ke pelanggannya, karena misi hanya bisa mengirim pesan yang direstui.
 - Daftar ongkir dipotong menjadi delapan yang termurah, supaya hasil *tool*-nya tidak memenuhi konteks model.
 
-**Yang belum dikerjakan dari M3:** uji tanding model. Itu menunggu kunci Gemini ([PEMASANGAN.md](../PEMASANGAN.md) bagian 7). Hasilnya nanti menjadi ADR tersendiri.
+**Yang belum dikerjakan dari M3:** uji tanding model. Hasilnya ada di [ADR 0019](0019-model-utama.md).

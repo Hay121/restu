@@ -101,13 +101,13 @@ Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1 sampai 8
 
 1. Masuk ke [aistudio.google.com/apikey](https://aistudio.google.com/apikey) dengan akun Google salah satu anggota, lalu buat kunci. **Jangan menyambungkan akun penagihan**; tier gratis tidak memerlukannya. Google mungkin meminta proyeknya diverifikasi dulu.
 2. Buka [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) dan catat batas permintaan per hari (RPD) untuk `gemini-3.8-flash`, `gemini-helium`, dan `gemini-3.5-flash-lite`. Angkanya berbeda untuk tiap proyek. Jadikan model dengan RPD terbesar sebagai model utama: satu pesan pelanggan memakan 5 sampai 8 permintaan, jadi RPD 20 hanya cukup untuk kira-kira tiga pesan sehari.
-3. **Coba dulu di laptop.** Kode ini belum pernah berbicara dengan Gemini sungguhan. Isi variabel ini di `.env.local`, jalankan `pnpm dev`, lalu kirim **1. Pesanan biasa** di Panggung Demo.
+3. **Coba dulu di laptop.** Isi variabel ini di `.env.local`, jalankan `pnpm dev`, lalu kirim **1. Pesanan biasa** di Panggung Demo.
 
    | Variabel | Nilai |
    |---|---|
    | `LLM_MODE` | `live` |
    | `GOOGLE_GENERATIVE_AI_API_KEY` | Kunci dari langkah 1 |
-   | `LLM_MODEL_AGENT` | Model dengan RPD terbesar. Menurut laporan pengguna, itu `gemini-3.5-flash-lite` |
+   | `LLM_MODEL_AGENT` | Model dengan RPD terbesar: `gemini-3.5-flash-lite` ([ADR 0019](adr/0019-model-utama.md)) |
    | `LLM_FALLBACK_CHAIN` | Dua model lainnya, dipisah koma |
    | `LLM_MODEL_VISION` | Boleh kosong. Model yang membaca gambar bukti transfer; bawaannya sama dengan model utama |
    | `LLM_DAILY_REQUEST_LIMITS` | `gemini-3.5-flash-lite=…,gemini-3.8-flash=…,gemini-helium=…` dengan angka dari langkah 2 |
