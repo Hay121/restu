@@ -22,6 +22,7 @@
     "providers:try": "node scripts/try-providers.ts",
     "telegram:webhook": "node scripts/telegram-webhook.ts",
     "eval": "node evals/runner.ts",
+    "tour:capture": "node scripts/capture-tour.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.ts",
     "db:seed": "node scripts/seed.ts",
