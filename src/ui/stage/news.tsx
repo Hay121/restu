@@ -7,6 +7,7 @@ import { formatClock } from "@/lib/time";
 import { FileLinks } from "@/ui/file-links";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
+import { isApproved, latestStep } from "./caption";
 
 type Subject = { run: StageView["runs"][number] | undefined; activity: StageView["activity"]; chat: Pick<StageView["chat"][number], "sender">[] };
 type Props = Subject & { onRetry: () => Promise<string | null> };
@@ -58,7 +59,7 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
     return { icon: Hand, tone: "text-manual", title: "Belum selesai", text, time };
   }
   if (!run || activity === "working" || activity === "stopping") {
-    const lastCall = run?.finishedAt ? undefined : calls.at(-1);
+    const lastCall = run?.finishedAt ? undefined : latestStep(calls);
     const text = lastCall?.sentence ?? (run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
     if (activity === "stopping") return { icon: Hand, tone: "text-manual", title: "Sedang berhenti", text: `Tinggal menutup satu langkah: ${text}` };
     return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text };
@@ -74,7 +75,7 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
     return { icon: Hand, tone: "text-manual", title: "Dihentikan", text, time };
   }
   const text = run.summary || "Pekerjaannya sudah selesai.";
-  if (calls.some(({ approval }) => approval?.status === "approved" || approval?.status === "edited_approved")) {
+  if (calls.some(({ approval, state }) => state === "done" && isApproved(approval))) {
     return { icon: Stamp, tone: "text-restu", title: "Selesai dengan restumu", text, time };
   }
   return { icon: Bot, tone: "text-agen", title: "Dikerjakan otomatis", text, time };

@@ -144,7 +144,8 @@ it("kabar di meja pemilik menyebut jam selesainya", () => {
 it("kabar di meja pemilik membedakan yang selesai otomatis dari yang selesai dengan restunya", () => {
   const approval = { status: "approved" as const, isQuestion: false, time: "12.00", change: null, note: null };
   expect(showDesk({ events: [event] })).toContain("Dikerjakan otomatis");
-  expect(showDesk({ events: [{ ...event, approval }] })).toContain("Selesai dengan restumu");
+  expect(showDesk({ events: [{ ...event, approval, state: "done", problem: null }] })).toContain("Selesai dengan restumu");
+  expect(showDesk({ events: [{ ...event, approval, state: "failed", problem: { code: "PROVIDER_REJECTED", message: "", retryable: false } }] })).not.toContain("Selesai dengan restumu");
   expect(showDesk({ events: [{ ...event, approval: { ...approval, status: "rejected" } }] })).toContain("Dikerjakan otomatis");
 });
 

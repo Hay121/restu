@@ -178,6 +178,8 @@ describe("kabar run terakhir", () => {
 
     it("yang sedang dikerjakan menyebut langkahnya, walau percakapan yang dibuka tenang", () => {
       expect(showDesk({ activity: "idle", runs: [mission({ status: "running", finishedAt: null, events: [search] })] })).toMatch(/Sedang dikerjakan .*Mencari pesanan yang belum dibayar/);
+      const skipped = toolEvent({ sentence: "Mengirim pesan massal", state: "failed", problem: { code: "SKIPPED", message: "", retryable: true } });
+      expect(showDesk({ activity: "idle", runs: [mission({ status: "running", finishedAt: null, events: [search, skipped] })] })).toMatch(/Sedang dikerjakan .*Mencari pesanan yang belum dibayar/);
     });
 
     it("yang selesai menampilkan laporannya", () => {

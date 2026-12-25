@@ -20,7 +20,8 @@ export async function listActiveRuns(tx: Tx) {
   return Promise.all(
     runs.map(async (run) => {
       const { id, goal, events } = await readTrace(tx, run, []);
-      return { id, goal, startedAt: run.startedAt, lastStep: events.filter((event) => event.kind === "tool").at(-1)?.sentence ?? null };
+      const calls = events.filter((event) => event.kind === "tool");
+      return { id, goal, startedAt: run.startedAt, lastStep: calls.findLast(({ problem }) => problem?.code !== "SKIPPED")?.sentence ?? null };
     }),
   );
 }

@@ -19,6 +19,8 @@ const card = (status: Approval["status"], change: Partial<Approval> = {}): Pick<
   approval: { status, isQuestion: false, time: "14.02", change: null, note: null, ...change },
   decision: decision("REQUIRE_APPROVAL", "Di atas batas diskon otomatis 10%."),
 });
+const failed = (code: string): Partial<ToolEvent> => ({ state: "failed", problem: { code, message: "", retryable: false } });
+const allowed = { decision: decision("ALLOW", "") };
 const run = (events: Trace["events"], change: Partial<Trace> = {}): Trace => ({
   id: "r1", trigger: "customer_message", goal: "Menjawab pesan Dimas", status: "running", plan: [], mandateVersion: 1, summary: null, error: null,
   startedAt: "2026-12-24T05:00:00.000Z", finishedAt: null, models: [], tokens: 0, files: [], events, ...change,
@@ -60,7 +62,29 @@ describe("teks penjelas", () => {
     expect(caption([call("apply_discount", change)])).toBe(expected);
   });
 
+  // Agen boleh memanggil beberapa alat dalam satu giliran, tetapi yang mengubah sesuatu dikerjakan satu per satu.
+  it.each<[string, Partial<ToolEvent>, Partial<ToolEvent>, string]>([
+    ["kartunya menunggu", { ...card("pending"), state: "running" }, { state: "running" }, "Diskon 20% untuk KTH-1016: di atas batas diskon otomatis 10%. Restu berhenti dan minta izin."],
+    ["disetujui, dan balasannya menunggu giliran berikutnya", card("approved"), failed("SKIPPED"), "Pemilik menyetujui. Restu melanjutkan."],
+    ["ditolak, dan balasannya menunggu giliran berikutnya", { ...card("rejected"), ...failed("REJECTED_BY_OWNER") }, failed("SKIPPED"), "Pemilik menolak. Restu mengikuti keputusan itu."],
+    ["diskonnya selesai, dan balasannya sedang dikirim", allowed, { state: "running" }, "Restu membalas pelanggan."],
+  ])("dua aksi dalam satu giliran: %s", (_case, first, second, expected) => {
+    expect(caption([call("apply_discount", first), call("send_customer_message", { sentence: "Membalas pelanggan", ...second })])).toBe(expected);
+  });
+
+  it.each<[string, Partial<ToolEvent>, string]>([
+    ["disetujui, lalu gagal dikerjakan", { ...card("approved"), ...failed("PROVIDER_UNAVAILABLE") }, "Diskon 20% untuk KTH-1016: belum berhasil. Restu menyesuaikan langkahnya."],
+    ["disetujui, tetapi keadaannya sudah lain", { ...card("approved"), ...failed("STALE") }, "Diskon 20% untuk KTH-1016: keadaannya sudah berubah, jadi tidak dijalankan."],
+    ["gagal tanpa kartu", { ...allowed, ...failed("PROVIDER_REJECTED") }, "Diskon 20% untuk KTH-1016: belum berhasil. Restu menyesuaikan langkahnya."],
+    ["jawaban penyedianya hilang", { ...allowed, ...failed("PROVIDER_UNCERTAIN") }, "Diskon 20% untuk KTH-1016: hasilnya belum pasti, jadi Restu tidak mengulanginya."],
+    ["belum diputuskan aturannya", { state: "running" }, "Diskon 20% untuk KTH-1016: aturannya diperiksa dulu."],
+  ])("tidak mengaku berhasil: %s", (_case, change, expected) => {
+    expect(caption([call("apply_discount", change)])).toBe(expected);
+  });
+
   it.each<[string, Trace["events"], string]>([
+    ["direstui, tetapi gagal", [call("issue_refund", { ...card("approved"), ...failed("PROVIDER_REJECTED") })], "Selesai, tetapi aksi yang direstui pemilik belum berhasil."],
+    ["direstui, tetapi jawabannya hilang", [call("issue_refund", { ...card("approved"), ...failed("PROVIDER_UNCERTAIN") })], "Selesai, tetapi hasil aksi yang direstui pemilik belum pasti."],
     ["otomatis", [call("send_customer_message")], "Selesai tanpa pemilik perlu turun tangan."],
     ["direstui", [call("apply_discount", card("edited_approved"))], "Selesai, dengan restu pemilik."],
     ["ditolak pemilik", [call("apply_discount", card("rejected"))], "Selesai, mengikuti keputusan pemilik."],

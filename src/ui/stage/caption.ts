@@ -50,17 +50,35 @@ export function captionOf({ agent, activity, runs: [run] }: Pick<StageView, "age
   const calls = run.events.filter((event) => event.kind === "tool");
   if (run.status === "completed") return describeEnd(calls);
   if (run.status === "failed" || run.status === "cancelled") return `Restu berhenti karena ${run.error}.`;
-  // Rencananya diperbarui di sela langkah lain, jadi hanya disebut selama belum ada langkah lain.
-  const latest = calls.findLast(({ name }) => name !== "update_plan") ?? calls.at(-1);
+  const latest = latestStep(calls);
   return latest ? describeStep(latest) : START[run.trigger];
 }
 
-function describeStep({ name, sentence, decision, approval, isSimulated }: ToolEvent): string {
+// Yang sedang dikerjakan, selain itu yang terakhir. Dalam satu giliran bisa ada beberapa aksi, dan yang dilewati (SKIPPED) menunggu
+// giliran berikutnya. Rencananya diperbarui di sela langkah lain, jadi hanya disebut selama belum ada langkah lain.
+export function latestStep(calls: ToolEvent[]): ToolEvent | undefined {
+  const told = calls.filter(({ name, problem }) => name !== "update_plan" && problem?.code !== "SKIPPED");
+  return told.find(({ state }) => state === "running") ?? told.at(-1) ?? calls.at(-1);
+}
+
+// Yang kalimatnya di STEP baru benar sesudah aturannya memutuskan.
+const NEEDS_DECISION = ["apply_discount", "issue_refund", "send_bulk_messages", "confirm_payment_manually", "book_courier", "cancel_order", "adjust_stock"];
+export const isApproved = (approval: ToolEvent["approval"]) => approval?.status === "approved" || approval?.status === "edited_approved";
+
+function describeStep({ name, sentence, decision, approval, isSimulated, state, problem }: ToolEvent): string {
   const reason = decision && decision.kind !== "ALLOW" ? decision.reason : "";
+  if (state === "failed" && (approval ? isApproved(approval) : decision?.kind !== "DENY")) return describeFailure(sentence, problem?.code);
+  if (state === "running" && !decision && !approval && NEEDS_DECISION.includes(name)) return `${sentence}: aturannya diperiksa dulu.`;
   if (approval) return describeApproval(approval, sentence, reason);
   if (decision?.kind === "DENY") return `${sentence}: ${inSentence(reason)} Aturan di server menolaknya.`;
   const step = STEP[name] ?? `${sentence}.`;
   return isSimulated ? `${step.slice(0, -1)} (simulasi).` : step;
+}
+
+function describeFailure(sentence: string, code?: string): string {
+  if (code === "PROVIDER_UNCERTAIN") return `${sentence}: hasilnya belum pasti, jadi Restu tidak mengulanginya.`;
+  if (code === "STALE") return `${sentence}: keadaannya sudah berubah, jadi tidak dijalankan.`;
+  return `${sentence}: belum berhasil. Restu menyesuaikan langkahnya.`;
 }
 
 function describeApproval({ status, isQuestion, change }: NonNullable<ToolEvent["approval"]>, sentence: string, reason: string): string {
@@ -80,8 +98,12 @@ function describeApproval({ status, isQuestion, change }: NonNullable<ToolEvent[
 
 function describeEnd(calls: ToolEvent[]): string {
   if (calls.some(({ name, state }) => name === "handover_to_human" && state === "done")) return "Percakapannya sekarang dipegang pemilik. Restu diam di sana.";
-  const status = calls.findLast(({ approval }) => approval)?.approval?.status;
-  if (status === "approved" || status === "edited_approved") return "Selesai, dengan restu pemilik.";
+  const asked = calls.findLast(({ approval }) => approval);
+  const status = asked?.approval?.status;
+  if (asked && isApproved(asked.approval)) {
+    if (asked.state === "done") return "Selesai, dengan restu pemilik.";
+    return asked.problem?.code === "PROVIDER_UNCERTAIN" ? "Selesai, tetapi hasil aksi yang direstui pemilik belum pasti." : "Selesai, tetapi aksi yang direstui pemilik belum berhasil.";
+  }
   if (status === "rejected") return "Selesai, mengikuti keputusan pemilik.";
   if (status) return "Selesai. Aksi yang menunggu izin tidak jadi dijalankan.";
   // Balasan yang ditahan sudah ditulis ulang oleh Restu, jadi tidak perlu diceritakan lagi.
