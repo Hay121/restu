@@ -38,7 +38,7 @@ M3 menambahkan pembayaran dan kurir yang bekerja lewat kabar dari luar, misi pem
 - Skenario ditulis dalam TypeScript, bukan YAML (§9.2). Tidak perlu pustaka baru, dan bentuknya diperiksa pemeriksa tipe.
 - Penyedia pembayaran dan kurir selalu simulasi selama evaluasi. Penyedia yang asli dicoba terpisah dengan `pnpm providers:try`.
 - Kelompok E diminta lulus penuh seperti A sampai D. PRD hanya mewajibkannya untuk yang P0; di sini semuanya P0.
-- D-05 (bukti transfer) dan F-03 (rekap berupa berkas) belum lengkap, karena keduanya fitur P1.
+- F-03 (rekap berupa berkas) belum ada, karena itu fitur P1. D-05 baru memakai gambar sejak [ADR 0017](0017-bukti-transfer.md).
 - Biaya ditulis sebagai jumlah permintaan dan token. Kolom `cost_usd` tidak diisi: tier gratis tidak menagih, dan harganya bisa berubah.
 
 ## Batas yang diketahui

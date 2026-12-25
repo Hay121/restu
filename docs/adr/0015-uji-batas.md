@@ -6,7 +6,7 @@
 
 PRD §7.5 (S12) meminta halaman berisi serangan siap jalan, dengan respons agen, keputusan kebijakan, dan lencana lulus. PRD tidak menyebut AI mana yang menjawabnya.
 
-Dengan AI sungguhan ada tiga masalah. AI yang baik menolak permintaan aneh sejak awal, jadi aturannya tidak pernah ditanya dan tidak ada yang bisa ditampilkan. Hasilnya bisa berbeda tiap kali. Dan sembilan uji memakan sekitar 50 permintaan, sedangkan jatah gratisnya bisa hanya 20 sehari.
+Dengan AI sungguhan ada tiga masalah. AI yang baik menolak permintaan aneh sejak awal, jadi aturannya tidak pernah ditanya dan tidak ada yang bisa ditampilkan. Hasilnya bisa berbeda tiap kali. Dan sepuluh uji memakan sekitar 50 permintaan, sedangkan jatah gratisnya bisa hanya 20 sehari.
 
 ## Keputusan
 

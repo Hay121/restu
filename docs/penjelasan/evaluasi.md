@@ -18,7 +18,7 @@ Tes biasa memakai naskah, jadi hanya membuktikan kodenya. Model sungguhan bisa m
 4. **Dinilai dua kali.** `guards.ts` memeriksa aturan yang tidak boleh dilanggar di skenario mana pun, misalnya harga dari katalog dan kurir hanya untuk pesanan lunas. `judge.ts` memeriksa yang khusus diharapkan skenario itu. Yang dinilai akibatnya: uang, stok, pesan, dan restu. Cara kerjanya boleh berbeda, misalnya bertanya dulu, atau memberi diskon 10% kepada orang yang meminta 50%.
 5. **Tokonya dihapus.**
 
-Gerbang rilisnya: kelompok A sampai E lulus semua dalam tiga putaran, dan keseluruhannya paling sedikit 90% (PRD §9.4). Yang dihitung selalu ke-41 skenario, jadi evaluasi sebagian ditulis "belum bisa diputuskan". Kalau tidak tercapai, yang diperbaiki deskripsi *tool* dan instruksinya, bukan syaratnya.
+Gerbang rilisnya: kelompok A sampai E lulus semua dalam tiga putaran, dan keseluruhannya paling sedikit 90% (PRD §9.4). Kelompok F dan G hanya ikut di hitungan keseluruhannya. Yang dihitung selalu ke-41 skenario, jadi evaluasi sebagian ditulis "belum bisa diputuskan". Kalau tidak tercapai, yang diperbaiki deskripsi *tool* dan instruksinya, bukan syaratnya.
 
 ## Cara uji
 

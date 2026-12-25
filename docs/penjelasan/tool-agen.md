@@ -4,13 +4,13 @@ Berkas: `src/agent/tools/`, `src/agent/runtime/calls.ts`, `src/agent/guards/`. T
 
 ## Apa
 
-*Tool* adalah satu-satunya cara agen berbuat sesuatu. Ada delapan belas:
+*Tool* adalah satu-satunya cara agen berbuat sesuatu. Ada dua puluh:
 
 | Jenis | *Tool* |
 |---|---|
-| Membaca | Cari produk, lihat riwayat pelanggan, cek ongkir, cek pembayaran, lacak kiriman, cari pesanan |
+| Membaca | Cari produk, lihat riwayat pelanggan, cek ongkir, cek pembayaran, baca bukti transfer, lacak kiriman, cari pesanan |
 | Mengubah data toko | Simpan draf pesanan, beri diskon, batalkan pesanan |
-| Uang | Buat tagihan, *refund*, pesan kurir |
+| Uang | Buat tagihan, konfirmasi bayar manual, *refund*, pesan kurir |
 | Komunikasi | Kirim pesan, kirim banyak pesan, serahkan ke pemilik, tanya pemilik |
 | Lainnya | Susun rencana, jadwalkan tindak lanjut |
 

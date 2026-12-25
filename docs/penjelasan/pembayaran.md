@@ -8,7 +8,7 @@ Mengubah draf menjadi tagihan bertautan, tagihan yang dibayar menjadi pesanan lu
 
 ## Kenapa
 
-Pesanan hanya boleh dianggap lunas berdasarkan jawaban penyedia pembayaran. Ucapan pelanggan atau foto bukti transfer tidak pernah cukup. Yang dijaga kode adalah status pesanannya, bukan kalimat agen. Larangan mengaku "sudah lunas" di chat hanya ada di *prompt*.
+Pesanan hanya boleh dianggap lunas berdasarkan jawaban penyedia pembayaran. Ucapan pelanggan atau foto bukti transfer tidak pernah cukup. Satu-satunya pengecualian adalah pemilik yang sudah mencocokkan rekeningnya sendiri ([bukti-transfer.md](bukti-transfer.md)). Yang dijaga kode adalah status pesanannya, bukan kalimat agen. Larangan mengaku "sudah lunas" di chat hanya ada di *prompt*.
 
 ## Alur
 
