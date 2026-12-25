@@ -15,6 +15,7 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | [0009](0009-header-dan-ketahanan-demo.md) | CSP tanpa skrip sisipan, *reset*, Kode Juri, cadangan jatah AI, status layanan, batas tombol pemilik, dan video demo | **Menunggu tim** |
 | [0010](0010-restu-lewat-telegram.md) | Restu pemilik lewat Telegram, tanpa pustaka, dan apa yang tetap diputuskan di web | **Menunggu tim** |
 | [0011](0011-berkas-di-basis-data.md) | Kuitansi, rekap, dan stok dari berkas | **Menunggu tim** |
+| [0012](0012-naik-kepercayaan.md) | Naik Kepercayaan mengusulkan lewat kartu tanpa run, dan Catatan Pemilik | **Menunggu tim** |
 | [0014](0014-audit-berantai.md) | Audit disambung saat transaksinya disimpan, dan angka di Dasbor Dampak | **Menunggu tim** |
 | [0015](0015-uji-batas.md) | Uji Batas memakai AI yang sengaja dirusak | **Menunggu tim** |
 | [0016](0016-tool-pesanan-m4.md) | Batalkan, lacak, dan tindak lanjuti pesanan | **Menunggu tim** |

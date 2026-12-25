@@ -21,7 +21,7 @@ Kode biasa, tanpa AI, yang menjawab satu pertanyaan sebelum agen bertindak: **ot
 
 Yang paling ketat selalu menang. Aturan *tool* didahulukan, berbeda dari PRD §5.5, supaya pemilik membaca alasan yang paling jelas: "Di atas batas diskon otomatis 10%" lebih berguna daripada "Pada tingkat dampingi, aksi ini selalu perlu restu".
 
-Ambangnya diatur pemilik di halaman Batas Kuasa ([batas-kuasa.md](batas-kuasa.md)). Yang perlu restu menjadi Kartu Restu ([restu.md](restu.md)). Isi Batas Kuasa yang rusak menghentikan run, bukan ditebak.
+Ambangnya diatur pemilik di halaman Batas Kuasa ([batas-kuasa.md](batas-kuasa.md)). Yang perlu restu menjadi Kartu Restu ([restu.md](restu.md)). Kalau sebabnya ambang yang terlewati, keputusannya juga menyebut ambang yang mana dan berapa nilainya, untuk dihitung Naik Kepercayaan ([kepercayaan.md](kepercayaan.md)). Isi Batas Kuasa yang rusak menghentikan run, bukan ditebak.
 
 **Keputusan pemilik ikut mengikat.** Kalau pemilik menolak diskon 20% untuk sebuah pesanan, agen tidak bisa memintanya lagi selama isi pesanannya sama. Kalau ia menurunkannya menjadi 15%, agen tidak bisa memberi lebih dari itu tanpa bertanya, dan 15% itu tetap berlaku untuk barang yang sama walau tagihannya diganti. *Refund* yang pernah ditolak selalu ditanyakan lagi, berapa pun jumlahnya.
 

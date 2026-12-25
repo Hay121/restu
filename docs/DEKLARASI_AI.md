@@ -32,6 +32,7 @@ Bahan untuk Surat Pernyataan Orisinalitas dan *pitch deck* (PRD §11.5). Ditulis
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis audit berantai, layar Audit, layar Pelanggan, dan Dasbor Dampak, beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Membaca dokumentasi Telegram, lalu merancang dan menulis restu lewat Telegram, halaman Pengaturan, dan skrip pendaftaran *webhook*, beserta tesnya. Belum pernah dicoba ke Telegram sungguhan | _diisi tim setelah membaca dan menggabungkan_ |
 | 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis kuitansi PDF, rekap penjualan CSV, dan pembaruan stok dari CSV: empat *tool*, unggahan di Katalog, dan dua misi siap pakai, beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
+| 25 Des 2026 | Claude Code (model Claude Opus 5.6) | Merancang dan menulis Naik Kepercayaan dan Catatan Pemilik, beserta tesnya | _diisi tim setelah membaca dan menggabungkan_ |
 
 **Diisi tim:** alat AI lain yang dipakai, misalnya untuk menyusun PRD, proposal, poster, atau video.
 

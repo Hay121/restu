@@ -20,7 +20,7 @@ Agen berhenti sampai pemilik memutuskan, sedangkan pemilik tidak selalu membuka 
 4. **Memeriksa wewenang** (`telegram-updates.ts`). Pesannya masih tercatat sebagai kartu, yang menekan adalah akun yang tertaut, dan tanda tangan tombolnya cocok dengan isi kartu yang sedang tampil.
 5. **Memutuskan.** Lewat `decideApproval`, fungsi yang sama dengan di web ([restu.md](restu.md)). Tombolnya selalu dijawab, juga saat ditolak. Sesudah itu pesannya disunting menjadi hasilnya, tanpa tombol.
 
-Yang perlu diketik tetap di web: mengubah nilai, menjawab pertanyaan agen, dan menyunting pesan massal. Pertanyaan, pesan massal, dan kartu yang tidak bisa ditampilkan utuh, misalnya yang bergambar, hanya datang dengan tombol **Buka di Restu**.
+Yang perlu diketik tetap di web: mengubah nilai, menjawab pertanyaan agen, dan menyunting pesan massal. Pertanyaan, pesan massal, usulan kenaikan batas, dan kartu yang tidak bisa ditampilkan utuh, misalnya yang bergambar, hanya datang dengan tombol **Buka di Restu**.
 
 Tanpa bot (`FEATURE_TELEGRAM=false`) halaman Pengaturan mengatakan belum disiapkan, dan kartunya hanya menunggu di web. Mengembalikan toko ke awal ikut melepas tautannya, jadi pemilik menautkan lagi.
 

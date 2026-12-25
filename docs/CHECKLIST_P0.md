@@ -34,7 +34,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Setujui, Ubah lalu setujui, dan Tolak berfungsi. Tes: `restu`, `rute-keputusan`, `diskon`, `refund`
 - [ ] Agen melanjutkan ≤ 10 detik setelah keputusan. Baru bisa diukur dengan Gemini sungguhan
 - [ ] Restu kedaluwarsa batal dengan aman dan pelanggan diberi tahu. Tes: `restu`, `penyapu`
-- [ ] Perubahan Batas Kuasa menjadi versi baru dan langsung berlaku, juga di tengah run (ADR 0005). Tes: `batas-kuasa`, `rute-batas-kuasa`
+- [ ] Perubahan Batas Kuasa menjadi versi baru dan langsung berlaku, juga di tengah run (ADR 0005). Tes: `batas-kuasa`, `rute-batas-kuasa`, `kepercayaan`
 - [ ] Jeda dan Ambil Alih menghentikan agen. Tes: `jeda`, `percakapan`, `rute-kendali`
 - [ ] Tombol "Coba lagi" pada run yang gagal, dan pesan dari run yang gagal atau dibatalkan dijawab run berikutnya. Tes: `coba-lagi`, `jeda`
 - [ ] Sekring menjeda toko bila agen bekerja jauh di luar kebiasaan, dan pemilik membaca sebabnya. Tes: `sekring`

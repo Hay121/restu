@@ -38,7 +38,7 @@ Diskon dan *refund* yang sudah direstui pemilik tidak dihitung, karena sudah dit
 
 ## Pertanyaan yang mungkin diajukan juri
 
-- **Siapa yang bisa mengubah halaman ini?** Hanya sesi pemilik lewat `PUT /api/mandate`. Tidak ada *tool* untuk itu (INV-09).
+- **Siapa yang bisa mengubah batasnya?** Hanya sesi pemilik: lewat `PUT /api/mandate`, atau dengan menyetujui usulan kenaikan batas di Kotak Restu ([kepercayaan.md](kepercayaan.md)). Tidak ada *tool* untuk keduanya (INV-09).
 - **Apa yang tidak bisa diubah pemilik?** Invarian, misalnya harga dari katalog dan *refund* paling banyak sebesar pembayarannya. Halamannya menampilkan lima di antaranya di bagian "Selalu dilarang".
 - **Kenapa mengirim pesan tidak bisa dilarang?** Agen yang bekerja tanpa bisa menjawab membuat pelanggan menunggu tanpa kabar. Untuk itu ada Jeda, dan untuk satu percakapan ada Ambil alih.
 - **Kenapa "Perbarui stok" dan "Konfirmasi bayar manual" tidak ada di daftar pilihannya?** Keduanya selalu minta restu, di tingkat mana pun. Jadi tidak ada yang berjalan tanpa dibaca pemilik.
