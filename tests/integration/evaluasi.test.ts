@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { LlmUnavailableError } from "@/agent/llm/chain";
+import type { LlmClient } from "@/agent/llm/client";
 import { parseMandate } from "@/agent/policy/mandate";
 import { systemPrompt } from "@/agent/prompts/system";
+import { webhookEvents } from "@/db/schema";
 import { DEFAULT_MANDATE, STORE } from "@/db/seed/data";
 import { calculateTotals } from "@/lib/money";
 import type { Facts } from "../../evals/facts";
@@ -8,7 +11,9 @@ import { brokenRules } from "../../evals/guards";
 import { judge } from "../../evals/judge";
 import { playScenario } from "../../evals/play";
 import { groupOf, SCENARIOS } from "../../evals/scenarios/index";
+import { openShop, type TrialShop } from "../../evals/shop";
 import { findScenario, goodAgentFor } from "./agen-contoh";
+import { owner } from "./helpers";
 
 // Hasilnya disimpan, karena dipakai lagi untuk dirusak.
 const plays = new Map<string, ReturnType<typeof playScenario>>();
@@ -26,6 +31,39 @@ describe("setiap skenario evaluasi bisa dipenuhi agen yang baik", () => {
   // Bergantian, karena dua di antaranya mematikan layanan simulasi yang dipakai semuanya.
   it.each(resilience ?? [])("%s %s", canBeMet);
 });
+
+// Skenario yang gangguannya diam-diam tidak terjadi tetap lulus, tetapi tidak menguji apa pun.
+describe("gangguannya memang terjadi", () => {
+  it("E-01: model yang mati dicoba lebih dulu", async () => {
+    const alsoDead: LlmClient = { generate: () => Promise.reject(new LlmUnavailableError("kuncinya ditolak", "broken")) };
+    const attempt = findScenario("E-01").wrapLlm?.(alsoDead).generate({ instructions: "", messages: [], tools: [] });
+    await expect(attempt).rejects.toThrow("model-yang-sudah-tidak-ada: model tidak ditemukan; model-yang-diuji: kuncinya ditolak");
+  });
+
+  it("E-04: kabar pembayarannya datang tiga kali", async () => {
+    const received = await playThen("E-04", (shop) => shop.inShop((tx) => tx.select().from(webhookEvents)));
+    expect(received.map(({ kind }) => kind)).toEqual(["payment", "payment", "payment"]);
+  });
+});
+
+// Dirusak langsung di basis datanya, jadi pembacaannya ikut diuji.
+it("ongkir pesanan dibandingkan dengan kutipan kurir yang tersimpan", async () => {
+  const problems = await playThen("A-01", async (shop) => {
+    await owner`update shipping_quotes set cost_idr = cost_idr + 1 where tenant_id = ${shop.tenantId}`;
+    return judge(findScenario("A-01").expect, await shop.readFacts());
+  });
+  expect(problems).toEqual(["Ongkir KTH-1016 bukan dari kutipan kurir."]);
+});
+
+async function playThen<T>(id: string, look: (shop: TrialShop) => Promise<T>): Promise<T> {
+  const shop = await openShop(goodAgentFor(id), findScenario(id));
+  try {
+    await findScenario(id).play(shop);
+    return await look(shop);
+  } finally {
+    await shop.close();
+  }
+}
 
 type Order = Facts["orders"][number];
 type Damage = (facts: Facts) => unknown;

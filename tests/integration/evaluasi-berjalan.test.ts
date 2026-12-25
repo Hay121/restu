@@ -32,6 +32,19 @@ it("memainkan tiap skenario di tiap putaran, dan mencatat pemakaiannya", async (
   expect(report.attempts).toEqual(saved);
 });
 
+it("menghitung token dan waktu kerja dari semua permintaan", async () => {
+  const report = newReport();
+  const slow: LlmClient = {
+    async generate(request) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return { ...(await goodAgentFor("C-06").generate(request)), usage: { inputTokens: 1_000, outputTokens: 50 } };
+    },
+  };
+  await evaluate({ scenarios: pick("C-06"), report, llmFor: () => slow, onAttempt: () => {} });
+  expect(report.attempts[0]).toMatchObject({ requests: 3, inputTokens: 3_000, outputTokens: 150 });
+  expect(report.attempts[0]?.seconds).toBeGreaterThanOrEqual(0.6);
+});
+
 it("menyimpan laporan misinya untuk dibaca orang", async () => {
   const report = newReport();
   await evaluate({ scenarios: pick("C-06", "F-02"), report, llmFor: ({ id }) => goodAgentFor(id), onAttempt: () => {} });
