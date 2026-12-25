@@ -64,6 +64,7 @@ describe("mencari pesanan", () => {
     await setOrder(seen[0] ?? "", { status: "refunded" });
     const second = await search({ status, after: seen.at(-1) });
     expect(second).toMatchObject({ matched: 14, remaining: 0 });
+    expect([...seen, ...codesOf(second)]).toHaveLength(15);
     expect(new Set([...seen, ...codesOf(second)]).size).toBe(15);
   });
 

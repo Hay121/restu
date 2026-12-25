@@ -7,6 +7,7 @@ import { LockLostError } from "@/agent/runtime/locks";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
 import { auditLog, idempotencyKeys, orders, payments, products, refunds, shipments } from "@/db/schema";
+import { recordShipment } from "@/domain/shipping/shipment";
 import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
 import { mockShipping } from "@/integrations/shipping/mock";
@@ -125,6 +126,34 @@ describe("seluruhnya, selagi paketnya belum dijemput", () => {
     const again = await askForRefund();
     await again.approve();
     expect(await readMoney()).toMatchObject({ status: "refunded", refundedIdr: 148_000 });
+  });
+
+  it("percobaan kedua yang gagal lagi tetap mengingatkan bahwa kurirnya sudah batal", async () => {
+    vi.spyOn(mockPayments, "refund").mockRejectedValue(new ProviderError("mock", "rejected", "REFUND_NOT_SUPPORTED"));
+    await (await askForRefund()).approve();
+    const { run, approve } = await askForRefund();
+    await approve();
+    expect(await outputOf(run)).toMatchObject({ ok: false, error: { message: expect.stringContaining(`kurir untuk ${CODE} sudah telanjur dibatalkan`) } });
+  });
+
+  // Dua run bisa mengurus pesanan yang sama: satu mengembalikan dananya, satu lagi mengirim barangnya.
+  it("kurir yang dipesan run lain selagi dananya dikirim: stoknya tidak ditambah, dan pemilik harus diberi tahu", async () => {
+    const { id: orderId = "" } = await readMoney();
+    await inStore(async (tx) => {
+      await tx.update(shipments).set({ status: "cancelled" }).where(eq(shipments.orderId, orderId));
+      await tx.update(orders).set({ status: "paid" }).where(eq(orders.id, orderId));
+    });
+    const { refund } = mockPayments;
+    vi.spyOn(mockPayments, "refund").mockImplementationOnce(async (request) => {
+      const booking = { provider: "mock", providerRef: `lain-${orderId}`, courier: "simulasi", service: "instan", waybill: null, costIdr: 18_000 } as const;
+      await inStore((tx) => recordShipment(tx, { tenantId: storeId(), order: { id: orderId, code: CODE }, booking }));
+      return refund(request);
+    });
+    const before = await stock();
+    const { run, approve } = await askForRefund();
+    await approve();
+    expect(await outputOf(run)).toMatchObject({ ok: true, data: { refunded_idr: 148_000, note: expect.stringMatching(/baru dipesan.*ask_owner/) } });
+    expect(await stock()).toBe(before);
   });
 
   // Pelanggannya meminta uang kembali, jadi "Coba lagi" tidak boleh diam-diam mengirim barangnya.

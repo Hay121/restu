@@ -462,6 +462,8 @@ describe("kabar dari kurir", () => {
     await ask("ditahan");
     await ask("ditahan-lagi");
     expect((await parcels())[0]?.tracking.map(({ status, note }) => [status, note])).toEqual([["in_transit", "Sedang diantar kurir"], ["in_transit", "Paket sedang ditahan"]]);
+    const told = await inStore((tx) => tx.select({ summary: auditLog.summary }).from(auditLog).where(eq(auditLog.action, "order.courier_note")));
+    expect(told).toEqual([{ summary: `Kabar kurir ${CODE}: Paket sedang ditahan` }]);
     expect(await readChat()).toHaveLength(before);
     expect(await readOrder()).toMatchObject({ status: "shipped" });
   });
