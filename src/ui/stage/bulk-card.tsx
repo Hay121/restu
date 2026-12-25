@@ -16,6 +16,7 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
   const { isSending, problem, setProblem, run } = useAction();
   const [items, setItems] = useState<Item[]>(() => form.value.map((message) => ({ ...message, isDropped: false })));
   const [isRejecting, setRejecting] = useState(false);
+  const [hasTurnedBack, setTurnedBack] = useState(false);
   const kept = items.filter(({ isDropped }) => !isDropped);
 
   function change(code: string, next: Partial<Item>) {
@@ -37,14 +38,18 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
       reader={readerOf(frame.approval)}
       isSending={isSending}
       onReject={(note) => run(() => onDecide({ kind: "reject", note }))}
-      onCancel={() => setRejecting(false)}
+      onCancel={() => {
+        setRejecting(false);
+        setTurnedBack(true);
+      }}
     />
   ) : (
     <div className="flex flex-wrap gap-2">
       <button type="button" aria-disabled={isSending} onClick={approve} className={`${MAIN_BUTTON} w-full`}>
         {isSending ? "Menyimpan keputusanmu…" : `${card.button} ${formatField(form.field, kept)}`}
       </button>
-      <button type="button" onClick={() => setRejecting(true)} className={PLAIN_BUTTON}>
+      {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}
+      <button type="button" autoFocus={hasTurnedBack} onClick={() => setRejecting(true)} className={PLAIN_BUTTON}>
         Tolak semuanya
       </button>
     </div>
