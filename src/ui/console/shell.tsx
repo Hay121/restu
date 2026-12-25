@@ -22,13 +22,13 @@ export function ConsoleShell({ shell, hidden, children }: { shell: Shell; hidden
       <a href="#isi" className="sr-only z-30 rounded-m bg-tinta font-semibold text-kertas focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3">
         Langsung ke isi halaman
       </a>
-      <div className="panel-gulung sticky top-0 flex h-dvh flex-col gap-4 border-r border-garis px-3 pt-3 pb-5 max-lg:hidden">
+      <aside aria-label="Menu dan toko" className="panel-gulung sticky top-0 flex h-dvh flex-col gap-4 border-r border-garis px-3 pt-3 pb-5 max-lg:hidden">
         <div className="px-3">
           <Logo />
         </div>
         <SideNav waiting={waiting} hidden={hidden} />
         <div className="mt-auto px-3">{validity}</div>
-      </div>
+      </aside>
       <div className="flex min-h-dvh min-w-0 flex-col">
         {/* Menempel di atas, jadi dari layar mana pun agen bisa dihentikan dan sambungan yang putus ketahuan. */}
         <div className="sticky top-0 z-20">

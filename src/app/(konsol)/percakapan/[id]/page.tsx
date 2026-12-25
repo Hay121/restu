@@ -26,6 +26,7 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
   const { chat, cards } = opened.content;
   const { customerName, customerId, activity, newsRun, timeline, customer, orders } = chat;
   const isPressing = activity === "stuck" || activity === "working" || activity === "stopping";
+  const hasNews = isPressing || (activity !== "waiting" && newsRun !== null);
   return (
     <Page
       title={customerName}
@@ -35,6 +36,7 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
     >
       <div className="grid grid-cols-1 gap-x-6 @2xl:grid-cols-[minmax(0,1fr)_21rem] @2xl:grid-rows-[auto_1fr]">
         <div className="min-w-0 @2xl:col-start-2">
+          {(cards.length > 0 || hasNews) && <h2 className="sr-only">Kabar dari Restu</h2>}
           <DecisionStack key={id} cards={cards} ownerName={store.ownerName} customerId={customerId} isAtOrigin>
             {null}
           </DecisionStack>
@@ -46,7 +48,7 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
           </ChatWindow>
         </div>
         <div className="min-w-0 @2xl:col-start-2">
-          {!isPressing && activity !== "waiting" && newsRun && <ChatNews chat={chat} />}
+          {hasNews && !isPressing && <ChatNews chat={chat} />}
           <CustomerOrders customer={customer} orders={orders} />
           <TextLink href={`/pelanggan/${customerId}`}>Lihat profilnya</TextLink>
         </div>

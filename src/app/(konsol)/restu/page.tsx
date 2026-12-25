@@ -36,6 +36,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/restu"
       />
       {content.tab === null ? (
         <div className="max-w-xl">
+          <h2 className="sr-only">Menunggu keputusanmu</h2>
           <DecisionStack cards={content.cards} ownerName={store.ownerName} customerId={store.customerId}>
             <NothingToDecide isPaused={agent.isPaused} />
           </DecisionStack>
