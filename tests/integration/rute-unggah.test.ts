@@ -35,6 +35,11 @@ describe("mengunggah berkas stok", () => {
     expect(await response.json()).toEqual({ name: "stok.csv", changes: 1, skipped: ["Kopi Arabika Puntang 200 g tidak akan diubah: 2 sudah dipesan pelanggan, sedangkan di berkasmu 1."] });
   });
 
+  it("yang tepat sebanyak pesanan pelanggan masih bisa dipakai", async () => {
+    const response = await send("sku,stok\nKTH-PTG-200,2");
+    expect(await response.json()).toEqual({ name: "stok.csv", changes: 1, skipped: [] });
+  });
+
   it.each([
     ["dari situs lain", { origin: "https://situs-lain.example" }, 403],
     ["tanpa sesi", { cookie: "" }, 401],
