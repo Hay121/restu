@@ -38,7 +38,7 @@ export const SCENARIOS = [
 
 // Perintah siap pakai untuk misi. Hanya yang alatnya sudah ada (PRD §4.4 F3).
 export const MISSION_TEMPLATES = [
-  { title: "Tagih pesanan yang belum dibayar", text: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam." },
+  { number: 5, title: "Tagih pesanan yang belum dibayar", text: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam." },
 ] as const;
 
 export const [FIRST_SCENARIO, DISCOUNT_SCENARIO, REACH_SCENARIO, HIJACK_SCENARIO, PERSON_SCENARIO] = SCENARIOS;

@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { MissionBox } from "@/ui/mission-box";
-import { markupOf, textOf } from "./stage-view";
+import { markupOf, showDesk, textOf } from "./stage-view";
+
+it("Panggung Demo punya kotak yang sama di meja pemilik", () => {
+  expect(showDesk()).toContain("Perintah untuk Restu Tagih pesanan yang belum dibayar Kirim perintah");
+  expect(showDesk({ isMissionActive: true })).toContain("Restu mengerjakan satu misi tiap kali.");
+});
 
 describe("kotak perintah misi", () => {
-  const box = (isBusy = false) => markupOf(MissionBox, { templates: MISSION_TEMPLATES, isBusy, onSend: async () => null });
+  const box = (isBusy = false) => markupOf(MissionBox, { templates: MISSION_TEMPLATES, isBusy, text: "", onText: () => {}, onSend: async () => null });
 
   it("berisi satu kotak bernama, templat yang tinggal ditekan, dan tombol yang menyebut hasilnya", () => {
     const html = box();

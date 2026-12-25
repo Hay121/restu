@@ -35,8 +35,8 @@ export function HolderButton({ chat: { id, customerId, isTakenOver } }: { chat: 
 // Kabar pekerjaan terakhir Restu di percakapan ini, dengan "Coba lagi" bila ada yang belum selesai.
 export function ChatNews({ chat }: { chat: Pick<ChatView, "id" | "customerId" | "activity" | "latestRun" | "timeline"> }) {
   const act = useOwnerAct(chat.customerId);
-  const stage = { activity: chat.activity, runs: chat.latestRun ? [chat.latestRun] : [], chat: chat.timeline.filter((entry) => entry.kind === "message") };
-  return <News stage={stage} onRetry={() => act(`conversations/${chat.id}/retry`)} />;
+  const messages = chat.timeline.filter((entry) => entry.kind === "message");
+  return <News run={chat.latestRun ?? undefined} activity={chat.activity} chat={messages} onRetry={() => act(`conversations/${chat.id}/retry`)} />;
 }
 
 // Kaki percakapan: kotak balasan selama pemilik yang melayani, atau keterangan siapa yang membalas. Yang sedang diketik

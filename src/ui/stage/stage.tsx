@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
-import type { SCENARIOS } from "@/domain/demo/scenarios";
+import type { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
 import { AgentSwitch } from "./agent-switch";
 import { CallBar } from "./call-bar";
 import { Desk } from "./desk";
@@ -13,11 +13,13 @@ import { TracePanel } from "./trace-panel";
 import { useStage } from "./use-stage";
 
 type Scenario = (typeof SCENARIOS)[number];
+type Mission = (typeof MISSION_TEMPLATES)[number];
 type Props = {
   initial: StageView;
   storeName: string;
   ownerName: string;
   scenarios: readonly Scenario[];
+  missions: typeof MISSION_TEMPLATES;
   header: React.ReactNode;
   children: React.ReactNode; // Pemberitahuan di bawah kepala halaman.
 };
@@ -27,12 +29,14 @@ type Tab = keyof typeof TABS;
 const tabs = Object.keys(TABS) as Tab[];
 
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
-export function Stage({ initial, storeName, ownerName, scenarios, header, children }: Props) {
+export function Stage({ initial, storeName, ownerName, scenarios, missions, header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
   const [drafts, setDrafts] = useState<Record<string, string>>({}); // Yang sedang ditulis, menurut pelanggannya.
+  const [command, setCommand] = useState(""); // Perintah misi yang sedang ditulis pemilik.
   const [isSending, setSending] = useState(false);
   const [tab, setTab] = useState<Tab>("phone");
   const sendButton = useRef<HTMLButtonElement>(null);
+  const commandButton = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
 
   const { customerId, agent, conversation, chat, approvals, awaitingReply, orders, runs, contents } = stage;
@@ -43,14 +47,20 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
   const setDraft = (id: string, change: (typed: string) => string) => setDrafts((current) => ({ ...current, [id]: change(current[id] ?? "") }));
 
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
-  function prepare({ customer, text }: Scenario) {
-    const id = customers.find(({ name }) => name === customer)?.id ?? customerId;
-    open(id);
-    setDraft(id, () => text);
-    setTab("phone");
+  function prepare(chip: Scenario | Mission) {
+    const isMission = !("customer" in chip);
+    if (isMission) {
+      setCommand(chip.text);
+    } else {
+      const id = customers.find(({ name }) => name === chip.customer)?.id ?? customerId;
+      open(id);
+      setDraft(id, () => chip.text);
+    }
+    setTab(isMission ? "desk" : "phone");
+    const { current: button } = isMission ? commandButton : sendButton;
     requestAnimationFrame(() => {
-      sendButton.current?.focus({ preventScroll: true });
-      sendButton.current?.form?.scrollIntoView({ block: "nearest" });
+      button?.focus({ preventScroll: true });
+      button?.form?.scrollIntoView({ block: "nearest" });
     });
   }
 
@@ -101,6 +111,7 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
           open(id);
           openTab("phone");
         }}
+        mission={{ templates: missions, text: command, onText: setCommand, sendRef: commandButton }}
       />
     ),
     trace: <TracePanel runs={runs} isLoading={isLoading} />,
@@ -134,14 +145,14 @@ export function Stage({ initial, storeName, ownerName, scenarios, header, childr
             <span id="teks-cepat" className="text-sm">
               Teks cepat
             </span>
-            {scenarios.map((scenario) => (
+            {[...scenarios, ...missions].sort((one, other) => one.number - other.number).map((chip) => (
               <button
-                key={scenario.number}
+                key={chip.number}
                 type="button"
-                onClick={() => prepare(scenario)}
+                onClick={() => prepare(chip)}
                 className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-permukaan px-4 text-sm font-semibold hover:bg-manual-lembut"
               >
-                {scenario.number}. {scenario.title}
+                {chip.number}. {chip.title}
               </button>
             ))}
           </div>

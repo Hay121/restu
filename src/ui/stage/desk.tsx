@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { StageView } from "@/agent/trace/stage";
+import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { MissionBox } from "@/ui/mission-box";
 import type { CardApproval } from "./card-frame";
 import { DecidedCard, EarlierDecisions } from "./decided-card";
 import { DeskHead } from "./desk-head";
@@ -19,17 +21,19 @@ type Props = {
   isLoading: boolean;
   act: Act;
   onOpenChat: (customerId: string) => void;
+  mission: { templates: typeof MISSION_TEMPLATES; text: string; onText: (text: string) => void; sendRef: RefObject<HTMLButtonElement | null> };
 };
 
-// Meja pemilik: yang harus ia putuskan di seluruh toko, lalu balasan, kabar, dan pesanan pelanggan yang sedang dibuka.
-export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat }: Props) {
-  const { customerId, conversation, activity, approvals, awaitingReply, orders, runs } = stage;
+// Meja pemilik: yang harus ia putuskan di seluruh toko, lalu balasan, kabar, perintah untuk Restu, dan pesanan pelanggan yang
+// sedang dibuka.
+export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, mission }: Props) {
+  const { customerId, conversation, approvals, awaitingReply, orders } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   const [lastDecided, ...earlier] = approvals.filter(({ status }) => status !== "pending");
   const othersAwaiting = awaitingReply.filter((customer) => customer.customerId !== customerId);
   // Selama run-nya menunggu, yang tampil kartunya, bukan kabarnya.
-  const isBusy = activity === "working" || activity === "stopping";
-  const hasNews = isBusy || (runs[0] !== undefined && runs[0].status !== "waiting_approval");
+  const { run, activity } = newsworthy(stage);
+  const hasNews = activity === "working" || activity === "stopping" || (run !== undefined && run.status !== "waiting_approval");
   const isTakenOver = conversation?.isTakenOver === true;
   // Balasan yang sedang ditulis, menurut percakapannya. Tidak hilang saat pelanggan lain dibuka.
   const [replies, setReplies] = useState<Record<string, string>>({});
@@ -94,7 +98,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
           <DecidedCard key={lastDecided.id} approval={lastDecided} ownerName={ownerName} isFresh={lastDecided.id === freshId} headingRef={decidedHeading} />
         )}
         <div aria-live="polite">
-          {hasNews && <News key={customerId} stage={stage} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
+          {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
           {!hasNews && !isTakenOver && approvals.length === 0 && (
             <p className="mt-3 text-tinta-2">
               {isLoading ? "Membuka data pelanggan…" : `Belum ada yang perlu kamu putuskan. ${stage.agent.isPaused ? "Restu sedang dijeda." : "Restu sedang berjaga."}`}
@@ -102,6 +106,9 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
           )}
         </div>
         {earlier.length > 0 && <EarlierDecisions approvals={earlier} />}
+        <div className="mt-3">
+          <MissionBox {...mission} isBusy={stage.isMissionActive} onSend={(text) => act("missions", { text })} />
+        </div>
 
         <h3 className="mt-6 font-bold">Pesanan {customerName}</h3>
         {orders.length === 0 ? (
@@ -116,6 +123,14 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
       </div>
     </section>
   );
+}
+
+// Yang dikabarkan: percakapan yang dibuka selama urusannya belum beres, selain itu run yang paling baru, termasuk misi.
+function newsworthy({ activity, runs, agent }: StageView): Pick<StageView, "activity"> & { run: StageView["runs"][number] | undefined } {
+  const [latest] = runs;
+  if (activity !== "idle" && activity !== "waiting") return { activity, run: runs.find(({ trigger }) => trigger !== "owner_mission") };
+  if (latest?.status === "running") return { activity: agent.isPaused ? "stopping" : "working", run: latest };
+  return { activity, run: latest };
 }
 
 // Hanya untuk percakapan yang belum terbuka. Kartu dari misi tidak punya percakapan.

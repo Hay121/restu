@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, type Tx } from "@/db/tenant";
-import { SCENARIOS } from "@/domain/demo/scenarios";
+import { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
 import { openDemoStore } from "@/domain/demo/store";
 import { env } from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -32,6 +32,7 @@ export default async function DemoPage() {
         storeName={store.name}
         ownerName={store.ownerName}
         scenarios={SCENARIOS}
+        missions={MISSION_TEMPLATES}
         header={
           // Di layar lebar selalu satu baris: nama toko yang panjang dipotong, bukan turun ke baris kedua.
           <header className="flex flex-wrap items-center gap-x-4 lg:flex-nowrap">
@@ -51,7 +52,7 @@ export default async function DemoPage() {
       >
         {env().LLM_MODE === "fake" && (
           <p className="rounded-m border border-garis-kuat bg-permukaan px-4 py-2 text-sm">
-            <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks cepat di bawah ini. Angka diskonnya boleh diganti.
+            <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks cepat di bawah ini. Angka diskon dan jumlah jamnya boleh diganti.
             Harga, stok, dan pesanannya tetap dihitung sungguhan.
           </p>
         )}

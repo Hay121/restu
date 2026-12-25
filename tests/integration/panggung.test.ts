@@ -1,13 +1,14 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { appendStep } from "@/agent/runtime/history";
+import { startMission } from "@/agent/runtime/missions";
 import { startNextRun, answerCustomer, workOn } from "@/agent/runtime/triggers";
 import { readStage } from "@/agent/trace/stage";
 import { agentRuns, auditLog, customers, orders, payments, products, tenants } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { createSandbox } from "@/domain/demo/sandbox";
-import { FIRST_SCENARIO } from "@/domain/demo/scenarios";
+import { FIRST_SCENARIO, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { findSimulatedBill } from "@/domain/payments/simulate";
 import { call, pay, send } from "./agent-helpers";
 import { cleanUp, owner } from "./helpers";
@@ -171,6 +172,26 @@ it("hanya menampilkan percakapan pelanggan yang dipilih", async () => {
   await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
   const { view } = await stageOf(await customerNamed("Yoga Pratama"));
   expect(view).toMatchObject({ chat: [], runs: [], orders: [], activity: "idle" });
+});
+
+it("misi tampil di Jejak siapa pun yang sedang dibuka, berurutan dengan run percakapannya", async () => {
+  const yoga = await customerNamed("Yoga Pratama");
+  const triggers = async (customerId: string) => (await stageOf(customerId)).view.runs.map(({ trigger }) => trigger);
+  await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
+  expect((await stageOf(yoga)).view.isMissionActive).toBe(false);
+
+  await startMission(tenantId, MISSION_TEMPLATES[0].text);
+  await workOn({ tenantId, conversationId: null });
+  expect((await stageOf(yoga)).view).toMatchObject({ isMissionActive: true, askAgainMs: 5_000, runs: [{ trigger: "owner_mission", status: "waiting_approval" }] });
+  expect(await triggers(sari)).toEqual(["owner_mission", "customer_message"]);
+
+  await workOn({ tenantId, ...(await say("Halo")) });
+  expect(await triggers(sari)).toEqual(["customer_message", "owner_mission", "customer_message"]);
+
+  // Cukup misi yang terakhir. Yang lama tidak menggeser run percakapannya.
+  await owner`update agent_runs set status = 'completed', finished_at = now() where tenant_id = ${tenantId} and scope = 'mission'`;
+  await startMission(tenantId, "Tagih lagi");
+  expect(await triggers(sari)).toEqual(["owner_mission", "customer_message", "customer_message"]);
 });
 
 it("pesan beruntun menunggu yang terakhir, lalu dijawab dalam satu run", async () => {

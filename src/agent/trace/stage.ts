@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne, type SQL } from "drizzle-orm";
 import { agentRuns, agentSteps, auditLog, mandates, payments, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { listLatestMessages } from "../../domain/conversations/messages.ts";
@@ -38,7 +38,9 @@ export async function readStage(tx: Tx, customerId: string) {
   const mission = await findMission(tx);
   const isAgentBusy = mission?.status === "running" || conversations.some(({ activity }) => activity === "working" || activity === "stopping");
 
-  const runs = opened ? await listLatestRuns(tx, opened.id) : [];
+  // Misi berlaku untuk seluruh toko, jadi tampil siapa pun pelanggan yang dibuka. Cukup yang terakhir: sisanya ada di konsol.
+  const runs = [...(opened ? await listLatestRuns(tx, eq(agentRuns.conversationId, opened.id), RUNS_SHOWN) : []), ...(await listLatestRuns(tx, eq(agentRuns.scope, "mission"), 1))];
+  runs.sort((one, other) => other.startedAt.getTime() - one.startedAt.getTime());
   const chat = opened ? await listLatestMessages(tx, opened.id, MESSAGES_SHOWN) : [];
   const orders = await listRecentOrders(tx, customerId);
   const secrets = collectSecrets([customer, orders]);
@@ -54,6 +56,7 @@ export async function readStage(tx: Tx, customerId: string) {
       // Percakapan yang dibuka. null bila pelanggannya belum pernah menulis.
       conversation: opened ? { id: opened.id, isTakenOver: opened.isTakenOver, unanswered: opened.unanswered } : null,
       activity: opened?.activity ?? "idle",
+      isMissionActive: mission !== null,
       // Pelanggan yang percakapannya sudah di tangan pemilik dan masih menunggu balasannya, di seluruh toko.
       awaitingReply: conversations
         .filter(({ isTakenOver, unanswered }) => isTakenOver && unanswered.length > 0)
@@ -78,13 +81,13 @@ async function readAgent(tx: Tx) {
 }
 
 // Peristiwa yang masih antre belum punya apa-apa untuk ditampilkan.
-const listLatestRuns = (tx: Tx, conversationId: string) =>
+const listLatestRuns = (tx: Tx, wanted: SQL, limit: number) =>
   tx
     .select()
     .from(agentRuns)
-    .where(and(eq(agentRuns.conversationId, conversationId), ne(agentRuns.status, "queued")))
+    .where(and(wanted, ne(agentRuns.status, "queued")))
     .orderBy(desc(agentRuns.startedAt))
-    .limit(RUNS_SHOWN);
+    .limit(limit);
 
 async function describeOrders(tx: Tx, orders: Awaited<ReturnType<typeof listRecentOrders>>) {
   const bills = await tx

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type SubmitEvent } from "react";
+import { useId, useRef, type RefObject, type SubmitEvent } from "react";
 import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { Problem } from "./problem";
 import { useAction } from "./use-action";
@@ -11,19 +11,21 @@ const MAX_LETTERS = 300;
 type Props = {
   templates: typeof MISSION_TEMPLATES;
   isBusy: boolean; // Misi sebelumnya belum selesai.
+  text: string;
+  onText: (text: string) => void;
   onSend: (text: string) => Promise<string | null>; // null bila diterima, atau kalimat sebabnya bila tidak.
+  sendRef?: RefObject<HTMLButtonElement | null>;
 };
 
 // Perintah tingkat tinggi dari pemilik (PRD §7.5 S6). Templatnya hanya mengisi kotaknya, jadi masih bisa diubah sebelum
 // dikirim.
-export function MissionBox({ templates, isBusy, onSend }: Props) {
+export function MissionBox({ templates, isBusy, text, onText, onSend, sendRef }: Props) {
   const id = useId();
   const input = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState("");
   const { isSending, problem, setProblem, run } = useAction();
 
   function write(next: string) {
-    setText(next);
+    onText(next);
     setProblem(null);
   }
 
@@ -31,7 +33,7 @@ export function MissionBox({ templates, isBusy, onSend }: Props) {
     event.preventDefault();
     if (isBusy) return;
     if (text.trim().length < MIN_LETTERS) return setProblem(`Tulis dulu perintahnya, paling sedikit ${MIN_LETTERS} huruf.`);
-    if (await run(() => onSend(text.trim()))) setText("");
+    if (await run(() => onSend(text.trim()))) onText("");
   }
 
   return (
@@ -77,6 +79,7 @@ export function MissionBox({ templates, isBusy, onSend }: Props) {
           </button>
         ))}
         <button
+          ref={sendRef}
           aria-disabled={isSending || isBusy}
           aria-describedby={isBusy ? `${id}-sebab` : undefined}
           className="ml-auto min-h-11 grow cursor-pointer rounded-m bg-tinta px-5 font-semibold text-kertas aria-disabled:cursor-default aria-disabled:opacity-60 sm:grow-0"

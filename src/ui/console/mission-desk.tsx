@@ -17,19 +17,20 @@ type Props = {
 export function MissionDesk({ customerId, templates, isBusy, children }: Props) {
   const act = useOwnerAct(customerId);
   const latest = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState("");
   const [isMissionFirst, setMissionFirst] = useState(isBusy);
   if (isBusy && !isMissionFirst) setMissionFirst(true);
 
   // Perintahnya sudah menjadi misi, jadi fokusnya pindah ke judul misi itu.
-  async function send(text: string) {
-    const refusal = await act("missions", { text });
+  async function send(command: string) {
+    const refusal = await act("missions", { text: command });
     if (refusal === null) requestAnimationFrame(() => latest.current?.querySelector("h2")?.focus());
     return refusal;
   }
 
   const box = (
     <div key="perintah">
-      <MissionBox templates={templates} isBusy={isBusy} onSend={send} />
+      <MissionBox templates={templates} isBusy={isBusy} text={text} onText={setText} onSend={send} />
     </div>
   );
   const mission = (

@@ -112,6 +112,37 @@ describe("kabar run terakhir", () => {
     expect(withCard("expired", "waktu restu habis")).toContain("waktu restu habis. Pelanggan sudah diberi tahu.");
   });
 
+  describe("misi, bila itu yang paling baru", () => {
+    const mission = (change: Partial<Trace>) => run({ trigger: "owner_mission", goal: "Tagih semua", ...change });
+    const search = toolEvent({ sentence: "Mencari pesanan yang belum dibayar" });
+
+    it("yang sedang dikerjakan menyebut langkahnya, walau percakapan yang dibuka tenang", () => {
+      expect(showDesk({ activity: "idle", runs: [mission({ status: "running", finishedAt: null, events: [search] })] })).toMatch(/Sedang dikerjakan .*Mencari pesanan yang belum dibayar/);
+    });
+
+    it("yang selesai menampilkan laporannya", () => {
+      expect(showDesk({ runs: [mission({ summary: "Dua pengingat terkirim." }), run({ summary: "Pesanan Dimas dibuat." })] })).toMatch(/Dikerjakan otomatis .*Dua pengingat terkirim\./);
+    });
+
+    it("yang gagal menyebut apa yang bisa dilakukan pemilik, bukan pelanggannya", () => {
+      const shown = showDesk({ chat: [message("system")], runs: [mission({ status: "failed", error: "jatah AI hari ini sudah habis" })] });
+      expect(shown).toContain("Restu berhenti karena jatah AI hari ini sudah habis. Kirim lagi perintahnya kalau masih perlu.");
+      expect(shown).not.toMatch(/sudah diberi tahu|Coba lagi/);
+    });
+
+    it("yang sedang dihentikan Jeda disebut sedang berhenti", () => {
+      expect(showDesk({ agent: paused, runs: [mission({ status: "running", finishedAt: null })] })).toContain("Sedang berhenti Tinggal menutup satu langkah: Tagih semua");
+    });
+
+    it("tidak menutupi percakapan yang urusannya belum beres", () => {
+      const done = mission({ summary: "Dua pengingat terkirim." });
+      const stuck = showDesk({ activity: "stuck", runs: [done, failed] });
+      expect(stuck).toMatch(/Belum berhasil .*Coba lagi/);
+      expect(stuck).not.toContain("Dua pengingat terkirim.");
+      expect(showDesk({ activity: "working", runs: [done] })).toMatch(/Sedang dikerjakan .*Restu membaca pesan pelanggan\./);
+    });
+  });
+
   it("Coba lagi hanya ditawarkan bila agen tidak akan mencobanya sendiri", () => {
     expect(showDesk({ activity: "stuck", runs: [failed] })).toContain("Coba lagi");
     for (const activity of ["idle", "working"] as const) expect(showDesk({ activity, runs: [failed] })).not.toContain("Coba lagi");

@@ -7,12 +7,13 @@ import { formatClock } from "@/lib/time";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 
-type Props = { stage: Pick<StageView, "runs" | "activity"> & { chat: Pick<StageView["chat"][number], "sender">[] }; onRetry: () => Promise<string | null> };
+type Subject = { run: StageView["runs"][number] | undefined; activity: StageView["activity"]; chat: Pick<StageView["chat"][number], "sender">[] };
+type Props = Subject & { onRetry: () => Promise<string | null> };
 type NewsItem = { icon: LucideIcon; tone: string; title: string; text: string; time?: string };
 
-// Kabar run terakhir di percakapan yang dibuka. "Coba lagi" hanya ada bila agen tidak akan mencobanya sendiri.
-export function News({ stage, onRetry }: Props) {
-  const { icon: Icon, tone, title, text, time } = newsOf(stage);
+// Kabar satu run: di percakapan yang dibuka, atau misi pemilik. "Coba lagi" hanya ada bila agen tidak akan mencobanya sendiri.
+export function News({ onRetry, ...subject }: Props) {
+  const { icon: Icon, tone, title, text, time } = newsOf(subject);
   const { isSending, problem, run } = useAction();
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -28,7 +29,7 @@ export function News({ stage, onRetry }: Props) {
         {time && <span className="ml-auto text-xs font-normal text-tinta-2">{time}</span>}
       </h3>
       <p className="mt-1">{text}</p>
-      {stage.activity === "stuck" && (
+      {subject.activity === "stuck" && (
         <>
           <Problem text={problem} />
           <button
@@ -45,7 +46,7 @@ export function News({ stage, onRetry }: Props) {
   );
 }
 
-function newsOf({ runs: [run], activity, chat }: Props["stage"]): NewsItem {
+function newsOf({ run, activity, chat }: Subject): NewsItem {
   const calls = run?.events.filter((event) => event.kind === "tool") ?? [];
   if (!run || activity === "working" || activity === "stopping") {
     const lastCall = run?.finishedAt ? undefined : calls.at(-1);
@@ -60,7 +61,8 @@ function newsOf({ runs: [run], activity, chat }: Props["stage"]): NewsItem {
     // Yang dikabari hanya pelanggan yang run-nya gagal atau kartunya habis waktu. Yang dihentikan pemilik tidak.
     const isExpired = calls.some(({ approval }) => approval?.status === "expired");
     const isTold = (run.status === "failed" || isExpired) && chat.at(-1)?.sender === "system";
-    const text = `Restu berhenti karena ${run.error}.${isTold ? " Pelanggan sudah diberi tahu." : ""}`;
+    const next = run.trigger === "owner_mission" ? " Kirim lagi perintahnya kalau masih perlu." : isTold ? " Pelanggan sudah diberi tahu." : "";
+    const text = `Restu berhenti karena ${run.error}.${next}`;
     if (run.status === "failed") return { icon: CircleX, tone: "text-tinta", title: "Belum berhasil", text, time };
     return { icon: Hand, tone: "text-manual", title: "Dihentikan", text, time };
   }

@@ -229,7 +229,7 @@ describe("kurir dan alat demo di kartu pesanan", () => {
 
 it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {
   expect(show([])).toContain("Belum ada yang perlu kamu putuskan. Restu sedang berjaga.");
-  expect(showDesk({ conversation: null }, { isLoading: true })).not.toMatch(/belum/i);
+  expect(showDesk({ conversation: null }, { isLoading: true })).not.toMatch(/Belum ada|[Bb]elum pernah/);
 });
 
 describe("kartu dari misi, yang tidak punya pelanggan", () => {
