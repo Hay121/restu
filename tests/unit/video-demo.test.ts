@@ -32,6 +32,7 @@ describe("alamat di DEMO_VIDEO_URL", () => {
     ["https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing", "drive.google.com"],
     ["https://www.youtube.com/playlist?list=PL123", "www.youtube.com"],
     [`https://youtube.com.situs-lain.example/watch?v=${ID}`, "youtube.com.situs-lain.example"],
+    [`https://situs.example/?dari=https://youtu.be/${ID}`, "situs.example"],
     ["https://situs.example/putar?berkas=demo.mp4", "situs.example"],
   ])("%s hanya menjadi tautan", (url, siteName) => {
     expect(readDemoVideo(url)).toEqual({ url, siteName, player: null });
