@@ -43,7 +43,7 @@ export function OrderNote({ order }: { order: OrderView }) {
               <>
                 <span className="block">Barang: {refund.goods}</span>
                 <span className="block">Alasan: {refund.reason}</span>
-                Dananya {REFUND_STATE[refund.status]}.
+                Dananya {payment?.isManual ? "kamu kirim sendiri lewat transfer" : REFUND_STATE[refund.status]}.
               </>
             }
           >

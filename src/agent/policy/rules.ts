@@ -93,7 +93,7 @@ const NOT_CANCELLABLE: Record<Exclude<OrderStatus, "draft" | "awaiting_payment">
   shipped: (code) => `${code} sudah dibawa kurir, jadi tidak bisa dibatalkan. Kalau ada masalah, tanyakan ke pemilik dengan ask_owner.`,
   delivered: (code) => `${code} sudah sampai, jadi tidak bisa dibatalkan. Kalau ada masalah, tanyakan ke pemilik dengan ask_owner.`,
   cancelled: (code) => `${code} memang sudah dibatalkan.`,
-  refunded: (code) => `Dana ${code} sudah dikembalikan, dan pesanannya sudah ditutup.`,
+  refunded: (code) => `Refund ${code} sudah dicatat, dan pesanannya sudah ditutup.`,
 };
 
 export const cancelRule = ({ code, status }: { code: string; status: OrderStatus }): Decision =>

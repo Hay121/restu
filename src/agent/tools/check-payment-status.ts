@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { findOrder } from "../../domain/orders/find.ts";
 import { findLatestPayment } from "../../domain/payments/bill.ts";
-import { findRefund, REFUND_STATE } from "../../domain/payments/refund.ts";
+import { describeRefund, findRefund } from "../../domain/payments/refund.ts";
 import { paymentProvider } from "../../integrations/payments/index.ts";
 import { settlePayment } from "../runtime/events.ts";
 import { orderCode, reason } from "./inputs.ts";
@@ -70,7 +70,7 @@ export const checkPaymentStatus = defineTool({
       order_code: order.code,
       payment: state,
       total_idr: order.totalIdr,
-      ...(refund && { refunded_idr: refund.amountIdr, refund_status: REFUND_STATE[refund.status] }),
+      ...(refund && { refunded_idr: refund.amountIdr, refund_status: describeRefund({ status: refund.status, isManual: Boolean(payment?.approvalId) }) }),
       ...noteFor(order.status === "cancelled", state === "paid", isNews, ctx.serving === null),
     };
   },

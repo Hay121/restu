@@ -50,6 +50,11 @@ describe("nota pesanan", () => {
     expect(textOf(html)).not.toContain("simulasi. Tidak ada uang");
   });
 
+  it("dana untuk pembayaran manual dikirim pemilik sendiri, jadi tidak disebut sudah dikirim", () => {
+    const refund = { amountIdr: 65_000, goods: "1 Kopi Halimun 200 gr", reason: "Bungkusnya sobek", status: "succeeded" as const, createdAt: at };
+    expect(textOf(note({ status: "refunded", payment: { ...PAID, isManual: true }, refund }))).toContain("Dananya kamu kirim sendiri lewat transfer.");
+  });
+
   it("pembayaran yang dicatat manual menyebut siapa yang memastikannya", () => {
     const paid = (isManual: boolean) => textOf(note({ status: "paid", payment: { ...PAID, isManual } }));
     expect(paid(true)).toContain("25 Des 2026, 14.02 WIB, dicatat manual atas konfirmasimu");

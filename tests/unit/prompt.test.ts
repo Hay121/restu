@@ -158,11 +158,12 @@ it("Batas Kuasa di misi hanya menyebut aksi yang dipunyainya dan harus menunggu"
 });
 
 it("refund yang masih diproses atau gagal tidak terbaca sebagai uang yang sudah kembali", () => {
-  const refundedAs = (status: "pending" | "succeeded" | "failed") =>
-    openingPrompt({ ...situation, activeOrders: situation.activeOrders.map((order) => ({ ...order, refund: { amountIdr: 50_000, items: [], status } })) }).prompt;
+  const refundedAs = (status: "pending" | "succeeded" | "failed", isManual = false) =>
+    openingPrompt({ ...situation, activeOrders: situation.activeOrders.map((order) => ({ ...order, refund: { amountIdr: 50_000, items: [], status, isManual } })) }).prompt;
   expect(refundedAs("pending")).toContain('"refunded_idr":50000,"refund_status":"masih diproses penyedianya');
   expect(refundedAs("failed")).toContain('"refund_status":"gagal di penyedianya');
   expect(refundedAs("succeeded")).toContain('"refund_status":"sudah dikembalikan"');
+  expect(refundedAs("succeeded", true)).toContain('"refund_status":"sudah dicatat, dan pemilik yang mengirimnya sendiri lewat transfer');
   expect(openingPrompt(situation).prompt).not.toContain("refund");
 });
 

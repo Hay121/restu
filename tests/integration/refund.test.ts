@@ -391,6 +391,15 @@ describe("yang tidak pernah boleh dikembalikan (INV-03)", () => {
     expect((await readApprovals())[0]?.card.evidence).toContain("Belum pernah menerima refund");
   });
 
+  it("refund yang gagal di penyedianya tidak disebut pernah diterima", async () => {
+    const first = await askForRefund("Dimas Aryo", { order_code: "KTH-1008", items: [{ sku: HALIMUN, qty: 1 }] });
+    await decide({ kind: "approve" });
+    await first.resume();
+    await inStore((tx) => tx.update(refunds).set({ status: "failed" }));
+    await askForRefund("Dimas Aryo", { order_code: "KTH-1010" });
+    expect((await readApprovals())[0]?.card.evidence).toContain("Belum pernah menerima refund");
+  });
+
   it("dua refund yang datang bersamaan: hanya satu yang tercatat", async () => {
     const { paymentId } = await readMoney("KTH-1015");
     const refund = () =>

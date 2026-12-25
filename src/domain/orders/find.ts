@@ -43,7 +43,7 @@ async function listOrders(tx: Tx, condition: SQL | undefined) {
   const ids = rows.map((order) => order.id);
   const items = await tx.select().from(orderItems).where(inArray(orderItems.orderId, ids)).orderBy(asc(orderItems.name));
   const returned = await tx
-    .select({ orderId: payments.orderId, amountIdr: refunds.amountIdr, items: refunds.items, status: refunds.status })
+    .select({ orderId: payments.orderId, amountIdr: refunds.amountIdr, items: refunds.items, status: refunds.status, isManual: sql<boolean>`${payments.approvalId} is not null` })
     .from(refunds)
     .innerJoin(payments, and(eq(payments.tenantId, refunds.tenantId), eq(payments.id, refunds.paymentId)))
     .where(inArray(payments.orderId, ids));

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, getTableColumns, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, ne, sql, sum } from "drizzle-orm";
 import { customers, orders, payments, refunds } from "../../db/schema.ts";
 import type { REFUND_STATUSES } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
@@ -13,16 +13,20 @@ import { findActiveShipment, findCancelledShipment, isInStore, type Shipment } f
 
 type Order = typeof orders.$inferSelect;
 type Payment = typeof payments.$inferSelect;
-type RefundStatus = (typeof REFUND_STATUSES)[number];
+export type RefundStatus = (typeof REFUND_STATUSES)[number];
 type Goods = { productId: string; sku: string; name: string; qty: number; unitPriceIdr: number };
 type Wanted = { sku: string; qty: number };
 
-// Keadaan dananya dalam kalimat untuk agen, supaya yang masih diproses atau gagal tidak disebut sudah kembali.
-export const REFUND_STATE: Record<RefundStatus, string> = {
+const REFUND_STATE: Record<RefundStatus, string> = {
   pending: "masih diproses penyedianya, jadi belum sampai ke pelanggan",
   succeeded: "sudah dikembalikan",
   failed: "gagal di penyedianya, jadi uangnya masih di toko",
 };
+const SENT_BY_OWNER = "sudah dicatat, dan pemilik yang mengirimnya sendiri lewat transfer, jadi belum tentu sudah sampai";
+
+// Keadaan dananya dalam kalimat untuk agen, supaya yang belum pasti sampai tidak disebut sudah kembali.
+// isManual: dulu dibayar ke rekening pemilik, jadi Restu hanya mencatatnya.
+export const describeRefund = ({ status, isManual }: { status: RefundStatus; isManual: boolean }) => (isManual ? SENT_BY_OWNER : REFUND_STATE[status]);
 
 // Dana yang benar-benar keluar, untuk kueri yang ikut membaca refunds. Yang gagal di penyedianya masih ada di toko.
 export const returnedIdr = sql<number>`case when ${refunds.status} = 'failed' then 0 else ${payments.refundedIdr} end`;
@@ -81,9 +85,10 @@ export async function findRefund(tx: Tx, paymentId: string) {
   return refund ?? null;
 }
 
-async function describePastRefund(tx: Tx, { code }: Order, { id, refundedIdr }: Payment): Promise<string> {
+async function describePastRefund(tx: Tx, { code }: Order, { id, refundedIdr, approvalId }: Payment): Promise<string> {
   const { status = "succeeded" } = (await findRefund(tx, id)) ?? {};
   const amount = formatRupiah(refundedIdr);
+  if (approvalId) return `Refund ${amount} untuk ${code} ${SENT_BY_OWNER}. Satu pembayaran hanya bisa dikembalikan satu kali.`;
   if (status === "succeeded") return `Dana ${code} sudah pernah dikembalikan ${amount}. Satu pembayaran hanya bisa dikembalikan satu kali.`;
   const next = status === "pending" ? "Tidak perlu diajukan lagi." : "Pemilik yang harus mengurusnya di penyedia pembayarannya; beri tahu ia dengan ask_owner.";
   return `Refund ${amount} untuk ${code} ${REFUND_STATE[status]}. ${next}`;
@@ -139,7 +144,7 @@ async function readRefundHistory(tx: Tx, { customerId, code }: Order) {
     .from(refunds)
     .innerJoin(payments, and(eq(payments.tenantId, refunds.tenantId), eq(payments.id, refunds.paymentId)))
     .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
-    .where(eq(orders.customerId, customerId));
+    .where(and(eq(orders.customerId, customerId), ne(refunds.status, "failed")));
   return { times: past?.times ?? 0, totalIdr: past?.totalIdr ?? 0, refusals: await countRefusals(tx, "issue_refund", code) };
 }
 

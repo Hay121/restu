@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { findCustomer } from "../../domain/customers/find.ts";
 import { listRecentOrders } from "../../domain/orders/find.ts";
-import { REFUND_STATE } from "../../domain/payments/refund.ts";
+import { describeRefund } from "../../domain/payments/refund.ts";
 import { reason } from "./inputs.ts";
 import { defineTool, servedBy } from "./tool.ts";
 
@@ -32,7 +32,7 @@ export const getCustomerContext = defineTool({
         order_code: order.code,
         status: order.status,
         total_idr: order.totalIdr,
-        ...(order.refund && { refunded_idr: order.refund.amountIdr, refund_status: REFUND_STATE[order.refund.status], refunded_items: order.refund.items }),
+        ...(order.refund && { refunded_idr: order.refund.amountIdr, refund_status: describeRefund(order.refund), refunded_items: order.refund.items }),
         items: order.items.map((item) => `${item.qty}x ${item.name} (${item.sku})`),
         ordered_at: order.createdAt.toISOString(),
       })),
