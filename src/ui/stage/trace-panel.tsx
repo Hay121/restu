@@ -32,7 +32,7 @@ export function TracePanel({ runs, isLoading }: { runs: Trace[]; isLoading: bool
         {earlier.map((run) => (
           <details key={run.id} className="mt-4 border-t border-jejak-redup/40 pt-2">
             <summary className="min-h-11 cursor-pointer content-center text-sm text-jejak-redup">
-              Pukul {formatClock(new Date(run.startedAt))}: {run.goal}, {RUN_STATUS[run.status].toLowerCase()}
+              Pukul {formatClock(new Date(run.startedAt))}: {run.goal.replace(/\.$/, "")}, {RUN_STATUS[run.status].toLowerCase()}
             </summary>
             <Run {...run} isTechnical={isTechnical} />
           </details>

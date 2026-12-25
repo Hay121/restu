@@ -29,6 +29,11 @@ it("langkah yang tidak sempat dikerjakan tidak terlihat seperti sudah dikerjakan
   expect(showRuns([{ ...run, status: "running", finishedAt: null, events }])).toContain("sedang berjalan");
 });
 
+it("pekerjaan sebelumnya diringkas satu baris, walau perintah pemiliknya berakhir dengan titik", () => {
+  const earlier: Trace = { ...run, id: "r0", trigger: "owner_mission", goal: "Tagih yang belum dibayar lebih dari 24 jam." };
+  expect(showRuns([run, earlier])).toMatch(/Pukul 12\.00\s*: Tagih yang belum dibayar lebih dari 24 jam, selesai/);
+});
+
 it("menyebut penolakan kebijakan satu kali", () => {
   const reason = "Pelanggan ini diblokir.";
   const shown = show({ decision: { kind: "DENY", ruleId: "MND-MSG", reason, mandateVersion: 1 }, problem: failure("POLICY_DENIED", reason) });
