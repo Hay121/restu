@@ -6,7 +6,7 @@ Berkas: `src/integrations/telegram/`, `src/domain/telegram/link.ts`, `src/agent/
 
 Pemilik menautkan akun Telegram-nya di halaman Pengaturan. Sesudah itu setiap Kartu Restu juga datang ke sana, dengan tombol **Setujui** dan **Tolak**. Kartunya tetap satu: yang diputuskan di Telegram ikut berubah di web, dan sebaliknya.
 
-Kodenya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan. Ke Telegram sungguhan **belum pernah dicoba**.
+Kodenya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan. Pada 25 Desember 2026 satu putaran penuh dicoba dengan bot asli di situs produksi: akun ditautkan, Kartu Restu diskon 20% datang, disetujui dari Telegram, dan pelanggannya menerima total yang baru tiga detik kemudian. Tombol **Tolak**, **Buka di Restu**, dan kartu pesan massal **belum dicoba** di sana.
 
 ## Kenapa
 

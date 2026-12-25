@@ -257,7 +257,7 @@ Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya t
 
 ## 10. Telegram
 
-Tanpa bagian ini, Kartu Restu hanya menunggu di web, dan halaman Pengaturan mengatakan Telegram belum disiapkan. Langkahnya disusun dari dokumentasi Telegram ([BotFather](https://core.telegram.org/bots/features#botfather), [Bot API](https://core.telegram.org/bots/api#setwebhook)) dan **belum pernah dicoba**, jadi tulisan di tombolnya bisa berbeda. Kerjakan bagian 9 lebih dulu, karena tabelnya datang dari migrasi baru.
+Tanpa bagian ini, Kartu Restu hanya menunggu di web, dan halaman Pengaturan mengatakan Telegram belum disiapkan. Langkahnya disusun dari dokumentasi Telegram ([BotFather](https://core.telegram.org/bots/features#botfather), [Bot API](https://core.telegram.org/bots/api#setwebhook)). Langkah 1, 3, 4, dan 5 sudah dikerjakan pada 25 Desember 2026 dengan `@restu_agen_bot`; langkah 2 dan 6 belum. Kerjakan bagian 9 lebih dulu, karena tabelnya datang dari migrasi baru.
 
 1. **Buat botnya.** Di Telegram, buka [@BotFather](https://t.me/BotFather) dan kirim `/newbot`. Tulis nama tampilannya, misalnya `Restu`, lalu nama penggunanya. Nama pengguna harus berakhiran `bot` dan tidak bisa diganti. BotFather membalas dengan tokennya. Siapa pun yang memegang token itu menguasai botnya, jadi perlakukan seperti kata sandi. Kalau bocor, kirim `/token` untuk membuat yang baru.
 2. **Tutup dari grup.** Kirim `/setjoingroups`, pilih botnya, lalu matikan. Restu hanya membaca chat pribadi.

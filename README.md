@@ -214,7 +214,7 @@ Dijalankan 25 Desember 2026 di komputer pengembangan (Windows 11, basis data lok
 
 ## Batasan yang diketahui
 
-- **Xendit dan Biteship yang asli belum pernah dicoba.** Penyambungnya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan. Telegram yang asli baru tersambung, dan restu lewat chat-nya belum dicoba.
+- **Xendit dan Biteship yang asli belum pernah dicoba.** Penyambungnya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan. Restu lewat Telegram sudah berhasil sekali dengan bot asli; tombol Tolak dan kartu pesan massalnya belum dicoba di sana.
 - Hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan desktop, belum di ponsel sungguhan, Safari, atau pembaca layar.
 - Tanpa AI, agen hanya mengenali pesan di Panduan. Pesan lain dijawab jujur bahwa demonya sedang tanpa AI.
 - Satu toko satu pemilik. Akun pengguna, banyak pegawai, dan chat WhatsApp sungguhan tidak dibuat.

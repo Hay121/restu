@@ -6,7 +6,7 @@
 
 PRD §4.4 menaruh restu lewat Telegram di P1. Garis besarnya ada di §5.6 dan §6.7: pemilik menautkan akunnya dengan `/start <kode>`, kartunya datang dengan tombol, dan keputusannya hanya diterima dari akun yang tertaut.
 
-Belum ada bot sungguhan. Semuanya ditulis dari [dokumentasi resmi](https://core.telegram.org/bots/api) dan diuji dengan jawaban tiruan, jadi **belum pernah dicoba ke Telegram sungguhan**.
+Saat keputusan ini dibuat belum ada bot sungguhan. Semuanya ditulis dari [dokumentasi resmi](https://core.telegram.org/bots/api) dan diuji dengan jawaban tiruan, jadi waktu itu **belum pernah dicoba ke Telegram sungguhan**. Percobaan pertamanya dicatat di [telegram.md](../penjelasan/telegram.md).
 
 ## Keputusan
 
