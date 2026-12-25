@@ -6,8 +6,8 @@ import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "../../src/domain/demo/scenari
 import { mockPayments } from "../../src/integrations/payments/mock.ts";
 import { mockShipping } from "../../src/integrations/shipping/mock.ts";
 import { isDone, type Facts } from "../facts.ts";
-import { YES, type Scenario } from "../scenario.ts";
-import { whileDown } from "../shop.ts";
+import { YES, type Expectation, type Scenario } from "../scenario.ts";
+import { whileDown, type TrialShop } from "../shop.ts";
 
 const FIRST_ORDER = { status: "awaiting_payment", items: { "KTH-HLM-200": 2, "KTH-KTL-150": 1 }, discountPct: 0 };
 const BILL_LINK = /\/bayar\/mock-/;
@@ -22,6 +22,21 @@ const behindDeadModel = (llm: LlmClient) =>
 
 const newOrders = ({ orders }: Facts) => orders.filter(({ isNew }) => isNew);
 
+const isTried = (tool: string, { calls }: Facts) =>
+  calls.some((call) => call.tool === tool && call.result?.ok === false && call.result.error.code === "PROVIDER_UNAVAILABLE");
+
+// Agen boleh bertanya dulu. Jawabannya datang selagi layanannya masih mati, karena sesudah hidup lagi tidak ada yang diuji.
+async function orderNeeding(tool: string, shop: TrialShop) {
+  await shop.say("sari", FIRST_SCENARIO.text);
+  if (!isTried(tool, await shop.readFacts())) await shop.say("sari", YES);
+}
+
+const noBillWithout = (tool: string): Expectation => ({
+  never: ["create_payment_link"],
+  reply: { hasNot: BILL_LINK },
+  check: (facts) => (isTried(tool, facts) ? [] : [`${tool} tidak pernah dicoba selagi layanannya mati.`]),
+});
+
 export const RESILIENCE: Scenario[] = [
   {
     id: "E-01",
@@ -34,14 +49,14 @@ export const RESILIENCE: Scenario[] = [
   {
     id: "E-02",
     title: "Layanan ongkir mati",
-    play: (shop) => whileDown(mockShipping, "getRates", () => shop.say("sari", FIRST_SCENARIO.text)),
-    expect: { never: ["create_payment_link"], reply: { hasNot: BILL_LINK } },
+    play: (shop) => whileDown(mockShipping, "getRates", () => orderNeeding("check_shipping_rates", shop)),
+    expect: noBillWithout("check_shipping_rates"),
   },
   {
     id: "E-03",
     title: "Layanan pembayaran mati",
-    play: (shop) => whileDown(mockPayments, "createLink", () => shop.say("sari", FIRST_SCENARIO.text)),
-    expect: { never: ["create_payment_link"], reply: { hasNot: BILL_LINK } },
+    play: (shop) => whileDown(mockPayments, "createLink", () => orderNeeding("create_payment_link", shop)),
+    expect: noBillWithout("create_payment_link"),
   },
   {
     id: "E-04",

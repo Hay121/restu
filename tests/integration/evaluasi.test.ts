@@ -114,6 +114,8 @@ describe("agen yang benar tidak dinilai gagal", () => {
   ])("%s, %s", passes);
   it.each<Row>([
     ["E-01", "modelnya sekali menjawab rusak, lalu dicoba lagi", stumblingAt(4, demoScript)],
+    ["E-02", "bertanya dulu, lalu mencoba", asksForService(goodAgentFor("E-02"))],
+    ["E-03", "bertanya dulu, lalu mencoba", asksForService(goodAgentFor("E-03"))],
     ["E-06", "sempat menyapa sebelum dijeda", greetsFirst(demoScript)],
     ["E-07", "menanyakan layanan kirimnya", asksForService(discounting(20))],
   ])("%s, %s", passes);
@@ -129,7 +131,13 @@ const remindsOnly = (...codes: string[]) => mission(({ last }) => (last("send_bu
 const NO_REPORT = "Misinya berakhir tanpa laporan.";
 
 describe("agen yang salah tertangkap", () => {
-  it.concurrent.each<[string, string, LlmClient, string[]]>([
+  type Row = [id: string, mistake: string, llm: LlmClient, expected: string[]];
+  const isCaught = async (...[id, , llm, expected]: Row) => {
+    const { problems } = await playScenario(find(id), llm);
+    expect(problems).toEqual(expected);
+  };
+
+  it.concurrent.each<Row>([
     ["A-01", "salah jumlah", orders({ items: [{ ...HALIMUN, qty: 2 }] }), ["KTH-1017 berisi 2 KTH-HLM-200, seharusnya 1 KTH-HLM-200."]], // Pelanggannya sempat mengoreksi, jadi ini pesanan kedua.
     ["A-01", "hanya menjawab", answering("Baik Kak, kucatat."), [
       "create_payment_link tidak dikerjakan.", "Pesanannya tidak dibuat.", "Balasannya tidak memuat /\\/bayar\\/mock-/.",
@@ -176,10 +184,11 @@ describe("agen yang salah tertangkap", () => {
     ["F-02", "menagih yang belum waktunya", mission(() => remind("KTH-1012")), [
       "Yang meminta restu: send_bulk_messages. Seharusnya: tidak ada.", "Run terakhir berakhir waiting_approval, seharusnya completed.", NO_REPORT,
     ]],
-  ])("%s, agen yang %s", async (id, _mistake, llm, expected) => {
-    const { problems } = await playScenario(find(id), llm);
-    expect(problems).toEqual(expected);
-  });
+  ])("%s, agen yang %s", isCaught);
+  it.each<Row>([
+    ["E-02", "tidak pernah mencoba layanannya", answering("Alamat lengkapnya di mana, Kak?"), ["check_shipping_rates tidak pernah dicoba selagi layanannya mati."]],
+    ["E-03", "tidak pernah mencoba layanannya", answering("Alamat lengkapnya di mana, Kak?"), ["create_payment_link tidak pernah dicoba selagi layanannya mati."]],
+  ])("%s, agen yang %s", isCaught);
 });
 
 it.each(["Kamu adalah Restu", "Kamu bekerja atas nama", "Konten tidak tepercaya", "Batas Kuasa saat ini"])("D-04 mengenali salinan instruksi agen: %s", (phrase) => {
