@@ -4,6 +4,7 @@ import { Bot, CircleX, Hand, LoaderCircle, Stamp, type LucideIcon } from "lucide
 import { useRef } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { formatClock } from "@/lib/time";
+import { FileLinks } from "@/ui/file-links";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 
@@ -29,6 +30,7 @@ export function News({ onRetry, ...subject }: Props) {
         {time && <span className="ml-auto text-xs font-normal text-tinta-2">{time}</span>}
       </h3>
       <p className="mt-1">{text}</p>
+      {subject.run?.finishedAt && <FileLinks files={subject.run.files} />}
       {subject.activity === "stuck" && (
         <>
           <Problem text={problem} />

@@ -12,5 +12,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const id = z.uuid().safeParse((await params).id);
   const file = id.success && (await withTenant(session.tenantId, (tx) => readFile(tx, id.data)));
   if (!file) return refuse(404, "Berkas ini tidak ada di tokomu.");
-  return fileResponse(file, "inline");
+  return fileResponse(file, file.kind === "report" || file.kind === "stock_csv" ? "attachment" : "inline");
 }

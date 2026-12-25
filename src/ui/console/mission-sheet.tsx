@@ -2,6 +2,7 @@ import { CircleX, LoaderCircle } from "lucide-react";
 import type { ConsoleCard, Decision } from "@/agent/console/decisions";
 import type { Mission } from "@/agent/console/missions";
 import { formatMoment } from "@/lib/time";
+import { FileLinks } from "@/ui/file-links";
 import { Plan, PlanBar } from "@/ui/trace/plan";
 import { DecisionStack } from "./decision-stack";
 import { TextLink } from "./link";
@@ -29,6 +30,7 @@ export function MissionSheet({ mission, cards, decisions, now, ownerName, custom
             {null}
           </DecisionStack>
           <Progress {...mission} />
+          <FileLinks files={mission.files} />
           <TextLink href={`/jejak/${id}`}>Lihat langkahnya di Jejak</TextLink>
         </div>
         {hasPlan && (

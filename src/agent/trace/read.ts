@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { approvals, type agentRuns } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { listMadeFiles } from "../../domain/files/files.ts";
 import { formatClock } from "../../lib/time.ts";
 import { changeOf } from "../approvals/read.ts";
 import { isQuestion, type Approval } from "../approvals/seal.ts";
@@ -42,6 +43,7 @@ export async function readTrace(tx: Tx, run: Run, knownSecrets: string[]) {
     mandateVersion: run.mandateVersion,
     summary: run.resultSummary,
     error: run.error,
+    files: await listMadeFiles(tx, [run.id]),
     startedAt: run.startedAt.toISOString(),
     finishedAt: run.finishedAt?.toISOString() ?? null,
     models: [...new Set(turns.map((turn) => turn.payload.model))],

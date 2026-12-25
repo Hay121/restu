@@ -9,11 +9,12 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const mission: Mission = {
-  id: "m1", goal: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam.", status: "running", report: null, error: null, lastStep: "Mengecek pembayaran KTH-1011",
+  id: "m1", goal: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam.", status: "running", report: null, error: null, files: [], lastStep: "Mengecek pembayaran KTH-1011",
   plan: [{ title: "Cari yang belum dibayar", status: "done" }, { title: "Cek pembayarannya", status: "in_progress" }, { title: "Kirim pengingat", status: "pending" }],
   createdAt: new Date("2026-12-25T07:00:00Z"), startedAt: new Date("2026-12-25T07:00:00Z"), finishedAt: null,
 };
 const finished = { status: "completed", lastStep: null, finishedAt: new Date("2026-12-25T07:00:42Z"), report: "Dua pelanggan sudah diingatkan.\nKTH-1011 ternyata sudah lunas." } as const;
+const REPORT = { id: "f1", runId: "m1", kind: "report", name: "rekap-penjualan-2026-12-25.csv" } as const;
 const pending: ConsoleCard = {
   id: "a1", status: "pending", customerId: null, customerName: null, conversationId: null, runId: "m1", isQuestion: false, reason: "Dua pesanan belum dibayar.", ruleId: "MND-BULK",
   policyReason: "Pesan ke banyak pelanggan selalu menunggu restu.", minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
@@ -59,6 +60,15 @@ describe("misi yang dibuka", () => {
     expect(html).toMatch(/<p class="[^"]*whitespace-pre-line[^"]*">Dua pelanggan sudah diingatkan\.\nKTH-1011/);
   });
 
+  it("berkas yang dibuatnya bisa diunduh, juga bila misinya berhenti sebelum selesai", () => {
+    for (const status of ["completed", "failed"] as const) {
+      const html = sheet({ ...finished, status, files: [REPORT] });
+      expect(textOf(html)).toMatch(/Unduh rekap-penjualan-2026-12-25\.csv .*Lihat langkahnya di Jejak/);
+      expect(html).toContain('href="/api/files/f1"');
+    }
+    expect(textOf(sheet(finished))).not.toContain("Unduh");
+  });
+
   it.each([
     ["failed", "Gagal setelah 42,0 detik karena jatah AI habis."],
     ["cancelled", "Dihentikan setelah 42,0 detik karena jatah AI habis."],
@@ -71,6 +81,12 @@ describe("misi yang dibuka", () => {
 
 describe("misi sebelumnya", () => {
   const past = (change: Partial<Mission> = {}) => markupOf(PastMissions, { missions: [{ ...mission, ...finished, ...change }], now });
+
+  it("berkasnya tetap bisa diunduh, dan kuitansi dibuka di tab baru", () => {
+    const html = past({ files: [REPORT, { id: "f2", runId: "m1", kind: "receipt", name: "kuitansi-KTH-1015.pdf" }] });
+    expect(textOf(html)).toContain("Unduh rekap-penjualan-2026-12-25.csv");
+    expect(html).toMatch(/<a href="\/api\/files\/f2" target="_blank"[^>]*>.*Buka kuitansi-KTH-1015\.pdf/);
+  });
 
   it("tertutup, dengan akhir dan kemajuan rencananya; dibuka untuk membaca rencana dan laporannya", () => {
     const plan: Mission["plan"] = [{ title: "Cari", status: "done" }, { title: "Kirim", status: "failed" }, { title: "Cek ulang", status: "skipped" }];

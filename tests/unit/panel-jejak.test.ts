@@ -9,7 +9,7 @@ const event: ToolEvent = {
 };
 const run: Trace = {
   id: "r1", trigger: "customer_message", goal: "Menjawab pesan Yoga", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
-  startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, events: [],
+  startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, files: [], events: [],
 };
 const showRuns = (runs: Trace[], isLoading = false) => textOf(markupOf(TracePanel, { runs, isLoading }));
 const show = (change: Partial<ToolEvent>) => showRuns([{ ...run, events: [{ ...event, ...change }] }]);

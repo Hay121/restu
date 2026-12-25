@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import type { Mission } from "@/agent/console/missions";
 import { formatMoment } from "@/lib/time";
+import { FileLinks } from "@/ui/file-links";
 import { Plan, PlanBar } from "@/ui/trace/plan";
 import { TextLink } from "./link";
 import { endingOf } from "./run-list";
@@ -20,7 +21,7 @@ export const PastMissions = ({ missions, now }: { missions: Mission[]; now: Date
 );
 
 function PastMission({ mission, now }: { mission: Mission; now: Date }) {
-  const { id, goal, plan, report, createdAt } = mission;
+  const { id, goal, plan, report, files, createdAt } = mission;
   const hasPlan = plan.length > 0; // Kosong bila misinya berhenti sebelum rencananya jadi.
   return (
     <details className="group">
@@ -42,6 +43,7 @@ function PastMission({ mission, now }: { mission: Mission; now: Date }) {
         {hasPlan && <Plan steps={plan} className="content-start text-sm" />}
         <div className="min-w-0">
           {report && <p className="max-w-xl whitespace-pre-line wrap-anywhere">{report}</p>}
+          <FileLinks files={files} />
           <TextLink href={`/jejak/${id}`}>Lihat langkahnya di Jejak</TextLink>
         </div>
       </div>

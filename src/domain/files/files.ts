@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { files, type FileMeta, type TransferProof } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 
@@ -20,6 +20,12 @@ export async function readFile(tx: Tx, id: string) {
   const [file] = await tx.select().from(files).where(eq(files.id, id));
   return file ?? null;
 }
+
+export type MadeFile = Awaited<ReturnType<typeof listMadeFiles>>[number];
+
+// Berkas yang dibuat agen, menurut pekerjaannya. Yang diunggah pemilik dan gambar pelanggan tidak punya pekerjaan.
+export const listMadeFiles = (tx: Tx, runIds: string[]) =>
+  tx.select({ id: files.id, runId: files.runId, kind: files.kind, name: files.name }).from(files).where(inArray(files.runId, runIds)).orderBy(asc(files.createdAt));
 
 // Bukti transfer terakhir yang dikirim di satu percakapan.
 export async function findLatestProof(tx: Tx, conversationId: string) {

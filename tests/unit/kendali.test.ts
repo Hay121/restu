@@ -10,7 +10,7 @@ import { calmStage, deskMarkup, markupOf, showDesk, textOf } from "./stage-view"
 
 const run = (change: Partial<Trace>): Trace => ({
   id: "r1", trigger: "customer_message", goal: "Menjawab pesan Dimas", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
-  startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, events: [], ...change,
+  startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, files: [], events: [], ...change,
 });
 const toolEvent = (change: Partial<ToolEvent>): ToolEvent => ({
   kind: "tool", id: "p1", at: "2026-12-24T07:00:00.000Z", name: "apply_discount", label: "Beri diskon", source: "basis data", isSimulated: false, sentence: "Diskon 20% untuk KTH-1016", unsent: null, reason: null,
@@ -182,6 +182,12 @@ describe("kabar run terakhir", () => {
 
     it("yang selesai menampilkan laporannya", () => {
       expect(showDesk({ runs: [mission({ summary: "Dua pengingat terkirim." }), run({ summary: "Pesanan Dimas dibuat." })] })).toMatch(/Dikerjakan otomatis .*Dua pengingat terkirim\./);
+    });
+
+    it("berkas yang dibuatnya bisa diunduh dari kabarnya, tetapi baru sesudah selesai", () => {
+      const files = [{ id: "f1", runId: "r1", kind: "report", name: "rekap.csv" } as const];
+      expect(showDesk({ runs: [mission({ summary: "Rekapnya sudah jadi.", files })] })).toMatch(/Rekapnya sudah jadi\. .*Unduh rekap\.csv/);
+      expect(showDesk({ runs: [mission({ status: "running", finishedAt: null, files })] })).not.toContain("Unduh");
     });
 
     it("yang gagal menyebut apa yang bisa dilakukan pemilik, bukan pelanggannya", () => {

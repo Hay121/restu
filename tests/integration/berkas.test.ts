@@ -41,6 +41,24 @@ it("gambar tersimpan bersama pesannya, dan pemegang sesi tokonya bisa membukanya
   expect(Buffer.from(await response.arrayBuffer())).toEqual(PNG);
 });
 
+it("rekap dan CSV stok diunduh sebagai berkas, sedangkan kuitansi tampil di peramban", async () => {
+  const { id: orderId } = await inStore((tx) => readOrderByCode(tx, "KTH-1015"));
+  const file = { tenantId: storeId(), mime: "text/csv; charset=utf-8", content: Buffer.from("isi") };
+  const saved = await inStore((tx) =>
+    tx.insert(files).values([
+      { ...file, kind: "report", name: "rekap.csv" },
+      { ...file, kind: "stock_csv", name: "stok.csv" },
+      { ...file, kind: "receipt", name: "kuitansi.pdf", mime: "application/pdf", orderId },
+    ]).returning(),
+  );
+  const shown = await Promise.all(saved.map(async ({ id }) => (await open(`/api/files/${id}`)).headers));
+  expect(shown.map((headers) => [headers.get("content-disposition"), headers.get("content-type")])).toEqual([
+    ['attachment; filename="rekap.csv"', "text/csv; charset=utf-8"],
+    ['attachment; filename="stok.csv"', "text/csv; charset=utf-8"],
+    ['inline; filename="kuitansi.pdf"', "application/pdf"],
+  ]);
+});
+
 it("toko lain, alamat karangan, dan pengunjung tanpa sesi tidak bisa membukanya", async () => {
   const { messageId } = await sendPicture();
   const url = (await readMessage(messageId))?.mediaPath ?? "";

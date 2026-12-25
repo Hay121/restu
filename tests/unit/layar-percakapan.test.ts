@@ -104,7 +104,7 @@ describe("kaki percakapan", () => {
   });
 
   it("yang berhenti sebelum selesai menyebut sebabnya dan bisa dicoba lagi", () => {
-    const newsRun = { status: "failed", error: "jatah AI habis", events: [], finishedAt: now.toISOString(), summary: null };
+    const newsRun = { status: "failed", error: "jatah AI habis", files: [], events: [], finishedAt: now.toISOString(), summary: null };
     const news = markupOf(ChatNews, { chat: { ...chat, activity: "stuck", newsRun: newsRun as unknown as ChatView["newsRun"] } });
     expect(textOf(news)).toMatch(/Belum berhasil .*Restu berhenti karena jatah AI habis\. .*Coba lagi/);
     expect(footer({ activity: "stuck" })).toContain("Restu berhenti sebelum selesai. Ambil alih kalau kamu mau membalas sendiri.");

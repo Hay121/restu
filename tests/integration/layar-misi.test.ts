@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { listMissions } from "@/agent/console/missions";
 import { appendStep } from "@/agent/runtime/history";
 import { workOn } from "@/agent/runtime/triggers";
-import { agentRuns } from "@/db/schema";
+import { agentRuns, files } from "@/db/schema";
 import { FIRST_SCENARIO, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { call, freshStore } from "./agent-helpers";
 
@@ -35,6 +35,14 @@ describe("daftar misi", () => {
       { goal: "Yang kedua", status: "completed", plan, report: "Tidak ada yang perlu ditagih.", error: null, finishedAt: at("02:00:04") },
       { goal: "Yang pertama", status: "failed", report: null, error: "jatah AI habis" },
     ]);
+  });
+
+  it("berkas yang dibuat ikut misinya sendiri, dan yang diunggah pemilik tidak ikut mana pun", async () => {
+    const { runId } = await saveMission({ status: "completed", createdAt: at("01:00:00") });
+    await saveMission({ status: "completed", createdAt: at("02:00:00") });
+    const file = { tenantId: storeId(), mime: "text/csv", content: Buffer.from("isi") };
+    await inStore((tx) => tx.insert(files).values([{ ...file, kind: "report", name: "rekap.csv", runId }, { ...file, kind: "stock_csv", name: "stok.csv" }]));
+    expect((await missions()).map(({ files: made }) => made)).toEqual([[], [{ id: expect.any(String), runId, kind: "report", name: "rekap.csv" }]]);
   });
 
   it("yang sedang berjalan menyebut langkah terakhirnya", async () => {
