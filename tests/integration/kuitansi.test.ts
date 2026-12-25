@@ -1,15 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { queueEvent } from "@/agent/runtime/events";
 import { startMission } from "@/agent/runtime/missions";
 import { GET } from "@/app/kuitansi/[token]/route";
-import { auditLog, files } from "@/db/schema";
+import { auditLog, files, orders, payments } from "@/db/schema";
 import { readReceipt, saveReceipt } from "@/domain/files/receipt";
 import { receiptPath } from "@/domain/files/receipt-link";
 import { drawReceipt } from "@/domain/files/receipt-pdf";
 import { readPdf } from "../unit/pdf-text";
 import { call, freshStore, readOrderByCode, script, send, work } from "./agent-helpers";
+import { owner } from "./helpers";
 
 const { storeId, inStore, startRun, tryToStart, readRun, readChat, resultsOf, decide } = freshStore();
 
@@ -64,8 +65,35 @@ describe("isi kuitansi dari basis data", () => {
     for (const text of ["Rp255.000", "Diskon 10%", "-Rp25.500", "Rp10.000", "Rp239.500"]) expect(lines).toContain(text);
   });
 
+  it("dana yang sudah dikembalikan ikut tertulis, tanpa mengubah jumlah yang dibayar", async () => {
+    const id = await orderId("KTH-1008");
+    await inStore((tx) => tx.update(payments).set({ refundedIdr: 39_500 }).where(eq(payments.orderId, id)));
+    const { lines } = await draw("KTH-1008");
+    for (const text of ["Rp239.500", "Sudah dikembalikan", "-Rp39.500"]) expect(lines).toContain(text);
+  });
+
   it("pesanan yang belum lunas tidak punya kuitansi", async () => {
     await expect(draw("KTH-1014")).rejects.toThrow("KTH-1014 belum lunas");
+  });
+
+  it.each(["cancelled", "refunded"] as const)("pesanan yang sudah dibayar tetapi %s tidak dibuatkan kuitansi", async (status) => {
+    const id = await orderId("KTH-1008");
+    await inStore((tx) => tx.update(orders).set({ status }).where(eq(orders.id, id)));
+    await expect(draw("KTH-1008")).rejects.toThrow("sudah batal atau dananya sudah dikembalikan");
+  });
+
+  // Di toko demo tidak ada uang sungguhan, dan penyedia simulasi tidak pernah menerima uang, di toko mana pun.
+  it.each([
+    ["toko demo, lewat Xendit", "sandbox", "xendit", true],
+    ["toko sungguhan, lewat simulasi", "real", "mock", true],
+    ["toko sungguhan, lewat Xendit", "real", "xendit", false],
+  ] as const)("tanda simulasi di %s", async (_, kind, provider, isSimulated) => {
+    const become = async (next: string) => void (await owner`update tenants set kind = ${next} where id = ${storeId()}`);
+    await become(kind);
+    onTestFinished(() => become("sandbox")); // Toko sungguhan tidak bisa dihapus, juga oleh pembersih tes.
+    const id = await orderId();
+    await inStore((tx) => tx.update(payments).set({ provider }).where(eq(payments.orderId, id)));
+    expect(/^SIMULASI/.test((await draw("KTH-1015")).lines[0] ?? "")).toBe(isSimulated);
   });
 
   it("dibuat dua run sekaligus: hanya satu yang tersimpan", async () => {
@@ -146,5 +174,6 @@ describe("agen membuat kuitansi", () => {
     await work(run, script({ calls: [call("confirm_payment_manually", { order_code: "KTH-1014" })] }));
     const { lines } = await readPdf(await drawReceipt(await inStore(async (tx) => readReceipt(tx, await readOrderByCode(tx, "KTH-1014"), new Date()))));
     expect(lines).toEqual(expect.arrayContaining(["Fajar Nugroho", "Ke rekening, dipastikan pemilik toko", "Rp141.000"]));
+    expect(lines[0]).toMatch(/^SIMULASI/); // Tokonya tetap toko demo.
   });
 });
