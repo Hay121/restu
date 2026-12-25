@@ -286,6 +286,22 @@ describe("skenario 2 dengan persen lain", () => {
     expect((await lastMessage())?.body).toMatch(/Rp350\.000[^]*Tagihan KTH-1016 yang lama sudah dibatalkan/);
   });
 
+  // Cara tercepat memperlihatkan Naik Kepercayaan di Panggung. Persennya diganti tiap kali, karena permintaan yang sama persis
+  // tidak ditanyakan dua kali.
+  it("lima persen berbeda yang disetujui beruntun: batas 20% diusulkan, dan sesudah disetujui tidak ada lagi yang ditanyakan", async () => {
+    for (const percent of ["20%", "19%", "18%", "17%", "16%"]) {
+      const run = await askFor(percent);
+      await decide({ kind: "approve" });
+      await work(run, demoScript);
+      expect(await statusOf(run)).toBe("completed");
+    }
+    expect((await readApprovals())[0]).toMatchObject({ kind: "mandate_change", status: "pending", card: { title: "Naikkan batas diskon otomatis dari 10% jadi 20%" } });
+
+    await decide({ kind: "approve" });
+    expect(await statusOf(await askFor("20%"))).toBe("completed");
+    expect(await readApprovals()).toHaveLength(6);
+  });
+
   it("pemilik menetapkan 5%: permintaan 10% ditanyakan dulu, walau tagihannya sudah diganti", async () => {
     const run = await askFor("20%");
     await decide({ kind: "approve", value: 5 });
