@@ -5,6 +5,7 @@ import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { ChatFooter } from "@/ui/console/chat-actions";
 import { MissionDesk } from "@/ui/console/mission-desk";
 import { useOwnerAct } from "@/ui/console/use-owner-act";
+import { OwnerNotes } from "@/ui/mandate/owner-notes";
 import { BulkCard } from "@/ui/stage/bulk-card";
 import type { CardApproval } from "@/ui/stage/card-frame";
 import { QuestionCard } from "@/ui/stage/question-card";
@@ -80,6 +81,7 @@ describe("tiap isian pemilik menyimpan ketikannya", () => {
   it.each<[string, string, () => string]>([
     ["balasan", "percakapan-1", () => markupOf(ChatFooter, { chat, isPaused: false })],
     ["perintah misi", "toko-1", () => markupOf(MissionDesk, { customerId: "dimas", storeSlug: "toko-1", templates: MISSION_TEMPLATES, isBusy: false, children: null })],
+    ["Catatan Pemilik", "toko-1-catatan", () => markupOf(OwnerNotes, { notes: [], max: 20, maxLength: 200, draftKey: "toko-1-catatan" })],
     ["jawaban kartu", "kartu-1", () => markupOf(QuestionCard, { approval: question, isFirst: true, onDecide: never, source: null })],
     ["suntingan pesan massal", "kartu-1-pesan", () => markupOf(BulkCard, bulk)],
     ["alasan menolak", "kartu-1", () => markupOf(RejectForm, { draftKey: "kartu-1", isAboutPrice: false, canSaveNote: true, reader: "", isSending: false, onReject: never, onCancel: () => {} })],
