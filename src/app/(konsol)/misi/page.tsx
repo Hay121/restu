@@ -20,7 +20,7 @@ export default async function MissionPage() {
   const { now, latest, past, cards, decisions } = content;
   return (
     <Page title="Misi">
-      <MissionDesk customerId={store.customerId} templates={MISSION_TEMPLATES} isBusy={latest !== undefined && latest.finishedAt === null}>
+      <MissionDesk customerId={store.customerId} storeSlug={store.slug} templates={MISSION_TEMPLATES} isBusy={latest !== undefined && latest.finishedAt === null}>
         {latest ? (
           <MissionSheet key={latest.id} mission={latest} cards={cards} decisions={decisions} now={now} ownerName={store.ownerName} customerId={store.customerId} />
         ) : (

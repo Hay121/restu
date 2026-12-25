@@ -1,6 +1,6 @@
 # Konsol pemilik
 
-Berkas: `src/app/(konsol)/`, `src/app/api/sync/console/`, `src/agent/console/`, `src/ui/console/`, `src/ui/trace/`, `src/ui/mission-box.tsx`. Tes: `konsol`, `beranda`, `kotak-restu`, `kotak-misi`, `jejak`, dan yang berawalan `layar-` di `tests/unit` dan `tests/integration`.
+Berkas: `src/app/(konsol)/`, `src/app/api/sync/console/`, `src/agent/console/`, `src/ui/console/`, `src/ui/trace/`, `src/ui/mission-box.tsx`, `src/ui/use-draft.ts`. Tes: `konsol`, `beranda`, `kotak-restu`, `kotak-misi`, `ketikan`, `jejak`, dan yang berawalan `layar-` di `tests/unit` dan `tests/integration`.
 
 ## Apa
 
@@ -26,13 +26,13 @@ Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu kep
 1. `layout.tsx` membaca kerangkanya dulu: nama toko, keadaan agen, dan siapa yang menunggu pemilik. Sesudah itu halamannya membaca isinya. Masing-masing dari satu potret basis data (`readTenant`).
 2. Kerangka membawa sebuah penanda: jumlah baris audit dan langkah agen, ditambah sisa menit tiap kartu.
 3. `LiveUpdates` mengirim penanda itu ke `GET /api/sync/console`. Selama agen bekerja, server menahan jawabannya sampai penandanya berubah, paling lama 20 detik. Di luar itu layar bertanya tiap 5 detik, lalu tiap menit sesudah 10 menit tanpa kabar. Tab yang tersembunyi tidak bertanya.
-4. Kalau penandanya berubah, layar memanggil `router.refresh()`. Yang diganti hanya isi dari server, jadi balasan yang sedang diketik tidak hilang.
+4. Kalau penandanya berubah, layar memanggil `router.refresh()`. Yang diganti hanya isi dari server, jadi balasan yang sedang diketik tidak hilang. Kalau pemuatannya gagal, misalnya sinyalnya putus, Next.js memuat ulang seluruh halaman. Karena itu ketikannya juga disimpan di `sessionStorage` sampai terkirim.
 5. Tombolnya memanggil rute yang sama dengan Panggung Demo. Konsol tidak punya jalan sendiri untuk memutuskan, jadi aturannya hanya ditulis sekali.
 6. Garis waktu pesanan dibaca dari audit. Setiap aksi tulis dicatat di sana (INV-10), jadi pelakunya tidak ditebak.
 
 ## Cara uji
 
-`pnpm test:unit konsol beranda kotak layar` dan `pnpm test:integration konsol beranda kotak-restu jejak layar`.
+`pnpm test:unit konsol beranda kotak ketikan layar` dan `pnpm test:integration konsol beranda kotak-restu jejak layar`.
 
 ## Pertanyaan yang mungkin diajukan juri
 

@@ -1,21 +1,28 @@
 "use client";
 
-import { useId, useState, type SubmitEvent } from "react";
+import { useId, type SubmitEvent } from "react";
+import type { OwnerDecision } from "@/agent/approvals/decide";
 import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardProps } from "./card-frame";
 import { QuickText } from "./quick-text";
 import { useAction } from "@/ui/use-action";
+import { useDraft } from "@/ui/use-draft";
 
 // Pertanyaan dari agen. Yang ditunggu jawabannya, jadi tidak ada yang disetujui atau ditolak.
 export function QuestionCard({ onDecide, ...frame }: CardProps) {
-  const { card, newMessages, reason } = frame.approval;
+  const { id, card, newMessages, reason } = frame.approval;
   const { isSending, problem, setProblem, run } = useAction();
-  const [answer, setAnswer] = useState("");
+  const [answer, setAnswer] = useDraft(id);
   const formId = useId(); // Tombol kirimnya menempel di dasar kartu, di luar formulirnya.
+
+  // Kartunya selesai, jadi ketikannya tidak diperlukan lagi.
+  async function decide(decision: OwnerDecision) {
+    if (await run(() => onDecide(decision))) setAnswer("");
+  }
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (!answer.trim()) return setProblem("Tulis jawabanmu dulu, atau tekan Lewati.");
-    run(() => onDecide({ kind: "approve", value: answer, messagesSeen: newMessages.length }));
+    void decide({ kind: "approve", value: answer, messagesSeen: newMessages.length });
   }
 
   const actions = (
@@ -23,7 +30,7 @@ export function QuestionCard({ onDecide, ...frame }: CardProps) {
       <button form={formId} aria-disabled={isSending} className={`${MAIN_BUTTON} grow`}>
         {isSending ? "Menyimpan jawabanmu…" : card.button}
       </button>
-      <button type="button" onClick={() => run(() => onDecide({ kind: "reject" }))} className={PLAIN_BUTTON}>
+      <button type="button" onClick={() => decide({ kind: "reject" })} className={PLAIN_BUTTON}>
         Lewati
       </button>
     </div>

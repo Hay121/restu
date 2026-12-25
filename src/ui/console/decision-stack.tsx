@@ -32,7 +32,7 @@ export function DecisionStack({ cards, ownerName, customerId, limit = Infinity, 
   // Tombol yang ditekan hilang bersama kartunya, jadi fokusnya dipindahkan ke kartu yang sudah dicap.
   async function decide(approvalId: string, decision: OwnerDecision) {
     setFreshId(approvalId);
-    const refusal = await act(`approvals/${approvalId}/decide`, { decision });
+    const refusal = await act(`approvals/${approvalId}/decide`, { decision }, approvalId);
     if (refusal === null) requestAnimationFrame(() => decidedHeading.current?.focus());
     return refusal;
   }

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import type { ChatView } from "@/agent/console/chats";
 import { Problem } from "@/ui/problem";
 import { News } from "@/ui/stage/news";
 import { ReplyForm } from "@/ui/stage/reply-card";
 import { useAction } from "@/ui/use-action";
+import { useDraft } from "@/ui/use-draft";
 import { useOwnerAct } from "./use-owner-act";
 
 type Chat = Pick<ChatView, "id" | "customerId" | "customerName" | "isTakenOver" | "unanswered" | "activity">;
@@ -39,14 +39,14 @@ export function ChatNews({ chat }: { chat: Pick<ChatView, "id" | "customerId" | 
   return <News run={chat.newsRun ?? undefined} activity={chat.activity} chat={messages} onRetry={() => act(`conversations/${chat.id}/retry`)} />;
 }
 
-// Kaki percakapan: kotak balasan selama pemilik yang melayani, atau keterangan siapa yang membalas. Yang sedang diketik
-// disimpan di sini, jadi tidak hilang waktu isi layarnya diperbarui.
+// Kaki percakapan: kotak balasan selama pemilik yang melayani, atau keterangan siapa yang membalas.
 export function ChatFooter({ chat, isPaused }: { chat: Chat; isPaused: boolean }) {
   const { id, customerId, customerName, isTakenOver, unanswered, activity } = chat;
   const act = useOwnerAct(customerId);
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft(id);
   if (isTakenOver) {
-    return <ReplyForm label={`Balasanmu untuk ${customerName}`} text={text} onText={setText} onReply={(reply) => act(`conversations/${id}/reply`, { text: reply, messagesSeen: unanswered.length })} />;
+    const reply = (words: string) => act(`conversations/${id}/reply`, { text: words, messagesSeen: unanswered.length }, id);
+    return <ReplyForm label={`Balasanmu untuk ${customerName}`} text={text} onText={setText} onReply={reply} />;
   }
   if (activity === "waiting") return <p className="text-sm text-tinta-2">Restu melanjutkan sesudah kamu memutuskan kartunya.</p>;
   const situation = isPaused ? "Restu sedang dijeda, jadi belum ada yang membalas." : activity === "stuck" ? "Restu berhenti sebelum selesai." : "Restu yang membalas di sini.";

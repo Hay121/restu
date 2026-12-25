@@ -3,10 +3,12 @@
 import { useRef, useState, type ReactNode } from "react";
 import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { MissionBox } from "@/ui/mission-box";
+import { useDraft } from "@/ui/use-draft";
 import { useOwnerAct } from "./use-owner-act";
 
 type Props = {
   customerId: string; // Untuk rute tombolnya, lihat useOwnerAct.
+  storeSlug: string; // Untuk menyimpan ketikannya, lihat useDraft.
   templates: typeof MISSION_TEMPLATES;
   isBusy: boolean;
   children: ReactNode; // Misi terakhir.
@@ -14,16 +16,16 @@ type Props = {
 
 // Kotak perintah dan misi terakhirnya. Misi yang berjalan tampil lebih dulu, dan tetap di sana selama halamannya terbuka
 // supaya laporannya tidak bergeser begitu misinya selesai.
-export function MissionDesk({ customerId, templates, isBusy, children }: Props) {
+export function MissionDesk({ customerId, storeSlug, templates, isBusy, children }: Props) {
   const act = useOwnerAct(customerId);
   const latest = useRef<HTMLDivElement>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft(storeSlug);
   const [isMissionFirst, setMissionFirst] = useState(isBusy);
   if (isBusy && !isMissionFirst) setMissionFirst(true);
 
   // Perintahnya sudah menjadi misi, jadi fokusnya pindah ke judul misi itu.
   async function send(command: string) {
-    const refusal = await act("missions", { text: command });
+    const refusal = await act("missions", { text: command }, storeSlug);
     if (refusal === null) requestAnimationFrame(() => latest.current?.querySelector("h2")?.focus());
     return refusal;
   }

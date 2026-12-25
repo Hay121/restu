@@ -12,7 +12,8 @@ const SLOW_CHECK_MS = 60_000;
 type Answer = { mark: string; askAgainMs: number } | "terputus" | "berakhir";
 
 // Menjaga isi konsol tetap sama dengan server: bertanya apakah ada yang berubah, lalu meminta Next.js memuat ulang
-// halamannya. Isian yang sedang diketik ada di state peramban, jadi tidak ikut terhapus. mark: penanda isi yang sedang tampil.
+// halamannya. Isian yang sedang diketik ada di state peramban, jadi tidak ikut terhapus; kalau pemuatannya gagal, useDraft
+// yang mengembalikannya. mark: penanda isi yang sedang tampil.
 export function LiveUpdates({ mark }: { mark: string }) {
   const refresh = useRefresh();
   const pathname = usePathname();
