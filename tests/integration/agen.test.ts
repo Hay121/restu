@@ -55,6 +55,17 @@ describe("skenario 1", () => {
     expect(audit.map(({ action }) => action)).toEqual(expect.arrayContaining(["message.sent", "run.completed"]));
   });
 
+  // Gemini pernah mengirim tautan bayar tanpa menyebut berapa yang harus dibayar.
+  it("total tagihan ditulis sistem bila agen lupa menyebutnya, dan tidak diulang bila sudah disebut", async () => {
+    await work(await startRun(FIRST_SCENARIO.text), demoScript);
+    const reply = async (text: string) => {
+      await work(await startRun("Tautannya mana, Kak?"), script({ calls: [send(text, { payment_link_for: "KTH-1016" })] }));
+      return (await readChat()).at(-1)?.body;
+    };
+    expect(await reply("Silakan dibayar lewat tautan ini ya, Kak.")).toMatch(/^Silakan dibayar lewat tautan ini ya, Kak\.\n\nTotal: Rp204\.000\nBayar di sini: http/);
+    expect(await reply("Totalnya Rp204.000, Kak.")).toMatch(/^Totalnya Rp204\.000, Kak\.\n\nBayar di sini: http/);
+  });
+
   it("tanpa AI, teks lain dijawab jujur dan tidak membuat pesanan", async () => {
     const run = await startRun("Halimun 5 bungkus, diskon 20% ya");
     await work(run, demoScript);

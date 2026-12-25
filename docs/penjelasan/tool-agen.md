@@ -32,7 +32,7 @@ Urutannya ada di satu tempat, jadi tidak ada *tool* yang bisa lupa bertanya ke m
 
 **Penjaga teks masuk** (`untrusted.ts`): chat pelanggan dibungkus penanda dan kurung sudutnya diganti, supaya dibaca model sebagai data, bukan perintah. Satu pesan selalu satu baris di riwayat, jadi baris "Pemilik toko:" tidak bisa dipalsukan.
 
-**Penjaga pesan keluar** (`outbound.ts`): setiap nominal dan persen di pesan harus pernah diberikan server ke model pada run itu. "Diskon 50%" yang belum disetujui ditolak, lalu model menulis ulang pesannya. Tautan dan nomor resi juga ditolak; keduanya ditempelkan server. Penjaga ini membaca pola teks, jadi tidak sempurna: "9000" tanpa Rp, "10 rebu", dan "diskon 20" tanpa tanda persen masih lolos.
+**Penjaga pesan keluar** (`outbound.ts`): setiap nominal dan persen di pesan harus pernah diberikan server ke model pada run itu. "Diskon 50%" yang belum disetujui ditolak, lalu model menulis ulang pesannya. Tautan dan nomor resi juga ditolak; keduanya ditempelkan server. Pesan yang meminta pembayaran juga selalu memuat totalnya: bila model lupa menulisnya, server menambahkan baris "Total: Rp204.000" di atas tautannya. Penjaga ini membaca pola teks, jadi tidak sempurna: "9000" tanpa Rp, "10 rebu", dan "diskon 20" tanpa tanda persen masih lolos.
 
 ## Menambah *tool*
 

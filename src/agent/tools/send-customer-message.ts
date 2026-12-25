@@ -6,6 +6,7 @@ import { findOrder } from "../../domain/orders/find.ts";
 import { payLine, requireOpenBill } from "../../domain/payments/bill.ts";
 import { markAnnounced, requireShipment, trackingLine, type Shipment } from "../../domain/shipping/shipment.ts";
 import { countMessages } from "../../domain/store/usage.ts";
+import { formatRupiah } from "../../lib/money.ts";
 import { outboundProblem } from "../guards/outbound.ts";
 import { messageRule } from "../policy/rules.ts";
 import { orderCode, reason } from "./inputs.ts";
@@ -15,9 +16,16 @@ import { defineTool, reachOf, servedBy } from "./tool.ts";
 export type MessageResult = { sent: true; payment_link_attached: boolean; tracking_attached?: true; receipt_attached?: true; note?: string };
 
 type Receipt = Awaited<ReturnType<typeof requireReceipt>>;
-type Letter = { payUrl: string | null; shipment: Shipment | null; receipt: Receipt | null; isBlocked: boolean; lastActiveAt: Date | null };
-const textFor = ({ text }: { text: string }, { payUrl, shipment, receipt }: Letter) =>
-  [text, ...(shipment ? [trackingLine(shipment)] : []), ...(receipt ? [receiptLine(receipt)] : []), ...(payUrl ? [payLine(payUrl)] : [])].join("\n\n");
+type Bill = { url: string; amountIdr: number };
+type Letter = { bill: Bill | null; shipment: Shipment | null; receipt: Receipt | null; isBlocked: boolean; lastActiveAt: Date | null };
+const textFor = ({ text }: { text: string }, { bill, shipment, receipt }: Letter) =>
+  [text, ...(shipment ? [trackingLine(shipment)] : []), ...(receipt ? [receiptLine(receipt)] : []), ...(bill ? [askToPay(text, bill)] : [])].join("\n\n");
+
+// Pelanggan selalu tahu berapa yang harus dibayar. Bila agen lupa menyebut totalnya, sistem yang menuliskannya.
+function askToPay(text: string, { url, amountIdr }: Bill): string {
+  const total = formatRupiah(amountIdr);
+  return text.includes(total) ? payLine(url) : `Total: ${total}\n${payLine(url)}`;
+}
 
 export const sendCustomerMessage = defineTool({
   name: "send_customer_message",
@@ -44,12 +52,12 @@ export const sendCustomerMessage = defineTool({
   async load(tx, { text, payment_link_for: billed, tracking_for: shipped, receipt_for: receipted }, ctx): Promise<Letter | { problem: string }> {
     const problem = outboundProblem(text, ctx.knownFigures);
     if (problem) return { problem };
-    const payUrl = billed ? (await requireOpenBill(tx, await findOrder(tx, billed, reachOf(ctx)))).url : null;
+    const bill = billed ? await requireOpenBill(tx, await findOrder(tx, billed, reachOf(ctx))) : null;
     const shipment = shipped ? await requireShipment(tx, await findOrder(tx, shipped, reachOf(ctx))) : null;
     const receipt = receipted ? await requireReceipt(tx, await findOrder(tx, receipted, reachOf(ctx))) : null;
     const { conversationId } = servedBy(ctx);
     const { isBlocked } = await readRecipient(tx, conversationId);
-    return { isBlocked, lastActiveAt: await readLastActivity(tx, conversationId), payUrl, shipment, receipt };
+    return { isBlocked, lastActiveAt: await readLastActivity(tx, conversationId), bill, shipment, receipt };
   },
   // Isinya diperiksa sebelum pemilik ditanya. Pesan yang memuat angka karangan tidak pernah menjadi kartu (INV-01).
   rule({ facts, ctx }) {
@@ -72,12 +80,12 @@ export const sendCustomerMessage = defineTool({
   async run(tx, { input, facts, ctx }): Promise<MessageResult> {
     const { tenantId, runId, approvalId } = ctx;
     const letter = allowed(facts);
-    const { payUrl, shipment, receipt } = letter;
+    const { bill, shipment, receipt } = letter;
     const { conversationId } = servedBy(ctx);
     const text = textFor(input, letter);
     const result: MessageResult = {
       sent: true,
-      payment_link_attached: payUrl !== null,
+      payment_link_attached: bill !== null,
       ...(shipment && { tracking_attached: true as const }),
       ...(receipt && { receipt_attached: true as const }),
     };
