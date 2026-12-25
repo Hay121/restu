@@ -9,7 +9,7 @@ Satu *run* adalah satu kali agen bekerja, langkah demi langkah, sampai pekerjaan
 | Pemicu | Cakupannya | Contoh |
 |---|---|---|
 | Pesan pelanggan | Satu percakapan. Pesan yang beruntun dijawab run yang sama | "Mau pesan Halimun 2" |
-| Kejadian | Satu pesanan | Pembayaran masuk, kurir batal ([pengiriman.md](pengiriman.md)) |
+| Kejadian | Satu pesanan | Pembayaran masuk, kurir batal ([pengiriman.md](pengiriman.md)), waktu tindak lanjut tiba ([tindak-lanjut.md](tindak-lanjut.md)) |
 | Perintah pemilik | Seluruh toko | Menagih yang belum dibayar ([misi.md](misi.md)) |
 
 ## Kenapa

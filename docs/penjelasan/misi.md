@@ -17,7 +17,8 @@ Pekerjaan seperti menagih memakan waktu karena harus dicek satu per satu. Yang b
 3. **Memastikan** dengan `check_payment_status` untuk tiap pesanan. Yang ternyata sudah membayar langsung dilunasi, bukan ditagih.
 4. **Mengajukan** `send_bulk_messages`: satu pesan untuk tiap pesanan. Kartu Restunya menampilkan semua pesan itu. Pemilik bisa mengubah kalimatnya atau mengeluarkan penerimanya, tetapi tidak bisa menambah penerima baru.
 5. **Mengirim** sesudah direstui. Penerimanya diperiksa lagi. Yang baru saja membayar, yang pesanannya batal, atau yang totalnya sudah lain dilewati beserta alasannya, karena pesannya ditulis untuk keadaan yang lama.
-6. **Melapor**: siapa yang dikirimi, siapa yang dilewati, dan kenapa.
+6. **Menjadwalkan pemeriksaan ulang** untuk yang baru dikirimi, 24 jam lagi ([tindak-lanjut.md](tindak-lanjut.md)).
+7. **Melapor**: siapa yang dikirimi, siapa yang dilewati, dan kenapa.
 
 ## Cara uji
 

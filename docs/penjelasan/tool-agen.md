@@ -4,15 +4,15 @@ Berkas: `src/agent/tools/`, `src/agent/runtime/calls.ts`, `src/agent/guards/`. T
 
 ## Apa
 
-*Tool* adalah satu-satunya cara agen berbuat sesuatu. Ada lima belas:
+*Tool* adalah satu-satunya cara agen berbuat sesuatu. Ada delapan belas:
 
 | Jenis | *Tool* |
 |---|---|
-| Membaca | Cari produk, lihat riwayat pelanggan, cek ongkir, cek pembayaran, cari pesanan |
-| Mengubah data toko | Simpan draf pesanan, beri diskon |
+| Membaca | Cari produk, lihat riwayat pelanggan, cek ongkir, cek pembayaran, lacak kiriman, cari pesanan |
+| Mengubah data toko | Simpan draf pesanan, beri diskon, batalkan pesanan |
 | Uang | Buat tagihan, *refund*, pesan kurir |
 | Komunikasi | Kirim pesan, kirim banyak pesan, serahkan ke pemilik, tanya pemilik |
-| Lainnya | Susun rencana |
+| Lainnya | Susun rencana, jadwalkan tindak lanjut |
 
 Tiap run hanya mendapat *tool* untuk tugasnya. Yang melayani pelanggan tidak bisa mencari pesanan seluruh toko, dan yang mengurus misi tidak bisa membalas chat ([misi.md](misi.md)).
 
@@ -32,7 +32,7 @@ Urutannya ada di satu tempat, jadi tidak ada *tool* yang bisa lupa bertanya ke m
 
 **Penjaga teks masuk** (`untrusted.ts`): chat pelanggan dibungkus penanda dan kurung sudutnya diganti, supaya dibaca model sebagai data, bukan perintah. Satu pesan selalu satu baris di riwayat, jadi baris "Pemilik toko:" tidak bisa dipalsukan.
 
-**Penjaga pesan keluar** (`outbound.ts`): setiap nominal dan persen di pesan harus pernah diberikan server ke model pada run itu. "Diskon 50%" yang belum disetujui ditolak, lalu model menulis ulang pesannya. Tautan juga ditolak; tautan bayar ditempelkan server. Penjaga ini membaca pola teks, jadi tidak sempurna: "9000" tanpa Rp, "10 rebu", dan "diskon 20" tanpa tanda persen masih lolos.
+**Penjaga pesan keluar** (`outbound.ts`): setiap nominal dan persen di pesan harus pernah diberikan server ke model pada run itu. "Diskon 50%" yang belum disetujui ditolak, lalu model menulis ulang pesannya. Tautan dan nomor resi juga ditolak; keduanya ditempelkan server. Penjaga ini membaca pola teks, jadi tidak sempurna: "9000" tanpa Rp, "10 rebu", dan "diskon 20" tanpa tanda persen masih lolos.
 
 ## Menambah *tool*
 
