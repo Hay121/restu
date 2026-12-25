@@ -98,7 +98,7 @@ it("bukti transfer contoh hanya bisa dilampirkan selama ada tagihan yang belum d
   expect(await canAttach("Fajar Nugroho")).toBe(false);
 });
 
-it("naskah mengenali teks cepatnya walau didahului sapaan", async () => {
+it("naskah mengenali teksnya walau didahului sapaan", async () => {
   await say("Halo kak");
   await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
   expect((await stageOf(sari)).view.orders[0]).toMatchObject({ code: "KTH-1016", totalIdr: 204_000 });
@@ -109,7 +109,7 @@ it.each(["Yoga Pratama", "Pembeli Iseng"])("naskah menjawab %s dengan petunjuk, 
   const customerId = await customerNamed(name);
   await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text, customerId)) });
   const { view } = await stageOf(customerId);
-  expect(view.chat.at(-1)).toMatchObject({ sender: "agent", text: expect.stringContaining("Coba tekan salah satu teks cepat") });
+  expect(view.chat.at(-1)).toMatchObject({ sender: "agent", text: expect.stringContaining("Coba pilih langkah di Panduan") });
   expect(view.runs[0]?.status).toBe("completed");
   expect(view.orders.filter(({ code }) => code === "KTH-1016")).toEqual([]);
 });

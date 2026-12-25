@@ -18,7 +18,8 @@ async function askServer(): Promise<string | null> {
 }
 
 // Mengembalikan toko demo ke isi awalnya, sesudah ditanya ulang. isShared: tokonya dibuka bersama beberapa juri.
-export function ResetDemoButton({ isShared = false }: { isShared?: boolean }) {
+// isCompact: di ponsel cukup ikonnya.
+export function ResetDemoButton({ isShared = false, isCompact = false }: { isShared?: boolean; isCompact?: boolean }) {
   const { isSending, problem, setProblem, run } = useAction();
   const [isDone, setDone] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -41,7 +42,7 @@ export function ResetDemoButton({ isShared = false }: { isShared?: boolean }) {
   return (
     <>
       <button type="button" onClick={ask} className={PLAIN}>
-        <RotateCcw size={16} strokeWidth={1.75} aria-hidden /> Kembalikan ke awal
+        <RotateCcw size={16} strokeWidth={1.75} aria-hidden /> <span className={isCompact ? "max-sm:sr-only" : ""}>Kembalikan ke awal</span>
       </button>
       <dialog ref={dialog} aria-labelledby={titleId} className="m-auto w-96 max-w-[calc(100vw-2.5rem)] rounded-l bg-permukaan p-5 text-tinta shadow-kartu backdrop:bg-tinta/50">
         <h2 id={titleId} className="text-lg font-bold">

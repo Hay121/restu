@@ -7,7 +7,7 @@ import { FIRST_SCENARIO } from "./scenarios.ts";
 export type StoreContents = Awaited<ReturnType<typeof readStoreContents>>;
 
 // Toko pada sesi ini, dan pelanggan yang ditampilkan saat panggung dibuka: yang terakhir menulis, atau pemeran
-// teks cepat pertama. null bila tokonya sudah terhapus.
+// skenario pertama. null bila tokonya sudah terhapus.
 export async function openDemoStore(tx: Tx) {
   const [saved] = await tx
     .select({ name: tenants.name, ownerName: tenants.ownerName, slug: tenants.slug, expiresAt: tenants.expiresAt, kind: tenants.kind })

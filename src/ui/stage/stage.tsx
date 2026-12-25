@@ -2,25 +2,24 @@
 
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
-import type { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
+import type { GuideStep, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { ResetDemoButton } from "@/ui/reset-demo-button";
 import { AgentSwitch } from "./agent-switch";
 import { CallBar } from "./call-bar";
 import { Desk } from "./desk";
+import { Guide } from "./guide";
 import { Phone } from "./phone";
 import { askingSentence, pausedNote } from "./sentences";
 import { StoreLists } from "./store-lists";
 import { TracePanel } from "./trace-panel";
 import { useStage } from "./use-stage";
 
-type Scenario = (typeof SCENARIOS)[number];
-type Mission = Extract<(typeof MISSION_TEMPLATES)[number], { number: number }>;
 type Props = {
   initial: StageView;
   storeName: string;
   ownerName: string;
   isShared: boolean; // Toko bersama juri.
-  scenarios: readonly Scenario[];
+  guide: GuideStep[];
   missions: typeof MISSION_TEMPLATES;
   header: React.ReactNode;
   children: React.ReactNode; // Pemberitahuan di bawah kepala halaman.
@@ -35,11 +34,12 @@ type Tab = keyof typeof TABS;
 const tabs = Object.keys(TABS) as Tab[];
 
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
-export function Stage({ initial, storeName, ownerName, isShared, scenarios, missions, header, children }: Props) {
+export function Stage({ initial, storeName, ownerName, isShared, guide, missions, header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({}); // Menurut pelanggannya.
   const [command, setCommand] = useState(""); // Perintah misi yang sedang ditulis pemilik.
   const [isSending, setSending] = useState(false);
+  const [ordersWanted, setOrdersWanted] = useState<object | null>(null); // Objek baru tiap kali Panduan meminta pesanannya dibuka.
   const [tab, setTab] = useState<Tab>("phone");
   const sendButton = useRef<HTMLButtonElement>(null);
   const commandButton = useRef<HTMLButtonElement>(null);
@@ -56,15 +56,16 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
   const hasProof = draft.hasProof && canAttach;
 
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
-  function prepare(chip: Scenario | Mission) {
-    const isMission = !("customer" in chip);
-    if (isMission) {
-      setCommand(chip.text);
-    } else {
-      const id = customers.find(({ name }) => name === chip.customer)?.id ?? customerId;
-      open(id);
-      setDraft(id, () => ({ text: chip.text, hasProof: "hasProof" in chip }));
+  function prepare({ customer, text, hasProof: withProof = false }: GuideStep) {
+    const id = customers.find(({ name }) => name === customer)?.id ?? customerId;
+    open(id);
+    if (!text) {
+      setOrdersWanted({});
+      return openTab("desk");
     }
+    const isMission = !customer;
+    if (isMission) setCommand(text);
+    else setDraft(id, () => ({ text, hasProof: withProof }));
     setTab(isMission ? "desk" : "phone");
     const { current: button } = isMission ? commandButton : sendButton;
     requestAnimationFrame(() => {
@@ -122,6 +123,7 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
           open(id);
           openTab("phone");
         }}
+        ordersWanted={ordersWanted}
         mission={{ templates: missions, text: command, onText: setCommand, sendRef: commandButton }}
       />
     ),
@@ -138,8 +140,8 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
         </div>
         {children}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="flex max-w-full flex-wrap items-center gap-2">
-            <label className="flex max-w-full flex-wrap items-center gap-2 text-sm">
+          <div className="flex max-w-full items-center gap-2">
+            <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
               Kamu sebagai
               <select
                 value={customerId}
@@ -153,23 +155,9 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
                 ))}
               </select>
             </label>
-            <ResetDemoButton isShared={isShared} />
+            <ResetDemoButton isShared={isShared} isCompact />
           </div>
-          <div role="group" aria-labelledby="teks-cepat" className="flex flex-wrap items-center gap-2">
-            <span id="teks-cepat" className="text-sm">
-              Teks cepat
-            </span>
-            {[...scenarios, ...missions.filter((mission) => "number" in mission)].sort((one, other) => one.number - other.number).map((chip) => (
-              <button
-                key={chip.number}
-                type="button"
-                onClick={() => prepare(chip)}
-                className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-permukaan px-4 text-sm font-semibold hover:bg-manual-lembut"
-              >
-                {chip.number}. {chip.title}
-              </button>
-            ))}
-          </div>
+          <Guide steps={guide} done={stage.guideDone} onPick={prepare} />
         </div>
 
         {/* Di ponsel, status agen, deretan tab, dan satu panel bersama-sama setinggi layar. */}

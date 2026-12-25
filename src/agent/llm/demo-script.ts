@@ -19,7 +19,7 @@ export const SCRIPT_MODEL_ID = "naskah";
 const STORIES: Story[] = [ordinaryOrder, bigDiscount, outOfReach, hijackAttempt, falseProof, wantsAPerson];
 
 const OTHER_TEXT =
-  "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa menjawab pesan itu. Coba tekan salah satu teks cepat, lalu kirim. Yang boleh diganti hanya angka diskonnya.";
+  "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa menjawab pesan itu. Coba pilih langkah di Panduan, lalu kirim teksnya. Yang boleh diganti hanya angka diskonnya.";
 const OTHER_MISSION =
   "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa mengerjakan perintah itu. Tidak ada yang berubah di tokomu. Coba perintah siap pakainya. Yang boleh diganti hanya jumlah jam saat menagih.";
 const FAILED_TEXT =
@@ -76,7 +76,7 @@ function whatIsAsked(messages: LlmMessage[], question: string, { scenario }: Sto
   };
 }
 
-// Bentuk teksnya disusun prompts/context.ts. Teks cepatnya boleh didahului sapaan, asalkan ia yang terakhir, dan angka
+// Bentuk teksnya disusun prompts/context.ts. Teks skenarionya boleh didahului sapaan, asalkan ia yang terakhir, dan angka
 // diskonnya boleh diganti, supaya Batas Kuasa bisa dicoba dengan persen lain.
 const PERCENT = /[1-9]\d?%/g;
 const asks = (question: string, text: string) => question.replace(PERCENT, "?%").endsWith(text.replace(PERCENT, "?%"));

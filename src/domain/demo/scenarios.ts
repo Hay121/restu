@@ -72,6 +72,3 @@ export const GUIDE: GuideStep[] = [
 
 // Langkah yang fiturnya dimatikan ikut hilang.
 export const listGuide = ({ mayAttachProof }: { mayAttachProof: boolean }) => GUIDE.filter(({ hasProof }) => mayAttachProof || !hasProof);
-
-// Yang tampil di Panggung. Skenario yang fiturnya dimatikan ikut hilang.
-export const listScenarios = ({ mayAttachProof }: { mayAttachProof: boolean }) => SCENARIOS.filter((scenario) => mayAttachProof || !("hasProof" in scenario));

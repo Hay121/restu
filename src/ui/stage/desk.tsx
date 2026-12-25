@@ -21,12 +21,13 @@ type Props = {
   isLoading: boolean;
   act: Act;
   onOpenChat: (customerId: string) => void;
+  ordersWanted?: object | null; // Permintaan untuk memperlihatkan pesanannya. Tiap permintaan objek baru.
   mission: { templates: typeof MISSION_TEMPLATES; text: string; onText: (text: string) => void; sendRef: RefObject<HTMLButtonElement | null> };
 };
 
 // Meja pemilik: yang harus ia putuskan di seluruh toko, lalu balasan, kabar, perintah untuk Restu, dan pesanan pelanggan yang
 // sedang dibuka.
-export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, mission }: Props) {
+export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, mission }: Props) {
   const { customerId, conversation, approvals, awaitingReply, orders } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   const [lastDecided, ...earlier] = approvals.filter(({ status }) => status !== "pending");
@@ -43,6 +44,18 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   useEffect(() => {
     if (firstPendingId || isTakenOver) panel.current?.scrollTo({ top: 0 });
   }, [firstPendingId, isTakenOver]);
+
+  // Menunggu sampai pesanannya terbaca, dan hanya sekali: berpindah pelanggan sesudahnya tidak ikut menggeser panelnya.
+  // Yang digulung hanya panel ini. scrollIntoView ikut menggulung halamannya.
+  const ordersTitle = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(ordersWanted);
+  useEffect(() => {
+    if (ordersWanted === shown.current || isLoading) return;
+    shown.current = ordersWanted;
+    const { current: title } = ordersTitle;
+    title?.focus({ preventScroll: true });
+    panel.current?.scrollBy({ top: (title?.getBoundingClientRect().top ?? 0) - panel.current.getBoundingClientRect().top - 12 });
+  }, [ordersWanted, isLoading]);
 
   const [freshId, setFreshId] = useState<string | null>(null);
   async function decide(approvalId: string, decision: OwnerDecision) {
@@ -104,7 +117,9 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
           <MissionBox {...mission} isBusy={stage.isMissionActive} onSend={(text) => act("missions", { text })} />
         </div>
 
-        <h3 className="mt-6 font-bold">Pesanan {customerName}</h3>
+        <h3 ref={ordersTitle} tabIndex={-1} className="mt-6 font-bold">
+          Pesanan {customerName}
+        </h3>
         {orders.length === 0 ? (
           <p className="mt-2 text-tinta-2">{isLoading ? "Membuka pesanan…" : "Belum pernah memesan."}</p>
         ) : (

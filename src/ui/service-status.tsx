@@ -27,7 +27,7 @@ const LLM: Record<Health["checks"]["llm"], Line> = {
   gangguan: ["problem", "Panggilan terakhirnya gagal. Agen mencoba lagi sendiri, dan pelanggan diberi tahu kalau tetap gagal."],
   "jatah habis": ["problem", "Jatah AI gratis untuk pengunjung hari ini sudah habis. Penuh lagi sekitar pukul 15.00 WIB."],
   "belum dicoba": ["note", "Belum dipakai dalam dua hari terakhir, jadi keadaannya belum diketahui."],
-  "tanpa AI": ["note", "Sedang tanpa AI. Agen memutar naskah untuk teks cepat di Panggung Demo."],
+  "tanpa AI": ["note", "Sedang tanpa AI. Agen memutar naskah untuk langkah Panduan di Panggung Demo."],
   "tidak diketahui": ["note", "Belum diketahui, karena basis datanya tidak menjawab."],
 };
 // Yang nyata pun selalu mode uji: kunci mode asli ditolak saat aplikasinya dinyalakan (src/lib/env.ts).

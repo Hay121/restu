@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, type Tx } from "@/db/tenant";
-import { listScenarios, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { listGuide, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { openDemoStore } from "@/domain/demo/store";
 import { env } from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -32,7 +32,7 @@ export default async function DemoPage() {
         storeName={store.name}
         ownerName={store.ownerName}
         isShared={store.isShared}
-        scenarios={listScenarios({ mayAttachProof: env().FEATURE_TRANSFER_PROOF })}
+        guide={listGuide({ mayAttachProof: env().FEATURE_TRANSFER_PROOF })}
         missions={MISSION_TEMPLATES}
         header={
           // Nama toko yang panjang dipotong, bukan turun ke baris sendiri. Di layar lebar kepalanya selalu satu baris.
@@ -43,7 +43,12 @@ export default async function DemoPage() {
             </h1>
             <p className="text-sm text-tinta-2 lg:ml-auto lg:shrink-0">
               {store.isShared ? "Toko bersama juri" : <span className="max-2xl:hidden">Toko contohmu {store.slug}. </span>}
-              {store.expiresAt && <>Berlaku sampai {formatWib(store.expiresAt)}</>}
+              {store.expiresAt && (
+                <>
+                  <span className="max-sm:hidden">Berlaku sampai</span>
+                  <span className="sm:hidden">Sampai</span> {formatWib(store.expiresAt)}
+                </>
+              )}
             </p>
             <Link href="/beranda" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4">
               Buka konsol
@@ -53,7 +58,7 @@ export default async function DemoPage() {
       >
         {env().LLM_MODE === "fake" && (
           <p className="rounded-m border border-garis-kuat bg-permukaan px-4 py-2 text-sm">
-            <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks cepat di bawah ini. Angka diskon dan jumlah jamnya boleh diganti.
+            <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks di Panduan. Angka diskon dan jumlah jamnya boleh diganti.
             Harga, stok, dan pesanannya tetap dihitung sungguhan.
           </p>
         )}
