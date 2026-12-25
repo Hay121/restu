@@ -85,6 +85,14 @@ describe("menjadwalkan", () => {
     expect(await jobs()).toEqual([]);
   });
 
+  it("jadwal yang tidak berlaku lagi tidak tampil, dan memberi tempat untuk yang baru", async () => {
+    await schedule();
+    await setOrder(CODE, { status: "shipped" }); // Sudah dibayar dan dikirim, jadi sekarang yang ditunggu paketnya.
+    expect((await inStore((tx) => readOrder(tx, CODE)))?.followUp).toBeNull();
+    expect(await schedule()).toMatchObject({ ok: true });
+    expect(await jobs()).toMatchObject([{ topic: "payment", startedAt: expect.any(Date) }, { topic: "shipment", startedAt: null }]);
+  });
+
   it("paket yang masih di jalan boleh", async () => {
     expect(await schedule("Mbak Intan", "KTH-1013")).toMatchObject({ ok: true });
     expect(await jobs()).toMatchObject([{ topic: "shipment" }]);

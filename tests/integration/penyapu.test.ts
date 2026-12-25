@@ -9,7 +9,7 @@ import { mockPayments } from "@/integrations/payments/mock";
 import { listUnfinishedStores } from "@/domain/store/unfinished";
 import * as logger from "@/lib/logger";
 import { deleteOldCounters, takeSlot } from "@/lib/ratelimit";
-import { call, freshStore, saveDraft, script, work } from "./agent-helpers";
+import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
 // Basis data ujinya dipakai banyak berkas tes sekaligus. Penyapu yang sebenarnya akan ikut mengerjakan toko milik tes
@@ -53,6 +53,17 @@ describe("tanpa ada yang membuka aplikasinya", () => {
     expect((await readApprovals()).map(({ status }) => status)).toEqual(["expired"]);
     expect((await readRun(run)).status).toBe("cancelled");
     expect((await readChat()).at(-1)).toMatchObject({ sender: "system", body: expect.stringContaining("belum sempat menjawab") });
+  });
+
+  it("tindak lanjut yang waktunya tiba dikerjakan", async () => {
+    const run = await startRun("Aku bayar nanti ya", "Fajar Nugroho");
+    const later = call("schedule_followup", { order_code: "KTH-1014", hours: 1, note: "Periksa pembayarannya." });
+    await work(run, script({ calls: [later] }, { calls: [send("Siap, Kak.")] }));
+    await sweep();
+    expect(await eventRuns()).toEqual([]); // Belum waktunya.
+    await owner`update scheduled_jobs set run_at = now() - interval '1 second' where tenant_id = ${storeId()}`;
+    await sweep();
+    expect(await eventRuns()).toEqual([{ trigger: "schedule", status: "completed" }]);
   });
 
   it("pesan yang terlewat dan run yang ditinggal prosesnya dikerjakan", async () => {
