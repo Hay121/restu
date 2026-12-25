@@ -20,7 +20,7 @@ Agen berhenti sampai pemilik memutuskan, sedangkan pemilik tidak selalu membuka 
 4. **Memeriksa wewenang** (`telegram-updates.ts`). Pesannya masih tercatat sebagai kartu, yang menekan adalah akun yang tertaut, dan tanda tangan tombolnya cocok dengan isi kartu yang sedang tampil.
 5. **Memutuskan.** Lewat `decideApproval`, fungsi yang sama dengan di web ([restu.md](restu.md)). Tombolnya selalu dijawab, juga saat ditolak. Sesudah itu pesannya disunting menjadi hasilnya, tanpa tombol.
 
-Yang perlu diketik tetap di web: mengubah nilai, menjawab pertanyaan agen, dan menyunting pesan massal.
+Yang perlu diketik tetap di web: mengubah nilai, menjawab pertanyaan agen, dan menyunting pesan massal. Pertanyaan, pesan massal, dan kartu yang tidak bisa ditampilkan utuh, misalnya yang bergambar, hanya datang dengan tombol **Buka di Restu**.
 
 Tanpa bot (`FEATURE_TELEGRAM=false`) halaman Pengaturan mengatakan belum disiapkan, dan kartunya hanya menunggu di web. Mengembalikan toko ke awal ikut melepas tautannya, jadi pemilik menautkan lagi.
 
@@ -35,6 +35,6 @@ Tanpa bot (`FEATURE_TELEGRAM=false`) halaman Pengaturan mengatakan belum disiapk
 - **Bagaimana kalau kartunya diputuskan di web dan di Telegram bersamaan, atau Telegram mengirim kabar yang sama dua kali?** Baris run dikunci dulu. Yang pertama berlaku, dan yang kedua dijawab "Kartu ini sudah diputuskan atau dibatalkan."
 - **Pelanggan menulis lagi saat kartunya menunggu?** Pesannya diperbarui dengan tulisan itu dan tombol baru. Tombol lama ditolak, supaya pemilik tidak menyetujui sesuatu yang belum ia baca.
 - **Kalau Telegram mati?** Agen dan web tetap jalan. Penyapu mencoba pesannya lagi, paling cepat dua menit kemudian.
-- **Data pelanggan apa yang sampai ke Telegram?** Nama dan kutipan chat di kartu yang masih menunggu. Kutipannya dihapus dari pesan begitu kartunya selesai. Di demo semuanya fiktif.
+- **Data pelanggan apa yang sampai ke Telegram?** Yang tertulis di kartu yang masih menunggu: nama, kutipan chat, riwayat belanja, dan alamat kirim di kartu tagihan dan kurir. Begitu kartunya selesai, pesannya tinggal judul dan hasilnya. Di demo semuanya fiktif.
 - **Kenapa toko juri tidak bisa ditautkan?** Toko itu dipakai bersama. Satu akun akan memutuskan kartu untuk semua juri.
 - **Kenapa tidak memakai `grammy`, seperti di PRD?** Yang dipakai hanya enam metode, dan jalan ke layanan luar sudah ada ([ADR 0010](../adr/0010-restu-lewat-telegram.md)).

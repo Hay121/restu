@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import type { ApprovalCard } from "../../db/schema.ts";
 import { cut, MAX_MESSAGE_LENGTH, type Buttons } from "../../integrations/telegram/client.ts";
 import { env } from "../../lib/env.ts";
 import { isSameSecret } from "../../lib/http.ts";
@@ -11,6 +12,8 @@ export type PressedCard = { tenantId: string; approvalId: string; messagesSeen: 
 type Shown = { approval: Approval; storeName: string; customerName: string | null; newMessages: string[] }; // Misi tidak punya pelanggan.
 
 const ACTIONS = ["approve", "reject"] as const;
+// Bagian kartu yang sudah terwakili di pesannya. Kartu dengan bagian lain, misalnya gambar, hanya bisa diputuskan di web.
+const SHOWN_PARTS: string[] = ["title", "button", "risk", "undo", "impact", "evidence", "quote", "form"] satisfies (keyof ApprovalCard)[];
 const MAX_QUOTE = 300; // Di web kutipannya juga dipotong, sesudah empat baris.
 const ELSEWHERE = "Yang ini diputuskan di Restu, lewat tombol di bawah.";
 
@@ -26,14 +29,16 @@ export function cardMessage({ approval, storeName, customerName, newMessages }: 
     card.quote && `${customerName ?? "Perintahmu"}: “${cut(card.quote, MAX_QUOTE)}”`,
     lines([reason && `Alasan Restu: ${reason}`, `Kenapa ditanyakan: ${policyReason}`]),
     lines(card.impact.map(({ label, before, after }) => `${label}: ${before ? `${before} menjadi ` : ""}${after}`)),
+    lines(card.evidence),
     `Risiko ${card.risk}. ${card.undo}`,
     newMessages.length > 0 && lines([`${customerName ?? "Pelanggan"} menulis lagi:`, ...newMessages.map((message) => `“${message}”`)]),
   ]);
 
   const open = { text: "Buka di Restu", url: `${env().APP_URL}/restu` };
   const hasLongForm = card.form?.field === "answer" || card.form?.field === "messages";
+  const isShownWhole = text.length <= MAX_MESSAGE_LENGTH && Object.keys(card).every((part) => SHOWN_PARTS.includes(part));
   // Yang tidak terbaca seluruhnya di sini juga tidak bisa disetujui di sini.
-  if (hasLongForm || text.length > MAX_MESSAGE_LENGTH) {
+  if (hasLongForm || !isShownWhole) {
     return { text: paragraphs([cut(text, MAX_MESSAGE_LENGTH - ELSEWHERE.length - 2), ELSEWHERE]), buttons: [[open]] };
   }
   const pressed = { tenantId, approvalId: id, messagesSeen: newMessages.length };

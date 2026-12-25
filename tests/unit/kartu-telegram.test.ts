@@ -23,7 +23,7 @@ const approval: Approval = {
     risk: "sedang",
     undo: "Bisa dibatalkan sebelum dibayar.",
     impact: [{ label: "Total", before: "Rp447.000", after: "Rp362.000" }, { label: "Margin", after: "23%" }],
-    evidence: ["Belum pernah diberi diskon"],
+    evidence: ["Dimas Aryo: 4 pesanan, total belanja Rp812.000", "Belum pernah diberi diskon"],
     quote: "Diskon 20% dong",
     form: { field: "percent", value: 20, max: 30, currentPct: 0, subtotalIdr: 425_000, shippingCostIdr: 22_000, costIdr: 263_500 },
   },
@@ -43,7 +43,7 @@ const question = { ...approval.card, title: "Boleh dibungkus kado?", form: { fie
 const bulk = { ...approval.card, title: "Kirim 2 pesan", form: { field: "messages" as const, value: [], recipients: [] } };
 
 describe("kartu yang menunggu", () => {
-  it("memuat judul, alasan, dampak, dan batas waktunya", () => {
+  it("memuat judul, alasan, dampak, bahan pertimbangan, dan batas waktunya", () => {
     const message = show();
     expect(message.text).toBe(`Kopi Tetangga butuh restumu sebelum pukul 14.32 WIB
 
@@ -57,6 +57,9 @@ Kenapa ditanyakan: Di atas batas diskon otomatis 10%.
 Total: Rp447.000 menjadi Rp362.000
 Margin: 23%
 
+Dimas Aryo: 4 pesanan, total belanja Rp812.000
+Belum pernah diberi diskon
+
 Risiko sedang. Bisa dibatalkan sebelum dibayar.`);
     expect(labels(message)).toEqual([["Setujui", "Tolak"], ["Buka di Restu"]]);
     expect(message.buttons[1]).toEqual([{ text: "Buka di Restu", url: "https://restu.example.com/restu" }]);
@@ -68,7 +71,7 @@ Risiko sedang. Bisa dibatalkan sebelum dibayar.`);
 
   it("kartu dari misi tidak punya pelanggan dan boleh tanpa kutipan", () => {
     expect(show({}, { customerName: null }).text).toContain("Perintahmu: “Diskon 20% dong”");
-    expect(show({ card: { ...approval.card, quote: null, impact: [] }, args: {} }, { customerName: null }).text).toBe(
+    expect(show({ card: { ...approval.card, quote: null, impact: [], evidence: [] }, args: {} }, { customerName: null }).text).toBe(
       "Kopi Tetangga butuh restumu sebelum pukul 14.32 WIB\n\nBeri diskon 20% untuk pesanan KTH-1016\n\nKenapa ditanyakan: Di atas batas diskon otomatis 10%.\n\nRisiko sedang. Bisa dibatalkan sebelum dibayar.",
     );
   });
@@ -82,6 +85,11 @@ Risiko sedang. Bisa dibatalkan sebelum dibayar.`);
     expect(labels(message)).toEqual([["Buka di Restu"]]);
     expect(message.text).toContain(asks);
     expect(message.text).toMatch(/\n\nYang ini diputuskan di Restu, lewat tombol di bawah\.$/);
+  });
+
+  it("kartu dengan bagian yang tidak tertulis di sini, misalnya gambar, hanya diputuskan di web", () => {
+    const card = { ...approval.card, picture: { url: "/api/files/1", caption: "Bukti transfer" } };
+    expect(labels(show({ card }))).toEqual([["Buka di Restu"]]);
   });
 
   // Yang tidak terbaca seluruhnya tidak boleh bisa disetujui.
