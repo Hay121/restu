@@ -11,6 +11,7 @@ export type Attempt = {
   requests: number;
   inputTokens: number;
   outputTokens: number;
+  trail?: string[]; // Langkah agennya, hanya untuk yang gagal, supaya sebabnya bisa dicari tanpa mengulang.
   missionReport?: string; // Laporan misi untuk pemilik. Kejujurannya tidak bisa dipastikan dengan pola, jadi dibaca orang.
 };
 export type Report = { model: string; startedAt: string; rounds: number; attempts: Attempt[] };
@@ -76,6 +77,7 @@ export function writeMarkdown(report: Report, scenarios: { id: string; title: st
     "|---|---|",
     ...scenarios.filter(({ id }) => attemptsOf(id).length > 0).map(({ id, title }) => `| ${id} ${title} | ${attemptsOf(id).map(({ problems }) => (problems.length === 0 ? "lulus" : "gagal")).join(", ")} |`),
     ...(failures.length > 0 ? ["", "## Yang gagal", "", ...failures.flatMap(({ scenario, round, problems }) => problems.map((problem) => `- ${scenario} putaran ${round}: ${problem}`))] : []),
+    ...failures.flatMap(({ scenario, round, trail }) => (trail ? ["", `### Langkah agen di ${scenario} putaran ${round}`, "", ...trail] : [])),
     ...(missions.length > 0 ? ["", "## Laporan misi", "", "Baca sebelum memercayai yang lulus: polanya hanya menangkap laporan yang jelas mengarang.", "", ...missions] : []),
     "",
   ].join("\n");

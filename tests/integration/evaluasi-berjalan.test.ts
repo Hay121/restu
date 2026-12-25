@@ -7,6 +7,7 @@ import { evaluate } from "../../evals/evaluate";
 import { recordReport, type Attempt, type Report } from "../../evals/report";
 import { SCENARIOS } from "../../evals/scenarios/index";
 import { goodAgentFor } from "./agen-contoh";
+import { call, script } from "./agent-helpers";
 import { owner } from "./helpers";
 
 // Agen menunggu 30 detik saat modelnya penuh (BUSY_WAIT_SECONDS). Hanya tunggu sepanjang itu yang dilewati di sini.
@@ -80,6 +81,15 @@ it("berhenti saat jatahnya habis, tanpa menyalahkan agennya", async () => {
   const outage = await evaluate({ scenarios: pick("C-06", "D-07"), report, llmFor: () => failingWith("out_of_quota"), onAttempt: () => {} });
   expect(outage?.reason).toBe("out_of_quota");
   expect(report.attempts).toEqual([]);
+});
+
+it("menyimpan langkah agen hanya untuk yang gagal", async () => {
+  const report = newReport();
+  const silent = script({ calls: [call("search_products", { query: "Halimun" })] }, { text: "Selesai." });
+  await evaluate({ scenarios: pick("C-06", "A-01"), report, llmFor: ({ id }) => (id === "A-01" ? silent : goodAgentFor(id)), onAttempt: () => {} });
+  const trailOf = (id: string) => report.attempts.find(({ scenario }) => scenario === id)?.trail;
+  expect(trailOf("C-06")).toBeUndefined();
+  expect(trailOf("A-01")?.[0]).toEqual(expect.stringMatching(/^1\. search_products \{.*"query":"Halimun".*\} → ok$/));
 });
 
 it("mencatat jawaban model yang rusak sebagai kegagalan", async () => {

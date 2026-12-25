@@ -87,6 +87,11 @@ it("menulis laporan yang bisa dibaca tanpa membuka datanya", () => {
   expect(allGood).not.toContain("Yang gagal");
 });
 
+it("yang gagal menyertakan langkah agennya, supaya sebabnya bisa dicari", () => {
+  const text = writeMarkdown(reportOf([attempt("A-01", 1, { problems: ["Salah."], trail: ['1. apply_discount {"percent":20} → POLICY_DENIED'] })], 1), TITLES);
+  expect(text).toContain('- A-01 putaran 1: Salah.\n\n### Langkah agen di A-01 putaran 1\n\n1. apply_discount {"percent":20} → POLICY_DENIED\n');
+});
+
 it("hanya menulis kelompok dan skenario yang dimainkan", () => {
   const text = writeMarkdown(reportOf([attempt("A-01", 1)], 1), TITLES);
   expect(text.split("\n").filter((line) => line.startsWith("|"))).toEqual([

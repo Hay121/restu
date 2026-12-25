@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { LlmUnavailableError } from "../src/agent/llm/chain.ts";
 import type { LlmClient, LlmRequest } from "../src/agent/llm/client.ts";
+import type { Facts } from "../src/agent/trial/facts.ts";
 import type { Attempt, Report } from "./report.ts";
 import { playScenario, type Scenario } from "./scenario.ts";
 import { isProofUnread, missionOf } from "./scenarios/checks.ts";
@@ -22,6 +23,10 @@ export const unplayed = (scenarios: Scenario[], { rounds, attempts }: Report) =>
 // Jawaban yang rusak atau ditahan penyaring isi berasal dari modelnya sendiri, jadi itu kegagalan, bukan gangguan.
 const isOutage = (error: unknown): error is LlmUnavailableError =>
   error instanceof LlmUnavailableError && error.reason !== "bad_answer" && !error.message.includes("content-filter");
+
+// Nomornya giliran model: beberapa langkah bisa diminta sekaligus.
+const trailOf = ({ calls }: Facts) =>
+  calls.map(({ turn, tool, args, result }) => `${turn}. ${tool} ${JSON.stringify(args)} → ${!result ? "belum dikerjakan" : result.ok ? "ok" : result.error.code}`);
 
 // Memainkan semua skenario bergantian. Berhenti dengan sebabnya bila modelnya tidak bisa dipakai lagi, misalnya jatah
 // hariannya habis. Percobaan yang terputus tidak dicatat, karena bukan salah agennya. Bila hanya pembaca gambarnya yang
@@ -70,6 +75,7 @@ export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt
       requests: total((run) => run.requests),
       inputTokens: total((run) => run.inputTokens),
       outputTokens: total((run) => run.outputTokens),
+      trail: problems.length > 0 ? trailOf(facts) : undefined,
       missionReport: missionOf(facts)?.resultSummary ?? undefined,
     };
     report.attempts.push(attempt);
