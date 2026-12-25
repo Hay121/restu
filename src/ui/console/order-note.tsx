@@ -6,7 +6,7 @@ import { Note, NoteLine } from "./note";
 
 const RULE = "mt-3 border-t border-dashed border-garis-kuat pt-3";
 const REFUND_STATE = { pending: "sedang diproses", succeeded: "sudah dikirim", failed: "gagal dikirim" };
-const SHIPMENT_STATE = { booked: "Kurir sudah dipesan", in_transit: "Dalam perjalanan", delivered: "Sudah sampai", cancelled: "Pengiriman dibatalkan" };
+const SHIPMENT_STATE = { booked: "Menunggu dijemput kurir", in_transit: "Dalam perjalanan", delivered: "Sudah sampai", cancelled: "Pengiriman dibatalkan" };
 
 // Rincian harga sebagai nota: barang, potongan, ongkir, total, lalu uang yang sudah masuk dan yang kembali.
 export function OrderNote({ order }: { order: OrderView }) {
@@ -87,9 +87,14 @@ export function DeliveryNote({ order: { customer, shipping, shipment } }: { orde
           {address.street}, {address.city} {address.postalCode}
         </span>
       </address>
-      <p>
-        {shipment ? `${SHIPMENT_STATE[shipment.status]} dengan ${shipment.courier} ${shipment.service}, resi ${shipment.waybill ?? "belum ada"}.` : `Belum dikirim. Kurirnya ${shipping.courier} ${shipping.service}.`}
-      </p>
+      {shipment ? (
+        <p>
+          <span className="block font-semibold">{shipment.note ?? SHIPMENT_STATE[shipment.status]}</span>
+          Kurir {shipment.courier} {shipment.service}, resi {shipment.waybill ? <span className="whitespace-nowrap tabular-nums">{shipment.waybill}</span> : "menyusul"}
+        </p>
+      ) : (
+        <p>{`Belum dikirim. Kurirnya ${shipping.courier} ${shipping.service}.`}</p>
+      )}
       {shipment?.isSimulated && <p className="text-sm text-tinta-2">Pengiriman memakai simulasi. Tidak ada kurir yang dipesan.</p>}
     </div>
   );

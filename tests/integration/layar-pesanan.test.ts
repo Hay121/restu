@@ -1,11 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { receiveEvent } from "@/agent/runtime/inbox";
+import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import { orders, payments, refunds } from "@/db/schema";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
+import { cancelOrder } from "@/domain/orders/cancel";
 import { readOrder } from "@/domain/orders/detail";
 import { countOrders, listStoreOrders } from "@/domain/orders/list";
-import { freshStore } from "./agent-helpers";
+import { freshStore, readOrderByCode } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const { storeId, inStore, say, decide } = freshStore();
@@ -84,6 +87,51 @@ describe("rincian pesanan", () => {
       ["Pembayaran Rp369.000 diterima", null],
       [expect.stringMatching(/^Paket diserahkan ke kurir, resi SIM-/), null],
     ]);
+  });
+
+  it("tiap kabar kiriman disebut sekali, dengan pelakunya", async () => {
+    const conversation = await answer(FIRST_SCENARIO.text);
+    await simulateStep(storeId(), { orderCode: "KTH-1016", step: "pay" });
+    await workOn(conversation);
+    expect((await open("KTH-1016")).shipment).toMatchObject({ status: "booked", waybill: expect.stringMatching(/^SIM-/), note: null });
+    for (const step of ["in_transit", "delivered"] as const) await simulateStep(storeId(), { orderCode: "KTH-1016", step });
+    const { shipment, timeline } = await open("KTH-1016");
+    expect(shipment).toMatchObject({ status: "delivered", note: "Sudah diterima" });
+    expect(timeline.map(({ action, actor }) => [action, actor])).toEqual([
+      ["order.draft_saved", "agent"],
+      ["order.billed", "agent"],
+      ["order.paid", "system"],
+      ["order.courier_booked", "agent"],
+      ["order.shipped", "system"],
+      ["order.delivered", "system"],
+    ]);
+  });
+
+  it("kurir pesanan contoh yang batal lalu diganti tetap terbaca berurutan", async () => {
+    const [conversationId = ""] = await simulateStep(storeId(), { orderCode: "KTH-1010", step: "cancelled" });
+    expect((await open("KTH-1010")).shipment).toMatchObject({ status: "cancelled", note: "Dibatalkan kurir" });
+    await workOn({ tenantId: storeId(), conversationId });
+    const { timeline } = await open("KTH-1010");
+    expect(timeline.map(({ text, actor }) => [text, actor])).toEqual([
+      ["Pesanan dibuat", null],
+      ["Pembayaran Rp369.000 diterima", null],
+      [expect.stringMatching(/^Paket diserahkan ke kurir, resi SIM-/), null],
+      ["Kiriman KTH-1010 dibatalkan kurir", "system"],
+      [expect.stringMatching(/^Kurir simulasi \w+ dipesan untuk KTH-1010/), "agent"],
+    ]);
+  });
+
+  it("pembayaran yang masuk sesudah pesanannya batal disebut sekali", async () => {
+    await answer(FIRST_SCENARIO.text);
+    const providerRef = await inStore(async (tx) => {
+      const { id: orderId } = await readOrderByCode(tx, "KTH-1016");
+      await cancelOrder(tx, { tenantId: storeId(), orderId, actor: "system", why: "uji" });
+      const [bill] = await tx.update(payments).set({ raw: { mock_status: "paid" } }).where(eq(payments.orderId, orderId)).returning();
+      return bill?.providerRef ?? "";
+    });
+    await receiveEvent(storeId(), { provider: "mock", eventId: `uji:${providerRef}`, kind: "payment", providerRef });
+    const { timeline } = await open("KTH-1016");
+    expect(timeline.map(({ text }) => text).filter((text) => text.startsWith("Pembayaran"))).toEqual(["Pembayaran KTH-1016 Rp204.000 masuk sesudah pesanannya dibatalkan"]);
   });
 
   it("menyebut dana yang sudah kembali beserta barangnya", async () => {

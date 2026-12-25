@@ -24,9 +24,10 @@ export async function readOrder(tx: Tx, code: string) {
   if (!found) return null;
   const { order, customer } = found;
   const items = await listOrderItems(tx, order.id);
-  // Tagihan dan kiriman yang terakhir dibuat, karena yang lama bisa sudah kedaluwarsa atau dibatalkan.
+  // Tagihan dan kiriman yang terakhir dibuat, karena yang lama bisa sudah kedaluwarsa atau dibatalkan kurirnya.
   const [payment] = await tx.select().from(payments).where(eq(payments.orderId, order.id)).orderBy(desc(payments.createdAt)).limit(1);
-  const [shipment] = await tx.select().from(shipments).where(eq(shipments.orderId, order.id)).orderBy(desc(shipments.createdAt)).limit(1);
+  const parcels = await tx.select().from(shipments).where(eq(shipments.orderId, order.id)).orderBy(asc(shipments.createdAt));
+  const shipment = parcels.at(-1);
   const [refund] = payment ? await tx.select().from(refunds).where(eq(refunds.paymentId, payment.id)) : [];
   const { status, createdAt, expiresAt, conversationId, subtotalIdr, discountPct, discountIdr, shippingCostIdr, totalIdr, shipping } = order;
   return {
@@ -50,19 +51,26 @@ export async function readOrder(tx: Tx, code: string) {
       ? { amountIdr: refund.amountIdr, goods: refund.items.map(({ qty, name }) => `${qty} ${name}`).join(", "), reason: refund.reason, status: refund.status, createdAt: refund.createdAt }
       : null,
     shipment: shipment
-      ? { courier: shipment.courier, service: shipment.service, waybill: shipment.waybill, status: shipment.status, isSimulated: shipment.provider === "mock" }
+      ? {
+          courier: shipment.courier,
+          service: shipment.service,
+          waybill: shipment.waybill,
+          status: shipment.status,
+          note: shipment.tracking.at(-1)?.note ?? null, // Kabar terakhir dari kurirnya sendiri.
+          isSimulated: shipment.provider === "mock",
+        }
       : null,
-    timeline: await readTimeline(tx, order, payment, shipment),
+    timeline: await readTimeline(tx, order, payment, parcels),
   };
 }
 
-// Perjalanan pesanan dari audit, termasuk restu yang diminta untuknya. Pesanan contoh dibuat sebelum ada audit, jadi
-// waktunya diambil dari tabelnya.
+// Perjalanan pesanan dari audit, termasuk restu yang diminta untuknya. Pesanan contoh dibuat sebelum ada audit, jadi awal
+// perjalanannya diambil dari tabelnya. Yang terjadi padanya sesudah itu tercatat seperti pesanan lain.
 async function readTimeline(
   tx: Tx,
   { id, code, createdAt }: typeof orders.$inferSelect,
   payment: typeof payments.$inferSelect | undefined,
-  shipment: typeof shipments.$inferSelect | undefined,
+  parcels: (typeof shipments.$inferSelect)[],
 ): Promise<Event[]> {
   const cards = await tx.select({ id: approvals.id }).from(approvals).where(sql`${approvals.args} ->> 'order_code' = ${code}`);
   const audits = await tx
@@ -84,11 +92,13 @@ async function readTimeline(
     action: row.action,
   }));
 
-  const isAudited = (action: string) => audits.some((row) => row.action === action);
+  const timesAudited = (...actions: string[]) => audits.filter(({ action }) => actions.includes(action)).length;
   const add = (action: string, at: Date, text: string) => events.push({ id: `${action}-${at.getTime()}`, at, text, actor: null, isApproved: false, action });
-  if (!isAudited("order.draft_saved")) add("order.draft_saved", createdAt, "Pesanan dibuat");
-  if (payment?.paidAt && !isAudited("order.paid")) add("order.paid", payment.paidAt, `Pembayaran ${formatRupiah(payment.amountIdr)} diterima`);
-  if (shipment) add("order.shipped", shipment.createdAt, `Paket diserahkan ke kurir, resi ${shipment.waybill ?? "belum ada"}`);
-  shipment?.tracking.forEach(({ note, at }) => add("shipment.tracked", new Date(at), note));
+  if (timesAudited("order.draft_saved") === 0) add("order.draft_saved", createdAt, "Pesanan dibuat");
+  if (payment?.paidAt && timesAudited("order.paid", "order.paid_late") === 0) add("order.paid", payment.paidAt, `Pembayaran ${formatRupiah(payment.amountIdr)} diterima`);
+  // Kiriman contoh selalu lebih tua daripada yang dipesan agen.
+  for (const parcel of parcels.slice(0, parcels.length - timesAudited("order.courier_booked"))) {
+    add("order.shipped", parcel.createdAt, `Paket diserahkan ke kurir, resi ${parcel.waybill ?? "menyusul"}`);
+  }
   return events.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
