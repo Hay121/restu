@@ -34,9 +34,10 @@ export const trackShipment = defineTool({
   },
   // Paket yang sudah sampai tidak punya kabar baru.
   callOut: async ({ facts: { shipment } }) => (shipment.status === "delivered" ? null : shippingProvider(shipment.provider).getStatus(shipment)),
-  async run(tx, { facts: { order, shipment: known }, external: news, ctx: { tenantId, serving, now } }): Promise<Tracking> {
-    if (news) await saveParcelNews(tx, { tenantId, shipment: known, news, now, isBeingAnswered: serving !== null });
+  async run(tx, { facts: { order, shipment: known }, external: news, ctx: { tenantId, serving, isFollowUp, now } }): Promise<Tracking> {
+    if (news) await saveParcelNews(tx, { tenantId, shipment: known, news, now, isBeingAnswered: serving !== null && !isFollowUp });
     const shipment = await findActiveShipment(tx, order.id); // null bila kurirnya baru saja batal.
+    const isAnnounced = shipment?.announcedAt && shipment.announcedAt.getTime() !== known.announcedAt?.getTime();
     return {
       ...(known.provider === "mock" && { simulated: true }),
       order_code: order.code,
@@ -44,6 +45,7 @@ export const trackShipment = defineTool({
       status: shipment?.status ?? "cancelled",
       has_waybill: shipment !== null && shipment.waybill !== null,
       news: (shipment?.tracking ?? []).slice(-NEWS_SHOWN).toReversed().map(({ note, at }) => ({ text: note, when: formatAge(new Date(at), now) })),
+      ...(isAnnounced && { note: "Pelanggannya sudah dikabari sistem soal ini, jadi jangan mengirim kabar yang sama." }),
       ...(!shipment && order.status !== "refunded" && { note: "Kurir penggantinya diurus sesudah ini secara terpisah, dan pelanggannya dikabari lagi. Jangan menjanjikan waktunya." }),
     };
   },

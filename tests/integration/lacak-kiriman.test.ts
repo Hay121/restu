@@ -1,14 +1,17 @@
 import { and, eq, like } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { blockCustomer } from "@/agent/runtime/control";
+import { startDueFollowups } from "@/agent/runtime/events";
 import { startMission } from "@/agent/runtime/missions";
 import type { Tracking } from "@/agent/tools/track-shipment";
 import { agentRuns, auditLog, messages, orders, shipments } from "@/db/schema";
 import { moveSimulatedParcel } from "@/domain/shipping/simulate";
 import { ProviderError } from "@/integrations/errors";
 import { mockShipping } from "@/integrations/shipping/mock";
+import { addHours } from "@/lib/time";
 import { call, freshStore, readOrderByCode, script, send, work } from "./agent-helpers";
 
-const { inStore, storeId, startRun, readRun } = freshStore();
+const { inStore, storeId, startRun, tryToStart, readRun } = freshStore();
 beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
 
 const INTAN = "Mbak Intan", SHIPPED = "KTH-1013"; // Dibawa kurir sejak kemarin.
@@ -37,6 +40,7 @@ const readParcel = (code: string) =>
     return { order: order.status, parcel: parcel?.status, waybill: parcel?.waybill ?? "" };
   });
 const notices = () => inStore((tx) => tx.select().from(messages).where(like(messages.body, `Paket ${SHIPPED}%`)));
+const ARRIVED = `Paket ${SHIPPED} sudah sampai, Kak. Terima kasih sudah belanja di sini!`;
 
 describe("ditanya pelanggannya", () => {
   it("menceritakan perjalanan paketnya, tanpa nomor resi", async () => {
@@ -96,13 +100,48 @@ describe("ditanya pelanggannya", () => {
   });
 });
 
+// Webhook kurirnya tidak pernah datang, jadi yang pertama tahu agen yang sedang menindaklanjuti. Ia tidak sedang ditanya.
+describe("diperiksa lagi saat waktu tindak lanjutnya tiba", () => {
+  async function followUp() {
+    const note = "Lihat lagi kiriman Intan.";
+    await work(await startRun("Nanti kabari lagi ya", INTAN), script({ calls: [call("schedule_followup", { order_code: SHIPPED, hours: 5, note })] }, { calls: [send("Siap, Kak.")] }));
+    const [conversationId = ""] = await inStore((tx) => startDueFollowups(tx, { tenantId: storeId(), now: addHours(new Date(), 72) }));
+    const run = await tryToStart(conversationId);
+    if (!run) throw new Error("Run tidak dibuat.");
+    await work(run, script(track(SHIPPED), { text: "Sudah kuperiksa." }));
+    return outcomeOf(run);
+  }
+
+  it("yang ternyata sudah sampai dikabarkan sistem, dan agennya tahu", async () => {
+    await moveParcel(SHIPPED, "delivered");
+    expect(await followUp()).toMatchObject({ ok: true, data: { status: "delivered", note: expect.stringContaining("sudah dikabari") } });
+    expect((await notices()).map(({ body, sender }) => ({ body, sender }))).toEqual([{ body: ARRIVED, sender: "system" }]);
+  });
+
+  it("yang belum berubah tidak dikabarkan apa pun", async () => {
+    const outcome = await followUp();
+    expect(outcome).toMatchObject({ ok: true, data: { status: "in_transit" } });
+    expect(JSON.stringify(outcome)).not.toContain("sudah dikabari");
+    expect(await notices()).toEqual([]);
+  });
+});
+
 describe("diperiksa lewat misi", () => {
   it("pelanggannya dikabari sistem, karena misinya tidak berbicara dengannya", async () => {
     await moveParcel(SHIPPED, "delivered");
-    expect(await command(SHIPPED)).toMatchObject({ ok: true, data: { status: "delivered" } });
-    expect((await notices()).map(({ body, sender }) => ({ body, sender }))).toEqual([{ body: `Paket ${SHIPPED} sudah sampai, Kak. Terima kasih sudah belanja di sini!`, sender: "system" }]);
+    expect(await command(SHIPPED)).toMatchObject({ ok: true, data: { status: "delivered", note: expect.stringContaining("sudah dikabari") } });
+    expect((await notices()).map(({ body, sender }) => ({ body, sender }))).toEqual([{ body: ARRIVED, sender: "system" }]);
     const delivered = and(eq(auditLog.action, "order.delivered"), eq(auditLog.actorType, "system"));
     expect(await inStore((tx) => tx.$count(auditLog, delivered))).toBe(1);
+  });
+
+  it("pelanggan yang diblokir tidak dikabari, dan laporannya tidak mengaku sudah", async () => {
+    await moveParcel(SHIPPED, "delivered");
+    await blockCustomer(storeId(), (await inStore((tx) => readOrderByCode(tx, SHIPPED))).customerId);
+    const outcome = await command(SHIPPED);
+    expect(outcome).toMatchObject({ ok: true, data: { status: "delivered" } });
+    expect(JSON.stringify(outcome)).not.toContain("sudah dikabari");
+    expect(await notices()).toEqual([]);
   });
 
   it("pesanan siapa pun boleh, termasuk yang tidak ada kabar barunya", async () => {

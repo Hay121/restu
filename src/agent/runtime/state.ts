@@ -79,6 +79,7 @@ export const contextOf = ({ run, store, conversation, mandate, steps, approvals 
   runId: run.id,
   serving: conversation && { conversationId: conversation.id, customerId: conversation.customerId },
   orderId: run.orderId,
+  isFollowUp: run.triggerType === "schedule",
   originPostal: store.originPostalCode,
   mandate,
   knownFigures: knownFigures(steps),

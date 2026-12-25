@@ -15,6 +15,7 @@ export type RunContext = {
   runId: string;
   serving: { conversationId: string; customerId: string } | null; // null untuk misi: tidak ada satu pelanggan yang dilayani.
   orderId: string | null; // Hanya untuk run peristiwa: satu-satunya pesanan yang boleh ia sentuh.
+  isFollowUp: boolean; // Dimulai jadwalnya sendiri, jadi pelanggannya tidak sedang menunggu jawaban.
   originPostal: string;
   mandate: Mandate;
   knownFigures: Figures; // Nominal dan persen yang pernah diberikan server ke model di run ini.
