@@ -12,6 +12,7 @@ Berkas ini dibuat oleh `pnpm licenses:write`. Jangan disunting langsung; CI meno
 | [jose](https://www.npmjs.com/package/jose) | 6.3.1 | MIT |
 | [lucide-react](https://www.npmjs.com/package/lucide-react) | 1.95.0 | ISC |
 | [next](https://www.npmjs.com/package/next) | 16.5.3 | MIT |
+| [pdf-lib](https://www.npmjs.com/package/pdf-lib) | 1.17.1 | MIT |
 | [postgres](https://www.npmjs.com/package/postgres) | 3.4.11 | Unlicense |
 | [react](https://www.npmjs.com/package/react) | 19.3.1 | MIT |
 | [react-dom](https://www.npmjs.com/package/react-dom) | 19.3.1 | MIT |

@@ -29,6 +29,7 @@ export const AUDIT_ACTIONS = {
   "order.billed": "Tagihan dibuat",
   "order.paid": "Pembayaran diterima",
   "order.paid_late": "Pembayaran terlambat",
+  "order.receipt_issued": "Kuitansi dibuat",
   "order.messaged": "Pesan soal pesanan",
   "order.followup_scheduled": "Tindak lanjut dijadwalkan",
   "order.followup_due": "Tindak lanjut diperiksa",
