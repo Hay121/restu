@@ -89,11 +89,13 @@ export function describeSkipped(skipped: SkippedRow[]): string[] {
 
 // SKU yang ditulis dua kali dengan angka sama dihitung sekali. Kalau angkanya berbeda, tidak ada yang dipakai.
 function dropContradictions(rows: StockRow[], skipped: SkippedRow[]) {
-  const written = Map.groupBy(rows, ({ sku }) => sku);
-  const isContradicted = ({ sku }: StockRow) => new Set(written.get(sku)?.map(({ stock }) => stock)).size > 1;
-  const contradicted = rows.filter(isContradicted).map(({ line }) => ({ line, problem: "SKU-nya ditulis lebih dari sekali dengan angka berbeda" }));
-  return {
-    rows: rows.filter((row) => !isContradicted(row) && written.get(row.sku)?.[0] === row),
-    skipped: inOrder([...skipped, ...contradicted]),
-  };
+  const first = new Map<string, StockRow>();
+  const contradicted = new Set<string>();
+  for (const row of rows) {
+    const earlier = first.get(row.sku);
+    if (!earlier) first.set(row.sku, row);
+    else if (earlier.stock !== row.stock) contradicted.add(row.sku);
+  }
+  const unclear = rows.filter(({ sku }) => contradicted.has(sku)).map(({ line }) => ({ line, problem: "SKU-nya ditulis lebih dari sekali dengan angka berbeda" }));
+  return { rows: [...first.values()].filter(({ sku }) => !contradicted.has(sku)), skipped: inOrder([...skipped, ...unclear]) };
 }

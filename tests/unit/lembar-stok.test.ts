@@ -43,6 +43,12 @@ describe("baris yang tidak bisa dipakai disebut nomornya, dan yang lain tetap di
   it("SKU yang sama dengan angka yang sama dihitung sekali", () => {
     expect(read("sku,stok\nA-1,5\nA-1,5")).toEqual({ rows: [{ line: 2, sku: "A-1", stock: 5 }], skipped: [] });
   });
+
+  // Berkasnya dibaca di dalam satu permintaan. Kalau waktunya tumbuh kuadratik, satu unggahan menahan semua pengunjung lain.
+  it("puluhan ribu baris dengan SKU yang sama tetap cepat dibaca", { timeout: 5_000 }, () => {
+    expect(read(`sku,stok\n${"A-1,5\n".repeat(40_000)}`).rows).toEqual([{ line: 2, sku: "A-1", stock: 5 }]);
+    expect(read(`sku,stok\n${"A-1,5\nA-1,6\n".repeat(20_000)}A-2,7`)).toMatchObject({ rows: [{ sku: "A-2" }], skipped: { length: 40_000 } });
+  });
 });
 
 it("angka batasnya masih diterima", () => {
