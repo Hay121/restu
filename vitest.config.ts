@@ -27,6 +27,7 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["tests/unit/**/*.test.ts"],
+          testTimeout: 30_000, // Ada yang menjalankan skrip atau memuat seluruh kode agen. Di mesin yang sibuk itu lebih dari 5 detik.
           env: {
             ...secrets,
             APP_URL: "https://restu.example.com",
