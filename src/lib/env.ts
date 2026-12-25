@@ -66,7 +66,7 @@ const variables = z.object({
   XENDIT_SECRET_KEY: testKey((key) => !key.startsWith("xnd_production_")).optional(),
   XENDIT_WEBHOOK_TOKEN: text.optional(),
   SHIPPING_PROVIDER: z.enum(["biteship", "mock"], { error: "pilih biteship atau mock" }).default("mock"),
-  BITESHIP_API_KEY: testKey((key) => key.startsWith("biteship_test.")).optional(),
+  BITESHIP_API_KEY: testKey((key) => !key.startsWith("biteship_live.")).optional(),
   BITESHIP_WEBHOOK_SECRET: secret.optional(),
   BITESHIP_WEBHOOK_HEADER: text.regex(/^[A-Za-z0-9-]+$/, "hanya huruf, angka, dan tanda hubung").default("x-restu-biteship"),
   SHIPPING_COURIERS: courierList.default(["jne", "sicepat", "jnt", "anteraja"]),

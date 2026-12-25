@@ -103,6 +103,11 @@ it.each([
   expect(read).not.toThrow("rahasia");
 });
 
+// Kunci uji yang bentuknya kelak berubah tidak boleh membuat aplikasinya gagal menyala sesudah kode dibekukan.
+it("awalan kunci yang belum dikenal diterima", () => {
+  expect(parseEnv({ ...CORE, BITESHIP_API_KEY: "biteship_uji.rahasia" }).values.BITESHIP_API_KEY).toBe("biteship_uji.rahasia");
+});
+
 describe("Biteship", () => {
   const ready = { ...CORE, SHIPPING_PROVIDER: "biteship", BITESHIP_API_KEY: "biteship_test.uji", BITESHIP_WEBHOOK_SECRET: "biteship-".padEnd(32, "x") };
 
