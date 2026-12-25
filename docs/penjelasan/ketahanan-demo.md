@@ -1,16 +1,18 @@
 # Ketahanan demo
 
-Berkas: `src/domain/demo/`, `src/app/api/demo/reset/route.ts`, `src/ui/reset-demo-button.tsx`. Tes: `tests/integration/reset-demo.test.ts`, `tests/unit/tombol-reset.test.ts`.
+Berkas: `src/domain/demo/`, `src/app/api/demo/`, `src/agent/llm/models.ts`, `src/ui/reset-demo-button.tsx`, `src/ui/judge-code-form.tsx`. Tes: `tests/integration/reset-demo.test.ts`, `tests/integration/kode-juri.test.ts`, `tests/unit/tombol-reset.test.ts`, `tests/unit/halaman-depan.test.ts`.
 
 ## Apa
 
 Yang membuat demo tetap bisa dipakai walau dicoba banyak orang dan berulang kali.
 
 - **Kembalikan ke awal.** Satu tombol menghapus semua yang terjadi di toko, lalu mengisinya lagi seperti baru dibuat.
+- **Kode Juri.** Kolom kecil di halaman depan. Kode yang benar membuka satu toko bersama untuk juri.
+- **Cadangan jatah AI.** Seperempat jatah harian tiap model hanya bisa dipakai toko juri.
 
 ## Kenapa
 
-Juri mencoba skenario yang sama lebih dari sekali, dan stok atau diskon dari percobaan pertama mengubah hasil percobaan berikutnya.
+Juri mencoba skenario yang sama lebih dari sekali, dan stok atau diskon dari percobaan pertama mengubah hasil percobaan berikutnya. Jatah AI gratisnya dipakai bersama semua pengunjung, jadi tanpa cadangan ia bisa habis tepat sebelum juri datang.
 
 ## Alur
 
@@ -21,14 +23,24 @@ Juri mencoba skenario yang sama lebih dari sekali, dan stok atau diskon dari per
 3. Run yang masih berjalan memegang kunci di baris run yang sudah tidak ada. Setiap penulisannya memeriksa kunci itu dulu ([ADR 0003](../adr/0003-kunci-run.md)), jadi ia berhenti tanpa menyentuh toko yang baru.
 4. Penghapusan dan run yang sedang menulis bisa saling menunggu (*deadlock*). Postgres membatalkan salah satunya. Kalau yang batal penghapusannya, kodenya mencoba lagi, paling banyak tiga kali.
 
-Batasnya 10 kali per jam untuk tiap toko. Hitungan jatah pesan tidak ikut kembali, karena jatah AI-nya memang sudah terpakai.
+Batasnya 10 kali per jam untuk tiap toko, dan 100 untuk toko juri. Hitungan jatah pesan tidak ikut kembali, karena jatah AI-nya memang sudah terpakai.
+
+**Kode Juri** (`judge.ts`):
+
+1. Setiap alamat IP boleh salah 20 kali per jam. Kode yang benar tidak dihitung.
+2. Kodenya dibandingkan lewat sidiknya, supaya lama pemeriksaan tidak membocorkan huruf yang sudah cocok.
+3. Toko juri dibuat saat pertama kali dibuka. Id-nya tetap, dan penyapu tidak menghapusnya. Kalau umurnya lewat sehari dan sejam terakhir sepi, ia diisi ulang saat dibuka, karena tagihan contohnya kedaluwarsa sesudah dua hari.
+4. Sesinya berlaku 24 jam. Jatah pesannya sepuluh kali toko biasa dan tidak dihitung per alamat IP, karena para juri bisa memakai satu jaringan kampus.
+
+**Cadangan AI** (`models.ts`): hitungan jatah tiap model tetap satu untuk semua toko. Toko biasa berhenti di 75% (`LLM_JUDGE_RESERVE_PCT=25`), toko juri di 100%. Aturannya baru berlaku bila `DEMO_JUDGE_CODE` diisi.
 
 ## Cara uji
 
-`pnpm test:integration reset-demo` dan `pnpm test:unit tombol-reset`.
+`pnpm test:integration reset-demo kode-juri` dan `pnpm test:unit tombol-reset halaman-depan`. `pnpm db:reset-judge` mengembalikan toko juri dari terminal.
 
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Bagaimana kalau tombolnya ditekan dua kali, atau dari dua layar?** Yang kedua menunggu yang pertama selesai. Saat gilirannya tiba, baris yang mau ia hapus sudah tidak ada, jadi ia berhenti. Hasilnya satu toko yang utuh.
 - **Bagaimana kalau agen sedang membalas saat tombolnya ditekan?** Tesnya menekan tombol tepat saat agen menunggu AI, saat menunggu penyedia pembayaran, dan saat sedang menulis. Sesudahnya, jumlah baris di tiap tabel sama persis dengan toko yang baru dibuat.
-- **Kenapa tidak membuat toko baru saja?** Toko juri dipakai bersama. Kalau id-nya berganti, juri lain yang sedang membukanya kehilangan toko itu.
+- **Id toko juri tertulis di kode. Apakah aman?** Ya. Toko hanya bisa dibuka lewat *cookie* yang ditandatangani server, dan *cookie* itu hanya diberikan sesudah kodenya cocok.
+- **Kenapa tidak tiap juri mendapat toko sendiri?** Tanpa kode pun setiap pengunjung mendapat toko sendiri. Toko bersama berguna saat beberapa juri ingin melihat hal yang sama.

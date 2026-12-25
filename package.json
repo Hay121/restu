@@ -24,6 +24,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.ts",
     "db:seed": "node scripts/seed.ts",
+    "db:reset-judge": "node scripts/reset-judge.ts",
     "licenses:write": "node scripts/licenses.ts",
     "licenses:check": "node scripts/licenses.ts --check"
   },

@@ -59,14 +59,14 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] S1 Panggung Demo tiga panel (M1), Kotak Restu di panel pemilik (M2), dan Mode Presentasi (M5)
 - [ ] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa. Tes: `beranda`, `kotak-restu`, `layar-percakapan`, `layar-pesanan`, `layar-jejak`, `batas-kuasa`. S6: `layar-misi`, dan sudah dicoba di Edge dari misi templat sampai laporannya dengan AI naskah
 - [ ] S9 Katalog (baca), S14 halaman bayar simulasi (M1) dan halaman status. Tes untuk S9: `layar-katalog`
-- [ ] *Reset* demo dan Kode Juri. Tes: `reset-demo`, `tombol-reset`. Tombolnya belum dipasang di Panggung
+- [ ] *Reset* demo dan Kode Juri. Tes: `reset-demo`, `tombol-reset`, `kode-juri`. Tombolnya belum dipasang di Panggung
 - [ ] Mode Tur (PRD §6.12; diminta tim selesai sebelum beku fitur)
 
 ## Keamanan dan keandalan
 
 - [ ] Sesi bertanda tangan; rute tulis mengecek sesi dan asal permintaan
 - [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5)
-- [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Sebelum cadangan itu ada, alamat produksi tidak dibagikan ke luar tim
+- [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Tes: `kuota`, `kode-juri`. Sebelum `DEMO_JUDGE_CODE` dipasang, alamat produksi tidak dibagikan ke luar tim
 - [ ] *Webhook* diverifikasi dan tidak diproses dua kali. Tes: `rute-webhook`, `peristiwa`, `evaluasi` (E-04)
 - [ ] Penyedia nyata yang gagal diganti simulasi berlabel (`ALLOW_SIM_FALLBACK=true` di Vercel). Tes: `cadangan-simulasi`, `pilih-penyedia`. Xendit dan Biteship yang asli belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 6)
 - [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`). Tes: `header-keamanan`, dan `pnpm smoke` memeriksanya di server yang berjalan

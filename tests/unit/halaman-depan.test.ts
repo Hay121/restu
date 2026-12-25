@@ -1,0 +1,42 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import HomePage from "@/app/page";
+import PostponedPage from "@/app/tertunda/page";
+import { markupOf, textOf } from "./stage-view";
+
+afterEach(() => vi.unstubAllEnvs());
+
+const showPostponed = async (alasan?: string) =>
+  renderToStaticMarkup(await PostponedPage({ params: Promise.resolve({}), searchParams: Promise.resolve({ alasan }) }));
+
+describe("kolom Kode Juri di halaman depan", () => {
+  it("mengirim kodenya ke rute yang sama dengan tombol Coba demo", () => {
+    vi.stubEnv("HAS_JUDGE_CODE", "1");
+    const html = markupOf(HomePage, {});
+    expect(textOf(html)).toContain("Punya Kode Juri?");
+    const form = html.match(/<form[^>]*>(?:(?!<\/form>).)*name="kode"/)?.[0];
+    expect(form).toContain(`action="/api/demo/start"`);
+    expect(form).toContain(`method="post"`);
+  });
+
+  it("tidak tampil selama kodenya belum dipasang", () => {
+    vi.stubEnv("HAS_JUDGE_CODE", "");
+    expect(markupOf(HomePage, {})).not.toContain("kode");
+  });
+});
+
+describe("halaman /tertunda", () => {
+  it.each([
+    ["kode", "Kode Juri itu tidak cocok", true],
+    ["kode-batas", "Terlalu banyak kode yang salah", false],
+    ["batas", "Jatah toko demo dari jaringanmu habis", false],
+    ["gangguan", "Toko demo belum bisa dibuat", false],
+    [undefined, "Toko demo belum bisa dibuat", false],
+    ["<b>asal</b>", "Toko demo belum bisa dibuat", false],
+  ])("alasan %s: %s", async (reason, title, canRetryCode) => {
+    const html = await showPostponed(reason);
+    expect(textOf(html)).toContain(title);
+    expect(html.includes(`name="kode"`)).toBe(canRetryCode);
+    expect(textOf(html)).toContain("Coba demo");
+  });
+});

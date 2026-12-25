@@ -4,7 +4,7 @@
 
 ## Konteks
 
-PRD §6.9 meminta *header* keamanan standar, termasuk CSP. CSP adalah daftar sumber yang boleh dimuat peramban, supaya skrip yang berhasil diselipkan orang ke halaman kita tetap tidak jalan. Masalahnya, Next sendiri menyisipkan skrip ke HTML. Halaman depan juga harus tetap statis, karena halaman itu yang pertama dilihat juri dan harus tampil walau basis data mati.
+PRD §6.12 meminta aplikasinya tetap bisa dipakai juri sesudah kode dibekukan, dan §6.9 meminta *header* keamanan standar, termasuk CSP. CSP adalah daftar sumber yang boleh dimuat peramban, supaya skrip yang berhasil diselipkan orang ke halaman kita tetap tidak jalan. Masalahnya, Next sendiri menyisipkan skrip ke HTML. Halaman depan juga harus tetap statis, karena halaman itu yang pertama dilihat juri dan harus tampil walau basis data mati.
 
 ## Keputusan
 
@@ -34,3 +34,18 @@ Diukur di komputer pengembangan dengan 4G lambat tiruan (1,6 Mbps) dan prosesor 
 - `style-src-attr 'unsafe-inline'` membolehkan atribut `style`, misalnya lebar penggaris di Batas Kuasa. Elemen `<style>` dan berkas gaya dari luar tetap ditolak.
 - HSTS tidak dipasang di kode karena [Vercel sudah memasangnya](https://vercel.com/docs/cdn-security/encryption).
 - `next dev` memakai aturan yang lebih longgar. Mode itu masih menyisipkan satu skrip dan memakai `eval`.
+
+### 3. Toko dikembalikan ke awal dengan id yang sama
+
+Baris tokonya dihapus dan diisi lagi dalam satu transaksi. Dua cara lain ditolak:
+
+- **Toko baru dengan id baru.** Toko juri dibuka beberapa orang sekaligus. Kalau id-nya berganti, juri lain kehilangan toko yang sedang mereka buka.
+- **Menghapus isi tabelnya satu per satu.** Setiap tabel baru harus didaftarkan, dan yang terlupa meninggalkan sisa.
+
+Run yang sedang berjalan tidak perlu dihentikan dulu. Id run-nya sudah tidak ada, jadi pemeriksaan kunci di [ADR 0003](0003-kunci-run.md) menolak semua penulisannya.
+
+### 4. Satu toko juri dengan id tetap, dan cadangan jatah AI
+
+- Id toko juri ditulis di kode. Tanpa itu aplikasi harus mencari di antara semua toko, sedangkan RLS memang melarangnya.
+- Cadangannya persentase dari jatah harian tiap model. Hitungannya tidak dipisah: toko biasa hanya berhenti lebih awal. Kalau juri tidak memakai cadangannya, sisanya hangus hari itu.
+- **Yang belum ada dari PRD §5.11.** Pengunjung biasa yang kehabisan jatah seharusnya dialihkan ke Mode Tur, yang belum dibuat. Sekarang pelanggan simulasi menerima pesan maaf, dan run-nya ditandai gagal beserta sebabnya.

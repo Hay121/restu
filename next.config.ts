@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     BUILD_COMMIT: commit?.slice(0, 7) ?? "lokal",
     BUILD_TIME: new Date().toISOString(),
     REPO_URL: owner && repo ? `https://github.com/${owner}/${repo}` : "",
+    // Hanya tandanya. Kodenya sendiri rahasia dan tidak boleh ikut tertanam.
+    HAS_JUDGE_CODE: process.env.DEMO_JUDGE_CODE ? "1" : "",
   },
   poweredByHeader: false,
   headers: () => [{ source: "/:path*", headers: securityHeaders({ isDevelopment: process.env.NODE_ENV === "development" }) }],

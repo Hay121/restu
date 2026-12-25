@@ -1,4 +1,5 @@
 import { Bot } from "lucide-react";
+import { JudgeCodeForm } from "@/ui/judge-code-form";
 import { Logo } from "@/ui/logo";
 import { StampMark } from "@/ui/stamp-mark";
 import { StartDemoButton } from "@/ui/start-demo-button";
@@ -23,6 +24,13 @@ export default function HomePage() {
           Tanpa daftar. Kamu mendapat toko contoh sendiri yang nanti terhapus otomatis, jadi jangan masukkan data
           pribadi asli. Di versi ini agen sudah menerima pesanan, membuat tagihan, dan meminta restumu; kurir menyusul.
         </p>
+        {process.env.HAS_JUDGE_CODE && (
+          <details className="mt-2 text-sm">
+            <summary className="min-h-11 cursor-pointer content-center font-semibold">Punya Kode Juri?</summary>
+            <p className="mb-3 text-tinta-2">Kodenya membuka satu toko yang dipakai bersama oleh para juri.</p>
+            <JudgeCodeForm />
+          </details>
+        )}
       </section>
 
       <section aria-label="Cara Restu bekerja" className="mt-16 grid grid-cols-1 gap-12 md:mt-24 lg:grid-cols-3 lg:gap-8">

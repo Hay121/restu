@@ -1,6 +1,6 @@
 # Pemasangan
 
-Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
+Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Bagian 8 dikerjakan sebelum alamat situsnya dibagikan. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
 
 ## 1. GitHub
 
@@ -114,7 +114,7 @@ Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1 sampai 6
    Jangan mengisi batas lebih tinggi dari angka Google. Agen bisa menunggu satu menit sebelum menyerah, dan pelanggan ikut menunggu.
 4. Kalau berhasil, isi variabel yang sama di Vercel, lalu pasang ulang. Laptop dan Vercel memakai jatah yang sama bila kuncinya dari satu proyek Google, sedangkan tiap basis data punya hitungan sendiri. Jadi bagi angkanya, misalnya 50 untuk laptop dan sisanya untuk Vercel.
 5. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Uji ini menjalankan skenario 1 dengan AI sungguhan dan memakan 5 sampai 8 permintaan.
-6. Jangan sebarkan alamat situsnya dulu. Semua pengunjung memakai jatah yang sama, dan cadangan untuk juri baru dibuat di M5.
+6. Jangan sebarkan alamat situsnya sebelum bagian 8 selesai. Semua pengunjung memakai jatah yang sama, dan cadangan untuk juri baru berlaku sesudah Kode Juri dipasang.
 
 Di tier gratis, Google memakai isi percakapan untuk memperbaiki produknya. Karena itu hanya data sintetis yang boleh masuk.
 
@@ -216,3 +216,17 @@ Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya t
 1. **Sebelum** menggabungkan, jalankan `pnpm db:migrate .env.produksi` dari cabang itu. Aman, karena migrasi hanya menambah, dan versi lama tetap berjalan.
 2. Gabungkan, lalu tunggu Vercel selesai memasang.
 3. Jalankan `pnpm smoke https://<nama-proyek>.vercel.app`. Migrasi yang tertinggal ketahuan di sini, tidak di `/api/health`. Kalau bagian 4 belum dikerjakan, baris `agennya memakai AI, bukan naskah` memang GAGAL.
+
+## 8. Sebelum dibagikan ke juri dan publik
+
+Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena halaman depan membacanya saat *build*.
+
+1. **Kode Juri.** Isi `DEMO_JUDGE_CODE` dengan kode buatan sendiri, minimal 10 karakter, misalnya tiga kata acak yang dipisah tanda hubung. Kolomnya muncul di halaman depan, dan seperempat jatah AI mulai disisihkan. Coba kodenya sekali.
+
+   PRD menaruh kode ini di README. Repositorinya publik, jadi siapa pun yang membacanya ikut bisa memakai cadangan itu. Kalau formulir pengumpulan punya kolom catatan untuk juri, tulis di sana saja. Kode yang bocor cukup diganti di Vercel; sesi yang sudah terbuka tetap berlaku sampai 24 jam.
+2. **Hari penjurian.** Kalau banyak orang memakai satu jaringan kampus, naikkan `DEMO_SANDBOX_PER_IP_PER_HOUR` dan `SIM_MESSAGES_PER_IP_PER_DAY`, misalnya masing-masing menjadi 50 dan 200. Toko juri tidak terpengaruh. Untuk menyisihkan lebih banyak jatah AI, naikkan `LLM_JUDGE_RESERVE_PCT`.
+3. **Toko juri yang telanjur berantakan** dikembalikan dengan tombol di Panggung Demo, atau dari laptop:
+
+   ```bash
+   pnpm db:reset-judge .env.produksi
+   ```
