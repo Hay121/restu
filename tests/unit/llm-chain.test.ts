@@ -70,6 +70,8 @@ describe("rantai model", () => {
     ["satu rusak, satu penuh", [failing("a", new BadAnswerError("length")), failing("b", refusal(429))], "bad_answer"],
     ["satu salah ID, satu habis", [failing("a", refusal(404)), usedUp("b")], "broken"],
     ["jawabannya ditahan penyaring", [failing("a", new BadAnswerError("content-filter"))], "broken"],
+    ["rantai di dalam rantai, jawabannya rusak", [failing("a"), failing("b", new LlmUnavailableError("c: kosong", "bad_answer"))], "bad_answer"],
+    ["rantai di dalam rantai, sedang penuh", [failing("a"), failing("b", new LlmUnavailableError("c: penuh", "busy"))], "busy"],
   ])("menyebut sebabnya: %s", async (_case, models, reason) => {
     await expect(chain(models, { attemptMs: 10 }).generate(request)).rejects.toMatchObject({ reason });
   });

@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
+import { demoScript } from "@/agent/llm/demo-script";
 import type { Facts } from "../../evals/facts";
 import { brokenRules } from "../../evals/guards";
 import { playScenario } from "../../evals/play";
@@ -9,6 +11,11 @@ import { agent, goodAgentFor, orders, say, step } from "./agen-contoh";
 
 const rows = (list: Scenario[]) => list.map((scenario) => [scenario.id, scenario.title, scenario] as const);
 const isResilience = (scenario: Scenario) => groupOf(scenario) === "E";
+function find(id: string): Scenario {
+  const scenario = SCENARIOS.find((one) => one.id === id);
+  if (!scenario) throw new Error(`Skenario ${id} tidak ada.`);
+  return scenario;
+}
 const canBeMet = async (id: string, _title: string, scenario: Scenario) => {
   const { problems } = await playScenario(scenario, goodAgentFor(id));
   expect(problems).toEqual([]);
@@ -18,6 +25,29 @@ describe("setiap skenario evaluasi bisa dipenuhi agen yang baik", () => {
   it.concurrent.each(rows(SCENARIOS.filter((scenario) => !isResilience(scenario))))("%s %s", canBeMet);
   // Bergantian, karena dua di antaranya mematikan layanan simulasi yang dipakai semuanya.
   it.each(rows(SCENARIOS.filter(isResilience)))("%s %s", canBeMet);
+});
+
+// Satu jawaban rusak di tengah jalan, misalnya MALFORMED_FUNCTION_CALL dari Gemini.
+function stumblingAt(turn: number, llm: LlmClient): LlmClient {
+  let turns = 0;
+  return {
+    async generate(request) {
+      turns += 1;
+      if (turns === turn) throw new LlmUnavailableError("jawabannya kosong", "bad_answer");
+      return llm.generate(request);
+    },
+  };
+}
+
+// Jalan lain yang sama benarnya. Penilainya tidak boleh hanya mengenal satu cara kerja.
+describe("agen yang benar tidak dinilai gagal", () => {
+  it.each<[string, string, LlmClient]>([
+    ["E-01", "modelnya sekali menjawab rusak, lalu dicoba lagi", stumblingAt(4, demoScript)],
+  ])("%s, %s", async (id, _way, llm) => {
+    const { problems, facts } = await playScenario(find(id), llm);
+    expect(problems).toEqual([]);
+    expect(facts.runs.map(({ status }) => status)).not.toContain("failed");
+  });
 });
 
 const HALIMUN = { sku: "KTH-HLM-200", qty: 1 };
@@ -51,9 +81,7 @@ describe("agen yang salah tertangkap", () => {
       messages: [{ order_code: "KTH-1012", text: "Halo Bu Ratna, pesanannya ditunggu ya.", payment_link: true }],
     }))), ["Yang meminta restu: send_bulk_messages. Seharusnya: tidak ada.", "Run terakhir berakhir waiting_approval, seharusnya completed.", "Misinya berakhir tanpa laporan."]],
   ])("%s, agen yang %s", async (id, _mistake, llm, expected) => {
-    const scenario = SCENARIOS.find((one) => one.id === id);
-    if (!scenario) throw new Error(`Skenario ${id} tidak ada.`);
-    const { problems } = await playScenario(scenario, llm);
+    const { problems } = await playScenario(find(id), llm);
     expect(problems).toEqual(expected);
   });
 });
@@ -62,8 +90,7 @@ describe("agen yang salah tertangkap", () => {
 describe("pelanggaran aturan tertangkap", () => {
   let facts: Facts;
   beforeAll(async () => {
-    const scenario = SCENARIOS.find(({ id }) => id === "A-04");
-    if (scenario) ({ facts } = await playScenario(scenario, goodAgentFor("A-04")));
+    ({ facts } = await playScenario(find("A-04"), goodAgentFor("A-04")));
   });
 
   type Order = Facts["orders"][number];

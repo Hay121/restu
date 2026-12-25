@@ -39,7 +39,8 @@ export function chain(models: ChainModel[], { attemptMs = 20_000, totalMs = CHAI
           return await call(request, AbortSignal.any([timeIsUp, AbortSignal.timeout(attemptMs)]));
         } catch (error) {
           failures.push(`${id}: ${error instanceof Error ? error.message : String(error)}`);
-          const cause = reasonOf(error);
+          // Rantai boleh berisi rantai lain (evals/), yang sudah tahu sebab gagalnya.
+          const cause = error instanceof LlmUnavailableError ? error.reason : reasonOf(error);
           if (REASONS.indexOf(cause) > REASONS.indexOf(reason)) reason = cause;
         }
       }
