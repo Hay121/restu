@@ -164,6 +164,14 @@ describe("model AI", () => {
   });
 });
 
+describe("Kode Juri", () => {
+  it("boleh kosong, tetapi tidak boleh pendek", () => {
+    expect(parseEnv(CORE).values.DEMO_JUDGE_CODE).toBeUndefined();
+    expect(parseEnv({ ...CORE, DEMO_JUDGE_CODE: "kopi-hujan" }).values.DEMO_JUDGE_CODE).toBe("kopi-hujan");
+    expect(() => parseEnv({ ...CORE, DEMO_JUDGE_CODE: "juri-2027" })).toThrow("DEMO_JUDGE_CODE: minimal 10 karakter");
+  });
+});
+
 it("jeda tiap langkah naskah boleh nol, tetapi tidak negatif", () => {
   expect(parseEnv({ ...CORE, LLM_FAKE_TURN_MS: "0" }).values.LLM_FAKE_TURN_MS).toBe(0);
   expect(() => parseEnv({ ...CORE, LLM_FAKE_TURN_MS: "-1" })).toThrow("LLM_FAKE_TURN_MS: tidak boleh negatif");

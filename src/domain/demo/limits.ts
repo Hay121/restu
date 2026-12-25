@@ -1,14 +1,19 @@
 import { env } from "../../lib/env.ts";
 import { returnSlot, takeSlot } from "../../lib/ratelimit.ts";
 import { BusinessError } from "../errors.ts";
+import { JUDGE_STORE_ID } from "./judge.ts";
 
 const MINUTE_SECONDS = 60;
 const HOUR_SECONDS = 3_600;
 const DAY_SECONDS = 86_400;
 const RESETS_PER_HOUR = 10;
+const JUDGE_FACTOR = 10;
 const DAILY_REASON = "supaya jatah AI gratisnya cukup untuk semua pengunjung. Coba lagi sesudah pukul 07.00 WIB."; // Tengah malam UTC.
 
 type Visitor = { tenantId: string; visitorId: string };
+
+// Toko juri dipakai beberapa orang sekaligus, jadi jatahnya sepuluh kali toko biasa.
+const factorOf = (tenantId: string) => (tenantId === JUDGE_STORE_ID ? JUDGE_FACTOR : 1);
 
 export const takeMessageSlot = (visitor: Visitor) => takeAiSlot(visitor, "pesan", env().SIM_MESSAGES_PER_MINUTE);
 
@@ -22,9 +27,12 @@ export const takeMissionSlot = (visitor: Visitor) => takeAiSlot(visitor, "misi",
 
 // Mengambil jatah satu pekerjaan yang memakai AI. Hasilnya alasan penolakan, atau null bila boleh. Batas hariannya menjaga
 // jatah AI gratis, yang jumlahnya dipakai bersama oleh semua pengunjung, jadi pesan dan misi dihitung bersama. Karena
-// pengunjung bisa membuat beberapa toko, alamat IP-nya ikut dibatasi.
-async function takeAiSlot({ tenantId, visitorId }: Visitor, kind: "pesan" | "misi", perMinute: number): Promise<string | null> {
-  const { SIM_MESSAGES_PER_DAY: perDay, SIM_MESSAGES_PER_IP_PER_DAY: perIp } = env();
+// pengunjung bisa membuat beberapa toko, alamat IP-nya ikut dibatasi. Juri tidak, karena mereka sering berada di satu
+// jaringan kampus.
+async function takeAiSlot({ tenantId, visitorId }: Visitor, kind: "pesan" | "misi", limit: number): Promise<string | null> {
+  const perMinute = limit * factorOf(tenantId);
+  const perDay = env().SIM_MESSAGES_PER_DAY * factorOf(tenantId);
+  const perIp = env().SIM_MESSAGES_PER_IP_PER_DAY;
   const now = new Date();
   if (!(await takeSlot({ scope: `${kind}:${tenantId}`, limit: perMinute, windowSeconds: MINUTE_SECONDS, now }))) {
     return `Paling banyak ${perMinute} ${kind} per menit. Tunggu sebentar, lalu kirim lagi.`;
@@ -33,6 +41,7 @@ async function takeAiSlot({ tenantId, visitorId }: Visitor, kind: "pesan" | "mis
   if (!(await takeSlot({ ...storeDay, limit: perDay }))) {
     return `Toko demo ini sudah mencapai batas ${perDay} pesan dan misi sehari, ${DAILY_REASON}`;
   }
+  if (tenantId === JUDGE_STORE_ID) return null;
   if (!(await takeSlot({ scope: `pesan-ip:${visitorId}`, limit: perIp, windowSeconds: DAY_SECONDS, now }))) {
     await returnSlot(storeDay); // Tidak jadi dikerjakan, jadi jatah tokonya kembali.
     return `Jaringan internetmu sudah mencapai batas ${perIp} pesan dan misi sehari, ${DAILY_REASON}`;
@@ -42,6 +51,7 @@ async function takeAiSlot({ tenantId, visitorId }: Visitor, kind: "pesan" | "mis
 
 // Mengembalikan toko ke awal sama beratnya dengan membuat toko baru. Hasilnya alasan penolakan, atau null bila boleh.
 export async function takeResetSlot(tenantId: string): Promise<string | null> {
-  if (await takeSlot({ scope: `reset:${tenantId}`, limit: RESETS_PER_HOUR, windowSeconds: HOUR_SECONDS, now: new Date() })) return null;
-  return `Toko ini sudah dikembalikan ke awal ${RESETS_PER_HOUR} kali dalam satu jam. Coba lagi di awal jam berikutnya.`;
+  const limit = RESETS_PER_HOUR * factorOf(tenantId);
+  if (await takeSlot({ scope: `reset:${tenantId}`, limit, windowSeconds: HOUR_SECONDS, now: new Date() })) return null;
+  return `Toko ini sudah dikembalikan ke awal ${limit} kali dalam satu jam. Coba lagi di awal jam berikutnya.`;
 }

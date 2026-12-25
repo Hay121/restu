@@ -55,6 +55,7 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 | `DEMO_SANDBOX_PER_IP_PER_HOUR` | Tidak (5) | Jumlah toko demo baru per alamat IP per jam |
 | `SIM_MESSAGES_PER_MINUTE`, `SIM_MESSAGES_PER_DAY` | Tidak (10, 20) | Jumlah pesan pelanggan per toko demo |
 | `SIM_MESSAGES_PER_IP_PER_DAY` | Tidak (40) | Jumlah pesan pelanggan per alamat IP per hari |
+| `DEMO_JUDGE_CODE` | Tidak | Kode Juri, minimal 10 karakter |
 | `DRAFT_TTL_HOURS` | Tidak (2) | Umur draf pesanan yang belum ditagih |
 | `INVOICE_TTL_HOURS` | Tidak (96) | Masa berlaku tagihan |
 | `ALLOW_SIM_FALLBACK` | Tidak (`false`) | Mengganti penyedia tanpa kunci dengan simulasi |
