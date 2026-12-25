@@ -22,7 +22,9 @@ PRD memakai Invoice API. Xendit kini menyebutnya *legacy* dan menyediakan [pandu
 | Ditolak | Metode bayarnya tidak mendukung *refund*, alamatnya tidak lengkap | Hanya untuk membuat tautan bayar |
 | Belum pasti | Tidak ada jawaban saat menulis sesuatu | Hanya untuk membuat tautan bayar |
 
-Pindah ke simulasi hanya terjadi bila `ALLOW_SIM_FALLBACK=true`, dan hanya untuk cek ongkir, membuat tautan bayar, dan memesan kurir. Tautan yang jawabannya hilang belum pernah dikirim ke siapa pun, jadi aman diganti. Kurir yang belum pasti dipesan tidak diganti, karena yang asli mungkin sudah berangkat. *Refund*, status, dan pembatalan selalu ditanyakan ke penyedia yang menerbitkannya.
+Pindah ke simulasi hanya terjadi bila `ALLOW_SIM_FALLBACK=true`, dan hanya untuk cek ongkir, membuat tautan bayar, dan memesan kurir. Tautan yang jawabannya hilang belum pernah dikirim ke siapa pun, jadi aman diganti. Kurir yang belum pasti dipesan tidak diganti, juga pada percobaan berikutnya, karena yang asli mungkin sudah berangkat. *Refund*, status, dan pembatalan selalu ditanyakan ke penyedia yang menerbitkannya.
+
+PRD §6.7 mengizinkan simulasi berlabel untuk metode bayar yang tidak mendukung *refund*. Restu tidak memakainya: pesanannya akan tercatat "dana kembali", padahal uangnya belum bergerak. Pemilik diberi tahu bahwa penyedianya menolak.
 
 ### 3. Yang jawabannya hilang
 
@@ -36,6 +38,12 @@ Pindah ke simulasi hanya terjadi bila `ALLOW_SIM_FALLBACK=true`, dan hanya untuk
 ### 4. *Webhook* hanya pemicu
 
 Bukti pengirim yang didokumentasikan keduanya hanya rahasia di *header*, tanpa tanda tangan atas isinya ([Xendit](https://docs.xendit.co/docs/handling-webhooks.md), [Biteship](https://biteship.com/id/docs/api/webhook/overview)). Karena itu yang dipakai hanya nomor rujukannya. Lunas atau belumnya selalu ditanyakan balik ke penyedia (INV-05).
+
+Dokumentasi Xendit hanya menyebut `payment_id` untuk sesi yang selesai. Kalau sesi yang kedaluwarsa atau dibatalkan ternyata memilikinya, nomor itu belum membuktikan uangnya masuk. Restu menanyakan [pembayarannya](https://docs.xendit.co/apidocs/get-payment.md), dan hanya status `SUCCEEDED` yang dianggap lunas.
+
+### 5. Kunci mode asli ditolak
+
+Pengunjung demo bisa menerbitkan tagihan dan memesan kurir. Karena itu aplikasinya tidak mau menyala dengan kunci mode asli, yang dikenali dari awalannya: `xnd_production_` dan [`biteship_live.`](https://biteship.com/en/docs/api/authentication). Kunci dengan awalan lain diterima, supaya bentuk kunci uji yang berubah tidak mematikan aplikasi sesudah kode dibekukan. Awalan milik Xendit tidak tertulis di [halaman kuncinya](https://docs.xendit.co/docs/api-keys), jadi pastikan sendiri saat membuatnya.
 
 ## Batas yang diketahui
 
@@ -51,6 +59,7 @@ Dokumentasinya tidak menjawab hal-hal ini. Yang bertanda ✓ ikut terjawab oleh 
 |---|---|
 | ✓ Apakah Xendit menerima tautan yang berlaku 96 jam? | Ada batasnya, tetapi angkanya tidak disebut. Bila muncul `INVALID_EXPIRY_DATE`, `INVOICE_TTL_HOURS` bisa dikecilkan sampai 74. Di bawah itu, tagihan contoh di toko demo ikut kedaluwarsa |
 | ✓ Apakah satu kurir yang belum aktif menggagalkan semua tarif? | Bila ya, muncul kode 40001070. Aktifkan kurirnya atau keluarkan dari `SHIPPING_COURIERS` |
+| Bisakah sesi yang sudah ditutup punya pembayaran yang berhasil? | Misalnya pelanggan membayar tepat saat tagihannya habis. Restu menanyakan pembayarannya, jadi uangnya tetap tercatat, apa pun jawabannya |
 | Apakah *refund* jalan di mode uji Xendit? | Menentukan apakah skenario *refund* bisa didemokan dengan Xendit |
 | Bagaimana membayar tagihan Payment Session di mode uji? | PRD menyebut tombol simulasi di halaman Invoice. Untuk Payment Session tidak ada keterangannya |
 | Apakah mengecek ongkir di mode uji berbayar? | PRD menyebut berbayar. [Halaman mode uji](https://biteship.com/id/docs/sandbox) kini menyebut tidak dihitung ke kuota bulanan, dan halaman biayanya tidak bisa dibuka |

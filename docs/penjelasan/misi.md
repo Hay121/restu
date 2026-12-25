@@ -13,10 +13,10 @@ Pekerjaan seperti menagih memakan waktu karena harus dicek satu per satu. Yang b
 ## Alur
 
 1. **Perintah masuk** lewat `POST /api/missions` dan menjadi run berjenis *mission*, yang tidak terikat pada satu percakapan. Satu toko mengerjakan satu misi tiap kali.
-2. **Mencari** dengan `query_orders`. Hasilnya menyebut kapan pemesannya terakhir dihubungi dan siapa yang tidak bisa dikirimi pesan.
+2. **Mencari** dengan `query_orders`. Hasilnya menyebut kapan pemesannya terakhir dihubungi, untuk pesanan yang mana pun, dan siapa yang tidak bisa dikirimi pesan. Daftar yang panjang dibaca per halaman, dilanjutkan dari kode pesanan terakhir, jadi pesanan yang lunas di tengah jalan tidak menggeser yang lain.
 3. **Memastikan** dengan `check_payment_status` untuk tiap pesanan. Yang ternyata sudah membayar langsung dilunasi, bukan ditagih.
 4. **Mengajukan** `send_bulk_messages`: satu pesan untuk tiap pesanan. Kartu Restunya menampilkan semua pesan itu. Pemilik bisa mengubah kalimatnya atau mengeluarkan penerimanya, tetapi tidak bisa menambah penerima baru.
-5. **Mengirim** sesudah direstui. Penerimanya diperiksa lagi: yang keadaannya sudah berubah, misalnya baru saja membayar, dilewati beserta alasannya.
+5. **Mengirim** sesudah direstui. Penerimanya diperiksa lagi. Yang baru saja membayar, yang pesanannya batal, atau yang totalnya sudah lain dilewati beserta alasannya, karena pesannya ditulis untuk keadaan yang lama.
 6. **Melapor**: siapa yang dikirimi, siapa yang dilewati, dan kenapa.
 
 ## Cara uji

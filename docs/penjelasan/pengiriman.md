@@ -16,9 +16,9 @@ Kabar dari luar bisa datang dua kali, terlambat, atau palsu. AI-nya pun bisa sed
 2. **Isinya tidak dipercaya.** `processInbox` bertanya balik ke penyedia: tagihan ini sudah dibayar atau belum? Hanya jawaban itu yang dipakai (INV-05).
 3. **Pelunasan dan tugas agen satu transaksi** (`settlePayment`). Pesanan menjadi lunas, stoknya terjual, dan satu run berjenis *event* antre di percakapan pelanggannya.
 4. **Agen bekerja**: memastikan pembayaran, memanggil `book_courier`, lalu mengabari pelanggan. Nomor resinya ditempelkan sistem, bukan ditulis model.
-5. **Kabar paket** (`settleParcel`) disampaikan dengan kalimat tetap, tanpa AI. Agen baru dipanggil lagi bila kurirnya batal, karena di situ ada yang harus diputuskan.
+5. **Kabar paket** (`settleParcel`) disampaikan dengan kalimat tetap, tanpa AI, walau pelanggannya sudah berhari-hari tidak menulis. Agen baru dipanggil lagi bila kurirnya batal, karena di situ ada yang harus diputuskan.
 
-**Kapan kurir perlu restu.** Bila ongkirnya sekarang lebih mahal dari yang dibayar pelanggan melebihi toleransi, paketnya pernah dibawa lalu batal, atau kurirnya sudah batal berkali-kali. Pesanan yang belum lunas selalu ditolak (INV-04).
+**Kapan kurir perlu restu.** Bila ongkirnya sekarang lebih mahal dari yang dibayar pelanggan melebihi toleransi, paketnya pernah dibawa lalu batal, kurirnya sudah batal dua kali, atau kurirnya dibatalkan toko karena uangnya akan dikembalikan. Pesanan yang belum lunas selalu ditolak (INV-04).
 
 **Tagihan yang lewat waktu.** Penyapu berkala menutup tautannya di penyedia dulu. Bila ternyata sudah dibayar, pesanannya dilunasi. Bila belum, pesanannya dibatalkan dan stoknya kembali. Uang yang tetap masuk sesudah pesanan batal diajukan agen sebagai *refund*.
 
@@ -31,5 +31,6 @@ Kabar dari luar bisa datang dua kali, terlambat, atau palsu. AI-nya pun bisa sed
 - **Bagaimana kalau *webhook* yang sama datang dua kali?** Barisnya hanya tersimpan sekali. Kalaupun nomornya berbeda, perpindahan ke "lunas" hanya berhasil satu kali, jadi hanya ada satu run dan satu kurir. Tesnya mengirim kabar yang sama tiga kali sekaligus.
 - **Bagaimana kalau *webhook* palsu?** Tanpa rahasianya, ditolak. Dengan rahasianya pun yang terjadi hanya satu pertanyaan ke penyedia.
 - **Bagaimana kalau prosesnya mati sesudah kurir dipesan?** Kunci permintaannya id pesanan dan nomor percobaannya. Percobaan ulang mendapat pemesanan yang sama, bukan kurir kedua.
+- **Bagaimana kalau agennya gagal sesudah pembayaran masuk?** Pesanannya tetap lunas. Percakapannya tampil sebagai "Belum selesai" beserta sebabnya, dan "Coba lagi" melanjutkan dari situ. Kabar dari penyedia yang gagal diurus dicoba lagi sendiri, dengan jeda yang makin panjang sampai kira-kira 34 jam.
 - **Kenapa *refund* tidak memakai cara itu?** Xendit tidak menjanjikan bahwa permintaan kembar dikenali. Jadi kuncinya disimpan di basis data sebelum memanggil (`once.ts`). Bila jawabannya hilang, permintaannya tidak pernah dikirim lagi dan pemilik yang memeriksa.
 - **Bagaimana kalau *webhook*-nya tidak pernah datang?** Pembayaran masih ketahuan saat tagihannya lewat waktu, atau saat pelanggan bertanya dan agen memanggil `check_payment_status`. Kabar paket belum punya cadangan seperti itu ([ADR 0008](../adr/0008-penyederhanaan-m3.md)).

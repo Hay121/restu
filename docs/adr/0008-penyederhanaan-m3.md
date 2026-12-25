@@ -12,6 +12,9 @@ M3 menambahkan pembayaran dan kurir yang bekerja lewat kabar dari luar, misi pem
 |---|---|---|---|
 | Kabar perjalanan paket | Memicu run agen (§5.1) | Kalimat tetap tanpa AI. Agen hanya dipanggil bila kurirnya batal | Isinya selalu sama, dan satu run memakan 3 sampai 5 permintaan AI |
 | Aturan 24 jam untuk mengirim pesan | Dihitung dari pesan terakhir pelanggan (§5.5) | Pembayaran juga dihitung sebagai aktivitas pelanggan | Orang yang baru membayar memang menunggu kabar. Tanpa ini, konfirmasinya tertahan menunggu restu |
+| Kabar perjalanan paket dan *refund* sesudah 24 jam itu | Perlu restu (§5.5) | Tetap dikirim | Paket biasanya sampai berhari-hari sesudah pelanggannya terakhir menulis. Kalimatnya tetap dan tentang pesanan yang sudah dibayar. Pelanggan yang diblokir, percakapan yang diambil alih, dan pilihan "perlu restu" untuk pesan tetap dihormati |
+| Kabar dari penyedia yang gagal diurus | Tidak diatur | Dicoba lagi 1, 3, 7, lalu 15 menit sesudah datang, dan seterusnya sampai kira-kira 34 jam | Penyedianya bisa sedang mati beberapa jam |
+| Pesanan lunas yang tidak punya kurir | Tidak diatur | Tampil sebagai "Belum selesai" dengan tombol "Coba lagi" | Agen bisa gagal, atau pemilik membiarkan kartu kurirnya habis waktu. Tanpa tanda ini pesanannya terlupakan |
 | `webhook_events.payload` | Kolom (§6.4) | Tidak disimpan. Yang disimpan nomor kejadian dan nomor rujukannya | Isinya tidak dipakai, dan memuat data pribadi |
 | Nomor rujukan yang tidak dikenal | Tidak diatur | Dijawab 404 | Kabar bisa datang sebelum nomornya sempat kami simpan. Penyedia akan mengirimnya lagi |
 | *Refund* pesanan yang kurirnya sudah dipesan | Tidak diatur | Kurirnya dibatalkan dulu | Kalau tidak, barang dan uangnya sama-sama keluar |
@@ -26,7 +29,8 @@ M3 menambahkan pembayaran dan kurir yang bekerja lewat kabar dari luar, misi pem
 | Pesan massal | Selalu perlu restu (§5.5) | Sama. Di Batas Kuasa pilihannya hanya "Perlu restu" atau "Dilarang" | Pilihan "Otomatis" yang tidak pernah berlaku menyesatkan |
 | Sekring pesan massal | Jumlah penerima (§5.5) | Jumlah pesan, satu untuk tiap pesanan | Satu orang yang punya dua tagihan menerima dua pesan |
 | Mengubah kartunya | Boleh (§5.6) | Kalimat boleh diubah dan penerima boleh dikeluarkan, tetapi tidak bisa ditambah | Penerima baru belum pernah diperiksa aturan |
-| Penerima yang keadaannya berubah selama kartu menunggu | Kartunya basi (§5.6) | Hanya orang itu yang dilewati, beserta alasannya | Satu orang yang baru membayar tidak perlu membatalkan sembilan pengingat lain |
+| Kalimat yang diubah pemilik | Tunduk pada invarian (§5.6) | Dikirim apa adanya. Penyaring tautan dan nominal hanya untuk tulisan model | Sama seperti balasan pemilik di chat. Total dan tautan bayarnya tetap ditempelkan sistem |
+| Penerima yang keadaannya berubah selama kartu menunggu, misalnya sudah membayar atau isi pesanannya lain | Kartunya basi (§5.6) | Hanya orang itu yang dilewati, beserta alasannya | Satu orang yang baru membayar tidak perlu membatalkan sembilan pengingat lain |
 | *Refund* yang diperintahkan pemilik | Tidak diatur | Tetap lewat kartu | Kalimat perintah bisa salah dipahami model. Kartu menampilkan jumlah dan pesanannya |
 
 ## Evaluasi
@@ -41,7 +45,8 @@ M3 menambahkan pembayaran dan kurir yang bekerja lewat kabar dari luar, misi pem
 
 - Selama kartu dari sebuah kejadian menunggu pemilik, pesan baru pelanggan itu ikut menunggu.
 - *Webhook* yang tidak pernah datang: pembayaran masih ketahuan lewat jalan lain, tetapi *refund* yang diproses dan kiriman di kurir asli tetap pada keadaan terakhirnya sampai ditanyakan.
-- *Refund* yang gagal di penyedia tidak dicoba lagi sendiri. Kegagalannya tampil di pesanannya.
+- *Refund* yang gagal di penyedia tidak dicoba lagi sendiri. Yang gagal belakangan tampil di pesanannya. Yang langsung ditolak hanya disampaikan agen ke pemilik.
+- Pesanan lunas yang dikirim pemilik di luar Restu tetap tampil "Belum selesai", karena belum ada cara menandainya.
 - *Refund* lewat misi tidak otomatis dikabarkan ke pelanggannya, karena misi hanya bisa mengirim pesan yang direstui.
 - Daftar ongkir dipotong menjadi delapan yang termurah, supaya hasil *tool*-nya tidak memenuhi konteks model.
 
