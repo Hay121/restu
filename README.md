@@ -65,7 +65,7 @@ Salin `.env.example` menjadi `.env.local`. Penjelasan lengkap tiap variabel ada 
 | `LLM_MODEL_AGENT`, `LLM_DAILY_REQUEST_LIMITS` | Bila `live` | Model utama, dan jatah permintaan per hari untuk tiap model |
 | `LLM_FALLBACK_CHAIN` | Tidak | Model cadangan menurut urutan |
 | `LLM_MODEL_VISION` | Tidak (model utama) | Model yang membaca gambar bukti transfer |
-| `FEATURE_BOUNDARY_LAB`, `FEATURE_TRANSFER_PROOF` | Tidak (`true`) | Menampilkan halaman Uji Batas, dan bukti transfer contoh di Panggung |
+| `FEATURE_BOUNDARY_LAB`, `FEATURE_TRANSFER_PROOF`, `FEATURE_TOUR_MODE` | Tidak (`true`) | Menampilkan halaman Uji Batas, bukti transfer contoh di Panggung, dan tayangan ulang di `/tur` |
 | `TRUST_STREAK_TARGET`, `FEATURE_TRUST` | Tidak (5, `true`) | Berapa persetujuan beruntun sebelum kenaikan batas diusulkan, dan apakah Naik Kepercayaan beserta Catatan Pemilik dinyalakan |
 | `LLM_THINKING_LEVEL`, `LLM_TIMEOUT_SECONDS` | Tidak (`low`, 20) | Ketelitian model dan batas waktu satu panggilan |
 | `PAYMENT_PROVIDER`, `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Tidak (`mock`) | Pembayaran; kunci dan token *webhook* wajib bila `xendit` |

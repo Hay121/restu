@@ -34,6 +34,7 @@ Produk: **Restu**, agen operasional toko chat yang selalu minta restu untuk kepu
 | `pnpm eval` | Menguji agen dengan model sungguhan (memakai jatah harian) |
 | `pnpm providers:try` | Mencoba Xendit dan Biteship mode uji dengan kunci di `.env.local` |
 | `pnpm telegram:webhook [alamat]` | Mendaftarkan webhook Telegram dan menampilkan keadaannya |
+| `pnpm tour:capture [alamat]` | Merekam ulang Mode Tur dari aplikasi yang sedang berjalan |
 | `pnpm db:generate --name=<nama>` | Membuat berkas migrasi dari perubahan `src/db/schema.ts` |
 | `pnpm db:migrate` | Menjalankan migrasi ke basis data di `.env.local` |
 | `pnpm db:seed` | Membuat satu toko demo baru |

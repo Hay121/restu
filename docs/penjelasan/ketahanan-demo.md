@@ -9,6 +9,7 @@ Yang membuat demo tetap bisa dipakai walau dicoba banyak orang dan berulang kali
 - **Kembalikan ke awal.** Satu tombol di Panggung Demo menghapus semua yang terjadi di toko, lalu mengisinya lagi seperti baru dibuat.
 - **Kode Juri.** Kolom kecil di halaman depan. Kode yang benar membuka satu toko bersama untuk juri.
 - **Cadangan jatah AI.** Seperempat jatah harian tiap model hanya bisa dipakai toko juri.
+- **Mode Tur.** Tayangan ulang yang terbuka sendiri saat jatah AI habis atau AI-nya gagal ([mode-tur.md](mode-tur.md)).
 - **Batas tombol pemilik.** Satu toko boleh menekan tombolnya 200 kali sejam. Yang ditahan bukan orang, melainkan skrip.
 
 ## Kenapa

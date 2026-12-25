@@ -219,14 +219,21 @@ Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena ha
    PRD menaruh kode ini di README. Repositorinya publik, jadi siapa pun yang membacanya ikut bisa memakai cadangan itu. Kalau formulir pengumpulan punya kolom catatan untuk juri, tulis di sana saja. Kode yang bocor cukup diganti di Vercel; sesi yang sudah terbuka tetap berlaku sampai 24 jam.
 2. **Nama tim.** Isi `TEAM_NAME`, misalnya `Tiga Cangkir`. *Footer* menulisnya sebagai "Karya tim Tiga Cangkir".
 3. **Video demo.** Unggah ke YouTube sebagai *Unlisted*, biarkan "Allow embedding" menyala, lalu isi `DEMO_VIDEO_URL` dengan tautannya. Sesudah dipasang, putar sekali dari halaman depan. Pemutar aslinya belum pernah dicoba; pengujiannya memakai halaman tiruan. Tautan Google Drive juga boleh, tetapi videonya terbuka di sana.
-4. **Hari penjurian.** Kalau banyak orang memakai satu jaringan kampus, naikkan `DEMO_SANDBOX_PER_IP_PER_HOUR` dan `SIM_MESSAGES_PER_IP_PER_DAY`, misalnya masing-masing menjadi 50 dan 200. Toko juri tidak terpengaruh. Untuk menyisihkan lebih banyak jatah AI, naikkan `LLM_JUDGE_RESERVE_PCT`.
-5. **Toko juri yang telanjur berantakan** dikembalikan dengan tombol di Panggung Demo, atau dari laptop:
+4. **Rekam ulang Mode Tur dengan AI asli.** Halaman `/tur` tampil sendiri saat jatah AI habis. Rekaman yang ada di repositori dibuat tanpa AI, dan halamannya mengatakan begitu. Setelah keempat skenarionya lancar di produksi, jalankan dari laptop (kira-kira 30 permintaan AI):
+
+   ```bash
+   pnpm tour:capture https://<nama-proyek>.vercel.app
+   ```
+
+   Buka `/tur` di komputermu, tonton keempat bagiannya sampai habis, lalu *commit* berkas di `src/app/tur/rekaman` **sebelum kode dibekukan**. Kalau hasilnya kurang bagus, rekam lagi. Berkasnya hanya ditulis bila keempatnya berhasil.
+5. **Hari penjurian.** Kalau banyak orang memakai satu jaringan kampus, naikkan `DEMO_SANDBOX_PER_IP_PER_HOUR` dan `SIM_MESSAGES_PER_IP_PER_DAY`, misalnya masing-masing menjadi 50 dan 200. Toko juri tidak terpengaruh. Untuk menyisihkan lebih banyak jatah AI, naikkan `LLM_JUDGE_RESERVE_PCT`.
+6. **Toko juri yang telanjur berantakan** dikembalikan dengan tombol di Panggung Demo, atau dari laptop:
 
    ```bash
    pnpm db:reset-judge .env.produksi
    ```
-6. **Monitor.** Daftar di [UptimeRobot](https://uptimerobot.com/pricing/) dan buat monitor jenis **Keyword** ke `https://<nama-proyek>.vercel.app/api/health`, tiap 5 menit. Isi kata kuncinya `"status":"ok"` dan minta alarm bila kata itu **tidak ada**. Dengan begitu alarmnya berbunyi saat situs mati, saat basis data mati, dan saat AI-nya gagal atau kehabisan jatah. Alarm lewat surel ada di paket gratis. PRD meminta alarm ke grup Telegram, tetapi [halaman integrasinya](https://uptimerobot.com/integrations/telegram-integration/) menyebut itu baru ada mulai paket Solo. Langkah ini belum pernah dicoba.
-7. **Satu jam sebelum penjurian**, buka `/status`. Pastikan model AI tertulis "Berjalan", lihat berapa persen jatah yang sudah terpakai, lalu kembalikan toko juri ke awal.
+7. **Monitor.** Daftar di [UptimeRobot](https://uptimerobot.com/pricing/) dan buat monitor jenis **Keyword** ke `https://<nama-proyek>.vercel.app/api/health`, tiap 5 menit. Isi kata kuncinya `"status":"ok"` dan minta alarm bila kata itu **tidak ada**. Dengan begitu alarmnya berbunyi saat situs mati, saat basis data mati, dan saat AI-nya gagal atau kehabisan jatah. Alarm lewat surel ada di paket gratis. PRD meminta alarm ke grup Telegram, tetapi [halaman integrasinya](https://uptimerobot.com/integrations/telegram-integration/) menyebut itu baru ada mulai paket Solo. Langkah ini belum pernah dicoba.
+8. **Satu jam sebelum penjurian**, buka `/status`. Pastikan model AI tertulis "Berjalan", lihat berapa persen jatah yang sudah terpakai, lalu kembalikan toko juri ke awal.
 
 ## 9. Setiap kali ada migrasi baru
 

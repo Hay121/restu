@@ -52,7 +52,7 @@ Run yang sedang berjalan tidak perlu dihentikan dulu. Id run-nya sudah tidak ada
 
 - Id toko juri ditulis di kode. Tanpa itu aplikasi harus mencari di antara semua toko, sedangkan RLS memang melarangnya.
 - Cadangannya persentase dari jatah harian tiap model. Hitungannya tidak dipisah: toko biasa hanya berhenti lebih awal. Kalau juri tidak memakai cadangannya, sisanya hangus hari itu.
-- **Yang belum ada dari PRD §5.11.** Pengunjung biasa yang kehabisan jatah seharusnya dialihkan ke Mode Tur, yang belum dibuat. Sekarang pelanggan simulasi menerima pesan maaf, dan run-nya ditandai gagal beserta sebabnya.
+- Pengunjung biasa yang datang sesudah jatahnya habis dialihkan ke Mode Tur ([ADR 0013](0013-mode-tur.md)). Kalau habisnya di tengah percakapan, pelanggan simulasi menerima pesan maaf, dan run-nya ditandai gagal beserta sebabnya.
 
 ### 5. Status AI diambil dari panggilan terakhir
 

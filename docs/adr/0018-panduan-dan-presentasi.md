@@ -1,0 +1,21 @@
+# 0018. Panduan tiga menit dan Mode Presentasi
+
+**Status:** diusulkan 25 Desember 2026. Menunggu persetujuan tim.
+
+## Konteks
+
+PRD §7.5 meminta *chip* skenario bernomor dan tautan "Panduan 3 menit" di Panggung, serta Mode Presentasi untuk video demo (`?presentasi=1`). Dengan sembilan langkah, deretan *chip* memakan tiga baris di layar 1280 px dan mendorong panelnya ke bawah.
+
+## Keputusan
+
+| Hal | PRD | Yang dipakai | Alasan |
+|---|---|---|---|
+| *Chip* skenario | Semuanya berderet | Satu *chip* untuk langkah berikutnya. Sisanya di dalam Panduan | Panelnya mulai 196 px dari atas di layar 1280 × 800, jadi ketiganya terlihat tanpa menggulung |
+| Tanda selesai | Tidak disebut | Dibaca dari catatan tokonya, misalnya diskon yang diputuskan atau tagihan yang lunas | Tetap benar bila layarnya dimuat ulang atau dibuka dari perangkat lain. Menekan *chip* saja tidak memberi centang |
+| Teks penjelas | Ditampilkan di Mode Presentasi | Dirakit dari Jejak yang sama. Satu kalimat untuk tiap *tool*, paling cepat berganti tiap 1,5 detik | Teksnya tidak bisa berbeda dari yang terjadi. Langkah simulasi ikut disebut "(simulasi)" |
+| Pembuka di halaman depan | Angka BPS di video | Hanya tampil dengan `?presentasi=1` | Pengunjung biasa langsung melihat produknya |
+
+## Yang perlu diketahui
+
+- Tanpa AI, satu giliran hanya 0,6 detik, jadi sebagian teks penjelas terlewat. Untuk merekam tanpa AI, naikkan `LLM_FAKE_TURN_MS` menjadi 1500.
+- *Tool* baru wajib punya kalimatnya sendiri. Tes `mode-presentasi` gagal bila ada yang belum.

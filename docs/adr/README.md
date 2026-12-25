@@ -16,9 +16,11 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | [0010](0010-restu-lewat-telegram.md) | Restu pemilik lewat Telegram, tanpa pustaka, dan apa yang tetap diputuskan di web | **Menunggu tim** |
 | [0011](0011-berkas-di-basis-data.md) | Kuitansi, rekap, dan stok dari berkas | **Menunggu tim** |
 | [0012](0012-naik-kepercayaan.md) | Naik Kepercayaan mengusulkan lewat kartu tanpa run, dan Catatan Pemilik | **Menunggu tim** |
+| [0013](0013-mode-tur.md) | Mode Tur memutar data layar, bukan run di basis data | **Menunggu tim** |
 | [0014](0014-audit-berantai.md) | Audit disambung saat transaksinya disimpan, dan angka di Dasbor Dampak | **Menunggu tim** |
 | [0015](0015-uji-batas.md) | Uji Batas memakai AI yang sengaja dirusak | **Menunggu tim** |
 | [0016](0016-tool-pesanan-m4.md) | Batalkan, lacak, dan tindak lanjuti pesanan | **Menunggu tim** |
 | [0017](0017-bukti-transfer.md) | Bukti transfer dibaca, tetapi tidak dipercaya | **Menunggu tim** |
+| [0018](0018-panduan-dan-presentasi.md) | Satu langkah berikutnya sebagai ganti deretan teks cepat, dan Mode Presentasi | **Menunggu tim** |
 
-Yang menunggu tim sudah dipakai di cabang `m1/…`, `m2/…`, `m3/…`, dan `m4/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.
+Yang menunggu tim sudah dipakai di cabang `m1/…` sampai `m5/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.

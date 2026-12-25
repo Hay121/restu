@@ -1,6 +1,6 @@
 # Panggung Demo dan Jejak
 
-Berkas: `src/app/demo/`, `src/app/api/sim/messages/`, `src/app/api/sync/`, `src/agent/trace/`, `src/domain/demo/`, `src/ui/stage/`, `src/ui/trace/`. Tes: `tests/integration/panggung.test.ts`, `tests/integration/rute-pesan.test.ts`, `tests/unit/mask.test.ts`, `tests/unit/panel-jejak.test.ts`, `tests/unit/kendali.test.ts`.
+Berkas: `src/app/demo/`, `src/app/api/sim/messages/`, `src/app/api/sync/`, `src/agent/trace/`, `src/domain/demo/`, `src/ui/stage/`, `src/ui/trace/`. Tes: `tests/integration/panggung.test.ts`, `tests/integration/rute-pesan.test.ts`, `tests/unit/mask.test.ts`, `tests/unit/panel-jejak.test.ts`, `tests/unit/kendali.test.ts`, `panduan` dan `mode-presentasi`.
 
 ## Apa
 
@@ -21,6 +21,10 @@ Juri perlu melihat bahwa agen benar-benar bekerja, bukan memutar rekaman. Karena
 **Pesanan di bawah panggung** punya tombol yang menggantikan dunia luar: **Pelanggan membayar** dan langkah kurirnya. Tombol itu hanya mengubah catatan di penyedia simulasi. Pesanannya baru berubah sesudah Restu bertanya balik ke penyedia itu, sama seperti dengan Xendit dan Biteship ([pengiriman.md](pengiriman.md)).
 
 **Meja pemilik** menaruh yang menunggu keputusan paling atas: Kartu Restu, lalu pelanggan yang menunggu balasan pemilik. Kalau urusan percakapannya belum selesai, kabarnya diambil dari run yang gagal itu, walau sesudahnya sudah ada pertanyaan lain yang dijawab. Di Jejak, yang sedang dikerjakan selalu paling atas. Di bawahnya ada kotak perintah untuk [misi](misi.md). Tombol **Jeda** menghentikan agen di seluruh toko, **Ambil alih** hanya di percakapan yang dibuka. Kalau sekringnya putus, spanduk merah menulis sebabnya.
+
+**Panduan tiga menit** (`guide.tsx`) menampilkan satu langkah berikutnya. Sisanya, sembilan langkah, ada di dialognya. Tanda selesainya dihitung `listDoneSteps` dari catatan toko, misalnya diskon yang sudah diputuskan atau paket yang sudah dipesan. Menekan tombolnya saja tidak memberi centang.
+
+**Mode Presentasi** (`/demo?presentasi=1`, atau tombol di Panduan) menambah satu kalimat besar yang menceritakan langkah terakhir agen, untuk video demo. Kalimatnya dirakit `caption.ts` dari isi layar yang sama, jadi tidak bisa berbeda dari Jejak. Tiap kalimat tampil sedikitnya 1,5 detik. Tanpa AI, naikkan `LLM_FAKE_TURN_MS` menjadi 1500 supaya tidak ada langkah yang terlewat ([ADR 0018](../adr/0018-panduan-dan-presentasi.md)).
 
 Layar yang tersembunyi tidak bertanya. Kalau sambungan putus, layar memberi tahu dan mencoba lagi.
 
