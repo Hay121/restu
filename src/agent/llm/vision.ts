@@ -9,10 +9,11 @@ import { visionLlm } from "./models.ts";
 type Picture = { mime: string; content: Buffer; meta: FileMeta };
 
 const FORM = "record_transfer_proof";
+// Tanpa contoh angka. Model yang gagal membaca bisa menyalinnya, dan hasilnya tampak seperti bacaan yang benar.
 const form = z.object({
   is_proof: z.boolean().describe("true bila gambarnya bukti atau struk transfer uang"),
-  amount_idr: z.number().optional().describe("Nominal yang ditransfer dalam rupiah, angka saja, misalnya 141000"),
-  sent_at: z.string().optional().describe("Waktu transfer yang tertulis, dengan bentuk 2026-12-26 10:12"),
+  amount_idr: z.number().optional().describe("Nominal yang ditransfer dalam rupiah, angka saja, tanpa titik dan tanpa Rp"),
+  sent_at: z.string().optional().describe("Waktu transfer yang tertulis, dengan bentuk YYYY-MM-DD HH:MM"),
   reference: z.string().optional().describe("Nomor referensi atau nomor transaksi"),
 });
 const INSTRUCTIONS = `Kamu membaca satu gambar yang dikirim pelanggan toko. Catat isinya dengan memanggil ${FORM} satu kali.

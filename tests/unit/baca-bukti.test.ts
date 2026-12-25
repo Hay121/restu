@@ -12,7 +12,7 @@ const read = (llm: LlmClient) => readProof("toko", picture, chain([{ id: "gemini
 const answering = (args: object) => scriptedClient("gemini-uji", () => ({ calls: [{ name: "record_transfer_proof", args }] }));
 
 it("gambarnya dikirim utuh ke Gemini, yang wajib menjawab dengan mengisi formulirnya", async () => {
-  let body: { contents?: object; toolConfig?: object } = {};
+  let body: { contents?: object; toolConfig?: object; tools?: object } = {};
   const google = createGoogle({
     apiKey: "kunci-tes",
     fetch: async (_url, init) => {
@@ -24,6 +24,9 @@ it("gambarnya dikirim utuh ke Gemini, yang wajib menjawab dengan mengisi formuli
   const reading = await read({ generate: (request) => callModel(google("gemini-uji"), request) });
   expect(body.contents).toMatchObject([{ role: "user", parts: [{ text: expect.any(String) }, { inlineData: { mimeType: "image/png", data: Buffer.from("isi gambar").toString("base64") } }] }]);
   expect(body.toolConfig).toEqual({ functionCallingConfig: { mode: "ANY" } });
+  // Angka contoh bisa disalin model yang gagal membaca, lalu tampil seperti bacaan yang benar.
+  expect(JSON.stringify(body.tools)).toContain("amount_idr");
+  expect(JSON.stringify(body.tools)).not.toMatch(/\d{2}/);
   expect(reading).toEqual({ isProof: true, amountIdr: 141_000, sentAt: "2026-12-26T03:12:00.000Z", reference: "CTH123456789" });
 });
 
