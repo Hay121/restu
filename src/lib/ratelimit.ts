@@ -33,6 +33,16 @@ export async function returnSlot(slot: Slot) {
   );
 }
 
+// Dipakai bila layanan luarnya sendiri bilang jatahnya habis, padahal menurut hitungan kita masih ada.
+export async function fillSlots({ limit, ...slot }: Slot & { limit: number }) {
+  await withoutTenant((tx) =>
+    tx
+      .update(usageCounters)
+      .set({ count: sql`greatest(${usageCounters.count}, ${limit})` })
+      .where(and(eq(usageCounters.scope, slot.scope), eq(usageCounters.windowStart, windowStartOf(slot)))),
+  );
+}
+
 const KEPT_HOURS = 48; // Jendela terpanjang satu hari.
 export async function deleteOldCounters(now: Date) {
   await withoutTenant((tx) => tx.delete(usageCounters).where(lt(usageCounters.windowStart, addHours(now, -KEPT_HOURS))));

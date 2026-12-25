@@ -56,7 +56,7 @@ export class BadAnswerError extends Error {
 }
 
 // Batas per menit dan batas per hari sama-sama dijawab 429. Tanda pembedanya diambil dari gemini-cli milik Google,
-// dan belum pernah dicocokkan dengan galat yang asli. Yang tidak dikenali dianggap batas per menit.
+// dan "PerDay" sudah terlihat di galat yang asli. Yang tidak dikenali dianggap batas per menit.
 const isDailyLimit = (error: unknown) =>
   APICallError.isInstance(error) && error.statusCode === 429 && /PerDay|quota_exceeded/.test(error.responseBody ?? "");
 

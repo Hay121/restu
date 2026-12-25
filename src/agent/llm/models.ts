@@ -1,8 +1,8 @@
 import { setTimeout } from "node:timers/promises";
 import { createGoogle } from "@ai-sdk/google";
 import { agentModels, env, visionModels, type Env } from "../../lib/env.ts";
-import { returnSlot, takeSlot } from "../../lib/ratelimit.ts";
-import { callModel, isUnserved } from "./ai-sdk.ts";
+import { fillSlots, returnSlot, takeSlot } from "../../lib/ratelimit.ts";
+import { callModel, isUnserved, reasonOf } from "./ai-sdk.ts";
 import { chain, type ChainModel } from "./chain.ts";
 import type { LlmClient } from "./client.ts";
 import { demoScript } from "./demo-script.ts";
@@ -32,6 +32,9 @@ function liveLlm(ids: string[], tenantId: string, config: Env): LlmClient {
         } catch (error) {
           // Tanpa ini, beberapa pengunjung bersamaan yang kena batas per menit ikut menghabiskan jatah seharian.
           if (isUnserved(error)) await returnSlot(slot);
+          // Laptop dan situs berbagi jatah Google tetapi menghitung sendiri-sendiri, jadi Google bisa lebih dulu menyebutnya
+          // habis. Hitungannya ditutup, supaya model ini dilewati sampai besok dan halaman status menulis yang sebenarnya.
+          if (reasonOf(error) === "out_of_quota") await fillSlots({ ...slot, limit: config.LLM_DAILY_REQUEST_LIMITS[id] ?? 0 });
           throw error;
         }
       },

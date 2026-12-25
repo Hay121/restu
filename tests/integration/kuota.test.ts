@@ -111,11 +111,23 @@ it("mengembalikan jatah ke hari saat jatah itu diambil, walau harinya sudah berg
   expect(await readCounters()).toEqual({ a: 0 });
 });
 
-it("tidak menunggu dan tidak mengembalikan jatah bila Google menyebut batas hariannya habis", async () => {
+// Laptop dan situs berbagi satu jatah di Google, tetapi masing-masing menghitung sendiri. Jadi Google bisa lebih dulu habis.
+it("menutup jatah sebuah model sampai besok bila Google menyebut batas hariannya habis", async () => {
   const violations = [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier", quotaValue: "20" }];
-  networkAnswering(() => Response.json({ error: { code: 429, message: "habis", details: [{ violations }] } }, { status: 429 }));
+  const network = networkAnswering((model) =>
+    model === "gemini-uji-a" ? Response.json({ error: { code: 429, message: "habis", details: [{ violations }] } }, { status: 429 }) : answer("Dari cadangan."),
+  );
+  const llm = agentLlm(store, config([5, 5]));
+  expect((await llm.generate(request)).model).toBe("gemini-uji-b");
+  expect((await llm.generate(request)).model).toBe("gemini-uji-b");
+  expect(await readCounters()).toEqual({ a: 5, b: 2 });
+  expect(network).toHaveBeenCalledTimes(3);
+});
+
+it("tidak menunggu bila Google menyebut batas harian semua model habis", async () => {
+  networkAnswering(() => Response.json({ error: { code: 429, message: "habis", details: "GenerateRequestsPerDay" } }, { status: 429 }));
   await expect(agentLlm(store, config([5, 5])).generate(request)).rejects.toMatchObject({ reason: "out_of_quota" });
-  expect(await readCounters()).toEqual({ a: 1, b: 1 });
+  expect(await readCounters()).toEqual({ a: 5, b: 5 });
 });
 
 it.each([404, 403, 400, 500, 503])("galat %i dari model utama tetap dijawab model cadangan", async (status) => {
