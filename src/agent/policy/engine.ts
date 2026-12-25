@@ -21,12 +21,18 @@ const AUTOMATIC: Record<Mandate["autonomy_level"], ToolRisk[] | "semua"> = {
   mandat: "semua",
 };
 
+const OUT_OF_SCOPE: Record<RunScope, string> = {
+  customer: "Saat melayani pelanggan, Restu tidak boleh memakai alat ini.",
+  event: "Saat mengurus satu pesanan, Restu tidak boleh memakai alat ini.",
+  mission: "Saat mengerjakan perintah pemilik, Restu tidak boleh memakai alat ini.",
+};
+
+export const isInScope = ({ scopes }: Pick<ToolTraits, "scopes">, scope: RunScope) => scopes.includes(scope);
+
 // Mesin kebijakan: kode biasa tanpa LLM. toolRule berisi invarian dan aturan mandat milik satu tool. Yang paling
 // ketat selalu menang; kalau sama ketatnya, yang dibaca pemilik alasan dari toolRule, karena lebih jelas.
 export function decide(tool: ToolTraits, situation: Situation, toolRule: () => Decision): Decision {
-  if (!tool.scopes.includes(situation.scope)) {
-    return { kind: "DENY", ruleId: "CAKUPAN", reason: "Tool ini tidak tersedia untuk jenis run ini." };
-  }
+  if (!isInScope(tool, situation.scope)) return { kind: "DENY", ruleId: "CAKUPAN", reason: OUT_OF_SCOPE[situation.scope] };
   const decision = toolRule();
   if (decision.kind === "DENY") return decision;
 

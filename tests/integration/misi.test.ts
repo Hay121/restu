@@ -93,9 +93,7 @@ describe("perintah pemilik", () => {
   it("tidak bisa memakai tool untuk melayani satu pelanggan", async () => {
     const run = await start();
     await work(run, script({ calls: [call("send_customer_message", { text: "Halo" }), call("get_customer_context"), call("handover_to_human", { summary: "Tolong." })] }));
-    const results = await resultsOf(run);
-    expect(results).toHaveLength(3);
-    expect(results.every(({ code }) => code !== "ok")).toBe(true);
+    expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["POLICY_DENIED", "POLICY_DENIED", "SKIPPED"]);
     expect(await inStore((tx) => tx.$count(messages))).toBe(0);
   });
 });

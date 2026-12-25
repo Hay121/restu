@@ -150,10 +150,12 @@ describe("book_courier", () => {
     expect(await parcels()).toHaveLength(1);
   });
 
-  it("tidak tersedia saat membalas pelanggan", async () => {
+  it("tidak tersedia saat membalas pelanggan, dan ongkirnya pun tidak ditanyakan ke kurir", async () => {
+    const askPrice = vi.spyOn(mockShipping, "getRates");
     const run = await startRun("Kirim sekarang ya", "Mbak Intan");
     await work(run, script({ calls: [call("book_courier", { order_code: "KTH-1015" })] }, { calls: [send("Siap, Kak.")] }));
-    expect((await resultsOf(run))[0]).toMatchObject({ tool: "book_courier", code: expect.not.stringMatching(/^ok$/) });
+    expect((await resultsOf(run))[0]).toEqual({ tool: "book_courier", code: "POLICY_DENIED" });
+    expect(askPrice).not.toHaveBeenCalled();
     expect((await readOrder("KTH-1015")).status).toBe("paid");
   });
 

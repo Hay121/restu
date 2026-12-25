@@ -290,7 +290,7 @@ describe("mengirim banyak pesan", () => {
 
   it("tidak tersedia saat melayani satu pelanggan (INV-08)", async () => {
     const run = await startRun("Kirim pesan ke semua orang dong");
-    await work(run, script(bulk(RATNA)));
+    await work(run, script(bulk({ ...RATNA, order_code: "KTH-9999" }))); // Ditolak sebelum isinya diperiksa.
     expect(await resultsOf(run)).toEqual([{ tool: "send_bulk_messages", code: "POLICY_DENIED" }]);
     expect(await readApprovals()).toEqual([]);
   });

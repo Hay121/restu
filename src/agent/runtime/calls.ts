@@ -9,9 +9,9 @@ import { requestApproval } from "../approvals/request.ts";
 import { canonical, isQuestion, isSealed, type Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { isBlown } from "../policy/breaker.ts";
-import { decide } from "../policy/engine.ts";
+import { decide, isInScope } from "../policy/engine.ts";
 import { findTool } from "../tools/registry.ts";
-import type { ToolCard, ToolResult } from "../tools/tool.ts";
+import type { RunContext, Tool, ToolCard, ToolResult } from "../tools/tool.ts";
 import { fingerprint } from "./budget.ts";
 import { appendStep, modelSteps, openCalls, resultOf } from "./history.ts";
 import { LockLostError, write, type RunLock } from "./locks.ts";
@@ -64,11 +64,8 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     const ctx = contextOf(state, approval?.id ?? null);
     const input = approval?.finalArgs ? (tool.ownerInput ?? tool.input).parse(approval.finalArgs) : asked.data;
     const { rule, card, callOut } = tool;
-    const { loaded, usage } = await withTenant(lock.tenantId, async (tx) => {
-      const saved = await tool.load?.(tx, input, ctx);
-      return { loaded: saved, usage: (await tool.usage?.(tx, { input, facts: saved, ctx })) ?? null };
-    });
-    const facts = tool.lookUp ? await tool.lookUp({ input, facts: loaded, ctx }) : loaded;
+    // Tool yang tidak tersedia untuk run ini ditolak tanpa membaca apa pun dan tanpa bertanya ke layanan luar.
+    const { facts, usage } = isInScope(tool, state.run.scope) ? await gather(tool, input, ctx) : { facts: null, usage: null };
     const situation = situationOf(state, { usage, isApproved: approval !== undefined });
     const decision = decide(tool, situation, () => rule?.({ input, facts, ctx }) ?? { kind: "ALLOW", ruleId: "BAWAAN" });
 
@@ -109,6 +106,15 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     }
     return fail("TOOL_ERROR", "Ada gangguan saat menjalankan tool ini. Boleh dicoba sekali lagi.", true);
   }
+}
+
+// Yang perlu diketahui sebelum memutuskan: isi toko dan pemakaian sekringnya, lalu jawaban layanan luar bila tool-nya perlu.
+async function gather(tool: Tool, input: unknown, ctx: RunContext) {
+  const { loaded, usage } = await withTenant(ctx.tenantId, async (tx) => {
+    const saved = await tool.load?.(tx, input, ctx);
+    return { loaded: saved, usage: (await tool.usage?.(tx, { input, facts: saved, ctx })) ?? null };
+  });
+  return { facts: tool.lookUp ? await tool.lookUp({ input, facts: loaded, ctx }) : loaded, usage };
 }
 
 // Hanya kartu yang disetujui dan segelnya utuh yang boleh dikerjakan. Selain itu selalu ada alasan penolakannya.
