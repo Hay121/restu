@@ -178,6 +178,23 @@ describe("Telegram yang bermasalah", () => {
     expect(texts()).toEqual([expect.stringContaining("Boleh dibungkus kado?")]);
   });
 
+  // Suntingannya sampai tetapi jawabannya hilang. Percobaan berikutnya ditolak karena isinya sudah sama.
+  it("suntingan yang ditolak selagi kartunya menunggu tidak meninggalkan tombol di chatnya", async () => {
+    await linkAndAsk();
+    await say("Jadi berapa?", "Dimas Aryo");
+    telegram.onCall(() => refuse(400, "Bad Request: message is not modified"));
+    await sync();
+    await sync();
+    expect(telegram.called("editMessageText")).toHaveLength(1);
+    expect(await readCards()).toMatchObject([{ state: "open", messagesSeen: 1 }]);
+
+    telegram.onCall(() => {});
+    await decide({ kind: "reject" });
+    await sync();
+    expect(texts()).toEqual([expect.stringContaining("Ditolak lewat web")]);
+    expect(labels()).toEqual([[]]);
+  });
+
   it("pesan yang sudah dihapus pemilik tidak disunting terus", async () => {
     await linkAndAsk();
     telegram.messages.length = 0;

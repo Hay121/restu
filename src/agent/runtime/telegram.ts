@@ -78,8 +78,9 @@ async function deliver({ chatId, messageId, isOver, message }: Job): Promise<Res
     await editMessage({ chatId, messageId, ...message });
     return { messageId, state: isOver ? "closed" : "open" };
   } catch (error) {
-    // Ditolak berarti mengulangnya tidak menolong: botnya diblokir, atau pesannya sudah dihapus dari chatnya.
-    if (error instanceof ProviderError && error.kind === "rejected") return { messageId, state: messageId === null ? "failed" : "closed" };
+    // Ditolak berarti mengulangnya tidak menolong: botnya diblokir, pesannya sudah dihapus dari chatnya, atau isinya memang
+    // sudah sama. Selama kartunya masih menunggu, hasil akhirnya nanti tetap disusulkan supaya tombolnya hilang.
+    if (error instanceof ProviderError && error.kind === "rejected") return { messageId, state: messageId === null ? "failed" : isOver ? "closed" : "open" };
     throw error;
   }
 }
