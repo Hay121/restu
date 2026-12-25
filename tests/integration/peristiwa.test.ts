@@ -178,7 +178,7 @@ describe("run peristiwa", () => {
     await pay(REF);
     const run = await start();
     // KTH-1007 juga milik Sari, tetapi bukan pesanan yang memicu run ini.
-    await work(run, script({ calls: [call("check_payment_status", { order_code: "KTH-1007" }), call("check_payment_status", { order_code: "KTH-1016" })] }));
+    await work(run, script(...["KTH-1007", "KTH-1016"].map((code) => ({ calls: [call("check_payment_status", { order_code: code })] }))));
     const results = (await readRun(run)).steps.flatMap((step) => (step.type === "tool_result" ? [step.payload] : []));
     expect(results).toMatchObject([{ ok: false, error: { code: "UNKNOWN_ORDER" } }, { ok: true, data: { order_code: "KTH-1016", payment: "paid" } }]);
   });

@@ -71,7 +71,7 @@ describe("agen membaca bukti transfer", () => {
 
   it("yang menentukan lunas tetap penyedianya: isi gambar tidak mengubah apa pun (INV-05)", async () => {
     const run = await claim();
-    const llm = script({ calls: [check, read] }, { calls: [reply("Pembayarannya belum terdeteksi, Kak. Tautannya kukirim ulang ya.", { payment_link_for: CODE })] });
+    const llm = script({ calls: [check] }, { calls: [read] }, { calls: [reply("Pembayarannya belum terdeteksi, Kak. Tautannya kukirim ulang ya.", { payment_link_for: CODE })] });
     await work(run, llm);
     expect(openingOf(llm)).toContain("<pesan_pelanggan>[gambar terlampir] udah aku transfer ya kak</pesan_pelanggan>");
     expect(await readingIn(run)).toEqual({

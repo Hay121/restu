@@ -459,7 +459,7 @@ it.each([
   await inStore((tx) => tx.update(refunds).set({ status }));
 
   const run = await startRun("Uangku sudah balik?", "Mbak Intan");
-  const llm = script({ calls: [call("get_customer_context"), call("check_payment_status", { order_code: "KTH-1015" })] }, reply);
+  const llm = script({ calls: [call("get_customer_context")] }, { calls: [call("check_payment_status", { order_code: "KTH-1015" })] }, reply);
   await work(run, llm);
   const returned = { refunded_idr: 65_000, refund_status, refunded_items: [{ sku: COLD_BREW, name: "Cold Brew 1 liter", qty: 1 }] };
   expect(llm.seen[0]?.messages[0]).toMatchObject({ text: expect.stringMatching(new RegExp(`"refunded_idr":65000,"refund_status":"${refund_status}","refunded_items":\\[\\{[^\\]]*"KTH-CBR-1L"`)) });
