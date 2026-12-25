@@ -50,7 +50,7 @@ export function CardFrame({ approval, isFirst, source, badge, problem, actions, 
         )}
         {children}
         <details className="mt-1 text-sm">
-          <summary className="min-h-11 cursor-pointer content-center font-semibold">Bahan pertimbangan</summary>
+          <summary className="min-h-11 scroll-mb-44 cursor-pointer content-center font-semibold">Bahan pertimbangan</summary>
           <ul className="grid gap-1 pb-3 text-tinta-2">
             {card.evidence.map((line) => (
               <li key={line}>{line}</li>

@@ -122,4 +122,5 @@ function MessageItem({ item, recipient: { customerName, orderCode, about, lastCo
   );
 }
 
-const SMALL_BUTTON = "min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4";
+// scroll-mb: yang difokus lewat Tab tidak bersembunyi di balik tombol yang menempel di dasar kartu.
+const SMALL_BUTTON = "min-h-11 scroll-mb-44 cursor-pointer text-sm font-semibold underline underline-offset-4";

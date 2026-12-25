@@ -137,7 +137,7 @@ function newsworthy({ activity, runs, agent }: StageView): Pick<StageView, "acti
 function ChatButton({ customerId, customerName, openedId, onOpen }: CardApproval & { openedId: string; onOpen: (customerId: string) => void }) {
   if (!customerId || customerId === openedId) return null;
   return (
-    <button type="button" onClick={() => onOpen(customerId)} className="min-h-11 cursor-pointer text-sm font-semibold underline underline-offset-4">
+    <button type="button" onClick={() => onOpen(customerId)} className="min-h-11 scroll-mb-44 cursor-pointer text-sm font-semibold underline underline-offset-4">
       Buka percakapan {customerName}
     </button>
   );
