@@ -57,12 +57,18 @@ describe("agen menyerahkan percakapan", () => {
     expect(await statuses()).toMatchObject([{ status: "human" }]);
   });
 
+  // Blokirnya jatuh tepat sebelum percakapannya diserahkan. Lebih awal dari itu, run-nya sudah berhenti.
   it("pelanggan yang diblokir tidak dikirimi apa pun", async () => {
     const run = await startRun(REQUEST);
-    await inStore((tx) => tx.update(customers).set({ isBlocked: true }));
+    const handOverNow = handoverToHuman.run;
+    vi.spyOn(handoverToHuman, "run").mockImplementationOnce(async (tx, request) => {
+      await inStore((other) => other.update(customers).set({ isBlocked: true }));
+      return handOverNow(tx, request);
+    });
     await work(run, script({ calls: [handOver] }));
     expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer"]);
     expect(await statuses()).toMatchObject([{ status: "human" }]);
+    expect(await readRun(run)).toMatchObject({ status: "completed" });
   });
 
   it("aksi yang menyusul di giliran yang sama tidak dikerjakan", async () => {

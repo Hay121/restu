@@ -51,7 +51,7 @@ describe("blokir", () => {
   const button = (isBlocked: boolean) => textOf(markupOf(BlockButton, { customer: { id: "dimas", name: "Dimas Aryo", isBlocked } })).trim();
 
   it("menyebut akibatnya sebelum dilakukan", () => {
-    expect(button(false)).toMatch(/^Blokir pelanggan Blokir Dimas Aryo\? Restu tidak akan membalas atau mengiriminya pesan lagi, .*Pesannya tetap masuk, dan kamu tetap bisa membalasnya sendiri\. Blokir Batal$/);
+    expect(button(false)).toMatch(/^Blokir pelanggan Blokir Dimas Aryo\? Restu berhenti membalas dan mengiriminya pesan, .*yang menunggu restumu dibatalkan\. Pesannya tetap masuk, dan kamu tetap bisa membalasnya sendiri\. Blokir Batal$/);
     expect(button(true)).toMatch(/^Buka blokir Buka blokir Dimas Aryo\? Restu melayaninya lagi seperti biasa\. Pesan yang belum terjawab langsung dikerjakan, sesuai Batas Kuasa\. Buka blokir Batal$/);
   });
 

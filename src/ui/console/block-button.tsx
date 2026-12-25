@@ -11,7 +11,7 @@ const BLOCK = {
   verb: "Blokir",
   busy: "Memblokir…",
   path: "customers/block",
-  effect: "Restu tidak akan membalas atau mengiriminya pesan lagi, termasuk pengingat bayar dan kabar kiriman. Pesannya tetap masuk, dan kamu tetap bisa membalasnya sendiri.",
+  effect: "Restu berhenti membalas dan mengiriminya pesan, termasuk pengingat bayar dan kabar kiriman. Permintaannya yang menunggu restumu dibatalkan. Pesannya tetap masuk, dan kamu tetap bisa membalasnya sendiri.",
 };
 const UNBLOCK = {
   open: "Buka blokir",

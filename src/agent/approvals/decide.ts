@@ -1,5 +1,5 @@
 import { and, asc, eq, lte, ne, or } from "drizzle-orm";
-import { agentRuns, approvals, conversations, tenants, type BulkMessage } from "../../db/schema.ts";
+import { agentRuns, approvals, conversations, customers, tenants, type BulkMessage } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
 import { listUnclaimedMessages, requeueMessages } from "../../domain/conversations/queue.ts";
@@ -122,14 +122,14 @@ function addsRecipient(asked: BulkMessage[], kept: BulkMessage[]): boolean {
   return new Set(codes).size < codes.length || codes.some((code) => !asked.some((message) => message.order_code === code));
 }
 
-// Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, percakapannya diambil alih pemilik, atau
-// pengingatnya tidak diperlukan lagi. Usulan Naik Kepercayaan hanya ditutup bila waktunya habis.
+// Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, percakapannya diambil alih pemilik, pelanggannya
+// diblokir, atau pengingatnya tidak diperlukan lagi. Usulan Naik Kepercayaan hanya ditutup bila waktunya habis.
 // Satu transaksi untuk tiap kartu, jadi satu kartu yang sedang diputuskan tidak menahan yang lain.
 export async function withdrawApprovals(tenantId: string, now = new Date()) {
   const isStopped = and(eq(approvals.kind, "action"), eq(tenants.agentPaused, true));
   const isReminder = eq(agentRuns.triggerType, "schedule");
   // Baru perkiraan: whyWithdrawn memeriksa tiap kartunya lagi. Misi tidak punya percakapan.
-  const mayBeOver = or(lte(approvals.expiresAt, now), isStopped, ne(conversations.status, "agent"), isReminder);
+  const mayBeOver = or(lte(approvals.expiresAt, now), isStopped, ne(conversations.status, "agent"), eq(customers.isBlocked, true), isReminder);
   const waiting = await withTenant(tenantId, (tx) =>
     tx
       .select({ id: approvals.id })
@@ -137,6 +137,7 @@ export async function withdrawApprovals(tenantId: string, now = new Date()) {
       .innerJoin(tenants, eq(tenants.id, approvals.tenantId))
       .leftJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
       .leftJoin(conversations, and(eq(conversations.tenantId, agentRuns.tenantId), eq(conversations.id, agentRuns.conversationId)))
+      .leftJoin(customers, and(eq(customers.tenantId, conversations.tenantId), eq(customers.id, conversations.customerId)))
       .where(and(eq(approvals.status, "pending"), mayBeOver))
       .orderBy(asc(approvals.expiresAt)),
   );

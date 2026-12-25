@@ -46,15 +46,18 @@ async function readConversation(tx: Tx, conversationId: string) {
 export const PAUSED = "toko dijeda pemilik";
 export const BLOWN = "sekring putus";
 export const TAKEN_OVER = "percakapan diambil alih pemilik";
+export const BLOCKED = "pelanggannya diblokir pemilik";
 export const CUSTOMER_BACK = "pelanggannya menulis lebih dulu";
 
 // Kenapa run ini tidak boleh dilanjutkan, atau null bila boleh. Balasan pemilik di tengah run juga menghentikannya, walau
 // percakapannya sudah dikembalikan: model sedang menyusun jawaban tanpa membaca balasan itu.
 // Ambil alih diperiksa sebelum Jeda, karena yang belum terjawab di sana menunggu pemilik, bukan agen.
+// Blokir hanya menghentikan run yang menjawab chatnya. Pesanan yang sudah dibayar tetap diurus sampai selesai.
 export async function readStopReason(tx: Tx, { conversationId, triggerType, startedAt }: Pick<typeof agentRuns.$inferSelect, "conversationId" | "triggerType" | "startedAt">) {
   if (conversationId) {
-    const { isTakenOver, lastWroteAt } = await readRecipient(tx, conversationId);
+    const { isTakenOver, isBlocked, lastWroteAt } = await readRecipient(tx, conversationId);
     if (isTakenOver || (await hasOwnerWritten(tx, conversationId, startedAt))) return TAKEN_OVER;
+    if (isBlocked && triggerType === "customer_message") return BLOCKED;
     // Yang menulis sendiri tidak perlu diingatkan lagi, dan pertanyaannya tidak boleh menunggu kartu pengingatnya.
     if (triggerType === "schedule" && lastWroteAt && lastWroteAt > startedAt) return CUSTOMER_BACK;
   }

@@ -17,7 +17,7 @@ import { listSteps, type RunRef } from "./history.ts";
 import { renewLock, type RunLock } from "./locks.ts";
 import { eventNotice, sendNotice } from "./notice.ts";
 import { closingReply, unsettledSince } from "./questions.ts";
-import { readStopReason, TAKEN_OVER } from "./state.ts";
+import { BLOCKED, readStopReason, TAKEN_OVER } from "./state.ts";
 
 const APOLOGY = "Maaf Kak, sistem kami sedang terganggu. Kalau ada yang belum terjawab, tulis lagi sebentar lagi, ya.";
 
@@ -36,7 +36,9 @@ export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
 
     const stopReason = await readStopReason(tx, run);
     // Pemilik bisa menjeda atau mengambil alih tepat saat run-nya gagal. Pelanggan lalu dilayani pemilik, bukan sistem.
-    const { status, note }: Ending = ending.status === "failed" && stopReason ? { status: "cancelled", note: stopReason } : ending;
+    // Yang diblokir tepat sebelum run-nya selesai juga belum terlayani: pertanyaannya kembali ke antrean.
+    const isStopped = stopReason === BLOCKED || (ending.status === "failed" && stopReason !== null);
+    const { status, note }: Ending = isStopped ? { status: "cancelled", note: stopReason } : ending;
     if (!conversationId) {
       await closeRun(tx, lock, { status, note }); // Misi: yang membacanya pemilik, jadi tidak ada pelanggan yang dikabari.
       return true;

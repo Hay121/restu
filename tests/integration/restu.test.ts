@@ -77,6 +77,7 @@ describe("saat agen meminta restu", () => {
   it.each([
     ["menjeda agen", () => inStore((tx) => tx.update(tenants).set({ agentPaused: true }))],
     ["mengambil alih percakapan", () => inStore((tx) => tx.update(conversations).set({ status: "human" }))],
+    ["memblokir pelanggannya", () => inStore((tx) => tx.update(customers).set({ isBlocked: true }))],
   ])("tidak ada kartu bila pemilik baru saja %s", async (_case, stop) => {
     const { run } = await askToBill(async () => {
       await stop();
@@ -84,15 +85,6 @@ describe("saat agen meminta restu", () => {
     });
     expect((await readRun(run)).status).toBe("cancelled");
     expect(await readApprovals()).toEqual([]);
-    expect(await readChat()).toHaveLength(1);
-  });
-
-  it("pelanggan yang diblokir selagi agen bekerja tidak dikirimi pesan apa pun", async () => {
-    await askToBill(async () => {
-      await inStore((tx) => tx.update(customers).set({ isBlocked: true }));
-      return { calls: [bill] };
-    });
-    expect(await readApprovals()).toHaveLength(1);
     expect(await readChat()).toHaveLength(1);
   });
 

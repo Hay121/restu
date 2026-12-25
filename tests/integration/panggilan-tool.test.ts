@@ -1,7 +1,9 @@
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { demoScript } from "@/agent/llm/demo-script";
-import { conversations, customers, orders, tenants } from "@/db/schema";
+import { findTool } from "@/agent/tools/registry";
+import type { Tool } from "@/agent/tools/tool";
+import { conversations, customers, messages, orders, tenants } from "@/db/schema";
 import { FIRST_SCENARIO } from "@/domain/demo/scenarios";
 import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
@@ -165,6 +167,7 @@ it("draf dan balasan yang kembar tidak menggandakan apa pun, dan langkah sesudah
 it.each([
   ["menjeda agen", "toko dijeda pemilik", () => inStore((tx) => tx.update(tenants).set({ agentPaused: true }))],
   ["mengambil alih percakapan", "percakapan diambil alih pemilik", () => inStore((tx) => tx.update(conversations).set({ status: "human" }))],
+  ["memblokir pelanggannya", "pelanggannya diblokir pemilik", () => inStore((tx) => tx.update(customers).set({ isBlocked: true }))],
 ])("berhenti begitu pemilik %s, tanpa mengerjakan panggilan yang tersisa", async (_case, error, stop) => {
   const run = await startRun("Halo");
   await work(run, script(async () => {
@@ -175,15 +178,29 @@ it.each([
   expect(await readChat()).toHaveLength(1);
 });
 
-it("pelanggan yang diblokir di tengah run tidak dikirimi apa pun, termasuk pesan maaf saat run-nya gagal", async () => {
+it("pelanggan yang diblokir di tengah run tidak dikirimi pesan maaf, dan pertanyaannya belum dianggap terjawab", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const run = await startRun("Halo");
   await work(run, script(async () => {
     await inStore((tx) => tx.update(customers).set({ isBlocked: true }));
-    return { calls: [send("Halo Kak!")] };
-  }, () => Promise.reject(new Error("gangguan"))));
+    throw new Error("gangguan");
+  }));
+  expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "pelanggannya diblokir pemilik" });
+  expect(await inStore((tx) => tx.select({ runId: messages.runId, answeredAt: messages.answeredAt }).from(messages))).toEqual([{ runId: null, answeredAt: null }]);
+});
+
+// Blokirnya jatuh tepat di antara pemeriksaan keadaan dan pengiriman.
+it("balasan untuk pelanggan yang baru saja diblokir ditolak mesin kebijakan", async () => {
+  const tool = findTool("send_customer_message") as Required<Tool>;
+  const { load } = tool;
+  vi.spyOn(tool, "load").mockImplementationOnce(async (tx, ...rest) => {
+    await inStore((other) => other.update(customers).set({ isBlocked: true }));
+    return load(tx, ...rest);
+  });
+  const run = await startRun("Halo");
+  await work(run, script({ calls: [send("Halo Kak!")] }));
   expect(await resultsOf(run)).toEqual([{ tool: "send_customer_message", code: "POLICY_DENIED" }]);
-  expect(await readRun(run)).toMatchObject({ status: "failed" });
+  expect(await readRun(run)).toMatchObject({ status: "cancelled" });
   expect(await readChat()).toHaveLength(1);
 });
 

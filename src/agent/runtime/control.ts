@@ -11,8 +11,8 @@ import { listConversations } from "./conversations.ts";
 import { listStuckEvents, requeueEvent } from "./events.ts";
 
 // Tombol kendali pemilik. Hanya dipanggil rute yang sudah memeriksa sesinya, tidak pernah oleh tool.
-// Jeda dan Ambil Alih menyimpan tandanya lebih dulu di transaksi tersendiri, baru menarik kartu yang menunggu. Run yang
-// sedang dikerjakan berhenti sendiri di batas langkah berikutnya, karena pekerjanya selalu membaca ulang keadaan.
+// Jeda, Ambil Alih, dan Blokir menyimpan tandanya lebih dulu di transaksi tersendiri, baru menarik kartu yang menunggu. Run
+// yang sedang dikerjakan berhenti sendiri di batas langkah berikutnya, karena pekerjanya selalu membaca ulang keadaan.
 
 type ConversationRef = { tenantId: string; conversationId: string };
 
@@ -29,7 +29,10 @@ export function resumeAgent(tenantId: string): Promise<string[]> {
   });
 }
 
-export const blockCustomer = (tenantId: string, customerId: string) => withTenant(tenantId, (tx) => setBlocked(tx, { tenantId, customerId }, true));
+export async function blockCustomer(tenantId: string, customerId: string) {
+  await withTenant(tenantId, (tx) => setBlocked(tx, { tenantId, customerId }, true));
+  await withdrawApprovals(tenantId);
+}
 
 // Mengembalikan percakapannya bila ada pesan yang menunggu selama ia diblokir.
 export function unblockCustomer(tenantId: string, customerId: string): Promise<string[]> {

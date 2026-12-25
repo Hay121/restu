@@ -3,15 +3,16 @@ import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listConversations } from "@/agent/runtime/conversations";
+import { queueEvent } from "@/agent/runtime/events";
 import { workOn } from "@/agent/runtime/triggers";
 import { POST as block } from "@/app/api/customers/block/route";
 import { POST as unblock } from "@/app/api/customers/unblock/route";
-import { agentRuns, customers } from "@/db/schema";
+import { agentRuns, approvals, customers, orders } from "@/db/schema";
 import { readAuditQuery } from "@/domain/audit/filter";
 import { listAudit } from "@/domain/audit/list";
 import { listCustomers, readCustomer } from "@/domain/customers/list";
 import { cancelOrder } from "@/domain/orders/cancel";
-import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore, readOrderByCode } from "./agent-helpers";
@@ -21,7 +22,7 @@ import { owner } from "./helpers";
 const scheduled = vi.hoisted(() => vi.fn());
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
 
-const { storeId, inStore, say } = freshStore();
+const { storeId, inStore, say, setMandate } = freshStore();
 let dimas = "";
 const idOf = async (name: string) => (await inStore((tx) => tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, name))))[0]?.id ?? "";
 beforeEach(async () => {
@@ -113,6 +114,39 @@ describe("blokir dan buka blokir", () => {
     expect(scheduled).toHaveBeenCalledOnce();
     await scheduled.mock.calls[0]?.[0]();
     expect(await runs()).toEqual([{ status: "waiting_approval" }]);
+  });
+
+  it("yang diblokir selagi kartunya menunggu: kartunya ditarik, dan sesudah dibuka pertanyaannya dikerjakan lagi", async () => {
+    const { conversationId } = await say(DISCOUNT_SCENARIO.text, "Dimas Aryo");
+    await workOn({ tenantId: storeId(), conversationId });
+    await press(block);
+    const read = () => inStore(async (tx) => ({
+      runs: await tx.select({ status: agentRuns.status, error: agentRuns.error }).from(agentRuns).orderBy(agentRuns.createdAt),
+      cards: (await tx.select({ status: approvals.status }).from(approvals).orderBy(approvals.createdAt)).map(({ status }) => status),
+    }));
+    expect(await read()).toEqual({ runs: [{ status: "cancelled", error: "pelanggannya diblokir pemilik" }], cards: ["cancelled"] });
+    expect(await inStore(listConversations)).toMatchObject([{ activity: "idle", unanswered: [DISCOUNT_SCENARIO.text] }]);
+
+    await press(unblock);
+    await scheduled.mock.calls[0]?.[0]();
+    expect(await read()).toMatchObject({ runs: [{ status: "cancelled" }, { status: "waiting_approval" }], cards: ["cancelled", "pending"] });
+  });
+
+  it("yang diblokir tidak menarik kartu pelanggan lain, dan pembayarannya sendiri tetap diurus", async () => {
+    const { conversationId } = await say(FIRST_SCENARIO.text, "Sari Wulandari");
+    await setMandate({ autonomy_level: "dampingi" });
+    await workOn({ tenantId: storeId(), conversationId });
+    await press(block); // Dimas.
+    const waiting = () => inStore((tx) => tx.$count(approvals, eq(approvals.status, "pending")));
+    expect(await waiting()).toBe(1);
+
+    const [intan] = await inStore((tx) => tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, "Mbak Intan")));
+    const [order] = await inStore((tx) => tx.select({ id: orders.id }).from(orders).where(eq(orders.code, "KTH-1015")));
+    const theirs = await inStore((tx) => queueEvent(tx, { tenantId: storeId(), orderId: order?.id ?? "", trigger: "payment_event" }));
+    await workOn({ tenantId: storeId(), conversationId: theirs });
+    expect(await waiting()).toBe(2); // Kurirnya menunggu restu.
+    await press(block, { customerId: intan?.id });
+    expect(await waiting()).toBe(2);
   });
 
   it("membuka blokir tidak membangunkan percakapan pelanggan lain", async () => {
