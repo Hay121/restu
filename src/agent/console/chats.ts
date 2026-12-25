@@ -8,6 +8,7 @@ import { formatClock } from "../../lib/time.ts";
 import { listConversations } from "../runtime/conversations.ts";
 import { collectSecrets } from "../trace/mask.ts";
 import { readTrace, type ToolEvent, type Trace } from "../trace/read.ts";
+import { readStuckRun } from "../trace/runs.ts";
 
 const MESSAGES_SHOWN = 50;
 const RUNS_SHOWN = 10;
@@ -49,12 +50,13 @@ export async function readChat(tx: Tx, conversationId: string, now = Date.now())
   // Peristiwa yang masih antre belum punya langkah.
   const hasStarted = and(eq(agentRuns.conversationId, conversationId), ne(agentRuns.status, "queued"));
   const runs = await tx.select().from(agentRuns).where(hasStarted).orderBy(desc(agentRuns.startedAt)).limit(RUNS_SHOWN);
-  const traces = await Promise.all(runs.map((run) => readTrace(tx, run, collectSecrets([customer, orders]))));
+  const secrets = collectSecrets([customer, orders]);
+  const traces = await Promise.all(runs.map((run) => readTrace(tx, run, secrets)));
   return {
     ...chat,
     customer: { name: customer.displayName, orderCount: customer.orderCount, totalSpentIdr: customer.totalSpentIdr },
     orders: orders.map(({ code, status, totalIdr }) => ({ code, status, totalIdr })),
-    latestRun: traces[0] ?? null,
+    newsRun: chat.activity === "stuck" ? await readStuckRun(tx, chat, secrets) : (traces[0] ?? null), // Yang dikabarkan di atas percakapannya.
     timeline: timelineOf(shown, traces),
   };
 }

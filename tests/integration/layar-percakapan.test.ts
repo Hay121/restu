@@ -69,10 +69,10 @@ describe("isi satu percakapan", () => {
     expect(await lastStep()).toMatchObject({ label: "Beri diskon", approval: { status: "pending" } });
     await decide({ kind: "approve" });
     await workOn(conversation);
-    const { timeline, latestRun } = await open(conversation.conversationId);
+    const { timeline, newsRun } = await open(conversation.conversationId);
     expect(timeline.flatMap((entry) => (entry.kind === "steps" ? entry.steps : []))).toContainEqual(expect.objectContaining({ label: "Beri diskon", approval: expect.objectContaining({ status: "approved" }) }));
     expect(timeline.at(-1)).toMatchObject({ kind: "message", sender: "agent" });
-    expect(latestRun).toMatchObject({ status: "completed" });
+    expect(newsRun).toMatchObject({ status: "completed" });
   });
 
   it("membawa sebab berhentinya run yang gagal", async () => {
@@ -80,15 +80,15 @@ describe("isi satu percakapan", () => {
     await work(await startRun("Halimun ada?"), { generate: () => Promise.reject(new LlmUnavailableError("utama: habis", "out_of_quota")) });
     const [chat] = await chats();
     expect(chat).toMatchObject({ activity: "stuck", needsYou: true });
-    expect(await open(chat?.id ?? "")).toMatchObject({ activity: "stuck", latestRun: { status: "failed", error: expect.any(String) } });
+    expect(await open(chat?.id ?? "")).toMatchObject({ activity: "stuck", newsRun: { status: "failed", error: expect.any(String) } });
   });
 
   it("kabar pembayaran yang masih antre belum dianggap pekerjaan terakhir", async () => {
     const conversation = await answer(FIRST_SCENARIO.text);
     await simulateStep(storeId(), { orderCode: "KTH-1016", step: "pay" });
-    expect(await open(conversation.conversationId)).toMatchObject({ activity: "working", latestRun: { trigger: "customer_message", status: "completed" } });
+    expect(await open(conversation.conversationId)).toMatchObject({ activity: "working", newsRun: { trigger: "customer_message", status: "completed" } });
     await workOn(conversation);
-    expect(await open(conversation.conversationId)).toMatchObject({ activity: "idle", latestRun: { trigger: "payment_event", status: "completed" } });
+    expect(await open(conversation.conversationId)).toMatchObject({ activity: "idle", newsRun: { trigger: "payment_event", status: "completed" } });
   });
 
   it("percakapan yang dikembalikan tidak lagi dipegang pemilik", async () => {

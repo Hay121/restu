@@ -12,7 +12,7 @@ const OFFLINE = "Sambungan terputus. Mencoba lagi…";
 const GAVE_UP = "Belum ada kabar dari agen. Muat ulang halamannya untuk mengecek lagi.";
 
 // Belum terbaca: kursor -1 pasti berbeda dari milik server, jadi permintaan pertamanya langsung dijawab.
-const unread = { cursor: -1, activity: "idle" as const, askAgainMs: 0, conversation: null, chat: [], orders: [], runs: [] };
+const unread = { cursor: -1, activity: "idle" as const, askAgainMs: 0, conversation: null, chat: [], orders: [], runs: [], stuckRun: null };
 
 // Menjaga isi panggung tetap sama dengan server. Selama agen bekerja, satu permintaan selalu menunggu di
 // /api/sync, dan jawabannya memicu permintaan berikutnya. Selama hanya kartu yang menunggu, layar bertanya sesekali.

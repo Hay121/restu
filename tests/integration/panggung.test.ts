@@ -1,5 +1,10 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { decideApproval } from "@/agent/approvals/decide";
+import { readChat } from "@/agent/console/chats";
+import { LlmUnavailableError } from "@/agent/llm/chain";
+import type { LlmClient } from "@/agent/llm/client";
+import { retry } from "@/agent/runtime/control";
 import { appendStep } from "@/agent/runtime/history";
 import { startMission } from "@/agent/runtime/missions";
 import { startNextRun, answerCustomer, workOn } from "@/agent/runtime/triggers";
@@ -192,6 +197,51 @@ it("misi tampil di Jejak siapa pun yang sedang dibuka, berurutan dengan run perc
   await owner`update agent_runs set status = 'completed', finished_at = now() where tenant_id = ${tenantId} and scope = 'mission'`;
   await startMission(tenantId, "Tagih lagi");
   expect(await triggers(sari)).toEqual(["owner_mission", "customer_message", "customer_message"]);
+});
+
+// Misi yang menunggu restu mulai lebih dulu, tetapi dilanjutkan dan selesai belakangan.
+it("yang sedang dikerjakan paling atas, lalu yang terakhir selesai", async () => {
+  const shown = async () => (await stageOf(sari)).view.runs.map(({ trigger, status }) => [trigger, status]);
+  await startMission(tenantId, MISSION_TEMPLATES[0].text);
+  await workOn({ tenantId, conversationId: null });
+  await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
+  expect(await shown()).toEqual([["customer_message", "completed"], ["owner_mission", "waiting_approval"]]);
+
+  const [card] = (await stageOf(sari)).view.approvals;
+  await decideApproval({ tenantId, approvalId: card?.id ?? "" }, { kind: "approve", messagesSeen: 0 });
+  expect(await shown()).toEqual([["owner_mission", "running"], ["customer_message", "completed"]]);
+  await workOn({ tenantId, conversationId: null });
+  expect(await shown()).toEqual([["owner_mission", "completed"], ["customer_message", "completed"]]);
+});
+
+describe("yang macet", () => {
+  const broken: LlmClient = { generate: () => Promise.reject(new LlmUnavailableError("utama: habis", "out_of_quota")) };
+  beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
+
+  it("membawa run penyebabnya, walau sesudahnya pelanggan sudah berkali-kali dijawab", async () => {
+    await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
+    const { orders: [order] } = (await stageOf(sari)).view;
+    const [conversationId = ""] = await pay(tenantId, order?.payUrl?.replace("/bayar/", "") ?? "");
+    await workOn({ tenantId, conversationId }, { llm: broken });
+    for (const text of ["Halo", "Buka jam berapa?", "Makasih ya"]) await workOn({ tenantId, ...(await say(text)) });
+
+    const { view } = await stageOf(sari);
+    expect(view.runs.map(({ trigger }) => trigger)).toEqual(Array(3).fill("customer_message"));
+    expect(view).toMatchObject({ activity: "stuck", stuckRun: { trigger: "payment_event", status: "failed" } });
+    expect(await inStore((tx) => readChat(tx, conversationId))).toMatchObject({ activity: "stuck", newsRun: { trigger: "payment_event", status: "failed" } });
+
+    await retry({ tenantId, conversationId });
+    await workOn({ tenantId, conversationId });
+    expect((await stageOf(sari)).view).toMatchObject({ activity: "idle", stuckRun: null, runs: [{ trigger: "payment_event", status: "completed" }, {}, {}] });
+    expect(await inStore((tx) => readChat(tx, conversationId))).toMatchObject({ newsRun: { trigger: "payment_event", status: "completed" } });
+  });
+
+  it("karena pesannya tidak terjawab: run terakhir yang gagal, bukan yang berhasil sebelumnya", async () => {
+    await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
+    await workOn({ tenantId, ...(await say("Halo")) }, { llm: broken });
+    expect((await stageOf(sari)).view).toMatchObject({ activity: "stuck", stuckRun: { trigger: "customer_message", status: "failed", goal: "Menjawab pesan Sari Wulandari" } });
+    expect((await stageOf(await customerNamed("Yoga Pratama"))).view.stuckRun).toBeNull();
+  });
 });
 
 it("pesan beruntun menunggu yang terakhir, lalu dijawab dalam satu run", async () => {

@@ -18,6 +18,7 @@ export const calmStage: StageView = {
   chat: [],
   orders: [],
   runs: [],
+  stuckRun: null,
   contents: { orders: [], products: [], customers: [] },
 };
 

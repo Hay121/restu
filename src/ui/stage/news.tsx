@@ -48,6 +48,13 @@ export function News({ onRetry, ...subject }: Props) {
 
 function newsOf({ run, activity, chat }: Subject): NewsItem {
   const calls = run?.events.filter((event) => event.kind === "tool") ?? [];
+  // Kabar ini ditulis saat agen selesai. Jamnya menunjukkan apa saja yang terjadi sesudahnya, misalnya pembayaran.
+  const time = run?.finishedAt ? formatClock(new Date(run.finishedAt)) : undefined;
+  if (activity === "stuck" && (!run || run.status === "completed")) {
+    // Run yang selesai pun bisa meninggalkan pesanan lunas tanpa kurir, misalnya karena pemilik menundanya.
+    const text = run ? `Pesanannya sudah lunas, tetapi kurirnya belum dipesan. ${run.summary ?? ""}` : "Restu berhenti sebelum selesai.";
+    return { icon: Hand, tone: "text-manual", title: "Belum selesai", text, time };
+  }
   if (!run || activity === "working" || activity === "stopping") {
     const lastCall = run?.finishedAt ? undefined : calls.at(-1);
     const text = lastCall?.sentence ?? (run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
@@ -55,11 +62,9 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
     return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text };
   }
 
-  // Kabar ini ditulis saat agen selesai. Jamnya menunjukkan apa saja yang terjadi sesudahnya, misalnya pembayaran.
-  const time = run.finishedAt ? formatClock(new Date(run.finishedAt)) : undefined;
   if (run.status === "failed" || run.status === "cancelled") {
     // Yang dikabari hanya pelanggan yang run-nya gagal atau kartunya habis waktu. Yang dihentikan pemilik tidak.
-    const isExpired = calls.some(({ approval }) => approval?.status === "expired");
+    const isExpired = run.trigger === "customer_message" && calls.some(({ approval }) => approval?.status === "expired");
     const isTold = (run.status === "failed" || isExpired) && chat.at(-1)?.sender === "system";
     const next = run.trigger === "owner_mission" ? " Kirim lagi perintahnya kalau masih perlu." : isTold ? " Pelanggan sudah diberi tahu." : "";
     const text = `Restu berhenti karena ${run.error}.${next}`;

@@ -14,6 +14,7 @@ import { findMission } from "../runtime/missions.ts";
 import type { DemoStep } from "../runtime/simulate.ts";
 import { collectSecrets } from "./mask.ts";
 import { readTrace } from "./read.ts";
+import { readStuckRun } from "./runs.ts";
 
 const MESSAGES_SHOWN = 50;
 const RUNS_SHOWN = 3;
@@ -40,7 +41,9 @@ export async function readStage(tx: Tx, customerId: string) {
 
   // Misi berlaku untuk seluruh toko, jadi tampil siapa pun pelanggan yang dibuka. Cukup yang terakhir: sisanya ada di konsol.
   const runs = [...(opened ? await listLatestRuns(tx, eq(agentRuns.conversationId, opened.id), RUNS_SHOWN) : []), ...(await listLatestRuns(tx, eq(agentRuns.scope, "mission"), 1))];
-  runs.sort((one, other) => other.startedAt.getTime() - one.startedAt.getTime());
+  // Yang sedang dikerjakan paling atas, lalu yang terakhir berubah: misi bisa mulai lebih dulu dan selesai belakangan, karena
+  // sempat menunggu restu.
+  runs.sort((one, other) => isRunning(other) - isRunning(one) || lastChange(other) - lastChange(one));
   const chat = opened ? await listLatestMessages(tx, opened.id, MESSAGES_SHOWN) : [];
   const orders = await listRecentOrders(tx, customerId);
   const secrets = collectSecrets([customer, orders]);
@@ -68,10 +71,15 @@ export async function readStage(tx: Tx, customerId: string) {
       chat: chat.map(({ id, sender, body, createdAt }) => ({ id, sender, text: body, time: formatClock(createdAt) })),
       orders: await describeOrders(tx, orders),
       runs: await Promise.all(runs.map((run) => readTrace(tx, run, secrets))),
+      stuckRun: opened ? await readStuckRun(tx, opened, secrets) : null, // Yang dikabarkan selama percakapannya macet.
       contents: await readStoreContents(tx),
     },
   };
 }
+
+type Run = typeof agentRuns.$inferSelect;
+const isRunning = ({ status }: Run) => Number(status === "running");
+const lastChange = ({ startedAt, finishedAt }: Run) => (finishedAt ?? startedAt).getTime();
 
 async function readAgent(tx: Tx) {
   const [store] = await tx.select({ isPaused: tenants.agentPaused, blownBecause: tenants.pausedReason }).from(tenants);

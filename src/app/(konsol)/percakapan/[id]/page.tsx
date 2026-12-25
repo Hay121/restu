@@ -23,7 +23,7 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
 
   const { store, agent } = opened;
   const { chat, cards } = opened.content;
-  const { customerName, customerId, activity, latestRun, timeline, customer, orders } = chat;
+  const { customerName, customerId, activity, newsRun, timeline, customer, orders } = chat;
   const isPressing = activity === "stuck" || activity === "working" || activity === "stopping";
   return (
     <Page
@@ -45,7 +45,7 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
           </ChatWindow>
         </div>
         <div className="min-w-0 lg:col-start-2">
-          {!isPressing && activity !== "waiting" && latestRun && <ChatNews chat={chat} />}
+          {!isPressing && activity !== "waiting" && newsRun && <ChatNews chat={chat} />}
           <CustomerOrders customer={customer} orders={orders} />
         </div>
       </div>

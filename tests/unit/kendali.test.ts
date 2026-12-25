@@ -99,8 +99,28 @@ describe("kabar run terakhir", () => {
   const message = (sender: "customer" | "system") => ({ id: "m1", sender, text: "Halo", time: "12.00" });
 
   it("mengaku sudah memberi tahu pelanggan hanya bila pesannya memang ada", () => {
-    expect(showDesk({ activity: "stuck", runs: [failed], chat: [message("system")] })).toContain("jatah AI hari ini sudah habis. Pelanggan sudah diberi tahu.");
-    expect(showDesk({ activity: "stuck", runs: [failed], chat: [message("customer")] })).not.toContain("diberi tahu");
+    expect(showDesk({ activity: "stuck", stuckRun: failed, chat: [message("system")] })).toContain("jatah AI hari ini sudah habis. Pelanggan sudah diberi tahu.");
+    expect(showDesk({ activity: "stuck", stuckRun: failed, chat: [message("customer")] })).not.toContain("diberi tahu");
+  });
+
+  // Pembayarannya gagal diurus, lalu pelanggannya menulis lagi dan dijawab seperti biasa.
+  it("yang belum beres dikabarkan dari run yang macet, bukan dari jawaban terakhir", () => {
+    const stuckRun = run({ trigger: "payment_event", status: "failed", error: "jatah AI hari ini sudah habis" });
+    const shown = showDesk({ activity: "stuck", runs: [run({ summary: "Jam buka dijawab." })], stuckRun });
+    expect(shown).toMatch(/Belum berhasil .*jatah AI hari ini sudah habis\. .*Coba lagi/);
+    expect(shown).not.toContain("Jam buka dijawab.");
+  });
+
+  it("run yang selesai tanpa kurir tidak disebut beres", () => {
+    const shown = showDesk({ activity: "stuck", stuckRun: run({ trigger: "payment_event", summary: "Pemilik mau mencoba lagi nanti." }) });
+    expect(shown).toMatch(/Belum selesai .*Pesanannya sudah lunas, tetapi kurirnya belum dipesan\. Pemilik mau mencoba lagi nanti\. .*Coba lagi/);
+    expect(shown).not.toContain("Dikerjakan otomatis");
+  });
+
+  it("yang macet tanpa run pun tidak mengaku sedang dikerjakan", () => {
+    const shown = showDesk({ activity: "stuck" });
+    expect(shown).toMatch(/Belum selesai .*Restu berhenti sebelum selesai\. .*Coba lagi/);
+    expect(shown).not.toContain("Sedang dikerjakan");
   });
 
   // Pesan otomatis terakhirnya "Sebentar ya, Kak", dari saat kartunya dibuat. Penarikannya sendiri tidak dikabarkan.
@@ -110,6 +130,15 @@ describe("kabar run terakhir", () => {
     expect(withCard("cancelled", "toko dijeda pemilik")).toContain("Restu berhenti karena toko dijeda pemilik.");
     expect(withCard("cancelled", "toko dijeda pemilik")).not.toContain("diberi tahu");
     expect(withCard("expired", "waktu restu habis")).toContain("waktu restu habis. Pelanggan sudah diberi tahu.");
+  });
+
+  // Pesan otomatisnya "Pembayaran sudah kami terima", dari saat kartunya dibuat. Penundaannya tidak dikabarkan.
+  it("yang kartu kurirnya habis waktu tidak disebut sudah diberi tahu", () => {
+    const events = [toolEvent({ approval: { status: "expired" } as ToolEvent["approval"] })];
+    const stuckRun = run({ trigger: "payment_event", status: "cancelled", error: "waktu restu habis", events });
+    const shown = showDesk({ activity: "stuck", stuckRun, chat: [message("system")] });
+    expect(shown).toContain("Restu berhenti karena waktu restu habis.");
+    expect(shown).not.toContain("diberi tahu");
   });
 
   describe("misi, bila itu yang paling baru", () => {
@@ -136,7 +165,7 @@ describe("kabar run terakhir", () => {
 
     it("tidak menutupi percakapan yang urusannya belum beres", () => {
       const done = mission({ summary: "Dua pengingat terkirim." });
-      const stuck = showDesk({ activity: "stuck", runs: [done, failed] });
+      const stuck = showDesk({ activity: "stuck", runs: [done, failed], stuckRun: failed });
       expect(stuck).toMatch(/Belum berhasil .*Coba lagi/);
       expect(stuck).not.toContain("Dua pengingat terkirim.");
       expect(showDesk({ activity: "working", runs: [done] })).toMatch(/Sedang dikerjakan .*Restu membaca pesan pelanggan\./);
@@ -144,7 +173,7 @@ describe("kabar run terakhir", () => {
   });
 
   it("Coba lagi hanya ditawarkan bila agen tidak akan mencobanya sendiri", () => {
-    expect(showDesk({ activity: "stuck", runs: [failed] })).toContain("Coba lagi");
+    expect(showDesk({ activity: "stuck", stuckRun: failed })).toContain("Coba lagi");
     for (const activity of ["idle", "working"] as const) expect(showDesk({ activity, runs: [failed] })).not.toContain("Coba lagi");
   });
 

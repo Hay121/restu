@@ -3,6 +3,7 @@ import { agentRuns, agentSteps, approvals, conversations, customers, orders } fr
 import type { Tx } from "../../db/tenant.ts";
 import { formatSpan, formatWib } from "../../lib/time.ts";
 import { isQuestion } from "../approvals/seal.ts";
+import type { Activity } from "../runtime/conversations.ts";
 import { collectSecrets, maskPrivate } from "./mask.ts";
 import { readTrace } from "./read.ts";
 
@@ -22,6 +23,18 @@ export async function listActiveRuns(tx: Tx) {
       return { id, goal, startedAt: run.startedAt, lastStep: events.filter((event) => event.kind === "tool").at(-1)?.sentence ?? null };
     }),
   );
+}
+
+type Conversation = { id: string; activity: Activity; stuckRunId: string | null };
+
+// Run yang membuat sebuah percakapan berhenti: urusan pembayaran atau kiriman yang belum beres, selain itu yang terakhir
+// gagal atau dihentikan. Bisa jauh lebih lama daripada run terbarunya. null bila percakapannya tidak macet.
+export async function readStuckRun(tx: Tx, { id, activity, stuckRunId }: Conversation, knownSecrets: string[]) {
+  if (activity !== "stuck") return null;
+  const hasStopped = and(eq(agentRuns.conversationId, id), inArray(agentRuns.status, ["failed", "cancelled"]));
+  const isCause = stuckRunId ? eq(agentRuns.id, stuckRunId) : hasStopped;
+  const [run] = await tx.select().from(agentRuns).where(isCause).orderBy(desc(agentRuns.startedAt)).limit(1);
+  return run ? readTrace(tx, run, knownSecrets) : null;
 }
 
 // Semua yang pernah dikerjakan agen, terbaru di atas, dengan restu yang diminta dan larangan yang ditemuinya.

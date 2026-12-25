@@ -33,7 +33,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   const othersAwaiting = awaitingReply.filter((customer) => customer.customerId !== customerId);
   // Selama run-nya menunggu, yang tampil kartunya, bukan kabarnya.
   const { run, activity } = newsworthy(stage);
-  const hasNews = activity === "working" || activity === "stopping" || (run !== undefined && run.status !== "waiting_approval");
+  const hasNews = activity === "working" || activity === "stopping" || activity === "stuck" || (run !== undefined && run.status !== "waiting_approval");
   const isTakenOver = conversation?.isTakenOver === true;
   // Balasan yang sedang ditulis, menurut percakapannya. Tidak hilang saat pelanggan lain dibuka.
   const [replies, setReplies] = useState<Record<string, string>>({});
@@ -125,9 +125,10 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   );
 }
 
-// Yang dikabarkan: percakapan yang dibuka selama urusannya belum beres, selain itu run yang paling baru, termasuk misi.
-function newsworthy({ activity, runs, agent }: StageView): Pick<StageView, "activity"> & { run: StageView["runs"][number] | undefined } {
+// Yang dikabarkan: percakapan yang dibuka selama urusannya belum beres, selain itu run teratas di Jejak, termasuk misi.
+function newsworthy({ activity, runs, stuckRun, agent }: StageView): Pick<StageView, "activity"> & { run: StageView["runs"][number] | undefined } {
   const [latest] = runs;
+  if (activity === "stuck") return { activity, run: stuckRun ?? undefined };
   if (activity !== "idle" && activity !== "waiting") return { activity, run: runs.find(({ trigger }) => trigger !== "owner_mission") };
   if (latest?.status === "running") return { activity: agent.isPaused ? "stopping" : "working", run: latest };
   return { activity, run: latest };

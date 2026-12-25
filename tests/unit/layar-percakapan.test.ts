@@ -59,7 +59,7 @@ describe("isi percakapan", () => {
 });
 
 describe("kaki percakapan", () => {
-  const chat = { id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle" as const, latestRun: null, timeline: [] };
+  const chat = { id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle" as const, newsRun: null, timeline: [] };
   const footer = (change: Partial<typeof chat> | object = {}, isPaused = false) => textOf(markupOf(ChatFooter, { chat: { ...chat, ...change }, isPaused }));
 
   it("selama dipegang pemilik ada kotak balasan, tanpa itu ada keterangan siapa yang membalas", () => {
@@ -70,8 +70,8 @@ describe("kaki percakapan", () => {
   });
 
   it("yang berhenti sebelum selesai menyebut sebabnya dan bisa dicoba lagi", () => {
-    const latestRun = { status: "failed", error: "jatah AI habis", events: [], finishedAt: now.toISOString(), summary: null };
-    const news = markupOf(ChatNews, { chat: { ...chat, activity: "stuck", latestRun: latestRun as unknown as ChatView["latestRun"] } });
+    const newsRun = { status: "failed", error: "jatah AI habis", events: [], finishedAt: now.toISOString(), summary: null };
+    const news = markupOf(ChatNews, { chat: { ...chat, activity: "stuck", newsRun: newsRun as unknown as ChatView["newsRun"] } });
     expect(textOf(news)).toMatch(/Belum berhasil .*Restu berhenti karena jatah AI habis\. .*Coba lagi/);
     expect(footer({ activity: "stuck" })).toContain("Restu berhenti sebelum selesai. Ambil alih kalau kamu mau membalas sendiri.");
   });
