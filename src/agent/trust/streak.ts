@@ -10,14 +10,15 @@ export type Pattern = Pick<Counts, "streak" | "lastRejectedAt"> & { patternKey: 
 
 // Naik Kepercayaan (PRD §5.7). Semuanya fungsi murni tanpa LLM: angka yang sama selalu memberi usulan yang sama.
 // Hanya persetujuan tanpa ubahan yang menambah rentetan. Mengubah angkanya berarti pemilik belum setuju dengan pilihan agen.
-export function countDecision(before: Counts, verdict: Verdict, now: Date): Counts {
+// Hasilnya hanya hitungan yang berubah.
+export function countDecision(before: Omit<Counts, "lastRejectedAt">, verdict: Verdict, now: Date): Partial<Counts> {
   switch (verdict) {
     case "approved":
-      return { ...before, streak: before.streak + 1, approved: before.approved + 1 };
+      return { streak: before.streak + 1, approved: before.approved + 1 };
     case "edited_approved":
-      return { ...before, streak: 0, edited: before.edited + 1 };
+      return { streak: 0, edited: before.edited + 1 };
     case "rejected":
-      return { ...before, streak: 0, rejected: before.rejected + 1, lastRejectedAt: now };
+      return { streak: 0, rejected: before.rejected + 1, lastRejectedAt: now };
   }
 }
 

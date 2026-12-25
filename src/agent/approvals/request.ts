@@ -17,6 +17,7 @@ import { sendNotice } from "../runtime/notice.ts";
 import { unsettledSince } from "../runtime/questions.ts";
 import { readStopReason, type RunState } from "../runtime/state.ts";
 import type { ToolCard } from "../tools/tool.ts";
+import { bandOf, patternKeyOf } from "../trust/limits.ts";
 import { sealOf } from "./seal.ts";
 
 const WAITING = "Sebentar ya, Kak. Aku konfirmasi dulu ke pemilik toko.";
@@ -53,6 +54,7 @@ export function requestApproval(lock: RunLock, state: RunState, { call, decision
         ...request,
         ruleId: decision.ruleId,
         policyReason: decision.reason,
+        patternKey: decision.over && patternKeyOf(bandOf(decision.over)),
         seal: sealOf(request),
         expiresAt: addMinutes(new Date(), mandate.approval.ttl_minutes),
       })

@@ -61,6 +61,7 @@ const variables = z.object({
   BOUNDARY_RUNS_PER_IP_PER_HOUR: positiveInt.default(120),
   INVOICE_TTL_HOURS: positiveInt.default(96),
   DRAFT_TTL_HOURS: positiveInt.default(2),
+  TRUST_STREAK_TARGET: positiveInt.default(5),
 
   ALLOW_SIM_FALLBACK: trueOrFalse.default(false),
   LLM_MODE: z.enum(["live", "fake"], { error: "pilih live atau fake" }).default("fake"),
@@ -84,6 +85,7 @@ const variables = z.object({
 
   FEATURE_BOUNDARY_LAB: trueOrFalse.default(true),
   FEATURE_TRANSFER_PROOF: trueOrFalse.default(true),
+  FEATURE_TRUST: trueOrFalse.default(true),
   FEATURE_TELEGRAM: trueOrFalse.default(false),
   TELEGRAM_BOT_TOKEN: botToken.optional(),
   TELEGRAM_WEBHOOK_SECRET: text.regex(/^[\w-]{32,256}$/, "32 sampai 256 huruf, angka, garis bawah, atau tanda hubung").optional(),

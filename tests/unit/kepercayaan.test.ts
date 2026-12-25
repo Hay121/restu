@@ -75,14 +75,14 @@ describe("batas yang dilewati ditulis di keputusannya", () => {
 
 describe("menghitung keputusan pemilik", () => {
   const now = new Date("2026-12-25T05:00:00Z");
-  const before = { streak: 4, approved: 6, edited: 1, rejected: 2, lastRejectedAt: new Date("2026-12-01T05:00:00Z") };
+  const before = { streak: 4, approved: 6, edited: 1, rejected: 2 };
 
   it.each([
-    ["approved", { ...before, streak: 5, approved: 7 }],
-    ["edited_approved", { ...before, streak: 0, edited: 2 }],
-    ["rejected", { ...before, streak: 0, rejected: 3, lastRejectedAt: now }],
-  ] as const)("%s", (verdict, after) => {
-    expect(countDecision(before, verdict, now)).toEqual(after);
+    ["approved", { streak: 5, approved: 7 }],
+    ["edited_approved", { streak: 0, edited: 2 }],
+    ["rejected", { streak: 0, rejected: 3, lastRejectedAt: now }],
+  ] as const)("%s", (verdict, changed) => {
+    expect(countDecision(before, verdict, now)).toEqual(changed);
   });
 });
 

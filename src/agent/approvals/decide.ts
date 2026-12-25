@@ -10,6 +10,8 @@ import { sendNotice } from "../runtime/notice.ts";
 import { contextOf, readState, readStopReason } from "../runtime/state.ts";
 import { findTool } from "../tools/registry.ts";
 import type { Tool } from "../tools/tool.ts";
+import { updateTrust } from "../trust/record.ts";
+import type { Verdict } from "../trust/streak.ts";
 import { canonical, isQuestion, isSealed, sealOf, type Approval } from "./seal.ts";
 
 // value: isian di kartunya, misalnya persen diskon atau daftar pesannya. Kosong berarti disetujui apa adanya. Untuk pertanyaan, isinya jawabannya.
@@ -125,8 +127,9 @@ async function takePending(tx: Tx, approvalId: string): Promise<Pending | null> 
 }
 
 // Pemilik sudah memutuskan. Run-nya dibangunkan, dan pekerjanya yang mengerjakan atau menyampaikan hasilnya.
-async function wake(tx: Tx, approval: Pending, outcome: Outcome) {
+async function wake(tx: Tx, approval: Pending, outcome: Outcome & { status: Verdict }) {
   await record(tx, approval, outcome);
+  await updateTrust(tx, approval, outcome.status);
   await tx.update(agentRuns).set({ status: "running" }).where(eq(agentRuns.id, approval.runId));
   return { status: outcome.status, conversationId: approval.run.conversationId };
 }
