@@ -1,8 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { products, stockMovements } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { recordAudit } from "../audit/record.ts";
 import { BusinessError } from "../errors.ts";
 import { lockProducts, type Product } from "./find.ts";
+import type { StockChange } from "./stock-sheet.ts";
 
 type StockLine = { productId: string; qty: number };
 type Cause = { tenantId: string; orderId: string; actor: "agent" | "system" };
@@ -57,6 +59,32 @@ export async function returnToStock(tx: Tx, cause: Cause, lines: StockLine[]) {
     await tx.update(products).set({ stock: sql`${products.stock} + ${qty}` }).where(eq(products.id, productId));
     await recordMovement(tx, cause, { productId, delta: qty, reason: "refund" });
   }
+}
+
+type Import = { tenantId: string; runId: string; approvalId: string | null; file: { id: string; name: string } };
+
+// Stok menurut hitungan pemilik. Yang sudah berubah sejak dibandingkan tidak ditimpa, karena penjualan di antaranya akan
+// hilang dari catatan.
+export async function adjustStock(tx: Tx, { tenantId, runId, approvalId, file }: Import, changes: StockChange[]) {
+  const wanted = new Map(changes.map((change) => [change.productId, change]));
+  for (const product of await lockProducts(tx, [...wanted.keys()])) {
+    const { before = 0, after = 0 } = wanted.get(product.id) ?? {};
+    if (product.stock !== before || after < product.reserved) {
+      throw new BusinessError("STOCK_CHANGED", `Stok ${product.name} baru saja berubah, jadi belum ada yang diperbarui. Baca lagi berkasnya, lalu minta restu lagi.`);
+    }
+    await tx.update(products).set({ stock: after }).where(eq(products.id, product.id));
+    await tx.insert(stockMovements).values({ tenantId, productId: product.id, delta: after - before, reason: "adjust", refType: "file", refId: file.id, actor: "agent" });
+  }
+  await recordAudit(tx, {
+    tenantId,
+    actorType: "agent",
+    actorId: runId,
+    action: "stock.adjusted",
+    entityType: "run",
+    entityId: runId,
+    summary: `Stok ${changes.length} barang diperbarui dari ${file.name}`,
+    data: { approval_id: approvalId, changes: changes.map(({ sku, before, after }) => ({ sku, before, after })) },
+  });
 }
 
 async function recordMovement(

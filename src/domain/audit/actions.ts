@@ -43,6 +43,8 @@ export const AUDIT_ACTIONS = {
   "order.refunded": "Refund dibuat",
   "order.refund_succeeded": "Refund sampai",
   "order.refund_failed": "Refund gagal",
+  "stock.file_uploaded": "Berkas stok diunggah",
+  "stock.adjusted": "Stok diperbarui",
   "mission.started": "Misi diberikan",
   "report.created": "Rekap dibuat",
   "run.completed": "Pekerjaan selesai",

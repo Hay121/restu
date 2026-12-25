@@ -127,6 +127,20 @@ export function courierRule({ costIdr, paidIdr, cancelledTimes, hasLeftStore, is
   return { kind: "ALLOW", ruleId: "MND-SHIP" };
 }
 
+// before dan after: isi rak, termasuk yang sudah dipesan pelanggan (reserved).
+export function stockRule(changes: { name: string; before: number; after: number; reserved: number }[], { stock }: Mandate): Decision {
+  const short = changes.filter(({ after, reserved }) => after < reserved);
+  if (short.length > 0) {
+    const list = short.map(({ name, after, reserved }) => `${name} menjadi ${after}, padahal ${reserved} sudah dipesan`).join("; ");
+    return { kind: "DENY", ruleId: "INV-07", reason: `Stok tidak boleh di bawah yang sudah dipesan pelanggan: ${list}. Keluarkan dengan skip_skus, lalu sebut di laporanmu.` };
+  }
+  const limit = stock.auto_adjust_max_units;
+  const largest = Math.max(...changes.map(({ before, after }) => Math.abs(after - before)));
+  if (largest <= limit) return { kind: "ALLOW", ruleId: "MND-STOCK" };
+  const reason = limit > 0 ? `Selisih terbesarnya ${largest}, di atas batas otomatis ${limit}.` : "Setiap perubahan stok perlu restu.";
+  return { kind: "REQUIRE_APPROVAL", ruleId: "MND-STOCK", reason };
+}
+
 // Pertanyaan selalu sampai ke pemilik di tingkat mana pun, karena yang dicari memang jawabannya.
 export const questionRule = (): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "TANYA-PEMILIK", reason: "Hanya pemilik yang bisa menjawabnya." });
 

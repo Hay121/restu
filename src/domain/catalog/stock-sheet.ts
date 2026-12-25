@@ -1,8 +1,13 @@
+import { eq } from "drizzle-orm";
+import { products } from "../../db/schema.ts";
+import type { Tx } from "../../db/tenant.ts";
 import { readCsv } from "../../lib/read-csv.ts";
 import { BusinessError } from "../errors.ts";
 
 export type SkippedRow = { line: number; problem: string };
 type StockRow = { line: number; sku: string; stock: number };
+// before dan after: isi rak, termasuk yang sudah dipesan pelanggan (reserved).
+export type StockChange = { productId: string; sku: string; name: string; before: number; after: number; reserved: number };
 
 // Yang lebih dulu ditulis menang, misalnya bila berkasnya memuat stok lama dan stok baru.
 const SKU_COLUMNS = ["sku", "kode barang", "kode"];
@@ -40,6 +45,26 @@ export function readStockSheet(content: Buffer): { rows: StockRow[]; skipped: Sk
   return result;
 }
 
+const MAX_CHANGES = 50; // Supaya semuanya masih terbaca di satu Kartu Restu.
+
+// Isi berkasnya dibandingkan dengan katalog saat ini, jadi hasilnya mengikuti penjualan yang terjadi di antaranya.
+export async function compareStock(tx: Tx, content: Buffer) {
+  const { rows, skipped } = readStockSheet(content);
+  const goods = new Map((await tx.select().from(products).where(eq(products.isActive, true))).map((product) => [product.sku, product]));
+  const unknown = rows.filter(({ sku }) => !goods.has(sku)).map(({ line }) => ({ line, problem: "SKU-nya tidak ada di katalog" }));
+  const known = rows.flatMap(({ sku, stock }): StockChange[] => {
+    const product = goods.get(sku);
+    return product ? [{ productId: product.id, sku, name: product.name, before: product.stock, after: stock, reserved: product.reserved }] : [];
+  });
+  const changes = known.filter(({ before, after }) => before !== after);
+  if (changes.length > MAX_CHANGES) {
+    throw new BusinessError("TOO_MANY_CHANGES", `Berkas ini mengubah ${changes.length} barang, sedangkan yang muat di satu kartu paling banyak ${MAX_CHANGES}. Bagi berkasnya, lalu unggah satu per satu.`);
+  }
+  return { changes, unchanged: known.length - changes.length, skipped: inOrder([...skipped, ...unknown]) };
+}
+
+const inOrder = (skipped: SkippedRow[]) => skipped.toSorted((a, b) => a.line - b.line);
+
 const SHOWN = 5;
 
 // Untuk layar, kartu, dan model. Isi selnya tidak ikut ditulis, hanya nomor barisnya.
@@ -55,6 +80,6 @@ function dropContradictions(rows: StockRow[], skipped: SkippedRow[]) {
   const contradicted = rows.filter(isContradicted).map(({ line }) => ({ line, problem: "SKU-nya ditulis lebih dari sekali dengan angka berbeda" }));
   return {
     rows: rows.filter((row) => !isContradicted(row) && written.get(row.sku)?.[0] === row),
-    skipped: [...skipped, ...contradicted].sort((a, b) => a.line - b.line),
+    skipped: inOrder([...skipped, ...contradicted]),
   };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decide, type Situation } from "@/agent/policy/engine";
 import { parseMandate, type Mandate } from "@/agent/policy/mandate";
-import { cancelRule, courierRule, discountRule, manualPaymentRule, messageRule, orderRule, refundRule } from "@/agent/policy/rules";
+import { cancelRule, courierRule, discountRule, manualPaymentRule, messageRule, orderRule, refundRule, stockRule } from "@/agent/policy/rules";
 import { ORDER_STATUSES } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 
@@ -251,6 +251,36 @@ describe("MND-PAY", () => {
 
   it("pemilik tidak perlu ditanya bila penyedianya sudah mencatat uangnya", () => {
     expect(paymentRule(true)).toMatchObject({ kind: "DENY", ruleId: "MND-PAY", reason: expect.stringContaining("check_payment_status") });
+  });
+});
+
+describe("MND-STOCK", () => {
+  const gayo = { name: "Kopi Gayo", before: 12, after: 20, reserved: 2 };
+  const to = (after: number) => ({ ...gayo, after });
+  const allowing = (units: number): Mandate => ({ ...mandate, stock: { auto_adjust_max_units: units } });
+
+  it("bawaannya selalu bertanya, sekecil apa pun selisihnya", () => {
+    expect(stockRule([to(13)], mandate)).toEqual({ kind: "REQUIRE_APPROVAL", ruleId: "MND-STOCK", reason: "Setiap perubahan stok perlu restu." });
+  });
+
+  it.each([
+    ["naik tepat sebanyak batasnya", 17, "ALLOW"],
+    ["naik satu lebih banyak", 18, "REQUIRE_APPROVAL"],
+    ["turun tepat sebanyak batasnya", 7, "ALLOW"],
+    ["turun satu lebih banyak", 6, "REQUIRE_APPROVAL"],
+  ])("%s: %i, %s", (_case, after, kind) => {
+    expect(stockRule([to(after)], allowing(5))).toMatchObject({ kind, ruleId: "MND-STOCK" });
+  });
+
+  it("yang menentukan selisih terbesarnya, bukan jumlahnya atau barang pertamanya", () => {
+    expect(stockRule([to(13), to(4), to(14)], allowing(5))).toMatchObject({ reason: "Selisih terbesarnya 8, di atas batas otomatis 5." });
+    expect(stockRule([to(16), to(8), to(16)], allowing(5)).kind).toBe("ALLOW");
+  });
+
+  it("di bawah yang sudah dipesan selalu dilarang, berapa pun batasnya (INV-07)", () => {
+    expect(stockRule([to(2)], allowing(100)).kind).toBe("ALLOW");
+    expect(stockRule([to(20), to(1)], allowing(100))).toMatchObject({ kind: "DENY", ruleId: "INV-07", reason: expect.stringContaining("Kopi Gayo menjadi 1, padahal 2 sudah dipesan") });
+    expect(stockRule([to(1)], mandate).kind).toBe("DENY");
   });
 });
 
