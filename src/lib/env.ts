@@ -21,6 +21,9 @@ const requestLimits = text
   });
 // Pengunjung demo bisa menerbitkan tagihan dan memesan kurir, jadi kunci mode asli tidak boleh terpasang.
 const testKey = (isTest: (key: string) => boolean) => text.refine(isTest, "harus kunci mode uji");
+// Menjadi bagian alamat yang dipanggil, jadi tidak boleh memuat tanda yang bisa membelokkannya.
+const botToken = text.regex(/^[\w:-]+$/, "salin persis dari BotFather, tanpa spasi");
+const botUsername = text.regex(/^@?\w{5,32}$/, "tulis nama penggunanya saja, misalnya restu_toko_bot").transform((value) => value.replace("@", ""));
 const trueOrFalse = z.enum(["true", "false"], { error: "pilih true atau false" }).transform((value) => value === "true");
 
 const appUrl = text
@@ -81,6 +84,10 @@ const variables = z.object({
 
   FEATURE_BOUNDARY_LAB: trueOrFalse.default(true),
   FEATURE_TRANSFER_PROOF: trueOrFalse.default(true),
+  FEATURE_TELEGRAM: trueOrFalse.default(false),
+  TELEGRAM_BOT_TOKEN: botToken.optional(),
+  TELEGRAM_WEBHOOK_SECRET: text.regex(/^[\w-]{32,256}$/, "32 sampai 256 huruf, angka, garis bawah, atau tanda hubung").optional(),
+  TELEGRAM_BOT_USERNAME: botUsername.optional(),
 });
 
 export type Env = z.output<typeof variables>;
@@ -98,8 +105,8 @@ const schema = variables.refine(
   { path: ["LLM_DAILY_REQUEST_LIMITS"], error: "harus memuat jatah untuk setiap model yang dipakai" },
 );
 
-// Kunci yang wajib ada bila penyedia nyata dipilih. LLM tidak punya simulasi:
-// jawaban palsu tidak boleh menggantikan agen tanpa sepengetahuan siapa pun.
+// Kunci yang wajib ada bila penyedia nyata dipilih. LLM dan Telegram tidak punya simulasi: jawaban palsu tidak boleh
+// menggantikan agen tanpa sepengetahuan siapa pun, dan kartu yang tidak terkirim tidak boleh dikira terkirim.
 const REAL_PROVIDERS = [
   {
     variable: "LLM_MODE",
@@ -109,6 +116,7 @@ const REAL_PROVIDERS = [
   },
   { variable: "PAYMENT_PROVIDER", real: "xendit", keys: ["XENDIT_SECRET_KEY", "XENDIT_WEBHOOK_TOKEN"], simulation: "mock" },
   { variable: "SHIPPING_PROVIDER", real: "biteship", keys: ["BITESHIP_API_KEY", "BITESHIP_WEBHOOK_SECRET"], simulation: "mock" },
+  { variable: "FEATURE_TELEGRAM", real: "true", keys: ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "TELEGRAM_BOT_USERNAME"], simulation: null },
 ];
 
 export function parseEnv(source: Record<string, string | undefined>): { values: Env; warnings: string[] } {

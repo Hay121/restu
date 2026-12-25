@@ -75,6 +75,9 @@ describe("penyedia luar", () => {
     ["PAYMENT_PROVIDER", "xendit", "XENDIT_WEBHOOK_TOKEN"],
     ["SHIPPING_PROVIDER", "biteship", "BITESHIP_API_KEY"],
     ["SHIPPING_PROVIDER", "biteship", "BITESHIP_WEBHOOK_SECRET"],
+    ["FEATURE_TELEGRAM", "true", "TELEGRAM_BOT_TOKEN"],
+    ["FEATURE_TELEGRAM", "true", "TELEGRAM_WEBHOOK_SECRET"],
+    ["FEATURE_TELEGRAM", "true", "TELEGRAM_BOT_USERNAME"],
   ])("%s=%s mewajibkan %s", (variable, provider, key) => {
     expect(() => parseEnv({ ...CORE, [variable]: provider })).toThrow(key);
   });
@@ -133,6 +136,43 @@ describe("Biteship", () => {
 
   it("menolak rahasia webhook yang mudah ditebak", () => {
     expect(() => parseEnv({ ...ready, BITESHIP_WEBHOOK_SECRET: "x".repeat(31) })).toThrow("BITESHIP_WEBHOOK_SECRET: minimal 32 byte");
+  });
+});
+
+describe("Telegram", () => {
+  const ready = {
+    ...CORE,
+    FEATURE_TELEGRAM: "true",
+    TELEGRAM_BOT_TOKEN: "110201543:uji-token_bot",
+    TELEGRAM_WEBHOOK_SECRET: "telegram-".padEnd(32, "x"),
+    TELEGRAM_BOT_USERNAME: "@restu_uji_bot",
+  };
+
+  it("mati selama tidak dinyalakan, dan kuncinya tidak diminta", () => {
+    expect(parseEnv(CORE)).toMatchObject({ values: { FEATURE_TELEGRAM: false }, warnings: [] });
+  });
+
+  it("nama botnya boleh ditulis dengan @, karena begitulah BotFather menampilkannya", () => {
+    expect(parseEnv(ready).values).toMatchObject({ FEATURE_TELEGRAM: true, TELEGRAM_BOT_USERNAME: "restu_uji_bot" });
+  });
+
+  it("yang menyala tanpa kunci tidak dimatikan diam-diam", () => {
+    expect(() => parseEnv({ ...CORE, FEATURE_TELEGRAM: "true", ALLOW_SIM_FALLBACK: "true" })).toThrow("wajib diisi karena FEATURE_TELEGRAM=true");
+  });
+
+  // Tokennya menjadi bagian alamat yang dipanggil, jadi tidak boleh bisa membelokkannya.
+  it.each(["110201543:uji/../lain", "110201543:uji?x=1", "110201543:uji lain", "bot#1"])("menolak token yang salah salin: %s", (token) => {
+    const read = () => parseEnv({ ...ready, TELEGRAM_BOT_TOKEN: token });
+    expect(read).toThrow("TELEGRAM_BOT_TOKEN: salin persis dari BotFather");
+    expect(read).not.toThrow(token);
+  });
+
+  it.each([["terlalu pendek", "x".repeat(31)], ["terlalu panjang", "x".repeat(257)], ["memuat huruf yang ditolak Telegram", "x".repeat(32) + "!"]])("menolak rahasia webhook yang %s", (_case, secret) => {
+    expect(() => parseEnv({ ...ready, TELEGRAM_WEBHOOK_SECRET: secret })).toThrow("TELEGRAM_WEBHOOK_SECRET: 32 sampai 256 huruf");
+  });
+
+  it.each(["https://t.me/restu_uji_bot", "bot", "restu uji bot"])("menolak yang bukan nama bot: %s", (username) => {
+    expect(() => parseEnv({ ...ready, TELEGRAM_BOT_USERNAME: username })).toThrow("TELEGRAM_BOT_USERNAME: tulis nama penggunanya saja");
   });
 });
 
