@@ -54,6 +54,7 @@ it("tiap jenis run hanya membaca tugas dan tool-nya sendiri", () => {
   const mission = instructionsAt({}, "mission");
   expect(customer).toContain("Pesanan berjalan begini");
   expect(customer).not.toContain("book_courier");
+  expect(customer).toContain("beri diskon sebesar yang diminta");
   expect(event).toContain("book_courier");
   for (const tool of ["upsert_draft_order", "apply_discount", "create_payment_link", "handover_to_human"]) expect(event).not.toContain(tool);
   expect(mission).toContain("query_orders");

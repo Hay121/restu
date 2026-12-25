@@ -18,6 +18,13 @@ it("rencana menghitung langkah yang dilewati atau gagal sebagai langkah yang sud
   expect(plan("done", "skipped", "failed", "in_progress")).toBe("Rencana: 3 dari 4 langkah selesai");
 });
 
+// Gemini pernah menawar turun sendiri ke batas otomatisnya, atau bertanya bebas. Pemiliknya jadi tidak tahu apa yang diminta.
+it("diskon yang diminta pelanggan diajukan apa adanya, walau di atas batas otomatis", () => {
+  const { description = "" } = specs.find(({ name }) => name === "apply_discount") ?? {};
+  expect(description).toContain("persis seperti yang diminta, juga bila di atas batas otomatis");
+  expect(description).toContain("Jangan menurunkannya sendiri");
+});
+
 it("pencarian pesanan diceritakan dengan kalimat, bukan nama status", () => {
   const search = (args: object, output: object | null = null) => describeCall("query_orders", { reason: "uji", ...args }, output);
   expect(search({ status: ["awaiting_payment"], older_than_hours: 24 }, { matched: 3 })).toBe("Mencari pesanan yang belum dibayar lebih dari 24 jam: 3 ditemukan");

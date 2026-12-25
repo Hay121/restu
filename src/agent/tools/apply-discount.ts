@@ -13,7 +13,9 @@ export const applyDiscount = defineTool({
   label: "Beri diskon",
   description:
     "Memberi diskon persen atas harga barang pada draf pesanan, menggantikan diskon sebelumnya. Pakai hanya bila pelanggan memintanya, " +
-    "sesudah drafnya disimpan dan sebelum ditagih. Tagihan dan pesannya dibuat di giliran berikutnya, sesudah kamu membaca total yang baru.",
+    "sesudah drafnya disimpan dan sebelum ditagih. Isi percent persis seperti yang diminta, juga bila di atas batas otomatis: " +
+    "sistem yang meminta restu pemilik, dan pemilik bisa mengubah angkanya. Jangan menurunkannya sendiri supaya tidak perlu restu. " +
+    "Tagihan dan pesannya dibuat di giliran berikutnya, sesudah kamu membaca total yang baru.",
   input: z.object({ reason, order_code: orderCode, percent: z.number().int().min(1).max(100) }),
   risk: "write_internal",
   scopes: ["customer"],
