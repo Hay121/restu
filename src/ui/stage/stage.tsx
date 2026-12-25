@@ -5,6 +5,7 @@ import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { ResetDemoButton } from "@/ui/reset-demo-button";
 import { AgentSwitch } from "./agent-switch";
+import { captionOf } from "./caption";
 import { Desk } from "./desk";
 import { Guide } from "./guide";
 import { StagePanels, type Tab } from "./panels";
@@ -161,7 +162,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
           tab={tab}
           onTab={openTab}
           countsFrom={`${customerId}-${isLoading}`}
-          hasCaption={isPresenting}
+          caption={isPresenting ? captionOf(stage) : null}
           onAnswer={(id) => {
             if (id) open(id);
             openTab("desk");

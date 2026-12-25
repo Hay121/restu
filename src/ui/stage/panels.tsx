@@ -4,7 +4,6 @@ import { useState, type ReactNode, type Ref } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { CaptionBar } from "@/ui/caption-bar";
 import { CallBar } from "./call-bar";
-import { captionOf } from "./caption";
 import { askingSentence, pausedNote } from "./sentences";
 
 const TABS = { phone: "Pelanggan", desk: "Pemilik", trace: "Jejak" };
@@ -17,14 +16,14 @@ type Props = {
   tab: Tab;
   onTab: (tab: Tab) => void;
   countsFrom: string; // Hitungan kejadian baru di tiap tab dimulai lagi begitu ini berganti.
-  hasCaption: boolean;
+  caption: string | null; // Teks penjelas. null: tidak ditampilkan.
   onAnswer: (customerId: string | null) => void;
   frameRef?: Ref<HTMLDivElement>;
   children?: ReactNode; // Di atas deretan tab.
 };
 
 // Ketiga panel berdampingan di layar lebar, dan satu per satu lewat tab di ponsel. Dipakai Panggung dan Mode Tur.
-export function StagePanels({ stage, panels, tab, onTab, countsFrom, hasCaption, onAnswer, frameRef, children }: Props) {
+export function StagePanels({ stage, panels, tab, onTab, countsFrom, caption, onAnswer, frameRef, children }: Props) {
   const { agent, chat, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   return (
@@ -32,7 +31,7 @@ export function StagePanels({ stage, panels, tab, onTab, countsFrom, hasCaption,
     <div ref={frameRef} className="flex h-[calc(100dvh-1.25rem)] min-h-120 scroll-mt-2 scroll-mb-3 flex-col gap-3 lg:contents">
       <div className="sticky top-2 z-10 grid gap-2 lg:contents">
         {children}
-        {agent.isPaused && !hasCaption && (
+        {agent.isPaused && caption === null && (
           <p aria-hidden className={`rounded-m px-4 py-2 text-sm font-semibold ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
             {pausedNote(agent)}
           </p>
@@ -56,7 +55,7 @@ export function StagePanels({ stage, panels, tab, onTab, countsFrom, hasCaption,
         <p role="status" className="sr-only">
           {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...awaitingReply.map(({ customerName: name }) => `${name} menunggu balasanmu.`)].join(" ")}
         </p>
-        {hasCaption && <CaptionBar text={captionOf(stage)} />}
+        {caption !== null && <CaptionBar text={caption} />}
         {tab !== "desk" && <CallBar pending={pending} awaitingReply={awaitingReply} onAnswer={onAnswer} />}
       </div>
       {/* Panel yang tabnya tertutup tidak tampak tetapi tetap punya ukuran, jadi Jejak tetap mengikuti langkah terbaru. */}
