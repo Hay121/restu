@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { GET as example } from "@/app/api/files/example/route";
 import { POST as upload } from "@/app/api/files/route";
 import { files, products } from "@/db/schema";
@@ -67,6 +67,8 @@ describe("mengunggah berkas stok", () => {
   });
 
   it("sepuluh berkas sehari, dan yang ditolak tidak ikut dihitung", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] }); // Jatahnya dihitung menurut jam dinding, jadi jamnya dihentikan.
+    onTestFinished(() => void vi.useRealTimers());
     for (let count = 0; count < 3; count++) expect((await send("bukan stok")).status).toBe(409);
     for (let count = 0; count < 10; count++) expect((await send(GOOD)).status).toBe(200);
     const response = await send(GOOD);

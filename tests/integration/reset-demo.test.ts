@@ -160,6 +160,8 @@ it("situs lain, pengunjung tanpa sesi, dan toko yang sudah terhapus ditolak", as
 });
 
 it("dibatasi sepuluh kali per jam untuk tiap toko, dan yang ditolak tidak mengubah apa pun", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] }); // Jatahnya dihitung menurut jam dinding, jadi jamnya dihentikan.
+  onTestFinished(() => void vi.useRealTimers());
   for (let time = 1; time <= 10; time += 1) expect((await press(store.storeId())).status).toBe(200);
   await store.say("Masih ada?");
   expect(await press(store.storeId())).toMatchObject({ status: 429, error: expect.stringContaining("10 kali") });
