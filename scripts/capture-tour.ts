@@ -6,12 +6,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { SCRIPT_MODEL_ID } from "../src/agent/llm/demo-script.ts";
+import type { Health } from "../src/agent/health.ts";
 import type { StageView } from "../src/agent/trace/stage.ts";
 import { GUIDE, type GuideStep } from "../src/domain/demo/scenarios.ts";
 import { changeBetween, type Frame, type Recording } from "../src/lib/recording.ts";
 import { visitorOf, type Visit } from "./visitor.ts";
 
-const { visit, stageOf } = visitorOf(new URL(process.argv[2] ?? "http://localhost:3000").origin);
+const { get, visit, stageOf } = visitorOf(new URL(process.argv[2] ?? "http://localhost:3000").origin);
 const folder = new URL("../src/app/tur/rekaman/", import.meta.url);
 // Ponsel siapa yang terlihat. Misi tagihnya mengirim pesan ke Fajar, jadi hasilnya ikut tampil.
 const PHONES: Record<number, string> = { 1: "Sari Wulandari", 2: "Dimas Aryo", 3: "Sari Wulandari", 5: "Fajar Nugroho" };
@@ -41,6 +42,7 @@ async function record({ number, text }: GuideStep, store: Visit): Promise<Record
   let view = await stage.sync(-1);
   const known = view.runs.map(({ id }) => id);
   const unpaid = view.orders.find(({ demoSteps }) => demoSteps.includes("pay"));
+  if (!text && !unpaid) throw new Error(`Langkah ${number}: tidak ada pesanan yang bisa dibayar dengan alat demo.`);
 
   const startedAt = Date.now();
   const frames: Frame<StageView>[] = [];
@@ -76,6 +78,9 @@ async function record({ number, text }: GuideStep, store: Visit): Promise<Record
   return { step: number, recordedAt: new Date(startedAt).toISOString(), models, frames };
 }
 
+// Alat demo "Pelanggan membayar" hanya bisa melunasi tagihan simulasi.
+const { checks }: Health = await (await get("/api/health")).json();
+if (checks.payments !== "simulasi") throw new Error("Rekaman ini butuh pembayaran simulasi. Pasang PAYMENT_PROVIDER=mock, pasang ulang situsnya, lalu coba lagi.");
 const store = await visit();
 if (store.location !== "/demo") throw new Error(`Toko demonya tidak terbuka, malah diarahkan ke ${store.location}.`);
 const recordings: Recording<StageView>[] = [];

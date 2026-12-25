@@ -58,7 +58,12 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
     setPlace({ chosen: position, round: round + 1, index: 0 });
     setPlaying(true);
     setTab(parts[position]?.command ? "desk" : "phone");
-    playButton.current?.focus(); // Tombol "Lanjut" hilang begitu ditekan.
+  }
+
+  // Tombolnya hilang begitu ditekan, jadi fokusnya dipindahkan. Yang memilih dari daftar tetap berada di daftarnya.
+  function continueTour() {
+    start(chosen + 1);
+    playButton.current?.focus();
   }
 
   const isOver = next === undefined;
@@ -121,7 +126,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
           <Icon size={16} strokeWidth={1.75} aria-hidden /> <span className="max-sm:sr-only">{label}</span>
         </button>
         {isOver && following && (
-          <button type="button" onClick={() => start(chosen + 1)} className={`${BUTTON} bg-tinta text-kertas max-sm:basis-full max-sm:justify-center`}>
+          <button type="button" onClick={continueTour} className={`${BUTTON} bg-tinta text-kertas max-sm:basis-full max-sm:justify-center`}>
             Lanjut: {following.title} <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
           </button>
         )}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { tourReason } from "@/agent/llm/status";
+import { tourReason, type TourReason } from "@/agent/llm/status";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, type Tx } from "@/db/tenant";
 import { listGuide, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
@@ -13,7 +13,6 @@ import { formatWib } from "@/lib/time";
 import { Logo } from "@/ui/logo";
 import { NoStore } from "@/ui/no-store";
 import { Stage } from "@/ui/stage/stage";
-import { TOUR_REASONS } from "@/ui/tour/reasons";
 import { TourLink } from "@/ui/tour/tour-link";
 
 export const metadata: Metadata = { title: "Panggung Demo" };
@@ -22,6 +21,9 @@ async function readDemo(tx: Tx) {
   const store = await openDemoStore(tx);
   return store && { store, view: (await readStage(tx, store.customerId)).view };
 }
+
+// Dibaca dari catatan saat halamannya dibuka, jadi AI-nya bisa saja sudah pulih.
+const AI_NEWS: Record<TourReason, string> = { jatah: "Kuota langsung hari ini habis.", gangguan: "AI-nya baru saja gagal menjawab." };
 
 export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const session = await readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
@@ -71,7 +73,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
         {problem && (
           <p className="flex flex-wrap items-center gap-x-3 rounded-m border border-garis-kuat bg-permukaan px-4 text-sm max-sm:pt-2">
             <span>
-              <strong>{TOUR_REASONS[problem]}</strong> Pesan dan perintah baru belum bisa dijawab.
+              <strong>{AI_NEWS[problem]}</strong> Pesan dan perintah baru mungkin belum dijawab.
             </span>
             <TourLink />
           </p>
