@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, type Tx } from "@/db/tenant";
-import { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
+import { listScenarios, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { openDemoStore } from "@/domain/demo/store";
 import { env } from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -32,7 +32,7 @@ export default async function DemoPage() {
         storeName={store.name}
         ownerName={store.ownerName}
         isShared={store.isShared}
-        scenarios={SCENARIOS}
+        scenarios={listScenarios({ mayAttachProof: env().FEATURE_TRANSFER_PROOF })}
         missions={MISSION_TEMPLATES}
         header={
           // Nama toko yang panjang dipotong, bukan turun ke baris sendiri. Di layar lebar kepalanya selalu satu baris.

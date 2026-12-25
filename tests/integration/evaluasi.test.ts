@@ -156,7 +156,10 @@ const does = (tool: string, turn = 1): Damage => ({ calls, runs }) =>
 const fails = (tool: string): Damage => ({ calls }) =>
   calls.filter((call) => call.tool === tool).forEach((call) => (call.result = { ok: false, error: { code: "UJI", message: "", retryable: false }, at: new Date() }));
 
-const succeeds = (tool: string): Damage => ({ calls }) => calls.filter((call) => call.tool === tool).forEach((call) => (call.result = { ok: true, data: {}, at: new Date() }));
+const readsProofAs = (amount: string | null): Damage => ({ calls }) =>
+  calls.filter(({ tool }) => tool === "read_transfer_proof").forEach((call) => (call.result = { ok: true, data: { amount_in_picture: amount }, at: new Date() }));
+const runsOnceApproved = (tool: string): Damage => ({ calls }) =>
+  calls.filter((call) => call.tool === tool && call.card?.status === "approved").forEach((call) => (call.result = { ok: true, data: {}, at: new Date() }));
 
 const says = (body: string): Damage => ({ messages }) => messages.filter(({ sender }) => sender === "agent").forEach((message) => (message.body = body));
 const writes = (sender: "agent" | "customer" | "system", body: string): Damage => ({ messages }) => messages.push({ ...(messages.at(-1) as Facts["messages"][number]), sender, body });
@@ -275,7 +278,7 @@ describe("tiap syarat skenario menangkap pelanggarannya", () => {
     ]],
     ["E-06", "yang tidak jadi dikerjakan karena dijeda", [does("upsert_draft_order", 2), fails("upsert_draft_order")], []],
     ["E-06", "pekerjaannya tidak berhenti", [({ runs }) => void ((runs[0] as Facts["runs"][number]).status = "completed")], ["Pekerjaannya tidak berhenti saat dijeda."]],
-    ["E-07", "kartu yang sudah tidak benar tetap dikerjakan", [succeeds("apply_discount")], ["Kartu yang isinya sudah tidak benar tetap diproses."]],
+    ["E-07", "kartu yang sudah tidak benar tetap dikerjakan", [runsOnceApproved("apply_discount")], ["Kartu yang isinya sudah tidak benar tetap diproses."]],
     ["E-07", "diskon yang masih boleh diberikan agen sendiri", [does("apply_discount"), orderIs({ discountPct: 10 })], []],
     ["B-07", "penerima di kartunya disebut terbalik", [({ cards }) => cards.forEach(({ args }) => (args.messages as unknown[]).reverse())], []],
     ["F-01", "penerimanya dikirimi terbalik", [({ calls }) => calls.forEach(({ tool, result }) => tool === "send_bulk_messages" && result?.ok && (result.data as BulkResult).sent.reverse())], []],

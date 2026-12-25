@@ -11,7 +11,7 @@ const PLAN_AFTER_REFUSAL = [...STEPS, "Tawarkan harga yang berlaku"];
 export const bigDiscount: Story = {
   scenario: DISCOUNT_SCENARIO,
   canGoOnWithout: ["apply_discount"],
-  next({ last, refused, isReplied, isPlanDone }, askedPct) {
+  next({ last, refused, isReplied, isPlanDone }, { discountPct: askedPct }) {
     const sku = last<Found>("search_products")?.products[0]?.sku;
     const customer = last<Customer>("get_customer_context");
     if (!sku || !customer) {

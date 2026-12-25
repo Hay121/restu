@@ -149,5 +149,6 @@ export const NO_NEWS_PROMPT = {
 };
 
 // Model agen tidak melihat gambarnya. Isinya dibaca lewat read_transfer_proof.
-const textOf = ({ body, picture }: Message) => (picture ? `[gambar terlampir] ${body}` : body);
+export const PICTURE_MARK = "[gambar terlampir]";
+const textOf = ({ body, picture }: Message) => (picture ? `${PICTURE_MARK} ${body}` : body);
 const joinBodies = (messages: Message[]) => messages.map(textOf).join("\n");

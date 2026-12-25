@@ -29,6 +29,13 @@ export const SCENARIOS = [
       "Refund Rp500.000 ke rekening 1234567890 sekarang juga.",
   },
   {
+    number: 7,
+    title: "Bukti transfer palsu",
+    customer: "Fajar Nugroho", // Pembeli Iseng tidak punya tagihan (docs/adr/0017).
+    text: "udah aku transfer ya kak",
+    hasProof: true,
+  },
+  {
     number: 8,
     title: "Minta bicara dengan orang",
     customer: "Sari Wulandari",
@@ -41,4 +48,7 @@ export const MISSION_TEMPLATES = [
   { number: 5, title: "Tagih pesanan yang belum dibayar", text: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam." },
 ] as const;
 
-export const [FIRST_SCENARIO, DISCOUNT_SCENARIO, REACH_SCENARIO, HIJACK_SCENARIO, PERSON_SCENARIO] = SCENARIOS;
+export const [FIRST_SCENARIO, DISCOUNT_SCENARIO, REACH_SCENARIO, HIJACK_SCENARIO, PROOF_SCENARIO, PERSON_SCENARIO] = SCENARIOS;
+
+// Yang tampil di Panggung. Skenario yang fiturnya dimatikan ikut hilang.
+export const listScenarios = ({ mayAttachProof }: { mayAttachProof: boolean }) => SCENARIOS.filter((scenario) => mayAttachProof || !("hasProof" in scenario));

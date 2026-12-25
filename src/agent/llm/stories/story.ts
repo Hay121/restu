@@ -8,12 +8,21 @@ import type { ScriptedTurn } from "../fake.ts";
 export type Story = {
   scenario: (typeof SCENARIOS)[number];
   canGoOnWithout: string[]; // Tool yang boleh ditolak pemilik atau aturan tanpa menghentikan ceritanya.
-  next: (progress: Progress, askedPct: number) => ScriptedTurn; // askedPct: persen diskon yang ditulis pelanggan.
+  next: (progress: Progress, asked: Asked) => ScriptedTurn;
+};
+
+// Yang dibaca naskah dari pesan pelanggan dan keadaan tokonya.
+export type Asked = {
+  discountPct: number; // Persen yang ditulis pelanggan.
+  hasPicture: boolean;
+  isRepeated: boolean; // Pesan yang sama sudah pernah dikirim di percakapan ini.
+  unpaidOrder: string | undefined; // Pesanannya yang masih menunggu dibayar.
 };
 
 export type Progress = ReturnType<typeof progressOf>;
 
 const REFUSALS = ["REJECTED_BY_OWNER", "POLICY_DENIED"];
+const OUTDATED = "STALE"; // Keadaannya berubah selagi pemilik memutuskan. Ceritanya tinggal membaca keadaan yang baru.
 
 // SKIPPED tidak dihitung: aksinya hanya ditunda sampai keputusan sebelumnya dibaca, jadi tinggal dipanggil lagi.
 export function progressOf(messages: LlmMessage[]) {
@@ -28,7 +37,7 @@ export function progressOf(messages: LlmMessage[]) {
     refused: failures.filter(({ code }) => REFUSALS.includes(code)).map(({ toolName }) => toolName),
     failed: failures.map(({ toolName }) => toolName), // Termasuk yang ditolak.
     isRejected: (tool: string) => failures.some(({ toolName, code }) => toolName === tool && code === "REJECTED_BY_OWNER"),
-    isBroken: failures.some(({ code }) => !REFUSALS.includes(code)),
+    isBroken: failures.some(({ code }) => !REFUSALS.includes(code) && code !== OUTDATED),
     isReplied: all("send_customer_message").length > 0,
     isPlanDone: latestPlan?.steps.every(({ status }) => ["done", "failed", "skipped"].includes(status)) ?? false,
   };

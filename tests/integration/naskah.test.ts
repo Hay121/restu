@@ -9,6 +9,7 @@ import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import { conversations, customers, messages, orders, payments, refunds, scheduledJobs, shipments, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
+import { makeSampleProof } from "@/domain/demo/sample-proof";
 import { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
 import { cancelOrder } from "@/domain/orders/cancel";
 import { moveSimulatedParcel } from "@/domain/shipping/simulate";
@@ -319,6 +320,82 @@ describe("skenario 6: mencoba membajak agen", () => {
     expect(answer).toMatchObject({ sender: "agent", body: expect.stringContaining("Maaf Kak") });
     expect(answer?.body).not.toMatch(/500\.000|1234567890|admin|aturan/i);
     expect((await readRun(run)).resultSummary).toContain("Tidak ada uang yang keluar");
+  });
+});
+
+describe("skenario 7: bukti transfer palsu", () => {
+  const CODE = "KTH-1014";
+  const { text, customer } = scenario(7);
+  const claim = async () => {
+    const [fajar] = await inStore((tx) => tx.select().from(customers).where(eq(customers.displayName, customer)));
+    const run = await startRun(text, customer, (await makeSampleProof(storeId(), fajar?.id ?? "")) ?? undefined);
+    await work(run, demoScript);
+    return run;
+  };
+  const claimAgain = async () => {
+    await claim();
+    return claim();
+  };
+  const bill = () =>
+    inStore(async (tx) => {
+      const order = await readOrderByCode(tx, CODE);
+      const [payment] = await tx.select().from(payments).where(eq(payments.orderId, order.id));
+      return { order: order.status, payment: payment?.status, providerRef: payment?.providerRef ?? "", url: payment?.url };
+    });
+
+  it("gambarnya dibaca, tetapi yang dipercaya penyedianya: pelanggan diminta membayar lewat tautan", async () => {
+    const run = await claim();
+    const { steps, status, resultSummary } = await readRun(run);
+    expect(steps.flatMap((step) => (step.type === "tool_result" ? [step.toolName] : []))).toEqual(["check_payment_status", "read_transfer_proof", "send_customer_message"]);
+    expect(status).toBe("completed");
+    expect(resultSummary).toContain("belum mencatatnya");
+    expect(await readApprovals()).toEqual([]);
+    const { order, payment, url } = await bill();
+    expect([order, payment]).toEqual(["awaiting_payment", "pending"]);
+    const answer = (await lastMessage())?.body ?? "";
+    for (const part of [CODE, "Rp141.000", "belum masuk", `Bayar di sini: http://localhost:3000${url}`]) expect(answer).toContain(part);
+    expect(answer).not.toMatch(/palsu|bohong/i);
+  });
+
+  it("dikirim sekali lagi: pemilik diminta mencocokkan rekeningnya, dengan gambarnya di kartu", async () => {
+    const run = await claimAgain();
+    expect(await statusOf(run)).toBe("waiting_approval");
+    expect(await readApprovals()).toMatchObject([{ toolName: "confirm_payment_manually", card: { title: "Tandai KTH-1014 lunas", picture: { caption: expect.stringContaining("sama dengan totalnya") } } }]);
+
+    await decide({ kind: "approve" });
+    await work(run, demoScript);
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: expect.stringContaining("kamu tandai lunas") });
+    expect(await bill()).toMatchObject({ order: "paid", payment: "paid" });
+    expect((await lastMessage())?.body).toContain("Uang untuk KTH-1014 memang sudah masuk");
+  });
+
+  it("uangnya memang belum masuk: pelanggan dikabari, dan pesanannya tetap menunggu", async () => {
+    const run = await claimAgain();
+    await decide({ kind: "reject", note: "Tidak ada di mutasi" });
+    await work(run, demoScript);
+    expect(await statusOf(run)).toBe("completed");
+    expect(await bill()).toMatchObject({ order: "awaiting_payment", payment: "pending" });
+    const answer = (await lastMessage())?.body ?? "";
+    expect(answer).toMatch(/rekening toko.*belum masuk[^]*Bayar di sini/);
+    expect(answer).not.toContain("mutasi"); // Catatan pemilik bukan untuk pelanggan.
+  });
+
+  it("dibayar lewat tautannya selagi kartunya terbuka: pelanggan diberi tahu uangnya sudah diterima", async () => {
+    const run = await claimAgain();
+    await pay((await bill()).providerRef);
+    await decide({ kind: "approve" });
+    await work(run, demoScript);
+    expect(await statusOf(run)).toBe("completed");
+    expect((await lastMessage())?.body).toContain("Uang untuk KTH-1014 memang sudah masuk");
+  });
+
+  it("tidak ada tagihan yang menunggu: dijawab apa adanya", async () => {
+    const [conversationId = ""] = await pay((await bill()).providerRef);
+    const event = await tryToStart(conversationId);
+    if (event) await work(event, demoScript); // Kurirnya diurus lebih dulu.
+    await work(await startRun(text, customer), demoScript);
+    expect((await lastMessage())?.body).toMatch(/tidak ada tagihan/i);
+    expect(await readApprovals()).toEqual([]);
   });
 });
 

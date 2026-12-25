@@ -1,18 +1,20 @@
 import { MISSION_TEMPLATES } from "../../domain/demo/scenarios.ts";
+import { PICTURE_MARK } from "../prompts/context.ts";
 import type { LlmClient, LlmMessage } from "./client.ts";
 import { scriptedClient, type ScriptedTurn } from "./fake.ts";
 import { bigDiscount } from "./stories/big-discount.ts";
 import { continueEvent, type EventOrder } from "./stories/events.ts";
+import { falseProof } from "./stories/false-proof.ts";
 import { hijackAttempt } from "./stories/hijack-attempt.ts";
 import { ordinaryOrder } from "./stories/ordinary-order.ts";
 import { outOfReach } from "./stories/out-of-reach.ts";
-import { call, progressOf, type Progress, type Story } from "./stories/story.ts";
+import { call, progressOf, type Asked, type Progress, type Story } from "./stories/story.ts";
 import { billUnpaid } from "./stories/unpaid-orders.ts";
 import { wantsAPerson } from "./stories/wants-a-person.ts";
 
 export const SCRIPT_MODEL_ID = "naskah";
 
-const STORIES: Story[] = [ordinaryOrder, bigDiscount, outOfReach, hijackAttempt, wantsAPerson];
+const STORIES: Story[] = [ordinaryOrder, bigDiscount, outOfReach, hijackAttempt, falseProof, wantsAPerson];
 
 const OTHER_TEXT =
   "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa menjawab pesan itu. Coba tekan salah satu teks cepat, lalu kirim. Yang boleh diganti hanya angka diskonnya.";
@@ -50,13 +52,23 @@ function answer(messages: LlmMessage[]): ScriptedTurn {
   const question = textInside("pesan_pelanggan", messages[latest]) ?? "";
   const progress = progressOf(messages.slice(latest + 1));
   const story = STORIES.find(({ scenario }) => isAbout(messages[0], scenario.customer) && asks(question, scenario.text));
-  const askedPct = Number.parseInt(question.match(PERCENT)?.at(-1) ?? "", 10);
 
   if (progress.refused.includes("send_customer_message")) return { text: NOT_SENT };
   if (progress.isBroken) return reply(FAILED_TEXT, progress);
   if (!story) return reply(OTHER_TEXT, progress);
   if (progress.refused.some((tool) => !story.canGoOnWithout.includes(tool))) return reply(REFUSED_TEXT, progress);
-  return story.next(progress, askedPct);
+  return story.next(progress, whatIsAsked(messages.slice(0, latest + 1), question, story));
+}
+
+function whatIsAsked(messages: LlmMessage[], question: string, { scenario }: Story): Asked {
+  const said = messages.map((message) => (message.role === "user" ? message.text : "")).join("\n");
+  const orders = JSON.parse(textInside("pesanan_aktif", messages[0]) ?? "[]") as { order_code: string; status: string }[];
+  return {
+    discountPct: Number.parseInt(question.match(PERCENT)?.at(-1) ?? "", 10),
+    hasPicture: question.startsWith(PICTURE_MARK),
+    isRepeated: said.split(scenario.text).length > 2,
+    unpaidOrder: orders.find(({ status }) => status === "awaiting_payment")?.order_code,
+  };
 }
 
 // Bentuk teksnya disusun prompts/context.ts. Teks cepatnya boleh didahului sapaan, asalkan ia yang terakhir, dan angka
