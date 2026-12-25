@@ -1,5 +1,5 @@
-import { and, desc, eq, getTableColumns, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
-import { customers, orderItems, orders, payments, type shipments } from "../../db/schema.ts";
+import { and, desc, eq, getTableColumns, inArray, isNull, lte, ne, notExists, or, sql } from "drizzle-orm";
+import { approvals, customers, orderItems, orders, payments, type shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { env } from "../../lib/env.ts";
 import { formatRupiah } from "../../lib/money.ts";
@@ -87,13 +87,17 @@ export async function markPaid(tx: Tx, { tenantId, orderId, now, approvalId }: S
   return order ? "paid" : "late";
 }
 
-// Tagihan yang tautannya sudah tidak boleh dibayar: pesanannya diganti, dibatalkan, atau lewat waktu.
-export const listOldBills = (tx: Tx, now: Date) =>
-  tx
+// Tagihan yang tautannya sudah tidak boleh dibayar: pesanannya diganti, dibatalkan, atau lewat waktu. Yang lewat waktu
+// ditunggu selama pemilik masih mencocokkan rekeningnya. Kalau tidak, restunya datang ke pesanan yang sudah batal.
+export function listOldBills(tx: Tx, now: Date) {
+  const isBeingChecked = and(eq(approvals.status, "pending"), eq(approvals.toolName, "confirm_payment_manually"), sql`${approvals.args} ->> 'order_code' = ${orders.code}`);
+  const isOverdue = and(eq(payments.status, "pending"), lte(orders.expiresAt, now), notExists(tx.select({ id: approvals.id }).from(approvals).where(isBeingChecked)));
+  return tx
     .select(getTableColumns(payments))
     .from(payments)
     .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
-    .where(and(isNull(payments.linkClosedAt), or(eq(payments.status, "expired"), and(eq(payments.status, "pending"), lte(orders.expiresAt, now)))));
+    .where(and(isNull(payments.linkClosedAt), or(eq(payments.status, "expired"), isOverdue)));
+}
 
 export const markLinkClosed = (tx: Tx, paymentId: string) => tx.update(payments).set({ linkClosedAt: sql`now()` }).where(eq(payments.id, paymentId));
 

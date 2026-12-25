@@ -1,10 +1,11 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
+import { closeOldBills } from "@/agent/runtime/bills";
 import { startMission } from "@/agent/runtime/missions";
 import { confirmPaymentManually } from "@/agent/tools/confirm-payment-manually";
 import type { RunContext } from "@/agent/tools/tool";
-import { agentRuns, customers, files, payments, products, refunds, type TransferProof } from "@/db/schema";
+import { agentRuns, customers, files, orders, payments, products, refunds, type TransferProof } from "@/db/schema";
 import { cancelOrder } from "@/domain/orders/cancel";
 import { readOrder } from "@/domain/orders/detail";
 import { paySimulatedBill } from "@/domain/payments/simulate";
@@ -13,6 +14,7 @@ import { mockPayments } from "@/integrations/payments/mock";
 import { xenditPayments } from "@/integrations/payments/xendit";
 import { mockShipping } from "@/integrations/shipping/mock";
 import { call, freshStore, openingOf, readOrderByCode, script, send, work } from "./agent-helpers";
+import { owner } from "./helpers";
 
 const { storeId, inStore, startRun, tryToStart, readRun, readApprovals, resultsOf, decide, setMandate } = freshStore();
 const FAJAR = "Fajar Nugroho"; // Belum membayar KTH-1014, Rp141.000: 1 Halimun dan 2 Keripik.
@@ -82,6 +84,25 @@ describe("pelanggan yakin sudah transfer, padahal penyedianya belum mencatat", (
   ])("gambar yang %s disebut apa adanya", async (_case, reading, caption) => {
     await work(await startRun("Beneran udah kak", FAJAR, pictureOf(reading)), INSIST);
     expect((await readApprovals())[0]?.card.picture?.caption).toBe(caption);
+  });
+
+  it("gambar yang lebih tua dari tagihannya disebut begitu, ke agen dan ke pemilik", async () => {
+    const run = await startRun("Beneran udah kak", FAJAR, pictureOf(READING));
+    await owner`update files set created_at = now() - interval '2 days' where tenant_id = ${storeId()}`;
+    await work(run, script({ calls: [call("read_transfer_proof", { order_code: CODE })] }, { calls: [confirm()] }));
+    expect(await outcomeOf(run)).toMatchObject({ ok: true, data: { note: expect.stringMatching(/^Gambar ini dikirim sebelum KTH-1014 ditagih/) } });
+    expect((await readApprovals())[0]?.card.picture?.caption).toMatch(/^Dikirim sebelum pesanan ini ditagih, .*Tertulis Rp141\.000/);
+  });
+
+  it("tagihannya lewat waktu selagi kartunya menunggu: pesanannya baru batal sesudah pemilik memutuskan", async () => {
+    const run = await insist();
+    await inStore((tx) => tx.update(orders).set({ expiresAt: new Date(Date.now() - 1_000) }).where(eq(orders.code, CODE)));
+    await closeOldBills(storeId());
+    expect((await readState()).order).toBe("awaiting_payment");
+    await decide({ kind: "reject" });
+    await work(run, INSIST);
+    await closeOldBills(storeId());
+    expect((await readState()).order).toBe("cancelled");
   });
 
   it("sesudah direstui: tautannya ditutup, lalu lunas dengan restunya tercatat", async () => {

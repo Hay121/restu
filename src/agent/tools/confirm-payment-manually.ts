@@ -57,7 +57,7 @@ export const confirmPaymentManually = defineTool({
       ...(refusals > 0 ? [`Permintaan yang sama sudah pernah kamu tolak ${refusals} kali`] : []),
     ],
     form: null,
-    ...(proof && { picture: { url: pictureUrl(proof), caption: describeProof(proof.meta.reading, order.totalIdr) } }),
+    ...(proof && { picture: { url: pictureUrl(proof), caption: `${proof.createdAt < bill.createdAt ? "Dikirim sebelum pesanan ini ditagih, jadi bisa untuk pesanan lain. " : ""}${describeProof(proof.meta.reading, order.totalIdr)}` } }),
   }),
   // Tautannya ditutup lebih dulu. Kalau tidak, pelanggannya bisa membayar pesanan yang sama untuk kedua kalinya.
   callOut: ({ facts: { bill } }) => paymentProvider(bill.provider).close(bill),
