@@ -14,7 +14,7 @@ import { TracePanel } from "./trace-panel";
 import { useStage } from "./use-stage";
 
 type Scenario = (typeof SCENARIOS)[number];
-type Mission = (typeof MISSION_TEMPLATES)[number];
+type Mission = Extract<(typeof MISSION_TEMPLATES)[number], { number: number }>;
 type Props = {
   initial: StageView;
   storeName: string;
@@ -159,7 +159,7 @@ export function Stage({ initial, storeName, ownerName, isShared, scenarios, miss
             <span id="teks-cepat" className="text-sm">
               Teks cepat
             </span>
-            {[...scenarios, ...missions].sort((one, other) => one.number - other.number).map((chip) => (
+            {[...scenarios, ...missions.filter((mission) => "number" in mission)].sort((one, other) => one.number - other.number).map((chip) => (
               <button
                 key={chip.number}
                 type="button"

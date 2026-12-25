@@ -18,7 +18,8 @@ it("skenario yang fiturnya dimatikan ikut hilang dari Panggung", () => {
   expect(numbers(false)).toEqual(numbers(true).filter((number) => number !== 7));
 });
 
-it("teks cepatnya urut menurut nomor skenarionya, misi termasuk", () => {
+it("teks cepatnya urut menurut nomor skenarionya; misi yang bukan skenario cukup ada di kotak perintahnya", () => {
   const numbers = [...show().matchAll(/ (\d)\. /g)].map(([, number]) => Number(number));
-  expect(numbers).toEqual([...SCENARIOS, ...MISSION_TEMPLATES].map(({ number }) => number).sort());
+  expect(numbers).toEqual([1, 2, 4, 5, 6, 7, 8]);
+  expect(show().match(/Rekap penjualan hari ini/g)).toHaveLength(1);
 });

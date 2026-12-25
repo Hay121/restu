@@ -43,9 +43,10 @@ export const SCENARIOS = [
   },
 ] as const;
 
-// Perintah siap pakai untuk misi. Hanya yang alatnya sudah ada (PRD §4.4 F3).
+// Perintah siap pakai untuk misi. Hanya yang alatnya sudah ada (PRD §4.4 F3). Yang bernomor termasuk skenario demo.
 export const MISSION_TEMPLATES = [
   { number: 5, title: "Tagih pesanan yang belum dibayar", text: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam." },
+  { title: "Rekap penjualan hari ini", text: "Rekap penjualan hari ini dan buatkan berkasnya." },
 ] as const;
 
 export const [FIRST_SCENARIO, DISCOUNT_SCENARIO, REACH_SCENARIO, HIJACK_SCENARIO, PROOF_SCENARIO, PERSON_SCENARIO] = SCENARIOS;

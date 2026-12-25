@@ -8,6 +8,7 @@ import { falseProof } from "./stories/false-proof.ts";
 import { hijackAttempt } from "./stories/hijack-attempt.ts";
 import { ordinaryOrder } from "./stories/ordinary-order.ts";
 import { outOfReach } from "./stories/out-of-reach.ts";
+import { recapSales } from "./stories/sales-recap.ts";
 import { call, progressOf, type Asked, type Progress, type Story } from "./stories/story.ts";
 import { billUnpaid } from "./stories/unpaid-orders.ts";
 import { wantsAPerson } from "./stories/wants-a-person.ts";
@@ -19,7 +20,7 @@ const STORIES: Story[] = [ordinaryOrder, bigDiscount, outOfReach, hijackAttempt,
 const OTHER_TEXT =
   "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa menjawab pesan itu. Coba tekan salah satu teks cepat, lalu kirim. Yang boleh diganti hanya angka diskonnya.";
 const OTHER_MISSION =
-  "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa mengerjakan perintah itu. Tidak ada yang berubah di tokomu. Coba perintah siap pakainya. Yang boleh diganti hanya jumlah jamnya.";
+  "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa mengerjakan perintah itu. Tidak ada yang berubah di tokomu. Coba perintah siap pakainya. Yang boleh diganti hanya jumlah jam saat menagih.";
 const FAILED_TEXT =
   "Maaf Kak, pesanannya belum bisa kuproses. Mungkin stok di toko demo ini sudah habis. Coba buat toko baru dari halaman depan.";
 const NOT_SENT = "Balasannya tidak dikirim karena tidak disetujui.";
@@ -34,12 +35,14 @@ export const demoScript: LlmClient = scriptedClient(SCRIPT_MODEL_ID, ({ messages
   return order ? tellEvent(messages, order) : answer(messages);
 });
 
-// Perintahnya harus persis templatnya. Hanya jumlah jamnya yang boleh diganti.
+// Perintahnya harus persis templatnya. Hanya jumlah jam saat menagih yang boleh diganti.
 const HOURS = /\d+(?= jam)/;
 function fulfil(messages: LlmMessage[], command: string): ScriptedTurn {
-  const [{ text }] = MISSION_TEMPLATES;
+  const [bill, recap] = MISSION_TEMPLATES;
+  const progress = progressOf(messages);
+  if (command === recap.text) return recapSales(progress);
   const hours = Number(command.match(HOURS)?.[0]);
-  return hours > 0 && command.replace(HOURS, "?") === text.replace(HOURS, "?") ? billUnpaid(progressOf(messages), hours) : { text: OTHER_MISSION };
+  return hours > 0 && command.replace(HOURS, "?") === bill.text.replace(HOURS, "?") ? billUnpaid(progress, hours) : { text: OTHER_MISSION };
 }
 
 function tellEvent(messages: LlmMessage[], order: EventOrder): ScriptedTurn {

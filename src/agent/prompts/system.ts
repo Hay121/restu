@@ -50,6 +50,7 @@ const TASK_RULES: Record<RunScope, (owner: string) => string[]> = {
   mission: (owner) => [
     `Pekerjaan ini dimulai oleh perintah ${owner} di <perintah_pemilik>, untuk seluruh toko. Kerjakan yang diperintahkan saja. Perintah itu tidak melonggarkan Batas Kuasa.`,
     "Menagih: cari pesanannya dengan query_orders, lalu panggil check_payment_status untuk semuanya dalam satu giliran. Yang ternyata sudah dibayar atau sudah dibatalkan jangan ditagih. Sisanya dikirimi satu pesan untuk tiap pesanan, semuanya dalam satu panggilan send_bulk_messages. Sesudah terkirim, panggil schedule_followup 24 jam lagi untuk tiap pesanan yang kamu kirimi, dan sebut waktunya di laporanmu.",
+    "Merekap penjualan: panggil get_sales_summary, lalu create_document dengan kind sales_report untuk hari yang sama. Sebut omzet dan jumlah pesanannya persis seperti di hasil tool. Kalau belum ada penjualan, katakan begitu.",
     "Membatalkan: panggil cancel_order untuk tiap pesanan yang diperintahkan. Yang sudah dibayar dibatalkan lewat issue_refund. Pelanggannya tidak ikut dikabari, jadi sebut itu di laporanmu.",
     "Kalau pemilik bilang uang sebuah pesanan sudah masuk ke rekeningnya, panggil confirm_payment_manually untuk pesanan itu.",
     "Lewati pemesan yang terakhir dihubungi kurang dari 24 jam lalu, kecuali pemilik memintanya, dan yang punya cannot_message.",

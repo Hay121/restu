@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { demoScript } from "@/agent/llm/demo-script";
 import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import type { RunRef } from "@/agent/runtime/history";
+import { listMissions } from "@/agent/console/missions";
 import { receiveEvent } from "@/agent/runtime/inbox";
 import { startMission } from "@/agent/runtime/missions";
 import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import { GET as openReceipt } from "@/app/kuitansi/[token]/route";
-import { conversations, customers, messages, orders, payments, refunds, scheduledJobs, shipments, type BulkMessage } from "@/db/schema";
+import { conversations, customers, files, messages, orders, payments, refunds, scheduledJobs, shipments, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { makeSampleProof } from "@/domain/demo/sample-proof";
 import { MISSION_TEMPLATES, SCENARIOS } from "@/domain/demo/scenarios";
@@ -647,4 +648,53 @@ it("tingkat Pantau: balasan pun menunggu, dan yang ditolak tidak dicoba lagi", a
   expect(await statusOf(run)).toBe("completed");
   expect(await readApprovals()).toHaveLength(1);
   expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer"]);
+});
+
+describe("misi: rekap penjualan hari ini", () => {
+  const [, { text: RECAP }] = MISSION_TEMPLATES;
+  const payNow = (code: string, refundedIdr = 0) =>
+    inStore(async (tx) => tx.update(payments).set({ paidAt: new Date(), refundedIdr }).where(eq(payments.orderId, (await readOrderByCode(tx, code)).id)));
+  const recap = async () => {
+    const run = await startMission(storeId(), RECAP);
+    await work(run, demoScript);
+    return run;
+  };
+  const fileOf = async (run: RunRef) => (await inStore((tx) => tx.select().from(files).where(eq(files.runId, run.runId)))).at(0);
+
+  // KTH-1015: 148.000 dengan ongkir 18.000. KTH-1008: 239.500 dengan ongkir 10.000, dan 39.500 sudah kembali.
+  it("angkanya dari catatan toko, dan berkasnya bisa diunduh dari laporannya", async () => {
+    await payNow("KTH-1015");
+    await payNow("KTH-1008", 39_500);
+    const run = await recap();
+    const file = await fileOf(run);
+    expect(await readRun(run)).toMatchObject({
+      status: "completed",
+      resultSummary:
+        "Hari ini 2 pesanan dibayar. Omzetnya Rp348.000, termasuk ongkir Rp28.000 dan sudah dikurangi Rp39.500 yang dikembalikan. " +
+        `Paling laris: 3 Kopi Arabika Halimun 200 g dan 2 Cold Brew 1 liter. Rinciannya ada di ${file?.name}.`,
+      plan: ["Hitung penjualan hari ini", "Simpan rinciannya sebagai berkas", "Laporkan hasilnya"].map((title) => ({ title, status: "done" })),
+    });
+    expect(file?.content.toString("utf8")).toContain('"Jumlah","2 pesanan","","","385000","25500","28000","387500","39500","348000"');
+    expect((await inStore(listMissions))[0]).toMatchObject({ files: [{ id: file?.id, kind: "report" }] });
+    expect(await readApprovals()).toEqual([]);
+  });
+
+  it("belum ada penjualan hari ini: dikatakan begitu, bukan dikarang", async () => {
+    await inStore((tx) => tx.update(payments).set({ paidAt: new Date("2026-06-01T00:00:00Z") }).where(eq(payments.status, "paid")));
+    const run = await recap();
+    expect((await readRun(run)).resultSummary).toBe(`Belum ada pesanan yang dibayar hari ini, jadi omzetnya Rp0. Rinciannya ada di ${(await fileOf(run))?.name}.`);
+  });
+
+  it("berkasnya ditolak pemilik: angkanya tetap dilaporkan", async () => {
+    await payNow("KTH-1015");
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await recap();
+    expect(await statusOf(run)).toBe("waiting_approval");
+    await decide({ kind: "reject" });
+    await work(run, demoScript);
+    const { resultSummary, plan } = await readRun(run);
+    expect(resultSummary).toMatch(/^Hari ini 1 pesanan dibayar\. Omzetnya Rp148\.000, termasuk ongkir Rp18\.000\. .* Berkasnya tidak kubuat, sesuai keputusanmu\.$/);
+    expect(plan?.map(({ status }) => status)).toEqual(["done", "failed", "done"]);
+    expect(await fileOf(run)).toBeUndefined();
+  });
 });
