@@ -438,13 +438,18 @@ describe("skenario 7: bukti transfer palsu", () => {
     expect(answer).not.toContain("mutasi"); // Catatan pemilik bukan untuk pelanggan.
   });
 
-  it("dibayar lewat tautannya selagi kartunya terbuka: pelanggan diberi tahu uangnya sudah diterima", async () => {
+  it("dibayar lewat tautannya selagi kartunya terbuka: kartunya ditarik, kurirnya dipesan, lalu pertanyaannya dijawab", async () => {
     const run = await claimAgain();
-    await pay((await bill()).providerRef);
+    const [conversationId = ""] = await pay((await bill()).providerRef);
     await decide({ kind: "approve" });
-    await work(run, demoScript);
-    expect(await statusOf(run)).toBe("completed");
-    expect((await lastMessage())?.body).toContain("Uang untuk KTH-1014 memang sudah masuk");
+    expect(await statusOf(run)).toBe("cancelled");
+    for (const answer of [/^Makasih, Kak! Pembayaran KTH-1014[^]*Nomor resi: SIM-/, /tidak ada tagihan yang menunggu dibayar/]) {
+      const next = await tryToStart(conversationId);
+      if (!next) throw new Error("Run tidak dibuat.");
+      await work(next, demoScript);
+      expect(await statusOf(next)).toBe("completed");
+      expect((await lastMessage())?.body).toMatch(answer);
+    }
   });
 
   it("tidak ada tagihan yang menunggu: dijawab apa adanya", async () => {
@@ -609,7 +614,7 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
 
     it("ditolak: pelanggannya tidak dikirimi apa pun lagi", async () => {
       const run = await comeBack("KTH-1012");
-      expect(await answer(run, { kind: "reject" })).toMatchObject({ status: "completed", resultSummary: "Balasannya tidak dikirim karena tidak disetujui." });
+      expect(await answer(run, { kind: "reject" })).toMatchObject({ status: "completed", resultSummary: "Balasannya tidak jadi dikirim. Sebabnya tertulis di Jejak." });
       expect(await messagesTo("Bu Ratna")).toHaveLength(1);
     });
   });

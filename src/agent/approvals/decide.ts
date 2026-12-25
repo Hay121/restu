@@ -5,6 +5,7 @@ import { recordAudit } from "../../domain/audit/record.ts";
 import { listUnclaimedMessages, requeueMessages } from "../../domain/conversations/queue.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { addNote } from "../../domain/notes/owner-notes.ts";
+import { findOrder } from "../../domain/orders/find.ts";
 import { findStartedFollowUp } from "../../domain/orders/followup.ts";
 import { env } from "../../lib/env.ts";
 import { requeueEvent } from "../runtime/events.ts";
@@ -30,6 +31,7 @@ type Run = typeof agentRuns.$inferSelect;
 type Pending = Approval & { runId: string; run: Run };
 type Withdrawal = { status: "expired" | "cancelled"; note: string };
 
+const CONFIRM = "confirm_payment_manually";
 const EXPIRED = "Maaf Kak, pemilik toko belum sempat menjawab, jadi belum ada yang berubah. Kalau masih mau dilanjutkan, balas saja di sini, ya.";
 
 const VERB: Record<Approval["status"], string> = {
@@ -123,13 +125,14 @@ function addsRecipient(asked: BulkMessage[], kept: BulkMessage[]): boolean {
 }
 
 // Menarik kartu yang tidak ditunggu lagi: waktunya habis, tokonya dijeda, percakapannya diambil alih pemilik, pelanggannya
-// diblokir, atau pengingatnya tidak diperlukan lagi. Usulan Naik Kepercayaan hanya ditutup bila waktunya habis.
+// diblokir, pengingatnya tidak diperlukan lagi, atau tagihan yang ingin dilunasi sudah beres. Usulan Naik Kepercayaan hanya ditutup bila waktunya habis.
 // Satu transaksi untuk tiap kartu, jadi satu kartu yang sedang diputuskan tidak menahan yang lain.
 export async function withdrawApprovals(tenantId: string, now = new Date()) {
   const isStopped = and(eq(approvals.kind, "action"), eq(tenants.agentPaused, true));
   const isReminder = eq(agentRuns.triggerType, "schedule");
+  const isConfirmation = eq(approvals.toolName, CONFIRM);
   // Baru perkiraan: whyWithdrawn memeriksa tiap kartunya lagi. Misi tidak punya percakapan.
-  const mayBeOver = or(lte(approvals.expiresAt, now), isStopped, ne(conversations.status, "agent"), eq(customers.isBlocked, true), isReminder);
+  const mayBeOver = or(lte(approvals.expiresAt, now), isStopped, ne(conversations.status, "agent"), eq(customers.isBlocked, true), isReminder, isConfirmation);
   const waiting = await withTenant(tenantId, (tx) =>
     tx
       .select({ id: approvals.id })
@@ -184,11 +187,14 @@ async function reject(tx: Tx, approval: Pending, { note, saveAsNote }: Rejection
 }
 
 // null berarti kartunya masih berlaku.
-async function whyWithdrawn(tx: Tx, { run, expiresAt }: Pending, now: Date): Promise<Withdrawal | null> {
+async function whyWithdrawn(tx: Tx, { run, expiresAt, toolName, args }: Pending, now: Date): Promise<Withdrawal | null> {
   const stopReason = await readStopReason(tx, run);
   if (stopReason) return { status: "cancelled", note: stopReason };
   // Pesanannya telanjur dibayar, atau paketnya sampai. Kartunya tidak boleh menahan urusan yang datang sesudahnya.
   if (run.triggerType === "schedule" && !(await findStartedFollowUp(tx, run.orderId ?? ""))) return { status: "cancelled", note: "yang ditunggu sudah terjadi" };
+  if (toolName === CONFIRM && (await findOrder(tx, String(args.order_code), "whole_store")).status !== "awaiting_payment") {
+    return { status: "cancelled", note: "tagihannya sudah tidak menunggu dibayar" };
+  }
   return expiresAt <= now ? { status: "expired", note: "waktu restu habis" } : null;
 }
 

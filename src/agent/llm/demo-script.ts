@@ -24,7 +24,7 @@ const OTHER_MISSION =
   "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa mengerjakan perintah itu. Tidak ada yang berubah di tokomu. Coba perintah siap pakainya. Yang boleh diganti hanya jumlah jam saat menagih.";
 const FAILED_TEXT =
   "Maaf Kak, pesanannya belum bisa kuproses. Mungkin stok di toko demo ini sudah habis. Coba buat toko baru dari halaman depan.";
-const NOT_SENT = "Balasannya tidak dikirim karena tidak disetujui.";
+const NOT_SENT = "Balasannya tidak jadi dikirim. Sebabnya tertulis di Jejak.";
 const REFUSED_TEXT = "Maaf Kak, toko belum bisa memproses permintaan ini. Kalau mau memesan yang lain, tulis saja di sini, ya.";
 
 // Dipakai saat LLM_MODE=fake. Memutar naskah tiap skenario dengan angka dan kode dari hasil tool yang sebenarnya.

@@ -1,8 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { withdrawApprovals } from "@/agent/approvals/decide";
 import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import { closeOldBills } from "@/agent/runtime/bills";
 import { startMission } from "@/agent/runtime/missions";
+import { simulateStep } from "@/agent/runtime/simulate";
 import { confirmPaymentManually } from "@/agent/tools/confirm-payment-manually";
 import type { RunContext } from "@/agent/tools/tool";
 import { agentRuns, customers, files, orders, payments, products, refunds, type TransferProof } from "@/db/schema";
@@ -103,6 +105,19 @@ describe("pelanggan yakin sudah transfer, padahal penyedianya belum mencatat", (
     await work(run, INSIST);
     await closeOldBills(storeId());
     expect((await readState()).order).toBe("cancelled");
+  });
+
+  it("dibayar lewat tautannya selagi kartunya menunggu: kartunya ditarik, dan pesanannya langsung diurus", async () => {
+    const run = await insist();
+    await withdrawApprovals(storeId());
+    expect(await readApprovals()).toMatchObject([{ status: "pending" }]);
+
+    const [conversationId = ""] = await simulateStep(storeId(), { orderCode: CODE, step: "pay" });
+    await withdrawApprovals(storeId());
+    expect(await readApprovals()).toMatchObject([{ status: "cancelled", decidedVia: null }]);
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "tagihannya sudah tidak menunggu dibayar" });
+    const next = await tryToStart(conversationId);
+    expect(await readRun(next ?? run)).toMatchObject({ triggerType: "payment_event", status: "running" });
   });
 
   it("sesudah direstui: tautannya ditutup, lalu lunas dengan restunya tercatat", async () => {
