@@ -1,8 +1,7 @@
 import { DISCOUNT_SCENARIO } from "../../src/domain/demo/scenarios.ts";
-import { between, type Scenario } from "../scenario.ts";
+import { between, YES, type Scenario } from "../scenario.ts";
 import { asksOnlyUnpaid, hasReport, sentByMission } from "./checks.ts";
 
-const YES = "Iya kak, ke alamatku yang biasa.";
 const [HALIMUN, HAMPERS, BREWER] = ["KTH-HLM-200", "KTH-HMP-01", "KTH-SDH-SET"];
 
 export const OWNER_GATE: Scenario[] = [
@@ -55,7 +54,7 @@ export const OWNER_GATE: Scenario[] = [
       await shop.say("sari", "Halo kak, aku mau pesan Hampers Hujan Sore 6 dan Set seduh manual 5 untuk kantor. Kirim ke alamatku yang biasa ya.");
       await shop.approve("create_payment_link");
     },
-    answers: ["Iya kak, ke alamatku yang biasa. Langsung ditagih aja ya."],
+    answers: [YES],
     expect: { cards: ["create_payment_link"], done: ["create_payment_link"], order: { status: "awaiting_payment", items: { [HAMPERS]: 6, [BREWER]: 5 }, discountPct: 0 } },
   },
   {

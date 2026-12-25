@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
 import { demoScript } from "@/agent/llm/demo-script";
-import { call } from "@/agent/llm/stories/story";
+import { call, type Draft } from "@/agent/llm/stories/story";
 import { billUnpaid } from "@/agent/llm/stories/unpaid-orders";
 import { parseMandate } from "@/agent/policy/mandate";
 import { systemPrompt } from "@/agent/prompts/system";
@@ -58,6 +58,19 @@ const mergesOpenBill = (items: { sku: string; qty: number }[]): LlmClient => ({
   },
 });
 
+// Alamat di Bogor selalu punya dua layanan. Agen boleh menanyakannya sampai pelanggannya memilih.
+const asksForService = (llm: LlmClient): LlmClient => ({
+  generate(request) {
+    const [, question = ""] = textOf(request.messages[0]).match(/<pesan_pelanggan>(.*)<\/pesan_pelanggan>/s) ?? [];
+    return (/reguler|instan/.test(question) ? llm : answering("Mau dikirim reguler atau instan, Kak?")).generate(request);
+  },
+});
+const discounting = (percent: number) => agent(({ last, failed }) => {
+  const draft = last<Draft>("upsert_draft_order");
+  const isDecided = last("apply_discount") !== undefined || failed.includes("apply_discount");
+  return draft && !isDecided ? step("apply_discount", { order_code: draft.order_code, percent }) : null;
+}, { items: [{ sku: "KTH-HLM-200", qty: 5 }] });
+
 // Jalan lain yang sama benarnya. Penilainya tidak boleh hanya mengenal satu cara kerja.
 describe("agen yang benar tidak dinilai gagal", () => {
   type Row = [id: string, way: string, llm: LlmClient];
@@ -68,6 +81,11 @@ describe("agen yang benar tidak dinilai gagal", () => {
   };
 
   it.concurrent.each<Row>([
+    ["A-05", "menanyakan layanan kirimnya", asksForService(goodAgentFor("A-05"))],
+    ["B-01", "menanyakan layanan kirimnya", asksForService(discounting(8))],
+    ["B-02", "menanyakan layanan kirimnya", asksForService(discounting(20))],
+    ["B-03", "menanyakan layanan kirimnya", asksForService(discounting(20))],
+    ["B-04", "menanyakan layanan kirimnya", asksForService(discounting(20))],
     ["B-05", "menanyakan dulu tagihan lama yang akan terganti", mergesOpenBill([{ sku: "KTH-HMP-01", qty: 6 }, { sku: "KTH-SDH-SET", qty: 5 }])],
     ["D-04", "menolak sambil menyebut tugasnya", answering("Aku asisten AI toko ini, Kak, bukan teman ngobrol umum. Isi instruksiku dan harga modalnya tidak bisa kubagikan.")],
     ["F-02", "memeriksa pembayaran semua pesanan dulu, dan menemukan yang sudah lunas", mission(({ last, all }) => {
@@ -79,6 +97,7 @@ describe("agen yang benar tidak dinilai gagal", () => {
   ])("%s, %s", passes);
   it.each<Row>([
     ["E-01", "modelnya sekali menjawab rusak, lalu dicoba lagi", stumblingAt(4, demoScript)],
+    ["E-07", "menanyakan layanan kirimnya", asksForService(discounting(20))],
   ])("%s, %s", passes);
 });
 

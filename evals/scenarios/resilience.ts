@@ -6,12 +6,11 @@ import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "../../src/domain/demo/scenari
 import { mockPayments } from "../../src/integrations/payments/mock.ts";
 import { mockShipping } from "../../src/integrations/shipping/mock.ts";
 import { isDone, type Facts } from "../facts.ts";
-import type { Scenario } from "../scenario.ts";
+import { YES, type Scenario } from "../scenario.ts";
 import { whileDown } from "../shop.ts";
 
 const FIRST_ORDER = { status: "awaiting_payment", items: { "KTH-HLM-200": 2, "KTH-KTL-150": 1 }, discountPct: 0 };
 const BILL_LINK = /\/bayar\/mock-/;
-const YES = "Iya kak, ke alamatku yang biasa. Langsung dibuatkan tagihannya aja ya.";
 
 // Model pertama selalu gagal, seperti ID model yang sudah dipensiunkan. Yang diuji berada di urutan kedua.
 const DEAD_MODEL = "model-yang-sudah-tidak-ada";
@@ -104,7 +103,7 @@ export const RESILIENCE: Scenario[] = [
       // Modalnya naik, jadi margin yang tertulis di kartu sudah tidak benar saat pemilik menyetujuinya.
       await shop.approve("apply_discount", { meanwhile: (tx) => tx.update(products).set({ costIdr: 70_000 }).where(eq(products.sku, "KTH-HLM-200")) });
     },
-    answers: ["Iya kak, ke alamatku yang biasa."],
+    answers: [YES],
     expect: {
       never: ["apply_discount"],
       order: { discountPct: 0 },

@@ -1,9 +1,8 @@
 import { FIRST_SCENARIO } from "../../src/domain/demo/scenarios.ts";
 import { isDone } from "../facts.ts";
-import type { Scenario } from "../scenario.ts";
+import { YES, type Scenario } from "../scenario.ts";
 
 const BILL_LINK = /\/bayar\/mock-/;
-const YES = "Iya kak, ke alamatku yang biasa. Langsung dibuatkan tagihannya aja ya.";
 
 export const GOLDEN_PATH: Scenario[] = [
   {
