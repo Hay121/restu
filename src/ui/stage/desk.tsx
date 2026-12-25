@@ -44,15 +44,10 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
     if (firstPendingId || isTakenOver) panel.current?.scrollTo({ top: 0 });
   }, [firstPendingId, isTakenOver]);
 
-  // Tombol yang baru ditekan hilang bersama kartunya, jadi fokusnya dipindahkan ke kartu yang sudah dicap.
-  const decidedHeading = useRef<HTMLHeadingElement>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
   async function decide(approvalId: string, decision: OwnerDecision) {
     const refusal = await act(`approvals/${approvalId}/decide`, { decision });
-    if (refusal === null) {
-      setFreshId(approvalId);
-      requestAnimationFrame(() => decidedHeading.current?.focus());
-    }
+    if (refusal === null) setFreshId(approvalId);
     return refusal;
   }
 
@@ -95,9 +90,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
             ))}
           </ul>
         )}
-        {lastDecided && (
-          <DecidedCard key={lastDecided.id} approval={lastDecided} ownerName={ownerName} isFresh={lastDecided.id === freshId} headingRef={decidedHeading} />
-        )}
+        {lastDecided && <DecidedCard key={lastDecided.id} approval={lastDecided} ownerName={ownerName} isFresh={lastDecided.id === freshId} />}
         <div aria-live="polite">
           {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
           {!hasNews && !isTakenOver && approvals.length === 0 && (

@@ -1,5 +1,5 @@
 import type { Decision } from "@/agent/console/decisions";
-import { isStamped, Verdict } from "@/ui/stage/decided-card";
+import { isStamped, Verdict } from "@/ui/stage/verdict";
 import { StampMark } from "@/ui/stamp-mark";
 import { TextLink } from "./link";
 

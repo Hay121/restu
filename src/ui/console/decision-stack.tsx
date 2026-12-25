@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ConsoleCard, Decision } from "@/agent/console/decisions";
 import { DecidedCard } from "@/ui/stage/decided-card";
@@ -24,22 +24,18 @@ type Props = {
 export function DecisionStack({ cards, ownerName, customerId, limit = Infinity, isAtOrigin = false, history = [], children }: Props) {
   const act = useOwnerAct(customerId);
   const [freshId, setFreshId] = useState<string | null>(null);
-  const decidedHeading = useRef<HTMLHeadingElement>(null);
   const pending = cards.filter(({ status }) => status === "pending");
   const fresh = cards.find(({ id, status }) => id === freshId && status !== "pending");
   const earlier = history.filter(({ id }) => id !== fresh?.id);
 
-  // Tombol yang ditekan hilang bersama kartunya, jadi fokusnya dipindahkan ke kartu yang sudah dicap.
-  async function decide(approvalId: string, decision: OwnerDecision) {
+  function decide(approvalId: string, decision: OwnerDecision) {
     setFreshId(approvalId);
-    const refusal = await act(`approvals/${approvalId}/decide`, { decision }, approvalId);
-    if (refusal === null) requestAnimationFrame(() => decidedHeading.current?.focus());
-    return refusal;
+    return act(`approvals/${approvalId}/decide`, { decision }, approvalId);
   }
 
   return (
     <>
-      {fresh && <DecidedCard key={fresh.id} approval={fresh} ownerName={ownerName} isFresh headingRef={decidedHeading} />}
+      {fresh && <DecidedCard key={fresh.id} approval={fresh} ownerName={ownerName} isFresh />}
       {pending.length === 0 && !fresh && children}
       <div className="mt-3 grid grid-cols-1 gap-3 empty:hidden">
         {pending.slice(0, limit).map((card, index) => (

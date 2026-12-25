@@ -268,7 +268,7 @@ describe("kartu dari misi, yang tidak punya pelanggan", () => {
   });
 
   it("sesudah ditolak, yang disebut misinya, bukan tawaran ke pelanggan", () => {
-    const show = (change: Partial<ApprovalView>) => textOf(markupOf(DecidedCard, { approval: { ...decided(change), ...nobody }, ownerName: "Rina", isFresh: false, headingRef: { current: null } }));
+    const show = (change: Partial<ApprovalView>) => textOf(markupOf(DecidedCard, { approval: { ...decided(change), ...nobody }, ownerName: "Rina", isFresh: false }));
     expect(show({ status: "rejected" })).toContain("Ditolak. Restu melanjutkan misimu tanpa aksi ini.");
     expect(show({ ...question, status: "rejected" })).toContain("Dilewati. Restu melanjutkan misimu tanpa jawabanmu.");
     expect(show({ status: "approved" })).toContain("Direstui. Restu melanjutkan.");
