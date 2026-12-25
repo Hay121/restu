@@ -14,7 +14,7 @@ Setiap layar dibuka di Edge pada lebar 1280 px dan 360 px, lalu diperiksa axe-co
 
 ## Dua alarm palsu
 
-- **Panel ponsel di `/tur` dilaporkan tidak bisa difokus.** Panelnya bisa digulung dengan papan ketik. Alat ini salah menilai karena kotak pesannya berada di dalam `fieldset` yang dimatikan.
+- **Panel Meja pemilik di `/tur` dilaporkan tidak bisa difokus.** Panelnya bisa difokus dan digulung dengan papan ketik. Alat ini salah menilai karena panelnya berada di dalam `fieldset` yang dimatikan.
 - **Baris di Pesanan, Jejak, dan Pelanggan dilaporkan terlalu kecil di 360 px.** Yang terhitung hanya bagian yang tidak tertutup navigasi bawah. Begitu digulung, ukurannya penuh.
 
 ## Yang belum

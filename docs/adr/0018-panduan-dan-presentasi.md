@@ -17,5 +17,7 @@ PRD §7.5 meminta *chip* skenario bernomor dan tautan "Panduan 3 menit" di Pangg
 
 ## Yang perlu diketahui
 
+- Langkah 5 baru tercentang sesudah pemilik memutuskan pesan massalnya. Misi menagih yang tidak menemukan penerima tidak memberi centang.
+- Langkah 4 dan 6 dikenali dari pelanggannya, dan langkah 9 dari tombol Jeda. Jadi pesan lain dari pelanggan yang sama ikut mencentangnya.
 - Tanpa AI, satu giliran hanya 0,6 detik, jadi sebagian teks penjelas terlewat. Untuk merekam tanpa AI, naikkan `LLM_FAKE_TURN_MS` menjadi 1500.
 - *Tool* baru wajib punya kalimatnya sendiri. Tes `mode-presentasi` gagal bila ada yang belum.

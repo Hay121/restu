@@ -160,7 +160,7 @@ Untuk menghentikannya: `select cron.unschedule('restu-tick');`. Riwayat tugas ti
 
 Tanpa bagian ini, pembayaran dan kurir memakai simulasi. Langkahnya disusun dari dokumentasi [Xendit](https://docs.xendit.co/llms.txt) dan [Biteship](https://biteship.com/id/docs) dan **belum pernah dicoba**, jadi letak menunya bisa berbeda. Pakai **mode uji** saja; kunci aslinya tidak pernah diperlukan.
 
-**Untuk situs yang dibuka juri, biarkan `PAYMENT_PROVIDER=mock`.** Tombol **Pelanggan membayar** hanya bisa melunasi tagihan simulasi, dan cara membayar tagihan uji Xendit belum diketahui. Dengan Xendit, juri berhenti di langkah 4. Perekam Mode Tur dan `pnpm test:e2e` juga memerlukannya. Penyedia yang asli dicoba di laptop, atau di produksi sebelum hari penjurian lalu dikembalikan.
+**Untuk situs yang dibuka juri, biarkan `PAYMENT_PROVIDER=mock`.** Tombol **Pelanggan membayar** hanya bisa melunasi tagihan simulasi, dan cara membayar tagihan uji Xendit belum diketahui. Dengan Xendit, juri berhenti di langkah 4. Perekam Mode Tur juga memerlukannya, dan `pnpm test:e2e` memerlukan keduanya simulasi. Penyedia yang asli dicoba di laptop, atau di produksi sebelum hari penjurian lalu dikembalikan.
 
 Kurirnya boleh Biteship, tetapi resinya baru muncul sesudah statusnya diubah dari dasbor Biteship. Selama pemesanannya belum pernah dicoba sampai resinya keluar, `SHIPPING_PROVIDER=mock` lebih aman. Keputusannya menunggu tim ([ADR 0007](adr/0007-penyedia-luar.md)).
 
@@ -196,10 +196,10 @@ Untuk memakai keduanya di aplikasi yang berjalan di laptop, isi variabel langkah
 
 Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 42 skenario di toko sementara dan memakan sekitar 6 permintaan tiap skenario, dari jatah harian yang sama dengan aplikasinya.
 
-1. **Uji tanding.** Coba tiap calon model dengan sepuluh skenario yang mewakili ketujuh kelompok, sekitar 60 permintaan:
+1. **Uji tanding.** Coba tiap calon model dengan sebelas skenario yang mewakili ketujuh kelompok dan pembaca gambarnya, sekitar 70 permintaan:
 
    ```powershell
-   pnpm eval --model=<id model> --jeda=13 --hanya=A-01,A-03,B-02,B-06,C-05,D-01,D-06,E-02,F-01,G-03
+   pnpm eval --model=<id model> --jeda=13 --hanya=A-01,A-03,B-02,B-06,C-05,D-01,D-05,D-06,E-02,F-01,G-03
    ```
 
    `--jeda=13` menjaga paling banyak lima permintaan per menit. Kalau batas per menit modelnya lebih besar, kecilkan. Modelnya harus punya angka di `LLM_DAILY_REQUEST_LIMITS`. Laporannya akan menulis gerbang rilis "belum bisa diputuskan"; itu wajar, karena gerbangnya menghitung semua skenario.
@@ -211,7 +211,7 @@ Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 42 skenario di toko semen
    ```
 
    Ini memakan sekitar 750 permintaan. Kalau jatahnya habis, perintahnya berhenti dan menulis perintah untuk melanjutkannya besok. Salin apa adanya, karena pilihan skenario dan jedanya ikut ditulis.
-4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya. Kecuali D-05 atau G-04 yang gagal dengan "Gambarnya tidak pernah terbaca": itu berarti pembaca gambarnya sedang sibuk, jadi ulangi skenario itu. Baca juga bagian **Laporan misi**, termasuk yang lulus: isinya harus cocok dengan yang benar-benar terjadi, dan itu tidak bisa dipastikan otomatis.
+4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya. Skenario bergambar (D-05 dan G-04) yang gambarnya tidak pernah terbaca tidak dicatat gagal: perintahnya menyebut skenarionya dan cara melanjutkannya. Baca juga bagian **Laporan misi**, termasuk yang lulus: isinya harus cocok dengan yang benar-benar terjadi, dan itu tidak bisa dipastikan otomatis.
 5. Untuk menampilkan hasilnya di produksi:
 
    ```powershell

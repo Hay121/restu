@@ -69,7 +69,7 @@ sequenceDiagram
   R->>DB: catat keputusan
   R->>A: bangunkan run
   A->>K: periksa lagi dengan keadaan terbaru
-  A->>DB: diskon, tagihan, dan audit dalam satu transaksi
+  A->>DB: diskon dan audit dalam satu transaksi, lalu tagihannya
   A-->>P: total baru dan tautan bayar
 ```
 
