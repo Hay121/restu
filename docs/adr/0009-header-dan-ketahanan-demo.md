@@ -24,7 +24,7 @@ Diukur di komputer pengembangan dengan 4G lambat tiruan (1,6 Mbps) dan prosesor 
 
 - Versi Next dikunci. React dari kedua saluran di dalamnya dibangun dari *commit* yang sama (`89d7b2b4`); yang berbeda fitur yang dinyalakan.
 - Kalau berkas skripnya hilang, `next build` gagal. Next sengaja tidak kembali diam-diam ke skrip sisipan.
-- `pnpm smoke` gagal bila ada skrip sisipan di halaman depan atau di `/demo`.
+- `pnpm smoke` gagal bila ada skrip sisipan di salah satu halaman. Halaman baru perlu ditambahkan ke daftarnya.
 
 **Kalau harus mundur:** hapus baris `experimental` di `next.config.ts` dan tambahkan `'unsafe-inline'` ke `script-src` di `src/lib/security-headers.ts`. Aplikasinya sama, tetapi skrip sisipan tidak lagi diblokir. React tetap menulis isi dari pelanggan sebagai teks, bukan HTML.
 
@@ -49,3 +49,9 @@ Run yang sedang berjalan tidak perlu dihentikan dulu. Id run-nya sudah tidak ada
 - Id toko juri ditulis di kode. Tanpa itu aplikasi harus mencari di antara semua toko, sedangkan RLS memang melarangnya.
 - Cadangannya persentase dari jatah harian tiap model. Hitungannya tidak dipisah: toko biasa hanya berhenti lebih awal. Kalau juri tidak memakai cadangannya, sisanya hangus hari itu.
 - **Yang belum ada dari PRD §5.11.** Pengunjung biasa yang kehabisan jatah seharusnya dialihkan ke Mode Tur, yang belum dibuat. Sekarang pelanggan simulasi menerima pesan maaf, dan run-nya ditandai gagal beserta sebabnya.
+
+### 5. Status AI diambil dari panggilan terakhir
+
+PRD §6.10 meminta `/api/health` memanggil AI dengan panggilan kecil yang disimpan 60 detik. Tidak diikuti: monitor yang datang tiap lima menit saja sudah memakan 288 permintaan sehari, sedangkan jatah gratis model terbesar sekitar 500 menurut laporan pengguna. Sebagai gantinya, setiap panggilan agen yang berhasil atau gagal meninggalkan catatan, dan itulah yang dilaporkan beserta jamnya. Kalau situsnya sepi, keadaannya bisa sudah lama; halamannya mengatakan begitu.
+
+Kode 503 tetap hanya untuk basis data mati atau RLS yang tidak berlaku. AI yang gagal dijawab 200 dengan `"status":"terbatas"`, jadi tim yang juga ingin alarm untuk itu bisa meminta monitornya mencari teks `"status":"ok"`.

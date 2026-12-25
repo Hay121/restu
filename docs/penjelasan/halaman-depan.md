@@ -1,6 +1,6 @@
 # Halaman depan dan bukti versi
 
-Berkas: `src/app/page.tsx`, `src/app/tertunda/page.tsx`, `src/app/api/health/route.ts`, `src/ui/`, `next.config.ts`. Tes: `scripts/smoke.ts`.
+Berkas: `src/app/page.tsx`, `src/app/tertunda/page.tsx`, `src/ui/`, `next.config.ts`. Tes: `scripts/smoke.ts`.
 
 ## Apa
 
@@ -31,5 +31,4 @@ Jalankan `pnpm build`, `pnpm start`, lalu `pnpm smoke` di terminal lain. Uji asa
 
 - **Bagaimana kami tahu ini bukan data tempelan?** Di Panggung Demo, umur pesanan dihitung dari saat tokomu dibuat, dan kode tokonya berbeda untuk tiap pengunjung. Mengubah satu baris di basis data mengubah isinya. Tiga contoh di halaman depan memang ditulis tetap di kode.
 - **Apakah semua janji di halaman depan sudah jalan?** Belum. Membalas pelanggan, membuat tagihan, dan menunggu restu untuk diskon besar atau pengembalian uang sudah jalan. Pemesanan kurir menyusul di M3, dan halamannya mengatakan begitu.
-- **Apa gunanya `/api/health`?** Alamat ini disiapkan untuk monitor yang memanggilnya tiap 5 menit. Monitornya belum dipasang. Jawabannya 503 bila basis data mati, atau bila aplikasi tersambung sebagai peran yang bisa melewati pemisah antartoko.
-- **Kenapa pemeriksaan itu tidak memanggil AI?** Kuota gratis dihitung per permintaan, dan monitor akan menghabiskannya.
+- **Apa arti lencana di *footer*?** Keadaan layanan saat ini, dari [`/api/health`](status-layanan.md). Lencananya bertanya sesudah halaman tampil, jadi halaman depan tidak menunggunya.

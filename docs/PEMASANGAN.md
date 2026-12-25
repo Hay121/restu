@@ -230,3 +230,5 @@ Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena ha
    ```bash
    pnpm db:reset-judge .env.produksi
    ```
+4. **Monitor.** Daftar di [UptimeRobot](https://uptimerobot.com/pricing/) dan buat monitor jenis **Keyword** ke `https://<nama-proyek>.vercel.app/api/health`, tiap 5 menit. Isi kata kuncinya `"status":"ok"` dan minta alarm bila kata itu **tidak ada**. Dengan begitu alarmnya berbunyi saat situs mati, saat basis data mati, dan saat AI-nya gagal atau kehabisan jatah. Alarm lewat surel ada di paket gratis. PRD meminta alarm ke grup Telegram, tetapi [halaman integrasinya](https://uptimerobot.com/integrations/telegram-integration/) menyebut itu baru ada mulai paket Solo. Langkah ini belum pernah dicoba.
+5. **Satu jam sebelum penjurian**, buka `/status`. Pastikan model AI tertulis "Berjalan", lihat berapa persen jatah yang sudah terpakai, lalu kembalikan toko juri ke awal.

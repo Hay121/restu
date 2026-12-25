@@ -26,6 +26,7 @@ function check(label: string, passed: boolean, detail = "") {
 
 // CSP melarang skrip sisipan. Kalau Next menyisipkannya lagi, halaman tetap tampil tetapi tidak satu tombol pun hidup.
 const hasInlineScript = (page: string) => /<script(?![^>]*\ssrc=)/.test(page);
+const OTHER_PAGES = ["/batas-kuasa", "/bayar/tidak-ada", "/status", "/tertunda?alasan=kode", "/alamat-yang-tidak-ada"];
 
 const get = (path: string, cookie = "") => fetch(site + path, { headers: { cookie }, redirect: "manual" });
 const post = (path: string, cookie: string, body: BodyInit, { type = "application/json", method = "POST" } = {}) =>
@@ -208,7 +209,10 @@ if (first.location !== "/demo") {
   ].filter((text) => !first.page.includes(text));
   check(`toko demo tampil dari basis data dalam ${first.seconds.toFixed(1)} detik`, first.slug !== undefined, first.slug);
   check("semua produk, pelanggan, dan pesanan tampil", missing.length === 0, missing.join(", "));
-  check("halaman demo tidak memakai skrip sisipan", !hasInlineScript(first.page));
+
+  const pages = await Promise.all(OTHER_PAGES.map(async (path) => ({ path, page: await (await get(path, first.cookie)).text() })));
+  const withInlineScript = [{ path: "/demo", page: first.page }, ...pages].filter(({ page }) => hasInlineScript(page));
+  check(`${pages.length + 1} halaman lain juga tidak memakai skrip sisipan`, withInlineScript.length === 0, withInlineScript.map(({ path }) => path).join(", "));
 
   const second = await visit();
   check("pengunjung kedua mendapat toko lain", second.slug !== undefined && second.slug !== first.slug, second.slug);
