@@ -35,7 +35,7 @@ export function OrderCard({ order, act }: { order: Order; act: Act }) {
       {shipment && (
         <p className="mt-2 text-sm text-pretty">
           {`Kurir ${shipment.courier}${isStandIn(shipment) ? " (simulasi)" : ""}, resi `}
-          {shipment.waybill ? <span className="font-semibold whitespace-nowrap">{shipment.waybill}</span> : "menyusul"}
+          {shipment.waybill ? <span className="inline-block font-semibold">{shipment.waybill}</span> : "menyusul"}
         </p>
       )}
       {followUpAt && <p className="mt-2 text-sm text-pretty text-tinta-2">{`Restu memeriksanya lagi ${followUpAt}.`}</p>}

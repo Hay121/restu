@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import type { GuideStep } from "@/domain/demo/scenarios";
 
-const BUTTON = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-m px-4 text-sm font-semibold";
+const BUTTON = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-m px-4 py-1.5 text-sm font-semibold";
 const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
 
 type Props = { steps: GuideStep[]; done: number[]; onPick: (step: GuideStep) => void; isPresenting?: boolean };
@@ -63,10 +63,10 @@ export function Guide({ steps, done, onPick, isPresenting = false }: Props) {
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="@container m-auto max-h-[calc(100dvh-2.5rem)] w-2xl max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-l bg-permukaan p-5 wrap-break-word text-tinta shadow-kartu backdrop:bg-tinta/50"
+        className="@container m-auto max-h-[calc(100dvh-2.5rem)] w-2xl max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-l bg-permukaan wrap-break-word text-tinta shadow-kartu backdrop:bg-tinta/50"
       >
         {/* Tetap terlihat selama daftarnya digulung, karena ponsel tidak punya tombol Escape. */}
-        <div className="sticky top-0 -m-5 mb-0 flex items-start justify-between gap-3 bg-permukaan p-5 pb-2 @max-3xs:px-2">
+        <div className="sticky top-0 flex items-start justify-between gap-3 bg-permukaan p-5 pb-2 @max-3xs:px-2">
           <div>
             <h2 id={titleId} className="text-lg font-bold">
               Panduan tiga menit
@@ -79,12 +79,12 @@ export function Guide({ steps, done, onPick, isPresenting = false }: Props) {
             <X size={20} strokeWidth={1.75} aria-hidden /> <span className="sr-only">Tutup panduan</span>
           </button>
         </div>
-        <ol className="divide-y divide-garis">
+        <ol className="divide-y divide-garis px-5 @max-3xs:px-2">
           {steps.map((item) => (
             <Row key={item.number} step={item} isDone={done.includes(item.number)} onPick={() => pick(item)} />
           ))}
         </ol>
-        <p className="mt-3 border-t border-garis pt-2 text-sm text-tinta-2">
+        <p className="border-t border-garis px-5 pt-2 pb-5 text-sm text-tinta-2 @max-3xs:px-2">
           Mode Presentasi menampilkan satu kalimat besar tentang yang sedang terjadi, untuk video atau layar proyektor.{" "}
           <Link href={isPresenting ? "/demo" : "/demo?presentasi=1"} replace scroll={false} onClick={() => dialog.current?.close()} className="inline-flex min-h-11 items-center font-semibold text-tinta underline underline-offset-4">
             {isPresenting ? "Matikan" : "Nyalakan"} Mode Presentasi
