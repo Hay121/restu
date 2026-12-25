@@ -16,6 +16,7 @@ const ACTIONS = ["approve", "reject"] as const;
 const SHOWN_PARTS: string[] = ["title", "button", "risk", "undo", "impact", "evidence", "quote", "form"] satisfies (keyof ApprovalCard)[];
 const MAX_QUOTE = 300; // Di web kutipannya juga dipotong, sesudah empat baris.
 const ELSEWHERE = "Yang ini diputuskan di Restu, lewat tombol di bawah.";
+const HAS_PICTURE = "Ada gambar yang perlu kamu lihat dulu.";
 
 // Isi satu Kartu Restu sebagai pesan Telegram. Sesudah kartunya selesai, tulisan pelanggannya tidak ikut lagi.
 export function cardMessage({ approval, storeName, customerName, newMessages }: Shown): { text: string; buttons: Buttons } {
@@ -39,7 +40,8 @@ export function cardMessage({ approval, storeName, customerName, newMessages }: 
   const isShownWhole = text.length <= MAX_MESSAGE_LENGTH && Object.keys(card).every((part) => SHOWN_PARTS.includes(part));
   // Yang tidak terbaca seluruhnya di sini juga tidak bisa disetujui di sini.
   if (hasLongForm || !isShownWhole) {
-    return { text: paragraphs([cut(text, MAX_MESSAGE_LENGTH - ELSEWHERE.length - 2), ELSEWHERE]), buttons: [[open]] };
+    const where = card.picture ? `${HAS_PICTURE} ${ELSEWHERE}` : ELSEWHERE;
+    return { text: paragraphs([cut(text, MAX_MESSAGE_LENGTH - where.length - 2), where]), buttons: [[open]] };
   }
   const pressed = { tenantId, approvalId: id, messagesSeen: newMessages.length };
   return { text, buttons: [[{ text: "Setujui", data: signed(pressed, "approve") }, { text: "Tolak", data: signed(pressed, "reject") }], [open]] };

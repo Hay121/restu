@@ -87,8 +87,14 @@ Risiko sedang. Bisa dibatalkan sebelum dibayar.`);
     expect(message.text).toMatch(/\n\nYang ini diputuskan di Restu, lewat tombol di bawah\.$/);
   });
 
-  it("kartu dengan bagian yang tidak tertulis di sini, misalnya gambar, hanya diputuskan di web", () => {
-    const card = { ...approval.card, picture: { url: "/api/files/1", caption: "Bukti transfer" } };
+  it("kartu dengan gambar hanya diputuskan di web, dan sebabnya disebut", () => {
+    const message = show({ card: { ...approval.card, picture: { url: "/api/files/1", caption: "Bukti transfer" } } });
+    expect(labels(message)).toEqual([["Buka di Restu"]]);
+    expect(message.text).toMatch(/\n\nAda gambar yang perlu kamu lihat dulu\. Yang ini diputuskan di Restu, lewat tombol di bawah\.$/);
+  });
+
+  it("begitu juga kartu dengan bagian lain yang belum dikenal di sini", () => {
+    const card = { ...approval.card, attachment: "surat jalan" };
     expect(labels(show({ card }))).toEqual([["Buka di Restu"]]);
   });
 
