@@ -77,7 +77,7 @@ function Customers({ customers }: Pick<StoreContents, "customers">) {
         <li key={id} className={row}>
           <div className={rowName}>
             <p className="font-semibold">{name}</p>
-            <p className="text-sm text-tinta-2">{orderCount === 0 ? "Belum pernah memesan" : `${orderCount} pesanan`}</p>
+            <p className="text-sm text-tinta-2">{orderCount === 0 ? "Belum ada pesanan yang jadi" : `${orderCount} pesanan`}</p>
           </div>
           <p className="tabular-nums">{formatRupiah(totalSpentIdr)}</p>
         </li>
