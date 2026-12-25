@@ -9,7 +9,7 @@ import { findCustomer } from "../customers/find.ts";
 import { BusinessError } from "../errors.ts";
 import { isWithin, listOrderItems, type OrderReach } from "../orders/find.ts";
 import { moveOrder } from "../orders/status.ts";
-import { findActiveShipment, isInStore, type Shipment } from "../shipping/shipment.ts";
+import { findActiveShipment, findCancelledShipment, isInStore, type Shipment } from "../shipping/shipment.ts";
 
 type Order = typeof orders.$inferSelect;
 type Payment = typeof payments.$inferSelect;
@@ -31,6 +31,7 @@ export type RefundPlan = {
   amountIdr: number;
   isWhole: boolean; // Seluruh barangnya, jadi pesanannya ditutup.
   courier: Shipment | null; // Sudah dipesan, tetapi paketnya belum dijemput.
+  isCourierStopped: boolean; // Sudah dibatalkan toko, jadi tinggal dananya yang belum kembali.
   isInStore: boolean; // Barangnya belum pernah keluar, jadi bisa kembali ke stok.
   history: Awaited<ReturnType<typeof readRefundHistory>>;
   customerName: string;
@@ -62,6 +63,7 @@ export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: st
     isWhole,
     amountIdr: isWhole ? payment.amountIdr : priceOf(goods, order),
     courier: order.status === "processing" ? await findActiveShipment(tx, order.id) : null,
+    isCourierStopped: order.status === "paid" && (await findCancelledShipment(tx, order.id))?.isByStore === true,
     isInStore: await isInStore(tx, order),
     history: await readRefundHistory(tx, order),
     customerName: (await findCustomer(tx, order.customerId)).displayName,
@@ -146,11 +148,14 @@ type RefundRecord = {
   providerRef: string;
   status: RefundStatus; // Menurut penyedianya.
   approvalId: string | null;
+  plannedCourierId?: string | null; // Kurir yang sudah diketahui saat refund-nya direncanakan.
 };
 
 // Mencatat dana yang sudah dikembalikan penyedia. Nasib pesanan dan stoknya mengikuti barangnya, bukan nominalnya:
 // pemilik yang mengembalikan sebagian dana untuk seluruh barang tetap menutup pesanannya.
-export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhole, reason, providerRef, status, approvalId }: RefundRecord) {
+// isCourierUnplanned: run lain memesan kurirnya selagi dananya dikirim, jadi barangnya bisa saja telanjur berangkat.
+export async function recordRefund(tx: Tx, record: RefundRecord): Promise<{ isCourierUnplanned: boolean }> {
+  const { paymentId, amountIdr, goods, isWhole, reason, providerRef, status, approvalId, plannedCourierId = null } = record;
   // Pesanannya dikunci lebih dulu, seperti saat dilunasi, supaya kedua transaksi tidak saling menunggu.
   const [order] = await tx
     .select(getTableColumns(orders))
@@ -165,7 +170,9 @@ export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhol
   const { tenantId, id: orderId } = order;
   const items = goods.map(({ sku, name, qty }) => ({ sku, name, qty }));
   await tx.insert(refunds).values({ tenantId, paymentId, amountIdr, items, reason, providerRef, status, approvalId });
-  const mayBeSold = await isInStore(tx, order);
+  const courier = order.status === "processing" ? await findActiveShipment(tx, orderId) : null;
+  const isCourierUnplanned = courier !== null && courier.id !== plannedCourierId;
+  const mayBeSold = !isCourierUnplanned && (await isInStore(tx, order));
   if (isWhole) await moveOrder(tx, orderId, "refunded");
   if (mayBeSold) await returnToStock(tx, { tenantId, orderId, actor: "agent" }, goods);
   await tx
@@ -181,6 +188,7 @@ export async function recordRefund(tx: Tx, { paymentId, amountIdr, goods, isWhol
     summary: `Refund ${formatRupiah(amountIdr)} untuk ${order.code}`,
     data: { refund_idr: amountIdr, approval_id: approvalId },
   });
+  return { isCourierUnplanned };
 }
 
 // Kepastian dari penyedianya untuk refund yang tadinya masih diproses. null bila memang sudah tercatat.

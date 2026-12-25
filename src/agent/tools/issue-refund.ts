@@ -4,7 +4,8 @@ import { BusinessError } from "../../domain/errors.ts";
 import { planRefund, recordRefund, type RefundPlan } from "../../domain/payments/refund.ts";
 import { dropShipment, moveShipment } from "../../domain/shipping/shipment.ts";
 import { countRefunds } from "../../domain/store/usage.ts";
-import { paymentProvider, refundPayment } from "../../integrations/payments/index.ts";
+import { ProviderError } from "../../integrations/errors.ts";
+import { paymentProvider } from "../../integrations/payments/index.ts";
 import { shippingProvider } from "../../integrations/shipping/index.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { formatAge } from "../../lib/time.ts";
@@ -42,7 +43,8 @@ export const issueRefund = defineTool({
   },
   usage: async (tx, { ctx }) => ({ fuse: "refunds_per_day", total: (await countRefunds(tx, ctx.now)) + 1 }),
   card({ facts, ctx }) {
-    const { order, payment, goods, amountIdr, isWhole, courier, isInStore, history, customerName } = allowed(facts);
+    const plan = allowed(facts);
+    const { order, payment, goods, amountIdr, isWhole, history, customerName } = plan;
     return {
       title: `Kembalikan ${formatRupiah(amountIdr)} untuk pesanan ${order.code}`,
       button: "Kembalikan",
@@ -52,9 +54,9 @@ export const issueRefund = defineTool({
         ...(ctx.serving ? [] : [{ label: "Pelanggan", after: customerName }]), // Selain di misi, kartunya sudah menyebutnya.
         goodsLine(goods.map(({ qty, name }) => ({ qty, name, note: null }))),
         { label: "Dibayar pelanggan", after: formatRupiah(payment.amountIdr) },
-        { label: "Stok", after: isInStore ? "Barangnya kembali ke stok, karena belum dikirim" : "Tidak berubah, karena barangnya sudah keluar dari toko" },
-        ...(courier ? [{ label: "Kurir", after: isWhole ? "Pemesanannya dibatalkan" : "Tetap menjemput. Keluarkan barang ini dari paketnya" }] : []),
-        ...(isWhole ? [{ label: "Pesanan", after: "Ditutup" }] : []),
+        { label: "Stok", after: describeStock(plan) },
+        ...courierLines(plan),
+        ...(isWhole && order.status !== "cancelled" ? [{ label: "Pesanan", after: "Ditutup" }] : []),
       ],
       evidence: [
         ...(payment.paidAt ? [`Dibayar ${formatAge(payment.paidAt, ctx.now)}`] : []),
@@ -65,23 +67,39 @@ export const issueRefund = defineTool({
     };
   },
   async callOut({ input, facts, ctx }) {
-    const { payment, amountIdr, isWhole } = allowed(facts);
-    if (isWhole) await stopCourier(allowed(facts), ctx);
+    const plan = allowed(facts);
+    const { payment } = plan;
+    const provider = paymentProvider(payment.provider);
     // Satu refund untuk satu pembayaran, jadi percobaan ulang tidak pernah mengirim uang dua kali.
-    const request = { providerRef: payment.providerRef, amountIdr: input.amount_idr ?? amountIdr, idemKey: `refund:${payment.id}` };
-    const send = () => refundPayment(payment.provider, request);
-    return paymentProvider(payment.provider).recognizesRepeatedRefund ? send() : once(ctx.tenantId, request.idemKey, send);
+    const request = { providerRef: payment.providerRef, amountIdr: input.amount_idr ?? plan.amountIdr, idemKey: `refund:${payment.id}` };
+    const send = async () => {
+      const sent = await provider.refund(request);
+      if (sent.status === "failed") throw new ProviderError(provider.name, "rejected", "REFUND_FAILED");
+      return sent;
+    };
+    if (plan.isWhole) await stopCourier(plan, ctx);
+    try {
+      return await (provider.recognizesRepeatedRefund ? send() : once(ctx.tenantId, request.idemKey, send));
+    } catch (error) {
+      throw withStoppedCourier(plan, error);
+    }
   },
-  async run(tx, { input, facts, external: { refundRef, status, provider }, ctx }) {
-    const { order, payment, goods, isWhole, ...plan } = allowed(facts);
+  async run(tx, { input, facts, external: { refundRef, status }, ctx: { approvalId } }) {
+    const { order, payment, goods, isWhole, courier, ...plan } = allowed(facts);
     const amountIdr = input.amount_idr ?? plan.amountIdr;
-    const { approvalId } = ctx;
-    await recordRefund(tx, { paymentId: payment.id, amountIdr, goods, isWhole, reason: input.reason, providerRef: refundRef, status, approvalId });
+    const record = { paymentId: payment.id, amountIdr, goods, isWhole, reason: input.reason, providerRef: refundRef, status, approvalId };
+    const { isCourierUnplanned } = await recordRefund(tx, { ...record, plannedCourierId: courier?.id });
+    const notes = [
+      ...(status === "pending" ? ["Penyedianya masih memproses, jadi katakan dananya sedang dikembalikan, bukan sudah sampai."] : []),
+      ...(isCourierUnplanned
+        ? [`Selagi dananya dikirim, kurir untuk ${order.code} ternyata baru dipesan, jadi stoknya belum ditambah. Beri tahu pemilik dengan ask_owner supaya barangnya tidak ikut berangkat.`]
+        : []),
+    ];
     return {
-      ...(provider === "mock" && { simulated: true }),
+      ...(payment.provider === "mock" && { simulated: true }),
       order_code: order.code,
       refunded_idr: amountIdr,
-      ...(status === "pending" && { note: "Penyedianya masih memproses, jadi katakan dananya sedang dikembalikan, bukan sudah sampai." }),
+      ...(notes.length > 0 && { note: notes.join(" ") }),
     };
   },
   describe({ order_code: code }, output) {
@@ -89,6 +107,18 @@ export const issueRefund = defineTool({
     return code ? `Refund untuk ${code}` : "Refund tanpa menyebut pesanannya";
   },
 });
+
+function describeStock({ order, isInStore }: RefundPlan): string {
+  if (isInStore) return "Barangnya kembali ke stok, karena belum dikirim";
+  return order.status === "cancelled" ? "Tidak berubah, karena pesanannya sudah dibatalkan dan tidak pernah dikirim" : "Tidak berubah, karena barangnya sudah keluar dari toko";
+}
+
+// Kalimatnya tetap sama sesudah kurirnya benar-benar dibatalkan. Kalau berubah, refund yang prosesnya mati di antara
+// pembatalan dan pencatatannya dianggap basi, padahal uangnya bisa saja sudah keluar.
+function courierLines({ courier, isCourierStopped, isWhole }: RefundPlan) {
+  if (isWhole) return courier || isCourierStopped ? [{ label: "Kurir", after: "Pemesanannya dibatalkan" }] : [];
+  return courier ? [{ label: "Kurir", after: "Tetap menjemput. Keluarkan barang ini dari paketnya" }] : [];
+}
 
 // Kurirnya dihentikan lebih dulu, supaya barangnya tidak tetap berangkat sesudah uangnya kembali. Pembatalannya disimpan saat
 // itu juga, karena tetap terjadi walau refund-nya kemudian gagal.
@@ -102,6 +132,13 @@ async function stopCourier({ order, courier }: RefundPlan, { tenantId, now }: { 
   const news = await provider.getStatus(courier);
   await withTenant(tenantId, (tx) => moveShipment(tx, { tenantId, shipment: courier, news, now }));
   throw new BusinessError("COURIER_LEFT", `Paket ${order.code} baru saja dibawa kurir, jadi kurirnya tidak bisa dibatalkan dan dananya belum dikembalikan. Panggil lagi bila pelanggan tetap ingin refund.`);
+}
+
+// Refund-nya gagal, tetapi kurirnya sudah telanjur batal. Tanpa keterangan ini agen mengira tidak ada yang berubah.
+function withStoppedCourier({ order, isWhole, courier, isCourierStopped }: RefundPlan, error: unknown): unknown {
+  if (!(error instanceof ProviderError) || !isWhole || !(courier || isCourierStopped)) return error;
+  const aftermath = `Tetapi kurir untuk ${order.code} sudah telanjur dibatalkan, jadi pesanannya sekarang tanpa kurir. Sebutkan itu ke pemilik.`;
+  return new ProviderError(error.provider, error.kind, error.code, aftermath);
 }
 
 // rule sudah melarang yang tidak punya pembayaran, jadi langkah sesudahnya selalu mendapat rencana.

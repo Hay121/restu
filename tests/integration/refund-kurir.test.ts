@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { queueEvent } from "@/agent/runtime/events";
 import type { RunRef } from "@/agent/runtime/history";
 import { receiveEvent } from "@/agent/runtime/inbox";
+import { LockLostError } from "@/agent/runtime/locks";
+import { TOOLS } from "@/agent/tools/registry";
+import type { Tool } from "@/agent/tools/tool";
 import { auditLog, idempotencyKeys, orders, payments, products, refunds, shipments } from "@/db/schema";
 import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
@@ -64,6 +67,20 @@ describe("seluruhnya, selagi paketnya belum dijemput", () => {
     expect(logged).toEqual(expect.arrayContaining(["order.courier_dropped", "order.refunded"]));
   });
 
+  it("proses yang mati sesudah kurirnya batal dan dananya kembali: dilanjutkan sampai tercatat, tanpa bertanya lagi", async () => {
+    const { run, llm } = await askForRefund();
+    await decide({ kind: "approve" });
+    vi.spyOn(TOOLS.find(({ name }) => name === "issue_refund") as Tool, "run").mockRejectedValueOnce(new LockLostError());
+    await work(run, llm);
+    expect(await parcel()).toMatchObject({ status: "cancelled" });
+    expect(await readMoney()).toMatchObject({ status: "paid", refunds: [] });
+
+    await work(run, llm);
+    expect(await outputOf(run)).toMatchObject({ ok: true });
+    expect(await readMoney()).toMatchObject({ status: "refunded", refundedIdr: 148_000, refunds: [{ status: "succeeded" }] });
+    expect(await readApprovals()).toHaveLength(1);
+  });
+
   it("paketnya telanjur dibawa: dananya belum kembali, dan status paketnya ikut diperbarui", async () => {
     const refund = vi.spyOn(mockPayments, "refund");
     const { run, llm } = await askForRefund();
@@ -100,7 +117,8 @@ describe("seluruhnya, selagi paketnya belum dijemput", () => {
     vi.spyOn(mockPayments, "refund").mockRejectedValueOnce(new ProviderError("mock", "uncertain", "TIMEOUT"));
     const { run, approve } = await askForRefund();
     await approve();
-    expect(await outputOf(run)).toMatchObject({ ok: false });
+    // Tanpa kalimat ini agen dan pemilik mengira tidak ada yang berubah, dan pesanannya tertinggal tanpa kurir.
+    expect(await outputOf(run)).toMatchObject({ ok: false, error: { code: "PROVIDER_UNCERTAIN", message: expect.stringContaining(`kurir untuk ${CODE} sudah telanjur dibatalkan`) } });
     expect(await readMoney()).toMatchObject({ status: "paid", refundedIdr: 0, refunds: [] });
     expect(await parcel()).toMatchObject({ status: "cancelled" });
     const again = await askForRefund();
@@ -124,10 +142,11 @@ describe("seluruhnya, selagi paketnya belum dijemput", () => {
 
 it("sebagian: kurirnya tetap menjemput, dan pemilik diingatkan mengeluarkan barangnya", async () => {
   const cancel = vi.spyOn(mockShipping, "cancel");
-  const { approve } = await askForRefund({ items: [{ sku: COLD_BREW, qty: 1 }] });
+  const { run, approve } = await askForRefund({ items: [{ sku: COLD_BREW, qty: 1 }] });
   expect(await impactOf()).toContainEqual({ label: "Kurir", after: "Tetap menjemput. Keluarkan barang ini dari paketnya" });
   await approve();
   expect(cancel).not.toHaveBeenCalled();
+  expect(await outputOf(run)).toMatchObject({ ok: true, data: expect.not.objectContaining({ note: expect.anything() }) });
   expect(await readMoney()).toMatchObject({ status: "processing", refundedIdr: 65_000 });
   expect(await parcel()).toMatchObject({ status: "booked" });
 });

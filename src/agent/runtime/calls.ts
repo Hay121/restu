@@ -102,7 +102,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     logError("tool gagal", { tenantId: lock.tenantId, runId: lock.runId, tool: call.name }, error);
     if (error instanceof ProviderError) {
       const { code, message, retryable } = PROVIDER_PROBLEM[error.kind];
-      return fail(code, message, retryable);
+      return fail(code, error.aftermath ? `${message} ${error.aftermath}` : message, retryable);
     }
     return fail("TOOL_ERROR", "Ada gangguan saat menjalankan tool ini. Boleh dicoba sekali lagi.", true);
   }

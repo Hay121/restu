@@ -75,11 +75,15 @@ export async function planShipment(tx: Tx, { id, code }: Pick<Order, "id" | "cod
 
 const hasLeftStore = ({ tracking }: Pick<Shipment, "tracking">) => tracking.some(({ status }) => status === "in_transit");
 
-// Kiriman yang terakhir batal, untuk diceritakan ke agen. note: keterangan dari kurirnya.
+const STOPPED_BY_STORE = "Dibatalkan toko";
+
+// Kiriman yang terakhir batal, untuk diceritakan ke agen. note: keterangan dari kurirnya, kecuali toko sendiri yang membatalkannya.
 export async function findCancelledShipment(tx: Tx, orderId: string) {
   const isOver = and(eq(shipments.orderId, orderId), eq(shipments.status, "cancelled"));
   const [last] = await tx.select().from(shipments).where(isOver).orderBy(desc(shipments.createdAt)).limit(1);
-  return last ? { note: last.tracking.at(-1)?.note ?? "", hasLeftStore: hasLeftStore(last) } : null;
+  if (!last) return null;
+  const note = last.tracking.at(-1)?.note ?? "";
+  return { note, hasLeftStore: hasLeftStore(last), isByStore: note === STOPPED_BY_STORE };
 }
 
 // Paket yang sempat dibawa kurir lalu batal belum tentu kembali utuh, jadi barangnya tidak dianggap ada di toko.
@@ -160,7 +164,7 @@ export async function moveShipment(tx: Tx, { tenantId, shipment: { id, orderId }
 // Toko sendiri yang membatalkan kurirnya, sesudah penyedianya setuju. Pesanannya kembali menunggu diurus.
 export async function dropShipment(tx: Tx, { tenantId, order, shipment, now }: { tenantId: string; order: Pick<Order, "id" | "code">; shipment: Shipment; now: Date }) {
   await reopenOrder(tx, order.id);
-  const entry: TrackingEntry = { status: "cancelled", note: "Dibatalkan toko", at: now.toISOString() };
+  const entry: TrackingEntry = { status: "cancelled", note: STOPPED_BY_STORE, at: now.toISOString() };
   await tx.update(shipments).set({ status: "cancelled", tracking: [...shipment.tracking, entry] }).where(eq(shipments.id, shipment.id));
   await recordAudit(tx, {
     tenantId,

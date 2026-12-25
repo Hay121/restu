@@ -8,11 +8,13 @@ export class ProviderError extends Error {
   readonly provider: string;
   readonly kind: FailureKind;
   readonly code: string;
+  readonly aftermath: string | null; // Yang telanjur berubah sebelum layanannya gagal, dalam kalimat untuk agen.
 
-  constructor(provider: string, kind: FailureKind, code: string) {
+  constructor(provider: string, kind: FailureKind, code: string, aftermath: string | null = null) {
     super(`${provider} ${kind}: ${code}`);
     this.provider = provider;
     this.kind = kind;
     this.code = code;
+    this.aftermath = aftermath;
   }
 }

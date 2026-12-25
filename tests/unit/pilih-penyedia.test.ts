@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createLink, paymentProvider, refundPayment } from "@/integrations/payments";
+import { createLink, paymentProvider } from "@/integrations/payments";
 import { mockPayments } from "@/integrations/payments/mock";
 import { xenditPayments } from "@/integrations/payments/xendit";
 import { bookCourier, getPriceAgain, getRates, providerOf, shippingProvider } from "@/integrations/shipping";
@@ -99,20 +99,5 @@ describe("kurir", () => {
       answerWith(timeout(), timeout(), timeout());
       expect(await getPriceAgain(chosen, trip)).toEqual({ provider: "mock", costIdr: 12_000 });
     });
-  });
-});
-
-describe("refund", () => {
-  const refund = { providerRef: "ps-1", amountIdr: 85_000, idemKey: "refund:1" };
-  const paid = [200, { status: "COMPLETED", payment_id: "py-1" }] as [number, unknown];
-
-  it("yang ditolak penyedianya boleh diganti simulasi berlabel", async () => {
-    answerWith(paid, [403, { error_code: "REFUND_NOT_SUPPORTED" }]);
-    expect(await refundPayment("xendit", refund)).toMatchObject({ provider: "mock", status: "succeeded" });
-  });
-
-  it("yang belum pasti tidak pernah diganti: uangnya mungkin sudah keluar", async () => {
-    answerWith(paid, timeout(), [200, []]);
-    await expect(refundPayment("xendit", refund)).rejects.toMatchObject({ kind: "uncertain" });
   });
 });

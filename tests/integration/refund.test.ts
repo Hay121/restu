@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
 import { LockLostError } from "@/agent/runtime/locks";
@@ -7,8 +7,12 @@ import { startMission } from "@/agent/runtime/missions";
 import { auditLog, customers, orders, payments, products, refunds, stockMovements } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { recordRefund } from "@/domain/payments/refund";
+import { recordShipment } from "@/domain/shipping/shipment";
+import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
-import { call, freshStore, script, send, work } from "./agent-helpers";
+import { xenditPayments } from "@/integrations/payments/xendit";
+import { env } from "@/lib/env";
+import { call, freshStore, readOrderByCode, script, send, work } from "./agent-helpers";
 
 const { inStore, storeId, startRun, readRun, resultsOf, readApprovals, setMandate, decide } = freshStore();
 const reply = { calls: [send("Siap, Kak.")] };
@@ -159,6 +163,74 @@ describe("B-06: refund pesanan yang belum dikirim", () => {
     expect(money.refunds).toHaveLength(1);
     expect(callProvider.mock.calls.map(([{ idemKey }]) => idemKey)).toEqual(Array(2).fill(`refund:${money.paymentId}`));
   });
+});
+
+const outputOf = async (run: { tenantId: string; runId: string }) => {
+  const step = (await readRun(run)).steps.find((one) => one.type === "tool_result" && one.toolName === "issue_refund");
+  return step?.type === "tool_result" ? step.payload : undefined;
+};
+
+describe("yang tidak jadi dikembalikan penyedianya", () => {
+  beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
+  const untouched = { status: "paid", refundedIdr: 0, spentIdr: 868_000, refunds: [] };
+
+  // Kalau simulasi menggantikannya, toko mencatat uangnya sudah kembali padahal tidak pernah bergerak.
+  it.each(["rejected", "unavailable"] as const)("dijawab %s oleh Xendit: tidak pernah diganti simulasi, walau cadangannya menyala", async (kind) => {
+    const config = env();
+    config.ALLOW_SIM_FALLBACK = true;
+    onTestFinished(() => void (config.ALLOW_SIM_FALLBACK = false));
+    const simulated = vi.spyOn(mockPayments, "refund");
+    vi.spyOn(xenditPayments, "refund").mockRejectedValue(new ProviderError("xendit", kind, "REFUND_NOT_SUPPORTED"));
+    const { paymentId = "" } = await readMoney("KTH-1015");
+    await inStore((tx) => tx.update(payments).set({ provider: "xendit" }).where(eq(payments.id, paymentId)));
+
+    const { run, resume } = await askForRefund("Mbak Intan", { order_code: "KTH-1015" });
+    await decide({ kind: "approve" });
+    await resume();
+    expect((await resultsOf(run))[0]).toEqual({ tool: "issue_refund", code: `PROVIDER_${kind.toUpperCase()}` });
+    expect(simulated).not.toHaveBeenCalled();
+    expect(await readMoney("KTH-1015")).toMatchObject(untouched);
+  });
+
+  it("langsung dijawab gagal: tidak tercatat sudah kembali, dan pesanannya tidak ditutup", async () => {
+    const stock = await stockOf(COLD_BREW);
+    vi.spyOn(mockPayments, "refund").mockResolvedValue({ refundRef: "rfd-gagal", status: "failed" });
+    const { run, resume } = await askForRefund("Mbak Intan", { order_code: "KTH-1015" });
+    await decide({ kind: "approve" });
+    await resume();
+    expect((await resultsOf(run))[0]).toEqual({ tool: "issue_refund", code: "PROVIDER_REJECTED" });
+    expect(await readMoney("KTH-1015")).toMatchObject(untouched);
+    expect(await stockOf(COLD_BREW)).toEqual(stock);
+  });
+});
+
+describe("kurir yang dipesan run lain selagi dananya dikirim", () => {
+  // Misalnya misi refund dan run pembayaran yang mengurus pesanan yang sama pada detik yang sama.
+  it.each([
+    ["seluruhnya", {}, { status: "refunded", refundedIdr: 148_000 }],
+    ["sebagian", { items: [{ sku: COLD_BREW, qty: 1 }] }, { status: "processing", refundedIdr: 65_000 }],
+  ])("%s: stoknya tidak ditambah, dan agennya disuruh memberi tahu pemilik", async (_case, args, expected) => {
+    const stock = await stockOf(COLD_BREW);
+    const { refund } = mockPayments;
+    vi.spyOn(mockPayments, "refund").mockImplementation(async (request) => {
+      const booking = { provider: "mock" as const, providerRef: `uji-${storeId()}`, courier: "simulasi", service: "instan", waybill: "SIM-00000001", costIdr: 18_000 };
+      await inStore(async (tx) => recordShipment(tx, { tenantId: storeId(), order: await readOrderByCode(tx, "KTH-1015"), booking }));
+      return refund(request);
+    });
+    const { run, resume } = await askForRefund("Mbak Intan", { order_code: "KTH-1015", ...args });
+    await decide({ kind: "approve" });
+    await resume();
+    expect(await readMoney("KTH-1015")).toMatchObject(expected);
+    expect(await stockOf(COLD_BREW)).toEqual(stock);
+    expect(await outputOf(run)).toMatchObject({ ok: true, data: { note: expect.stringMatching(/kurir untuk KTH-1015.*ask_owner/) } });
+  });
+});
+
+it("uang yang masuk sesudah pesanannya batal: kartunya tidak menyebut barangnya sudah keluar", async () => {
+  await inStore((tx) => tx.update(orders).set({ status: "cancelled" }).where(eq(orders.code, "KTH-1015")));
+  await askForRefund("Mbak Intan", { order_code: "KTH-1015" });
+  const stockLine = { label: "Stok", after: "Tidak berubah, karena pesanannya sudah dibatalkan dan tidak pernah dikirim" };
+  expect((await readApprovals())[0]?.card.impact).toContainEqual(stockLine);
 });
 
 describe("diperintahkan pemilik lewat misi", () => {
