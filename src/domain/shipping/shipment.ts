@@ -2,6 +2,7 @@ import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
 import { customers, orders, products, shipments, shippingQuotes, tenants, type RefundItem, type TrackingEntry } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { formatRupiah } from "../../lib/money.ts";
+import type { AuditAction } from "../audit/actions.ts";
 import { recordAudit } from "../audit/record.ts";
 import { BusinessError } from "../errors.ts";
 import { readOrder } from "../orders/find.ts";
@@ -131,7 +132,7 @@ export async function recordShipment(tx: Tx, { tenantId, order, booking }: { ten
 export const markAnnounced = (tx: Tx, shipmentId: string) => tx.update(shipments).set({ announcedAt: sql`now()` }).where(eq(shipments.id, shipmentId));
 
 const STEPS: Status[] = ["booked", "in_transit", "delivered"];
-const EVENT: Record<Exclude<Status, "booked">, { action: string; text: string }> = {
+const EVENT: Record<Exclude<Status, "booked">, { action: AuditAction; text: string }> = {
   in_transit: { action: "order.shipped", text: "dibawa kurir" },
   delivered: { action: "order.delivered", text: "sampai di tujuan" },
   cancelled: { action: "order.courier_cancelled", text: "dibatalkan kurir" },

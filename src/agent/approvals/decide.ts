@@ -15,7 +15,7 @@ import { canonical, isQuestion, isSealed, sealOf, type Approval } from "./seal.t
 // value: isian di kartunya, misalnya persen diskon atau daftar pesannya. Kosong berarti disetujui apa adanya. Untuk pertanyaan, isinya jawabannya.
 // messagesSeen: banyaknya pesan susulan pelanggan yang sudah tampil saat pemilik menekan tombolnya.
 export type OwnerDecision = { kind: "approve"; value?: unknown; messagesSeen: number } | { kind: "reject"; note?: string };
-type Outcome = Pick<Approval, "status" | "finalArgs"> & { note?: string };
+type Outcome = Pick<Approval, "finalArgs"> & { status: Exclude<Approval["status"], "pending">; note?: string };
 type Run = typeof agentRuns.$inferSelect;
 type Pending = Approval & { run: Run };
 type Withdrawal = { status: "expired" | "cancelled"; note: string };

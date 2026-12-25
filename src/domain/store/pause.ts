@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import type { AuditAction } from "../audit/actions.ts";
 import { recordAudit } from "../audit/record.ts";
 
 // Jeda berlaku untuk seluruh toko. blownBecause: alasan sekringnya putus, atau null bila pemilik yang menekan tombolnya.
@@ -32,5 +33,5 @@ export async function resumeStore(tx: Tx, tenantId: string) {
   return changed.length > 0;
 }
 
-const record = (tx: Tx, tenantId: string, action: string, summary: string, actorType: "owner" | "system" = "owner") =>
+const record = (tx: Tx, tenantId: string, action: AuditAction, summary: string, actorType: "owner" | "system" = "owner") =>
   recordAudit(tx, { tenantId, actorType, action, entityType: "store", entityId: tenantId, summary });

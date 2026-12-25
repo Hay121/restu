@@ -20,7 +20,7 @@ beforeEach(async () => {
 });
 afterAll(() => cleanUp(...stores));
 
-const entry = (summary: string) => ({ tenantId: storeId, actorType: "owner" as const, action: "uji.catat", entityType: "store", entityId: "toko", summary });
+const entry = (summary: string) => ({ tenantId: storeId, actorType: "owner" as const, action: "agent.paused" as const, entityType: "store", entityId: "toko", summary });
 const write = (...summaries: string[]) =>
   withTenant(storeId, async (tx) => {
     for (const summary of summaries) await recordAudit(tx, entry(summary));
@@ -59,7 +59,7 @@ describe("rantainya", () => {
       }),
     );
     const [first] = await readChain();
-    const text = `["${storeId}", 1, ${first?.id}, "owner", null, "uji.catat", "store", "KTH-1016", "Diskon \\"10%\\" untuk Kak Ré", {"ok": [true, null], "idr": 8500, "note": "ya"}, 1798164000.123000]`;
+    const text = `["${storeId}", 1, ${first?.id}, "owner", null, "agent.paused", "store", "KTH-1016", "Diskon \\"10%\\" untuk Kak Ré", {"ok": [true, null], "idr": 8500, "note": "ya"}, 1798164000.123000]`;
     expect(first).toMatchObject({ chainSeq: 1, prevHash: START, hash: createHash("sha256").update(START + text).digest("hex") });
   });
 

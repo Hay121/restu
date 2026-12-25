@@ -1,0 +1,50 @@
+// Semua aksi yang dicatat, beserta sebutannya di layar Audit dan di berkas CSV. Aksi baru ditambahkan di sini lebih dulu,
+// karena recordAudit menolak yang belum punya sebutan. Urutannya dipakai pilihan saringannya.
+export const AUDIT_ACTIONS = {
+  "sandbox.created": "Toko demo dibuat",
+  "judge.created": "Toko juri dibuat",
+  "demo.reset": "Toko demo dikembalikan ke awal",
+  "mandate.updated": "Batas Kuasa diubah",
+  "agent.paused": "Restu dijeda",
+  "agent.resumed": "Restu dinyalakan lagi",
+  "message.received": "Pesan masuk",
+  "message.sent": "Pesan keluar",
+  "conversation.handed_over": "Percakapan diserahkan",
+  "conversation.taken_over": "Percakapan diambil alih",
+  "conversation.released": "Percakapan dikembalikan",
+  "conversation.retried": "Diminta coba lagi",
+  "approval.requested": "Restu diminta",
+  "approval.approved": "Disetujui",
+  "approval.edited_approved": "Disetujui dengan perubahan",
+  "approval.rejected": "Ditolak",
+  "approval.expired": "Permintaan restu kedaluwarsa",
+  "approval.cancelled": "Permintaan restu ditarik",
+  "order.draft_saved": "Draf pesanan disimpan",
+  "order.discounted": "Diskon diberikan",
+  "order.billed": "Tagihan dibuat",
+  "order.paid": "Pembayaran diterima",
+  "order.paid_late": "Pembayaran terlambat",
+  "order.messaged": "Pesan soal pesanan",
+  "order.followup_scheduled": "Tindak lanjut dijadwalkan",
+  "order.followup_due": "Tindak lanjut diperiksa",
+  "order.cancelled": "Pesanan dibatalkan",
+  "order.courier_booked": "Kurir dipesan",
+  "order.courier_note": "Kabar kurir",
+  "order.courier_cancelled": "Kiriman dibatalkan kurir",
+  "order.courier_dropped": "Pemesanan kurir dibatalkan",
+  "order.shipped": "Paket dibawa kurir",
+  "order.delivered": "Paket sampai",
+  "order.refunded": "Refund dibuat",
+  "order.refund_succeeded": "Refund sampai",
+  "order.refund_failed": "Refund gagal",
+  "mission.started": "Misi diberikan",
+  "run.completed": "Pekerjaan selesai",
+  "run.failed": "Pekerjaan gagal",
+  "run.cancelled": "Pekerjaan dihentikan",
+};
+
+export type AuditAction = keyof typeof AUDIT_ACTIONS;
+export const isAuditAction = (text: unknown): text is AuditAction => typeof text === "string" && Object.hasOwn(AUDIT_ACTIONS, text);
+
+// Catatan lama tidak bisa diubah, jadi aksi yang kelak dihapus dari daftar tetap harus terbaca.
+export const actionLabel = (action: string): string => (isAuditAction(action) ? AUDIT_ACTIONS[action] : action);
