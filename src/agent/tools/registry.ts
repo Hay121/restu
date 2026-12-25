@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ToolSpec } from "../llm/client.ts";
 import type { RunScope } from "../policy/engine.ts";
+import { adjustStock } from "./adjust-stock.ts";
 import { applyDiscount } from "./apply-discount.ts";
 import { askOwner } from "./ask-owner.ts";
 import { bookCourier } from "./book-courier.ts";
@@ -16,6 +17,7 @@ import { handoverToHuman } from "./handover-to-human.ts";
 import { issueRefund } from "./issue-refund.ts";
 import { queryOrders } from "./query-orders.ts";
 import { readTransferProof } from "./read-transfer-proof.ts";
+import { readUploadedFile } from "./read-uploaded-file.ts";
 import { scheduleFollowup } from "./schedule-followup.ts";
 import { searchProducts } from "./search-products.ts";
 import { sendBulkMessages } from "./send-bulk-messages.ts";
@@ -44,6 +46,8 @@ export const TOOLS: Tool[] = [
   queryOrders,
   getSalesSummary,
   createDocument,
+  readUploadedFile,
+  adjustStock,
   sendBulkMessages,
   sendCustomerMessage,
   askOwner,

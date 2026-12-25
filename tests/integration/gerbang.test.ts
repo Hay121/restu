@@ -6,6 +6,7 @@ import { startMission } from "@/agent/runtime/missions";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
+import { saveStockFile } from "@/domain/files/stock-file";
 import { call, freshStore, readOrderByCode, saveDraft, script, work } from "./agent-helpers";
 
 // Tes terpenting menurut PRD §9.1: tool yang keputusannya "perlu restu" tidak pernah dikerjakan sebelum disetujui.
@@ -32,6 +33,8 @@ const SAMPLE_ARGS: Record<string, object> = {
   query_orders: { status: ["awaiting_payment"], older_than_hours: 24 },
   get_sales_summary: { from_date: "2026-12-24" },
   create_document: { kind: "receipt", order_code: "KTH-1015" },
+  read_uploaded_file: {},
+  adjust_stock: { file_name: "stok.csv" },
   send_bulk_messages: { messages: [{ order_code: "KTH-1012", text: "Halo Bu Ratna, pesanannya masih jadi?", payment_link: true }] },
   send_customer_message: { text: "Halo Kak!" },
   ask_owner: { question: "Boleh dikirim sebagai kado?", options: ["Boleh", "Belum bisa"] },
@@ -39,7 +42,7 @@ const SAMPLE_ARGS: Record<string, object> = {
 };
 const PICTURE = { kind: "transfer_proof" as const, name: "bukti.png", mime: "image/png", content: Buffer.from("gambar"), meta: {} };
 const ANSWERS: Record<string, string> = { ask_owner: "Boleh" }; // Yang wajib diisi pemilik sebelum menyetujui.
-const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK", send_bulk_messages: "MND-BULK", confirm_payment_manually: "MND-PAY" }; // Yang perlu restu di tingkat mana pun.
+const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK", send_bulk_messages: "MND-BULK", confirm_payment_manually: "MND-PAY", adjust_stock: "MND-STOCK" }; // Yang perlu restu di tingkat mana pun.
 const SHOWN_AS: Record<string, string> = { receipt: "kuitansi" };
 const DEBTOR = "Fajar Nugroho"; // Satu-satunya yang diperlukan di sini punya tagihan yang belum dibayar, yaitu KTH-1014.
 
@@ -61,10 +64,16 @@ async function startEvent() {
   return run;
 }
 
+// Misi yang berkas stoknya sudah diunggah pemilik.
+async function startOwnerMission() {
+  await inStore((tx) => saveStockFile(tx, { tenantId: storeId(), name: "stok.csv", content: Buffer.from("sku,stok\nKTH-GYO-200,13") }));
+  return startMission(storeId(), "Tagih yang belum bayar.");
+}
+
 const needsDebtor = (tool: string) => tool === "confirm_payment_manually";
 const start = ({ name, scopes }: Tool) => {
   if (scopes.includes("customer")) return startRun("Halo", needsDebtor(name) ? DEBTOR : "Mbak Intan", PICTURE);
-  return scopes.includes("event") ? startEvent() : startMission(storeId(), "Tagih yang belum bayar.");
+  return scopes.includes("event") ? startEvent() : startOwnerMission();
 };
 
 // Satu run yang modelnya hanya memanggil satu tool, untuk pelanggan yang punya draf siap ditagih dan pesanan yang lunas.

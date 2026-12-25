@@ -46,6 +46,8 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
     query_orders: "read",
     get_sales_summary: "read",
     create_document: "write_internal",
+    read_uploaded_file: "read",
+    adjust_stock: "sensitive_data",
     send_bulk_messages: "external_comm",
     send_customer_message: "external_comm",
     ask_owner: "write_internal",

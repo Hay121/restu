@@ -6,6 +6,8 @@ export const reason = z.string().min(1).max(200).describe("Satu kalimat untuk pe
 
 export const orderCode = z.string().min(1).max(20).describe("Kode pesanan dari hasil tool, misalnya KTH-1016.");
 
+export const stockFileName = z.string().min(1).max(80).describe("Nama berkas dari hasil read_uploaded_file, atau yang disebut pemilik, misalnya stok-januari.csv.");
+
 export const postalCode = z.string().regex(/^\d{5}$/).describe("Kode pos tujuan, 5 angka.");
 
 export const item = z.object({
