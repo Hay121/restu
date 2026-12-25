@@ -29,7 +29,8 @@ export function StagePanels({ stage, panels, tab, onTab, countsFrom, caption, on
   return (
     // Di ponsel, status agen, deretan tab, dan satu panel bersama-sama setinggi layar.
     <div ref={frameRef} className="flex h-[calc(100dvh-1.25rem)] min-h-120 scroll-mt-2 scroll-mb-3 flex-col gap-3 lg:contents">
-      <div className="sticky top-2 z-10 grid gap-2 lg:contents">
+      {/* Alasnya menutup isi panel yang lewat di belakangnya saat halaman digulir. Lebarnya pas dengan jarak garis fokus. */}
+      <div className="sticky top-1.5 z-10 grid gap-2 bg-kertas ring-6 ring-kertas lg:contents">
         {children}
         {agent.isPaused && caption === null && (
           <p aria-hidden className={`rounded-m px-4 py-2 text-sm font-semibold ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
