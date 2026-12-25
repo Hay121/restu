@@ -82,5 +82,7 @@ function timelineOf(shown: Message[], traces: Trace[]): Entry[] {
   return timeline;
 }
 
-// Rencana ada di Jejak, dan pesan yang terkirim sudah tampil sebagai gelembungnya sendiri.
-const isWorthShowing = ({ name, state }: ToolEvent) => name !== "update_plan" && !(name === "send_customer_message" && state === "done");
+// Rencana ada di Jejak, dan pesan yang terkirim sudah tampil sebagai gelembungnya sendiri. Yang ditolak sebelum mesin
+// kebijakan ditanya, misalnya balasan dengan harga karangan, tidak pernah menjadi aksi; sebabnya ada di Jejak.
+const isWorthShowing = ({ name, state, decision, approval }: ToolEvent) =>
+  name !== "update_plan" && !(name === "send_customer_message" && state === "done") && (decision ?? approval) !== null;

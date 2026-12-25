@@ -7,7 +7,7 @@ import { workOn } from "@/agent/runtime/triggers";
 import { withTenant } from "@/db/tenant";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
-import { freshStore, work } from "./agent-helpers";
+import { freshStore, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const { storeId, inStore, say, startRun, decide } = freshStore();
@@ -61,6 +61,17 @@ describe("isi satu percakapan", () => {
     expect(steps.map(({ label }) => label)).not.toEqual(expect.arrayContaining(["Menyusun rencana"]));
     expect(customer).toMatchObject({ name: "Sari Wulandari" });
     expect(orders[0]).toMatchObject({ code: "KTH-1016", status: "awaiting_payment" });
+  });
+
+  it("balasan yang ditolak sebelum mesin kebijakan ditanya tidak meninggalkan kelompok langkah yang kosong", async () => {
+    const run = await startRun("Halo kak");
+    await work(run, script({ calls: [send("Halimun cuma Rp1.000, Kak")] }, { calls: [send("Halo, Kak! Mau pesan apa?")] }));
+    const [chat] = await chats();
+    const { timeline } = await open(chat?.id ?? "");
+    expect(timeline).toMatchObject([
+      { kind: "message", sender: "customer" },
+      { kind: "message", sender: "agent", text: "Halo, Kak! Mau pesan apa?" },
+    ]);
   });
 
   it("langkah yang menunggu restu tetap di tempatnya sesudah diputuskan", async () => {
