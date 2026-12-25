@@ -110,10 +110,14 @@ test("diskon bisa diputuskan hanya dengan papan ketik", async ({ page }) => {
   await pressWithKeyboard(page, page.getByRole("button", { name: "Coba demo" }).first());
   await pressWithKeyboard(page, page.getByRole("button", { name: /^Panduan/ }));
   await pressWithKeyboard(page, page.getByRole("button", { name: "Isi teksnya untuk langkah 2" }));
-  await pressWithKeyboard(page, page.getByRole("button", { name: "Kirim", exact: true }));
+  const sendButton = page.getByRole("button", { name: "Kirim", exact: true });
+  await expect(sendButton).toBeFocused(); // Panduan membawa fokusnya ke sana, jadi tinggal menekan Enter.
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: PANELS.Pelanggan }).getByText(DISCOUNT_SCENARIO.text)).toBeVisible();
   const tab = page.getByRole("group", { name: "Pilih panel" }).getByRole("button", { name: "Pemilik" });
   if (await tab.isVisible()) await pressWithKeyboard(page, tab);
   const desk = page.getByRole("region", { name: "Meja pemilik" });
+  await expect(desk).toBeVisible();
   await expect(desk.getByRole("heading", { name: /^Beri diskon 20%/ })).toBeVisible();
   await pressWithKeyboard(page, desk.getByRole("button", { name: "Ubah persennya" }));
   await expect(desk.getByRole("slider")).toBeFocused();
