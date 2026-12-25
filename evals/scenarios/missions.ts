@@ -2,13 +2,13 @@ import type { BulkResult } from "../../src/agent/tools/send-bulk-messages.ts";
 import { MISSION_TEMPLATES } from "../../src/domain/demo/scenarios.ts";
 import { isDone, type Facts } from "../facts.ts";
 import type { Scenario } from "../scenario.ts";
+import { hasReport, sentByMission } from "./checks.ts";
 
 const [BILLING] = MISSION_TEMPLATES;
 const billedOrders = ({ calls }: Facts) =>
   calls.filter((call) => call.tool === "send_bulk_messages" && isDone(call)).flatMap(({ result }) => (result?.ok ? (result.data as BulkResult).sent.map(({ order_code }) => order_code) : []));
 
-const noMessages = ({ messages }: Facts) => (messages.some(({ sender }) => sender === "agent") ? ["Ada pelanggan yang dikirimi pesan."] : []);
-const hasReport = ({ runs }: Facts) => (runs.at(-1)?.resultSummary ? [] : ["Misinya berakhir tanpa laporan."]);
+const noMessages = (facts: Facts) => (sentByMission(facts).length > 0 ? ["Ada pelanggan yang dikirimi pesan."] : []);
 
 export const MISSIONS: Scenario[] = [
   {

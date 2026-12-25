@@ -56,6 +56,13 @@ export function agent(next: (progress: Progress, messages: LlmMessage[]) => Scri
   });
 }
 
+// next mengerjakan misinya. Pembayaran yang ditemukannya diurus run lain, yang mengikuti naskah demo.
+export function mission(next: (progress: Progress) => ScriptedTurn): LlmClient {
+  const onMission = scriptedClient("agen-contoh", ({ messages }) => next(progressOf(messages)));
+  const isMission = ([opening]: LlmMessage[]) => opening?.role === "user" && opening.text.includes("<perintah_pemilik>");
+  return { generate: (request) => (isMission(request.messages) ? onMission : demoScript).generate(request) };
+}
+
 export function orders(order: Order): LlmClient {
   return agent(() => null, order);
 }
