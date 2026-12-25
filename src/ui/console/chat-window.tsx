@@ -23,7 +23,7 @@ export const ChatWindow = ({ customerName, timeline, children }: Props) => (
     {/* Dibalik supaya selalu menempel ke pesan terbaru tanpa JavaScript. */}
     <div className="panel-gulung flex min-h-0 flex-auto flex-col-reverse bg-kertas" tabIndex={0} role="log" aria-label="Isi percakapan">
       <div className="mb-auto grid grid-cols-1 gap-3 px-3 py-4 sm:px-4">
-        {timeline.map((entry) => (entry.kind === "message" ? <Bubble key={entry.id} {...entry} customerName={customerName} /> : <StepChips key={entry.steps[0]?.id} {...entry} />))}
+        {timeline.map((entry) => (entry.kind === "message" ? <Bubble key={entry.id} {...entry} customerName={customerName} /> : <StepChips key={`${entry.runId}-${entry.steps[0]?.id}`} {...entry} />))}
       </div>
     </div>
     <div className="border-t border-garis px-3 py-3 sm:px-4">{children}</div>

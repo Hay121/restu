@@ -1,3 +1,4 @@
+import { isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatRow, ChatView } from "@/agent/console/chats";
 import { ChatFooter, ChatNews, HolderButton } from "@/ui/console/chat-actions";
@@ -51,6 +52,18 @@ describe("isi percakapan", () => {
   it("menyebut penulis tiap pesan, dan langkah agen dengan siapa yang mengizinkannya", () => {
     expect(textOf(html)).toMatch(/Dimas Aryo Buka .*Cek ongkir otomatis Beri diskon: perlu restu .*Restu Bayar .*Kamu Makasih ya .*Pesan otomatis Pembayaran diterima .*KAKI/);
     expect(html).toContain('href="/jejak/r1"');
+  });
+
+  // Id langkah hanya unik di dalam satu run. Kunci React tidak tertulis di HTML, jadi dibaca dari pohon elemennya.
+  it("langkah dari run yang berbeda punya kunci sendiri walau id-nya sama", () => {
+    const keysIn = (node: ReactNode): string[] => {
+      if (Array.isArray(node)) return node.flatMap(keysIn);
+      return isValidElement<{ children?: ReactNode }>(node) ? [node.key ?? [], keysIn(node.props.children)].flat() : [];
+    };
+    const groups = ["r1", "r2"].map((runId) => ({ kind: "steps" as const, runId, steps: [step] }));
+    const keys = keysIn(ChatWindow({ customerName: "Dimas Aryo", timeline: groups, children: null }));
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(2);
   });
 
   it("hanya tautan dari toko yang bisa ditekan", () => {
