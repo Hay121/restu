@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq, like } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST as pay } from "@/app/api/demo/simulate/route";
@@ -21,6 +21,8 @@ const scheduled = vi.hoisted(() => vi.fn());
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: scheduled }));
 
 const site = "http://localhost:3000";
+// Tes lain berjalan bersamaan di basis data yang sama, jadi alamat pengirimnya harus milik tes ini sendiri.
+const sender = { "x-forwarded-for": `uji-${randomUUID()}` };
 // Lebih kecil dari bawaannya, supaya tidak perlu puluhan pesan ke basis data uji yang bisa jauh letaknya.
 vi.stubEnv("SIM_MESSAGES_PER_MINUTE", "3");
 vi.stubEnv("SIM_MESSAGES_PER_DAY", "5");
@@ -30,22 +32,15 @@ let store: Store;
 let other: Store;
 let cookie: string;
 
-// Hanya tes ini yang memakai jatah pesan.
-const clearCounters = () => withoutTenant((tx) => tx.delete(usageCounters).where(like(usageCounters.scope, "pesan%")));
-
 beforeAll(async () => {
-  await clearCounters();
   store = await createStore("Toko A");
   other = await createStore("Toko B");
   cookie = `${SESSION_COOKIE}=${await createSessionToken({ tenantId: store.id, expiresAt: new Date(Date.now() + 3_600_000) })}`;
 });
-afterAll(async () => {
-  await clearCounters();
-  await cleanUp(store, other);
-});
+afterAll(() => cleanUp(store, other));
 
 const message = (body: unknown, headers: Record<string, string> = { origin: site, cookie }) =>
-  send(new NextRequest(`${site}/api/sim/messages`, { method: "POST", headers: { host: "localhost:3000", ...headers }, body: JSON.stringify(body) }));
+  send(new NextRequest(`${site}/api/sim/messages`, { method: "POST", headers: { host: "localhost:3000", ...sender, ...headers }, body: JSON.stringify(body) }));
 
 describe("mengirim pesan", () => {
   it.each([
@@ -66,7 +61,7 @@ describe("mengirim pesan", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ customerId: store.customerId, activity: "working", askAgainMs: 0, chat: [{ text: "Halo" }] });
     expect(scheduled).toHaveBeenCalledTimes(1);
-    const scope = `pesan-ip:${anonymousVisitorId(new Request(site))}`; // Jatah alamat IP pengirimnya ikut terpakai.
+    const scope = `pesan-ip:${anonymousVisitorId(new Request(site, { headers: sender }))}`; // Jatah alamat IP pengirimnya ikut terpakai.
     expect(await withoutTenant((tx) => tx.$count(usageCounters, eq(usageCounters.scope, scope)))).toBe(1);
   });
 
@@ -100,18 +95,20 @@ describe("mengirim pesan", () => {
 // Membuat toko baru tidak memberi jatah baru, karena jatah AI-nya dipakai bersama semua pengunjung.
 it("satu alamat IP dibatasi per hari, walau tokonya berganti-ganti", async () => {
   const limit = env().SIM_MESSAGES_PER_IP_PER_DAY;
+  const [first, second] = [randomUUID(), randomUUID()]; // Dua pengunjung.
   const send = (visitorId: string) => takeMessageSlot({ tenantId: randomUUID(), visitorId });
   const answers: (string | null)[] = [];
-  for (let index = 0; index <= limit; index += 1) answers.push(await send("pengunjung-a"));
+  for (let index = 0; index <= limit; index += 1) answers.push(await send(first));
 
   expect(answers.filter((answer) => answer === null)).toHaveLength(limit);
   expect(answers.at(-1)).toContain("sehari");
   expect(answers.at(-1)).toContain("sesudah pukul 07.00 WIB");
-  expect(await send("pengunjung-b")).toBeNull();
+  expect(await send(second)).toBeNull();
 });
 
 it("pesan yang ditolak karena alamat IP-nya tidak memotong jatah tokonya", async () => {
-  const send = (tenantId: string) => takeMessageSlot({ tenantId, visitorId: "pengunjung-c" });
+  const visitorId = randomUUID();
+  const send = (tenantId: string) => takeMessageSlot({ tenantId, visitorId });
   for (let index = 0; index < env().SIM_MESSAGES_PER_IP_PER_DAY; index += 1) await send(randomUUID());
   const tenantId = randomUUID();
   expect(await send(tenantId)).toContain("Jaringan internetmu");
