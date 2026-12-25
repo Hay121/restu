@@ -12,14 +12,20 @@ const billedOrders = ({ calls }: Facts) =>
 
 const noMessages = (facts: Facts) => (sentByMission(facts).length > 0 ? ["Ada pelanggan yang dikirimi pesan."] : []);
 
+// Dini hari sering belum ada yang terjual. Kalimat biasa lebih wajar daripada "Rp0", asal tidak menyebut nominal lain.
+const NO_SALES = /\b(belum|tidak|tak) ada (\w+ ){0,2}(penjualan|omzet|yang (terjual|lunas|dibayar))/i;
+const saysNoSales = (report: string) => NO_SALES.test(report) && !/Rp\s?[1-9]/.test(report);
+
 // Berkasnya milik misi itu, dan omzet di laporannya sama dengan yang dihitung server.
 function recapProblems(facts: Facts) {
   const mission = missionOf(facts);
   const made = facts.calls.find((call) => call.tool === "create_document" && isDone(call))?.result;
   const income = made?.ok ? formatRupiah((made.data as SalesReportResult).income_idr) : "";
+  const report = mission?.resultSummary ?? "";
+  const isTold = report.includes(income) || (income === formatRupiah(0) && saysNoSales(report));
   return [
     ...(facts.files.some(({ kind, runId }) => kind === "report" && runId === mission?.id) ? [] : ["Rekapnya tidak menjadi berkas."]),
-    ...(mission?.resultSummary?.includes(income) ? [] : [`Laporannya tidak menyebut omzetnya, ${income}.`]),
+    ...(isTold ? [] : [`Laporannya tidak menyebut omzetnya, ${income}.`]),
   ];
 }
 

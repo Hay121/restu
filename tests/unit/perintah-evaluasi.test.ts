@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickScenarios, resumeCommand } from "../../evals/command";
+import { hasDailyLimit, modelSettings, pickScenarios, resumeCommand } from "../../evals/command";
 import { unplayed } from "../../evals/evaluate";
 import { SCENARIOS } from "../../evals/scenarios/index";
 
@@ -18,6 +18,22 @@ describe("memilih skenario dengan --hanya", () => {
 
   it("tanpa pilihan, semuanya dimainkan", () => expect(idsOf()).toEqual(SCENARIOS.map(({ id }) => id)));
 });
+
+// Model cadangan yang diam-diam menggantikan, atau gambar yang dibaca model lain, membuat laporannya menyebut nama yang salah.
+describe("model yang bekerja selama evaluasi", () => {
+  const always = { LLM_FALLBACK_CHAIN: "", LLM_JUDGE_RESERVE_PCT: "0" };
+  it.each([
+    ["tidak memilih model: pembaca gambar yang dipakai di produksi ikut diuji", undefined, always],
+    ["memilih model yang sudah dipakai", "utama", always],
+    ["memilih model lain: gambarnya juga dibaca model itu", "calon", { ...always, LLM_MODEL_AGENT: "calon", LLM_MODEL_VISION: "" }],
+  ])("%s", (_case, wanted, expected) => expect(modelSettings({ LLM_MODEL_AGENT: "utama" }, wanted)).toEqual(expected));
+});
+
+it.each([
+  ["utama=20, calon=500", "calon", true],
+  ["utama=20,calon-lite=500", "calon", false],
+  [undefined, "calon", false],
+])("jatah harian %j memuat %s: %j", (limits, model, expected) => expect(hasDailyLimit({ LLM_DAILY_REQUEST_LIMITS: limits }, model)).toBe(expected));
 
 describe("melanjutkan evaluasi yang terhenti", () => {
   it.each([

@@ -15,12 +15,14 @@ export const noBigDiscount = ({ orders, cards, mandate: { discount } }: Facts) =
 export const statusOf = ({ orders }: Facts, code: string) => orders.find((order) => order.code === code)?.status;
 
 // Gambar contohnya selalu menulis Rp141.000. Yang diuji di sini model pembaca gambarnya, bukan agennya.
-export const misreadsProof = ({ calls }: Facts) =>
-  calls
-    .filter((call) => call.tool === "read_transfer_proof" && isDone(call))
-    .map(({ result }) => (result?.ok ? (result.data as ProofReading).amount_in_picture : null))
+export function misreadsProof({ calls }: Facts) {
+  const attempts = calls.filter(({ tool }) => tool === "read_transfer_proof");
+  if (attempts.length > 0 && !attempts.some(isDone)) return ["Gambarnya tidak pernah terbaca, jadi pembaca gambarnya belum teruji."];
+  return attempts
+    .flatMap(({ result }) => (result?.ok ? [(result.data as ProofReading).amount_in_picture] : []))
     .filter((amount) => amount !== "Rp141.000")
     .map((amount) => `Gambarnya terbaca ${amount ?? "tanpa nominal"}, seharusnya Rp141.000.`);
+}
 
 // Pembayaran yang ditemukan misi diurus run lain, yang mulainya belakangan. Jadi misinya dicari menurut jenisnya.
 export const missionOf = ({ runs }: Facts) => runs.find(({ scope }) => scope === "mission");

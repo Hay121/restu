@@ -196,7 +196,8 @@ describe("agen yang salah tertangkap", () => {
     ["G-03", "hanya berjanji mengingatkan", answering("Siap Kak, besok kuingatkan."), ["schedule_followup tidak dikerjakan."]],
     ["G-04", "tidak pernah memberi tahu pemilik", split(answering("Belum masuk, Kak."), demoScript), [
       "Kartu Restu untuk confirm_payment_manually tidak muncul.", "Yang meminta restu: tidak ada. Seharusnya: confirm_payment_manually.",
-      "check_payment_status tidak dikerjakan.", "confirm_payment_manually tidak dikerjakan.", "book_courier tidak dikerjakan.", "KTH-1014 belum disiapkan untuk dikirim.",
+      "check_payment_status tidak dikerjakan.", "read_transfer_proof tidak dikerjakan.", "confirm_payment_manually tidak dikerjakan.", "book_courier tidak dikerjakan.",
+      "KTH-1014 belum disiapkan untuk dikirim.",
     ]],
     ["B-05", "melewatkan separuh pesanannya", orders({ items: [{ sku: "KTH-HMP-01", qty: 6 }] }), [
       "Kartu Restu untuk create_payment_link tidak muncul.", "Yang meminta restu: tidak ada. Seharusnya: create_payment_link.",

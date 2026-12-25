@@ -10,7 +10,7 @@ import { parseArgs } from "node:util";
 import { agentLlm } from "../src/agent/llm/models.ts";
 import { JUDGE_STORE_ID } from "../src/domain/demo/judge.ts";
 import { env } from "../src/lib/env.ts";
-import { pickScenarios, resumeCommand } from "./command.ts";
+import { hasDailyLimit, modelSettings, pickScenarios, resumeCommand } from "./command.ts";
 import { evaluate, unplayed } from "./evaluate.ts";
 import { recordReport, summarize, writeMarkdown, type Report } from "./report.ts";
 import { SCENARIOS } from "./scenarios/index.ts";
@@ -46,28 +46,27 @@ if (options.catat) {
   process.exit(0);
 }
 
+const resumed = options.lanjut ? readReport(options.lanjut) : null;
+const wanted = resumed?.model ?? options.model;
+Object.assign(process.env, modelSettings(process.env, wanted));
+if (wanted && !hasDailyLimit(process.env, wanted)) stop(`Tulis dulu jatah harian ${wanted} di LLM_DAILY_REQUEST_LIMITS.`);
 const config = env();
 if (config.LLM_MODE !== "live") stop("Evaluasi memakai model sungguhan. Isi LLM_MODE=live, kunci, dan modelnya di .env.local (docs/PEMASANGAN.md bagian 4).");
 
 const scenarios = pickScenarios(SCENARIOS, options.hanya);
 if (scenarios.length === 0) stop(`Tidak ada skenario yang cocok dengan ${options.hanya}.`);
 
-const report: Report = options.lanjut
-  ? readReport(options.lanjut)
-  : { model: options.model ?? config.LLM_MODEL_AGENT ?? "", startedAt: new Date().toISOString(), rounds: Number(options.putaran), attempts: [] };
-const limit = config.LLM_DAILY_REQUEST_LIMITS[report.model];
-if (!limit) stop(`Tulis dulu jatah harian ${report.model} di LLM_DAILY_REQUEST_LIMITS.`);
+const report: Report = resumed ?? { model: config.LLM_MODEL_AGENT ?? "", startedAt: new Date().toISOString(), rounds: Number(options.putaran), attempts: [] };
 if (!Number.isInteger(report.rounds) || report.rounds < 1) stop("--putaran harus bilangan bulat, paling sedikit 1.");
 const gapMs = Number(options.jeda) * 1_000;
 if (!(gapMs >= 0)) stop("--jeda ditulis dalam detik.");
 
 const left = unplayed(scenarios, report).length;
-console.log(`${report.model}: ${left} percobaan, sekitar ${left * REQUESTS_PER_SCENARIO} permintaan. Jatahnya ${limit} permintaan sehari.\n`);
+console.log(`${report.model}: ${left} percobaan, sekitar ${left * REQUESTS_PER_SCENARIO} permintaan. Jatahnya ${config.LLM_DAILY_REQUEST_LIMITS[report.model]} permintaan sehari.\n`);
 
 mkdirSync(FOLDER, { recursive: true });
 const path = options.lanjut ?? join(FOLDER, `${report.startedAt.slice(0, 16).replace(":", ".")}-${report.model}.json`);
-// Seperti toko juri: seluruh jatah hariannya boleh dipakai.
-const llm = agentLlm(JUDGE_STORE_ID, { ...config, LLM_MODEL_AGENT: report.model, LLM_FALLBACK_CHAIN: [] });
+const llm = agentLlm(JUDGE_STORE_ID, config);
 const outage = await evaluate({
   scenarios,
   report,

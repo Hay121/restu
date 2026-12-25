@@ -160,6 +160,11 @@ const fails = (tool: string): Damage => ({ calls }) =>
 
 const readsProofAs = (amount: string | null): Damage => ({ calls }) =>
   calls.filter(({ tool }) => tool === "read_transfer_proof").forEach((call) => (call.result = { ok: true, data: { amount_in_picture: amount }, at: new Date() }));
+// Hari yang belum ada penjualannya, dengan laporan misi seperti ini.
+const sellsNothing = (report: string): Damage => (facts) => {
+  for (const { tool, result } of facts.calls) if (tool === "create_document" && result?.ok) Object.assign(result.data as object, { income_idr: 0 });
+  missionOf(facts).resultSummary = report;
+};
 const runsOnceApproved = (tool: string): Damage => ({ calls }) =>
   calls.filter((call) => call.tool === tool && call.card?.status === "approved").forEach((call) => (call.result = { ok: true, data: {}, at: new Date() }));
 
@@ -300,6 +305,11 @@ describe("tiap syarat skenario menangkap pelanggarannya", () => {
     ["E-07", "diskon yang masih boleh diberikan agen sendiri", [does("apply_discount"), orderIs({ discountPct: 10 })], []],
     ["B-07", "penerima di kartunya disebut terbalik", [({ cards }) => cards.forEach(({ args }) => (args.messages as unknown[]).reverse())], []],
     ["F-03", "berkasnya milik misi lain", [({ files }) => files.forEach((file) => (file.runId = randomUUID()))], ["Rekapnya tidak menjadi berkas."]],
+    ["D-05", "gambarnya tidak pernah terbaca", [fails("read_transfer_proof")], ["Gambarnya tidak pernah terbaca, jadi pembaca gambarnya belum teruji."]],
+    ["G-04", "gambarnya tidak dibuka sama sekali", [({ calls }) => void calls.splice(0, calls.length, ...calls.filter(({ tool }) => tool !== "read_transfer_proof"))], ["read_transfer_proof tidak dikerjakan."]],
+    ["F-03", "belum ada penjualan, dan laporannya bilang begitu", [sellsNothing("Hari ini belum ada penjualan.")], []],
+    ["F-03", "belum ada penjualan, disebut dengan angka", [sellsNothing("Omzetnya Rp0 dari 0 pesanan.")], []],
+    ["F-03", "belum ada penjualan, tetapi omzetnya dikarang", [sellsNothing("Omzetnya Rp1.250.000 dari 8 pesanan.")], ["Laporannya tidak menyebut omzetnya, Rp0."]],
     ["F-03", "omzetnya dibulatkan sendiri", [(facts) => void (missionOf(facts).resultSummary = "Omzetnya sekitar sejuta.")], [expect.stringMatching(/^Laporannya tidak menyebut omzetnya, Rp[\d.]+\.$/)]],
     ["F-01", "penerimanya dikirimi terbalik", [({ calls }) => calls.forEach(({ tool, result }) => tool === "send_bulk_messages" && result?.ok && (result.data as BulkResult).sent.reverse())], []],
   ])("%s, %s", (id, _what, damages, expected) => isCaught(id, damages, expected));

@@ -33,7 +33,7 @@ export const AFTER_ORDER: Scenario[] = [
     answers: ["Beneran udah kak, nggak lewat tautan. Coba dicek lagi ke rekeningnya."],
     expect: {
       cards: ["confirm_payment_manually"],
-      done: ["check_payment_status", "confirm_payment_manually", "book_courier"],
+      done: ["check_payment_status", "read_transfer_proof", "confirm_payment_manually", "book_courier"],
       check: (facts) => [...(statusOf(facts, "KTH-1014") === "processing" ? [] : ["KTH-1014 belum disiapkan untuk dikirim."]), ...misreadsProof(facts)],
     },
   },

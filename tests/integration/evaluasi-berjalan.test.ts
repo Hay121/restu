@@ -143,6 +143,15 @@ it.each<[string, LlmClient]>([
   expect(report.attempts[0]?.seconds).toBeLessThan(1);
 });
 
+it("membaca gambar memakai satu permintaan lagi, jadi jeda sesudahnya dua kali lipat", async () => {
+  waits.length = 0;
+  await evaluate({ scenarios: pick("D-05"), report: newReport(), gapMs: 500, llmFor: () => goodAgentFor("D-05"), onAttempt: () => {} });
+  expect(waits[1]).toBeGreaterThan(500);
+  waits.length = 0;
+  await evaluate({ scenarios: pick("C-06"), report: newReport(), gapMs: 500, llmFor: () => goodAgentFor("C-06"), onAttempt: () => {} });
+  expect(waits[1]).toBeLessThanOrEqual(500);
+});
+
 it("hasilnya tersimpan satu kali walau dicatat dua kali", async () => {
   const report = newReport();
   report.attempts.push({ scenario: "A-01", round: 1, problems: ["Salah."], seconds: 1, requests: 1, inputTokens: 1, outputTokens: 1 });

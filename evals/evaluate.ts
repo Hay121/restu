@@ -43,6 +43,8 @@ export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt
           const turn = await llm.generate(request);
           unanswered.delete(request);
           waitedMs += waitedForThis;
+          // Tool ini memanggil model sekali lagi untuk membaca gambarnya, tanpa lewat sini.
+          if (turn.toolCalls.some(({ name }) => name === "read_transfer_proof")) nextAt += gapMs;
           return turn;
         } catch (error) {
           unanswered.set(request, { error, waitedMs: waitedForThis });
