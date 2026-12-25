@@ -45,6 +45,7 @@ const variables = z.object({
   DEMO_SANDBOX_TTL_HOURS: positiveInt.default(24),
   DEMO_SANDBOX_PER_IP_PER_HOUR: positiveInt.default(5),
   SIM_MESSAGES_PER_MINUTE: positiveInt.default(10),
+  MISSIONS_PER_MINUTE: positiveInt.default(5),
   SIM_MESSAGES_PER_DAY: positiveInt.default(20),
   SIM_MESSAGES_PER_IP_PER_DAY: positiveInt.default(40),
   INVOICE_TTL_HOURS: positiveInt.default(96),

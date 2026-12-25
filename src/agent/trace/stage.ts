@@ -10,6 +10,7 @@ import { formatClock } from "../../lib/time.ts";
 import { listApprovals } from "../approvals/read.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import { listConversations } from "../runtime/conversations.ts";
+import { findMission } from "../runtime/missions.ts";
 import type { DemoStep } from "../runtime/simulate.ts";
 import { collectSecrets } from "./mask.ts";
 import { readTrace } from "./read.ts";
@@ -34,7 +35,8 @@ export async function readStage(tx: Tx, customerId: string) {
   const customer = await findCustomer(tx, customerId);
   const conversations = await listConversations(tx);
   const opened = conversations.find((conversation) => conversation.customerId === customerId);
-  const isAgentBusy = conversations.some(({ activity }) => activity === "working" || activity === "stopping");
+  const mission = await findMission(tx);
+  const isAgentBusy = mission?.status === "running" || conversations.some(({ activity }) => activity === "working" || activity === "stopping");
 
   const runs = opened ? await listLatestRuns(tx, opened.id) : [];
   const chat = opened ? await listLatestMessages(tx, opened.id, MESSAGES_SHOWN) : [];
@@ -43,8 +45,8 @@ export async function readStage(tx: Tx, customerId: string) {
   const cards = await listApprovals(tx);
 
   return {
-    // Di seluruh toko, bukan hanya pada pelanggan yang sedang dibuka.
-    abandoned: conversations.filter(({ isAbandoned }) => isAbandoned).map(({ id }) => id),
+    // Di seluruh toko, bukan hanya pada pelanggan yang sedang dibuka. null berarti misinya.
+    abandoned: [...conversations.filter(({ isAbandoned }) => isAbandoned).map(({ id }) => id), ...(mission?.isAbandoned ? [null] : [])],
     view: {
       cursor,
       customerId,

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pauseAgent } from "@/agent/runtime/control";
+import { startMission } from "@/agent/runtime/missions";
 import { tick } from "@/agent/runtime/tick";
 import { agentRuns, messages, orders, payments, products, tenants, webhookEvents } from "@/db/schema";
 import { purgeExpiredSandboxes } from "@/domain/demo/sandbox";
@@ -65,6 +66,17 @@ describe("tanpa ada yang membuka aplikasinya", () => {
     const abandoned = await startRun("Halo?", "Dimas Aryo");
     await sweep();
     expect((await readRun(abandoned)).status).toBe("completed");
+  });
+
+  it("misi yang ditinggal prosesnya dilanjutkan, tetapi yang masih dipegang pekerja tidak diganggu", async () => {
+    const run = await startMission(storeId(), "Tagih yang belum bayar.");
+    expect(await isListed()).toBe(true);
+    await owner`update agent_runs set locked_until = now() + interval '1 minute', lock_token = gen_random_uuid() where id = ${run.runId}`;
+    await sweep();
+    expect((await readRun(run)).status).toBe("running");
+    await owner`update agent_runs set locked_until = now() - interval '1 second' where id = ${run.runId}`;
+    await sweep();
+    expect((await readRun(run)).status).toBe("completed");
   });
 
   it("stok draf yang ditinggal dilepas", async () => {

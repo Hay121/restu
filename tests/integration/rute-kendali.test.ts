@@ -10,6 +10,7 @@ import { POST as release } from "@/app/api/conversations/[id]/release/route";
 import { POST as reply } from "@/app/api/conversations/[id]/reply/route";
 import { POST as retry } from "@/app/api/conversations/[id]/retry/route";
 import { POST as takeover } from "@/app/api/conversations/[id]/takeover/route";
+import { POST as mission } from "@/app/api/missions/route";
 import { agentRuns, conversations, customers, messages } from "@/db/schema";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -25,6 +26,7 @@ vi.mock("@/agent/trace/stage", { spy: true });
 const site = "http://localhost:3000";
 const visitor = randomUUID(); // Jatah pesannya dihitung per alamat, jadi tes lain tidak ikut terpakai jatahnya.
 vi.stubEnv("SIM_MESSAGES_PER_MINUTE", "1");
+vi.stubEnv("MISSIONS_PER_MINUTE", "2");
 const { inStore, storeId, say, startRun, readChat } = freshStore();
 let sari = "";
 let conversationId = "";
@@ -54,6 +56,7 @@ const buttons = {
   "Coba lagi": press(retry),
   Jeda: press((request) => pause(request)),
   "Nyalakan lagi": press((request) => resume(request)),
+  "Kirim misi": press((request) => mission(request)),
 };
 const names = Object.keys(buttons) as (keyof typeof buttons)[];
 const setStatus = (status: "agent" | "human") => inStore((tx) => tx.update(conversations).set({ status }).where(eq(conversations.id, conversationId)));
@@ -175,6 +178,33 @@ it("Coba lagi memotong jatah pesan, dan berhenti begitu jatahnya habis", async (
   expect(refused.status).toBe(429);
   expect((await refused.json()).error).toContain("1 pesan per menit");
   expect(scheduled).toHaveBeenCalledTimes(1);
+});
+
+it("Kirim misi: dikerjakan sesudah jawabannya sampai, dan jatahnya terpisah dari jatah pesan per menit", async () => {
+  const text = "Tagih yang belum bayar.";
+  expect(await (await buttons["Kirim misi"]({ text: `  ${text}  ` })).json()).toMatchObject({ customerId: sari, askAgainMs: 0 });
+  expect(scheduled).toHaveBeenCalledTimes(1);
+  expect(await workScheduled()).toMatchObject([{ scope: "mission", goal: text, status: "completed" }]);
+
+  await buttons["Kirim misi"]({ text });
+  const refused = await buttons["Kirim misi"]({ text });
+  expect(refused.status).toBe(429);
+  expect((await refused.json()).error).toContain("2 misi per menit");
+  expect((await buttons["Coba lagi"]()).status).not.toBe(429);
+});
+
+it.each([
+  ["terlalu pendek", 400, "Tagi", async () => {}],
+  ["lebih dari 300 huruf", 400, "a".repeat(301), async () => {}],
+  ["selama toko dijeda", 409, "Tagih yang belum bayar.", () => buttons.Jeda()],
+  ["selagi misi lain berjalan", 409, "Tagih yang belum bayar.", () => buttons["Kirim misi"]({ text: "Cek stok hari ini." })],
+])("misi %s ditolak dengan kalimat untuk pemilik", async (_case, status, text, prepare) => {
+  await prepare();
+  scheduled.mockReset();
+  const response = await buttons["Kirim misi"]({ text });
+  expect(response.status).toBe(status);
+  expect((await response.json()).error).toMatch(/\.$/);
+  expect(scheduled).not.toHaveBeenCalled();
 });
 
 it("Coba lagi ditolak bila agennya masih bekerja", async () => {

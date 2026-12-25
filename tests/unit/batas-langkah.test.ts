@@ -23,7 +23,8 @@ function turn(...wanted: { name: string; args: object }[]): NewStep[] {
     })),
   ];
 }
-const check = (...steps: NewStep[][]) => overBudget([question, ...steps].flat().map((step, index): Step => ({ ...step, seq: index + 1, createdAt: new Date(index) })));
+const numbered = (...steps: NewStep[][]) => [question, ...steps].flat().map((step, index): Step => ({ ...step, seq: index + 1, createdAt: new Date(index) }));
+const check = (...steps: NewStep[][]) => overBudget(numbered(...steps), "customer");
 
 describe("jumlah giliran", () => {
   const busyTurns = (total: number) => Array.from({ length: total }, (_, index) => turn(search(`kopi ${index}`)));
@@ -31,6 +32,12 @@ describe("jumlah giliran", () => {
   it("dihentikan sesudah 16 giliran untuk satu pertanyaan", () => {
     expect(check(...busyTurns(15))).toBeNull();
     expect(check(...busyTurns(16))).toMatch(/16 giliran/);
+  });
+
+  it("misi boleh sampai 30 giliran, karena menyentuh banyak pesanan", () => {
+    expect(overBudget(numbered(...busyTurns(29)), "mission")).toBeNull();
+    expect(overBudget(numbered(...busyTurns(30)), "mission")).toMatch(/30 giliran/);
+    expect(overBudget(numbered(...busyTurns(16)), "event")).toMatch(/16 giliran/);
   });
 
   it("dihitung ulang tiap pelanggan bertanya lagi", () => {

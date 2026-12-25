@@ -8,7 +8,8 @@ import { withdrawApprovals } from "../approvals/decide.ts";
 import { closeOldBills } from "./bills.ts";
 import { listConversations } from "./conversations.ts";
 import { processInbox } from "./inbox.ts";
-import { CONVERSATIONS_AT_ONCE, workOn, type ConversationRef } from "./triggers.ts";
+import { findMission } from "./missions.ts";
+import { CONVERSATIONS_AT_ONCE, workOn, type Lane } from "./triggers.ts";
 
 const STORES_PER_TICK = 20;
 
@@ -19,24 +20,25 @@ export async function tick(now = new Date()) {
   await attempt("toko lama gagal dihapus", () => purgeExpiredSandboxes(STORES_PER_TICK));
   await attempt("hitungan lama gagal dihapus", () => deleteOldCounters(now));
 
-  const abandoned: ConversationRef[] = [];
+  const abandoned: Lane[] = [];
   await attempt("toko yang tertinggal gagal dicari", async () => {
     for (const tenantId of await listUnfinishedStores(STORES_PER_TICK)) {
       await attempt("toko gagal disapu", async () => void abandoned.push(...(await tidy(tenantId, now))), { tenantId });
     }
   });
-  await Promise.all(abandoned.slice(0, CONVERSATIONS_AT_ONCE).map(workOn)); // Sisanya di menit berikutnya.
+  await Promise.all(abandoned.slice(0, CONVERSATIONS_AT_ONCE).map((lane) => workOn(lane))); // Sisanya di menit berikutnya.
 }
 
 // Bagian yang tidak memakai AI: kartu yang waktunya habis ditarik, stok draf dan tagihan yang ditinggal dilepas, dan kabar
-// penyedia yang tertinggal diproses. Hasilnya percakapan yang masih harus dikerjakan agen.
-async function tidy(tenantId: string, now: Date): Promise<ConversationRef[]> {
+// penyedia yang tertinggal diproses. Hasilnya yang masih harus dikerjakan agen.
+async function tidy(tenantId: string, now: Date): Promise<Lane[]> {
   await withdrawApprovals(tenantId, now);
   await withTenant(tenantId, (tx) => cancelExpiredDrafts(tx, tenantId, now));
   const paid = [...(await closeOldBills(tenantId, now)), ...(await processInbox(tenantId))];
   const conversations = await withTenant(tenantId, (tx) => listConversations(tx, now.getTime()));
-  const toWorkOn = conversations.filter(({ id, isAbandoned }) => isAbandoned || paid.includes(id));
-  return toWorkOn.map(({ id }) => ({ tenantId, conversationId: id }));
+  const toWorkOn: Lane[] = conversations.filter(({ id, isAbandoned }) => isAbandoned || paid.includes(id)).map(({ id }) => ({ tenantId, conversationId: id }));
+  const mission = await withTenant(tenantId, (tx) => findMission(tx, now.getTime()));
+  return mission?.isAbandoned ? [...toWorkOn, { tenantId, conversationId: null }] : toWorkOn;
 }
 
 // Satu bagian yang gagal tidak menghalangi yang lain.

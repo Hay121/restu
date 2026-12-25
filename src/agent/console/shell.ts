@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
-import { agentRuns, approvals, mandates, tenants } from "../../db/schema.ts";
+import { asc, eq } from "drizzle-orm";
+import { approvals, mandates, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { openDemoStore } from "../../domain/demo/store.ts";
 import { listApprovals } from "../approvals/read.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import { listConversations } from "../runtime/conversations.ts";
+import { findMission } from "../runtime/missions.ts";
 import { readCursor } from "../trace/stage.ts";
 import { isLeftToOwner } from "./chats.ts";
 
@@ -33,23 +34,19 @@ export async function readShell(tx: Tx, now = Date.now()) {
 }
 
 // Kabar singkat untuk layar yang sedang terbuka: apakah isinya sudah berubah, dan kapan bertanya lagi.
-// abandoned: percakapan yang ditinggal pekerjanya, di seluruh toko.
+// abandoned: percakapan yang ditinggal pekerjanya, di seluruh toko. null berarti misinya.
 export async function readPulse(tx: Tx, now = Date.now()) {
   const [store] = await tx.select({ id: tenants.id }).from(tenants);
   if (!store) return null;
   const { cursor, mark } = await readMark(tx, now);
   const chats = await listConversations(tx, now);
-  const [mission] = await tx
-    .select({ id: agentRuns.id })
-    .from(agentRuns)
-    .where(and(eq(agentRuns.scope, "mission"), inArray(agentRuns.status, ["queued", "running"])))
-    .limit(1);
-  const isAgentBusy = mission !== undefined || chats.some(({ activity }) => activity === "working" || activity === "stopping");
+  const mission = await findMission(tx, now);
+  const isAgentBusy = mission?.status === "running" || chats.some(({ activity }) => activity === "working" || activity === "stopping");
   return {
     cursor,
     mark,
     askAgainMs: isAgentBusy ? 0 : QUIET_CHECK_MS,
-    abandoned: chats.filter(({ isAbandoned }) => isAbandoned).map(({ id }) => id),
+    abandoned: [...chats.filter(({ isAbandoned }) => isAbandoned).map(({ id }) => id), ...(mission?.isAbandoned ? [null] : [])],
   };
 }
 

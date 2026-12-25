@@ -108,6 +108,12 @@ function describeChat(chat: ChatMessage[]) {
   return wrapUntrusted("riwayat_chat", history || "Belum ada. Ini percakapan baru.");
 }
 
+// Giliran pertama misi. Perintahnya dari pemilik, jadi boleh dituruti; batasnya tetap mesin kebijakan. Dibungkus hanya
+// supaya isinya tidak bisa menutup penandanya.
+export const missionPrompt = (goal: string) => ({
+  prompt: ['<pemicu jenis="owner_mission">', wrapUntrusted("perintah_pemilik", goal), "</pemicu>"].join("\n"),
+});
+
 export const followUpPrompt = (newMessages: Message[]) => ({ prompt: wrapUntrusted("pesan_pelanggan", joinBodies(newMessages)) });
 
 export const NO_REPLY_PROMPT = {

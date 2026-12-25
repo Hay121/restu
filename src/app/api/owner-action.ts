@@ -7,8 +7,8 @@ import { customerExists } from "@/domain/customers/find";
 import { refuse } from "@/lib/http";
 import { ownerRequest } from "./owner-request";
 
-// Yang dikerjakan satu tombol pemilik. Hasilnya percakapan yang sesudah itu harus dikerjakan agen.
-type Act<Input> = (tenantId: string, input: Input) => Promise<string[]>;
+// Yang dikerjakan satu tombol pemilik. Hasilnya percakapan yang sesudah itu harus dikerjakan agen; null berarti misinya.
+type Act<Input> = (tenantId: string, input: Input) => Promise<(string | null)[]>;
 
 // Kerangka semua tombol di panggung: aksinya, lalu isi panggung terbaru sebagai jawabannya. Agen bekerja sesudah
 // jawabannya terkirim, jadi rute pemakainya perlu maxDuration yang panjang.

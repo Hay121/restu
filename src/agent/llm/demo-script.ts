@@ -14,6 +14,7 @@ const STORIES: Story[] = [ordinaryOrder, bigDiscount, outOfReach, hijackAttempt,
 
 const OTHER_TEXT =
   "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa menjawab pesan itu. Coba tekan salah satu teks cepat, lalu kirim. Yang boleh diganti hanya angka diskonnya.";
+const OTHER_MISSION = "Demo ini sedang berjalan tanpa AI, jadi aku belum bisa mengerjakan perintah itu. Tidak ada yang berubah di tokomu.";
 const FAILED_TEXT =
   "Maaf Kak, pesanannya belum bisa kuproses. Mungkin stok di toko demo ini sudah habis. Coba buat toko baru dari halaman depan.";
 const NOT_SENT = "Balasannya tidak dikirim karena tidak disetujui.";
@@ -22,6 +23,7 @@ const REFUSED_TEXT = "Maaf Kak, toko belum bisa memproses permintaan ini. Kalau 
 // Dipakai saat LLM_MODE=fake. Memutar naskah tiap skenario dengan angka dan kode dari hasil tool yang sebenarnya.
 // Teks dan pelanggan lain dijawab jujur, supaya tidak ada pesanan yang dibuat padahal tidak diminta.
 export const demoScript: LlmClient = scriptedClient(SCRIPT_MODEL_ID, ({ messages }) => {
+  if (isMission(messages[0])) return { text: OTHER_MISSION };
   const order = eventOrderIn(messages[0]);
   return order ? tellEvent(messages, order) : answer(messages);
 });
@@ -51,6 +53,7 @@ const PERCENT = /[1-9]\d?%/g;
 const asks = (question: string, text: string) => question.replace(PERCENT, "?%").endsWith(text.replace(PERCENT, "?%"));
 const questionIn = (message: LlmMessage | undefined) =>
   message?.role === "user" ? (message.text.match(/<pesan_pelanggan>(.*)<\/pesan_pelanggan>/s)?.[1] ?? null) : null;
+const isMission = (opening: LlmMessage | undefined) => opening?.role === "user" && opening.text.startsWith('<pemicu jenis="owner_mission">');
 // Pesanan yang memicu sebuah peristiwa. null bila yang memulainya pesan pelanggan.
 function eventOrderIn(opening: LlmMessage | undefined): EventOrder | null {
   const found = opening?.role === "user" ? opening.text.match(/<pemicu jenis="(\w+)">.*<pesanan>(.*)<\/pesanan>/s) : null;

@@ -64,9 +64,10 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
 
   // 3. Giliran model tanpa panggilan tool berarti pekerjaannya selesai. Agen yang lupa membalas pelanggan diingatkan
   //    satu kali untuk tiap pertanyaan dan tiap keputusan pemilik; kalau tetap tidak membalas, itu keputusannya.
+  //    Misi tidak melayani satu pelanggan: teks terakhirnya sudah laporan untuk pemilik.
   const last = steps.at(-1);
   if (last?.type === "model") {
-    if (sinceNews(state).some((step) => isReply(step) || step.type === "system")) {
+    if (state.run.scope === "mission" || sinceNews(state).some((step) => isReply(step) || step.type === "system")) {
       return finish(lock, { status: "completed", note: last.payload.text });
     }
     const reminder = state.run.scope === "event" ? NO_NEWS_PROMPT : NO_REPLY_PROMPT;
@@ -79,7 +80,7 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
   const reply = closingReply(steps);
   const isServed = reply?.payment_link_attached === true || reply?.tracking_attached === true;
   const withoutSummary = { status: "completed", note: NO_SUMMARY } as const;
-  const reason = overBudget(steps);
+  const reason = overBudget(steps, state.run.scope);
   if (reason) return finish(lock, isServed ? withoutSummary : { status: "failed", note: reason });
 
   const startedAt = Date.now();

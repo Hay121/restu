@@ -42,6 +42,12 @@ export async function queueEvent(tx: Tx, { tenantId, orderId, trigger }: { tenan
   return conversationId;
 }
 
+// Percakapan yang punya peristiwa antre.
+export async function listQueuedConversations(tx: Tx): Promise<string[]> {
+  const queued = await tx.selectDistinct({ id: agentRuns.conversationId }).from(agentRuns).where(eq(agentRuns.status, "queued"));
+  return queued.flatMap(({ id }) => id ?? []);
+}
+
 // Pemilik menghentikan agennya di tengah jalan. Peristiwanya antre lagi, tetapi tidak tanpa akhir: sesudah tiga kali,
 // pemilik yang memutuskan lewat "Coba lagi".
 export async function requeueEvent(tx: Tx, { tenantId, orderId, triggerType }: EventRun, { isFreshStart = false } = {}) {

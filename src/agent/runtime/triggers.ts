@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { agentRuns, conversations, mandates, tenants } from "../../db/schema.ts";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { agentRuns, conversations, tenants } from "../../db/schema.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { listLatestMessages, lockConversation } from "../../domain/conversations/messages.ts";
 import { claimMessages, isQueued, listUnansweredMessages, listUnclaimedMessages } from "../../domain/conversations/queue.ts";
@@ -9,20 +9,21 @@ import { cancelExpiredDrafts } from "../../domain/orders/cancel.ts";
 import { listActiveOrders, readOrder } from "../../domain/orders/find.ts";
 import { findLatestPayment, isOwed } from "../../domain/payments/bill.ts";
 import { findCancelledShipment } from "../../domain/shipping/shipment.ts";
-import { pauseStore } from "../../domain/store/pause.ts";
-import { countRuns } from "../../domain/store/usage.ts";
 import { logError } from "../../lib/logger.ts";
 import { withdrawApprovals } from "../approvals/decide.ts";
 import { agentLlm } from "../llm/models.ts";
-import { checkBreaker } from "../policy/breaker.ts";
-import { parseMandate } from "../policy/mandate.ts";
 import { CHAT_LIMIT, eventPrompt, openingPrompt } from "../prompts/context.ts";
 import { advance } from "./advance.ts";
 import { closeOldBills } from "./bills.ts";
+import { listQueuedConversations } from "./events.ts";
 import { closeRun } from "./finish.ts";
 import { appendStep, type RunRef } from "./history.ts";
+import { findMission } from "./missions.ts";
+import { claimStart, type Start } from "./start.ts";
 
 export type ConversationRef = { tenantId: string; conversationId: string };
+// Satu jalur kerja: satu percakapan, atau misi pemilik bila conversationId-nya null. Tiap jalur hanya punya satu run aktif.
+export type Lane = { tenantId: string; conversationId: string | null };
 
 // Keduanya, ditambah satu giliran model terakhir, harus muat di maxDuration rute pemanggilnya (300 detik).
 export const QUIET_SECONDS = 4;
@@ -37,33 +38,38 @@ export async function answerCustomer({ messageId, ...conversation }: Conversatio
   if (waiting.at(-1)?.id === messageId) await workOn(conversation);
 }
 
-// Mengerjakan semua yang tertinggal di satu percakapan, satu per satu: pembayaran yang baru diketahui saat membalas
+// Mengerjakan semua yang tertinggal di satu jalur, satu per satu: pembayaran yang baru diketahui saat membalas
 // pelanggan langsung diurus sesudah balasannya. Tidak ada yang menunggu hasilnya, jadi galatnya hanya dicatat.
-export async function workOn({ tenantId, conversationId }: ConversationRef) {
-  const deadline = Date.now() + WORK_SECONDS * 1_000;
+export async function workOn({ tenantId, conversationId }: Lane, deadline = Date.now() + WORK_SECONDS * 1_000) {
   try {
     await withdrawApprovals(tenantId);
     let previous: RunRef | null = null;
     while (Date.now() < deadline) {
-      const run: RunRef | null = await startNextRun(tenantId, conversationId);
+      const run = conversationId ? await startNextRun(tenantId, conversationId) : await continueMission(tenantId);
       // Run yang sama muncul lagi berarti ia menunggu restu, dipegang pekerja lain, atau waktunya habis.
-      if (!run || run.runId === previous?.runId) return;
+      if (!run || run.runId === previous?.runId) break;
       await advance(run, { llm: agentLlm(), deadline });
       await closeOldBills(tenantId); // Tagihan yang baru saja diganti agen.
       previous = run;
     }
+    // Pembayaran yang ditemukan misi tidak menunggu misinya selesai: kurirnya langsung diurus di percakapan pelanggannya.
+    if (!conversationId) await workOnAll(tenantId, await withTenant(tenantId, listQueuedConversations), deadline);
   } catch (error) {
-    logError("percakapan gagal dikerjakan", { tenantId, conversationId }, error);
+    logError("pekerjaan agen gagal", { tenantId, conversationId: conversationId ?? "misi" }, error);
   }
 }
 
-// Beberapa percakapan sekaligus. Yang tidak kebagian diambil penyapu (api/sync atau tick.ts) sebentar kemudian.
-export async function workOnAll(tenantId: string, conversationIds: string[]) {
-  await Promise.all(conversationIds.slice(0, CONVERSATIONS_AT_ONCE).map((conversationId) => workOn({ tenantId, conversationId })));
+// Beberapa jalur sekaligus. Yang tidak kebagian diambil penyapu (api/sync atau tick.ts) sebentar kemudian.
+export async function workOnAll(tenantId: string, conversationIds: Lane["conversationId"][], deadline?: number) {
+  await Promise.all(conversationIds.slice(0, CONVERSATIONS_AT_ONCE).map((conversationId) => workOn({ tenantId, conversationId }, deadline)));
+}
+
+async function continueMission(tenantId: string): Promise<RunRef | null> {
+  const mission = await withTenant(tenantId, (tx) => findMission(tx));
+  return mission && { tenantId, runId: mission.id };
 }
 
 type Customer = Awaited<ReturnType<typeof findCustomer>>;
-type Start = { status: "running"; startedAt: ReturnType<typeof sql>; mandateVersion: number; autonomyLevel: string };
 
 // Menyiapkan pekerjaan berikutnya di satu percakapan: yang sedang berjalan, lalu peristiwa yang antre, lalu pesan yang belum
 // dijawab. null berarti tidak ada yang perlu dikerjakan agen. Baris percakapan dikunci, jadi dua pemicu yang datang
@@ -82,8 +88,7 @@ export async function startNextRun(tenantId: string, conversationId: string): Pr
 
     const [conversation] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
     const [store] = await tx.select().from(tenants);
-    const [saved] = await tx.select().from(mandates);
-    if (!conversation || !store || !saved) throw new Error("Data percakapan tidak lengkap.");
+    if (!conversation || !store) throw new Error("Data percakapan tidak lengkap.");
     if (store.agentPaused || conversation.status !== "agent") return null;
 
     const event = await nextEvent(tx, tenantId, conversationId);
@@ -91,14 +96,8 @@ export async function startNextRun(tenantId: string, conversationId: string): Pr
     const hasQuestion = !customer.isBlocked && (await listUnansweredMessages(tx, conversationId)).some(isQueued);
     if (!event && !hasQuestion) return null;
 
-    const mandate = parseMandate(saved.settings);
-    const blown = checkBreaker({ fuse: "runs_per_day", total: (await countRuns(tx, now)) + 1 }, mandate);
-    if (blown) {
-      await pauseStore(tx, tenantId, blown.reason);
-      return null;
-    }
-    // Jam basis data sesudah kuncinya didapat, jadi balasan pemilik yang lebih dulu tersimpan pasti lebih tua.
-    const start: Start = { status: "running", startedAt: sql`clock_timestamp()`, mandateVersion: saved.version, autonomyLevel: mandate.autonomy_level };
+    const start = await claimStart(tx, tenantId, now);
+    if ("blownBecause" in start) return null;
     const ref = { tenantId, conversationId };
     return event ? startEventRun(tx, ref, event, customer, start) : startCustomerRun(tx, ref, customer, start);
   });

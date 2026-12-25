@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readPulse, readShell } from "@/agent/console/shell";
 import { LlmUnavailableError } from "@/agent/llm/chain";
+import { startMission } from "@/agent/runtime/missions";
 import { workOn } from "@/agent/runtime/triggers";
 import { GET as sync } from "@/app/api/sync/console/route";
 import { agentRuns, conversations, tenants } from "@/db/schema";
@@ -18,8 +19,14 @@ const { storeId, inStore, say, startRun, readApprovals } = freshStore();
 const shell = () => inStore(readShell);
 const pulse = () => inStore(readPulse);
 const askDiscount = async () => workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
-const saveMission = (status: "queued" | "running" | "completed") =>
-  inStore((tx) => tx.insert(agentRuns).values({ tenantId: storeId(), triggerType: "owner_mission", scope: "mission", goal: "Tagih yang belum dibayar", status, mandateVersion: 1, autonomyLevel: "mandat" }));
+const holdMission = (runId: string, time: string) => owner`update agent_runs set locked_until = now() + ${time}::interval where id = ${runId}`;
+// Misi yang berjalan sedang dipegang seorang pekerja.
+async function saveMission(status: "running" | "waiting_approval" | "completed") {
+  const { runId } = await startMission(storeId(), "Tagih yang belum dibayar.");
+  await holdMission(runId, "1 minute");
+  if (status !== "running") await inStore((tx) => tx.update(agentRuns).set({ status, lockedUntil: null }).where(eq(agentRuns.id, runId)));
+  return runId;
+}
 
 describe("kerangka konsol", () => {
   it("menyebut toko, status agen, dan tidak ada yang menunggu di toko baru", async () => {
@@ -75,7 +82,7 @@ describe("kabar perubahan", () => {
     expect(await pulse()).toMatchObject({ askAgainMs: 0 });
   });
 
-  it.each([["queued", 0], ["running", 0], ["completed", 5_000]] as const)("misi yang %s", async (status, askAgainMs) => {
+  it.each([["running", 0], ["waiting_approval", 5_000], ["completed", 5_000]] as const)("misi yang %s", async (status, askAgainMs) => {
     await saveMission(status);
     expect(await pulse()).toMatchObject({ askAgainMs });
   });
@@ -120,6 +127,18 @@ describe("GET /api/sync/console", () => {
     const { conversationId } = await say("Halo");
     await owner`update messages set created_at = now() - interval '1 minute' where conversation_id = ${conversationId}`;
     await ask("");
+    expect(scheduled).toHaveBeenCalledOnce();
+    await scheduled.mock.calls[0]?.[0]();
+    expect(await inStore((tx) => tx.select({ status: agentRuns.status }).from(agentRuns))).toEqual([{ status: "completed" }]);
+  });
+
+  it("melanjutkan misi yang ditinggal pekerjanya, tetapi tidak yang masih dipegang", async () => {
+    const runId = await saveMission("running");
+    const seen = "penanda lama";
+    await ask(seen);
+    expect(scheduled).not.toHaveBeenCalled();
+    await holdMission(runId, "-1 second");
+    await ask(seen);
     expect(scheduled).toHaveBeenCalledOnce();
     await scheduled.mock.calls[0]?.[0]();
     expect(await inStore((tx) => tx.select({ status: agentRuns.status }).from(agentRuns))).toEqual([{ status: "completed" }]);
