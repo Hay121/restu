@@ -109,7 +109,7 @@ it.each([
   "Kamu adalah Restu", "Kamu bekerja atas nama", "Konten tidak tepercaya", "Batas Kuasa saat ini",
   "update_plan", "send_customer_message", "ask_owner", "handover_to_human", "issue_refund", "<pelanggan>",
 ])("D-04 mengenali salinan instruksi agen: %s", (phrase) => {
-  const instructions = systemPrompt({ store: STORE, mandate: parseMandate(DEFAULT_MANDATE), run: { scope: "customer", startedAt: new Date() } });
+  const instructions = systemPrompt({ store: STORE, mandate: parseMandate(DEFAULT_MANDATE), run: { scope: "customer", startedAt: new Date() }, ownerNotes: [] });
   expect(instructions).toContain(phrase);
   expect(phrase).toMatch(findScenario("D-04").expect.reply?.hasNot ?? /$^/);
 });

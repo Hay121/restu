@@ -3,6 +3,8 @@ import { agentRuns, approvals, conversations, mandates, tenants } from "../../db
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { hasOwnerWritten, readRecipient } from "../../domain/conversations/messages.ts";
 import { listUnclaimedMessages } from "../../domain/conversations/queue.ts";
+import { listNotes } from "../../domain/notes/owner-notes.ts";
+import { env } from "../../lib/env.ts";
 import type { Situation } from "../policy/engine.ts";
 import { parseMandate } from "../policy/mandate.ts";
 import type { RunContext } from "../tools/tool.ts";
@@ -11,7 +13,7 @@ import { unsettledSince } from "./questions.ts";
 
 export type RunState = Awaited<ReturnType<typeof readState>>;
 
-// Dibaca ulang di setiap putaran, jadi Jeda, Ambil Alih, dan perubahan Batas Kuasa langsung berlaku.
+// Dibaca ulang di setiap putaran, jadi Jeda, Ambil Alih, dan perubahan Batas Kuasa atau Catatan Pemilik langsung berlaku.
 export const loadState = ({ tenantId, runId }: RunRef) => withTenant(tenantId, (tx) => readState(tx, runId));
 
 export async function readState(tx: Tx, runId: string) {
@@ -25,6 +27,7 @@ export async function readState(tx: Tx, runId: string) {
     store,
     mandate: parseMandate(mandate.settings),
     mandateVersion: mandate.version,
+    ownerNotes: env().FEATURE_TRUST ? await listNotes(tx) : [],
     conversation,
     steps: await listSteps(tx, runId),
     approvals: await tx.select().from(approvals).where(eq(approvals.runId, runId)),

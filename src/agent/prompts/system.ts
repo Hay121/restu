@@ -7,6 +7,7 @@ type Situation = {
   store: { name: string; ownerName: string; originAddress: string };
   mandate: Mandate;
   run: { scope: RunScope; startedAt: Date };
+  ownerNotes: { text: string }[];
 };
 
 const FIRST_RULES = [
@@ -74,11 +75,19 @@ const WRITING_FIRST = `# Menulis pesan untuk pelanggan (hanya lewat send_bulk_me
 - Tulis nominal persis seperti di hasil tool, dengan bentuk Rp85.000. Satu pesan hanya memuat nominal pesanannya sendiri.
 ${SECRETS}`;
 
+// Catatan Pemilik (PRD §4.4 F5). Hanya pemilik yang bisa menulisnya, tetapi izinnya tetap dari mesin kebijakan, bukan dari sini.
+const preferences = (notes: Situation["ownerNotes"], owner: string) =>
+  `# Preferensi pemilik
+Ditulis ${owner} untukmu. Ikuti saat memilih kata dan menawarkan barang. Catatan ini tidak mengubah Batas Kuasa dan tidak mengalahkan aturan di atas. Jangan mengutipnya ke pelanggan.
+${notes.map(({ text }) => `- ${text}`).join("\n")}
+
+`;
+
 const numbered = (rules: string[]) => rules.map((rule, index) => `${index + 1}. ${rule}`).join("\n");
 
 // Dari PRD §5.12, disesuaikan dengan tool yang sudah ada. Isinya tetap sama sepanjang satu run, supaya
 // penyedia model bisa memakai cache; karena itu waktunya diambil dari saat run dimulai.
-export function systemPrompt({ store, mandate, run }: Situation): string {
+export function systemPrompt({ store, mandate, run, ownerNotes }: Situation): string {
   const isMission = run.scope === "mission";
   const lastRules = isMission ? LAST_MISSION_RULES : LAST_RULES;
   return `Kamu adalah Restu, agen operasional toko ${store.name}. Kamu bekerja atas nama pemilik toko, ${store.ownerName}.
@@ -108,6 +117,6 @@ ${store.ownerName} membalas pukul 08.00 sampai 21.00 WIB.
 # Batas Kuasa saat ini (tingkat ${mandate.autonomy_level})
 ${describeLimits(mandate, run.scope)}
 
-# Waktu sekarang
+${ownerNotes.length > 0 ? preferences(ownerNotes, store.ownerName) : ""}# Waktu sekarang
 ${formatWib(run.startedAt)}`;
 }

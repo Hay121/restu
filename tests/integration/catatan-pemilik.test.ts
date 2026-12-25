@@ -1,6 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import type { LlmRequest } from "@/agent/llm/client";
 import { workOn } from "@/agent/runtime/triggers";
 import { DELETE, GET, POST } from "@/app/api/owner-notes/route";
 import { auditLog, ownerNotes, trustStats } from "@/db/schema";
@@ -8,25 +9,25 @@ import { createSandbox } from "@/domain/demo/sandbox";
 import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
 import { env } from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
-import { freshStore } from "./agent-helpers";
+import { call, freshStore, script, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const site = "http://localhost:3000";
-const { inStore, storeId, say, decide, readApprovals } = freshStore();
+const { inStore, storeId, say, startRun, decide, readApprovals } = freshStore();
 const cookieFor = async (tenantId: string) => `${SESSION_COOKIE}=${await createSessionToken({ tenantId, expiresAt: new Date(Date.now() + 60_000) })}`;
 let cookie = "";
 beforeEach(async () => void (cookie = await cookieFor(storeId())));
 
 type Route = typeof GET;
-async function call(route: Route, body?: object, { origin = site, by = cookie } = {}) {
+async function callRoute(route: Route, body?: object, { origin = site, by = cookie } = {}) {
   const headers = { host: "localhost:3000", origin, cookie: by };
   const response = await route(new NextRequest(`${site}/api/owner-notes`, { method: route === GET ? "GET" : "POST", headers, body: body && JSON.stringify(body) }));
   return { status: response.status, ...((await response.json()) as { notes?: { id: string; text: string; source: string }[]; error?: string }) };
 }
-const add = (text: string, options?: Parameters<typeof call>[2]) => call(POST, { text }, options);
+const add = (text: string, options?: Parameters<typeof callRoute>[2]) => callRoute(POST, { text }, options);
 const fill = (length: number) =>
   inStore((tx) => tx.insert(ownerNotes).values(Array.from({ length }, (_, index) => ({ tenantId: storeId(), text: `Catatan ${index + 1}`, source: "written" as const, createdBy: "owner" }))));
-const listTexts = async (options?: Parameters<typeof call>[2]) => (await call(GET, undefined, options)).notes?.map(({ text }) => text);
+const listTexts = async (options?: Parameters<typeof callRoute>[2]) => (await callRoute(GET, undefined, options)).notes?.map(({ text }) => text);
 
 it("ditulis, dibaca, dan dihapus pemilik, dan semuanya tercatat di audit", async () => {
   expect(await listTexts()).toEqual([]);
@@ -39,8 +40,8 @@ it("ditulis, dibaca, dan dihapus pemilik, dan semuanya tercatat di audit", async
   ]);
 
   const oldest = notes?.[1]?.id;
-  expect((await call(DELETE, { id: oldest })).notes?.map(({ text }) => text)).toEqual(["Sapa pelanggan lama dengan namanya"]);
-  expect(await call(DELETE, { id: oldest })).toEqual({ status: 409, error: "Catatan ini sudah dihapus. Muat ulang halamannya." });
+  expect((await callRoute(DELETE, { id: oldest })).notes?.map(({ text }) => text)).toEqual(["Sapa pelanggan lama dengan namanya"]);
+  expect(await callRoute(DELETE, { id: oldest })).toEqual({ status: 409, error: "Catatan ini sudah dihapus. Muat ulang halamannya." });
   // Barisnya tetap ada, hanya tidak berlaku lagi.
   expect(await inStore((tx) => tx.$count(ownerNotes, eq(ownerNotes.isActive, false)))).toBe(1);
 
@@ -63,20 +64,20 @@ it("paling banyak 20 yang berlaku, juga bila dua yang terakhir datang bersamaan"
   const answers = await Promise.all([add("Yang ke-20"), add("Yang ke-21")]);
   expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 409]);
   expect(answers.find(({ status }) => status === 409)?.error).toBe("Catatan Pemilik sudah penuh, 20 catatan. Hapus satu dulu di halaman Batas Kuasa.");
-  const notes = (await call(GET)).notes ?? [];
+  const notes = (await callRoute(GET)).notes ?? [];
   expect(notes).toHaveLength(20);
 
-  await call(DELETE, { id: notes[0]?.id });
+  await callRoute(DELETE, { id: notes[0]?.id });
   expect((await add("Pengganti")).status).toBe(200);
 });
 
-it.each<[string, number, () => ReturnType<typeof call>]>([
+it.each<[string, number, () => ReturnType<typeof callRoute>]>([
   ["dari situs lain", 403, () => add("Uji", { origin: "https://jahat.example.com" })],
   ["tanpa sesi", 401, () => add("Uji", { by: "" })],
   ["kosong", 400, () => add("   ")],
   ["201 huruf", 400, () => add("a".repeat(201))],
-  ["hapus tanpa id", 400, () => call(DELETE, { id: "semua" })],
-  ["membaca tanpa sesi", 401, () => call(GET, undefined, { by: "" })],
+  ["hapus tanpa id", 400, () => callRoute(DELETE, { id: "semua" })],
+  ["membaca tanpa sesi", 401, () => callRoute(GET, undefined, { by: "" })],
 ])("ditolak: %s", async (_case, status, attempt) => {
   expect(await attempt()).toEqual({ status, error: expect.stringMatching(/\.$/) });
   expect(await listTexts()).toEqual([]);
@@ -85,7 +86,7 @@ it.each<[string, number, () => ReturnType<typeof call>]>([
 it("tidak bisa ditulis bila fiturnya dimatikan", async () => {
   turnOff();
   expect((await add("Uji")).status).toBe(404);
-  expect((await call(GET)).status).toBe(404);
+  expect((await callRoute(GET)).status).toBe(404);
   expect(await inStore((tx) => tx.$count(ownerNotes))).toBe(0);
 });
 
@@ -99,7 +100,7 @@ describe("alasan penolakan yang disimpan di kartunya", () => {
     await askDiscount();
     await decide({ kind: "reject", note: "Stok  menipis", saveAsNote: true });
     expect(await readApprovals()).toMatchObject([{ status: "rejected", decisionNote: "Stok  menipis" }]);
-    expect((await call(GET)).notes).toMatchObject([{ text: "Stok menipis", source: "rejection" }]);
+    expect((await callRoute(GET)).notes).toMatchObject([{ text: "Stok menipis", source: "rejection" }]);
   });
 
   it("tidak menjadi catatan bila tidak diminta", async () => {
@@ -128,6 +129,34 @@ describe("alasan penolakan yang disimpan di kartunya", () => {
   });
 });
 
+describe("yang dibaca agen", () => {
+  const instructionsOf = ({ seen }: { seen: LlmRequest[] }) => seen.map(({ instructions }) => instructions.split("# Preferensi pemilik\n")[1] ?? "");
+
+  it("semua catatan yang berlaku, juga yang ditulis di tengah pekerjaannya", async () => {
+    const old = (await add("Kopi Puntang sedang promo")).notes?.[0]?.id;
+    await add("Tawarkan keripik talas");
+    await callRoute(DELETE, { id: old });
+    const llm = script(async () => {
+      await add("Jangan janjikan tanggal sampai");
+      return { calls: [call("search_catalog", { query: "kopi" })] };
+    });
+    await work(await startRun("Ada kopi apa saja?"), llm);
+    const [first, second] = instructionsOf(llm);
+    expect(first).toContain("- Tawarkan keripik talas");
+    expect(first).not.toMatch(/Puntang|Jangan janjikan/);
+    expect(second).toContain("- Jangan janjikan tanggal sampai\n- Tawarkan keripik talas");
+  });
+
+  it("tidak ada bila fiturnya dimatikan", async () => {
+    await add("Tawarkan keripik talas");
+    turnOff();
+    const llm = script();
+    await work(await startRun("Halo"), llm);
+    expect(llm.seen.length).toBeGreaterThan(0);
+    expect(instructionsOf(llm).join("")).toBe("");
+  });
+});
+
 function turnOff() {
   const config = env();
   config.FEATURE_TRUST = false;
@@ -141,7 +170,7 @@ describe("toko lain", () => {
     onTestFinished(async () => void (await owner`delete from tenants where id = ${tenantId}`));
     const by = await cookieFor(tenantId);
     expect(await listTexts({ by })).toEqual([]);
-    expect((await call(DELETE, { id }, { by })).status).toBe(409);
+    expect((await callRoute(DELETE, { id }, { by })).status).toBe(409);
     expect(await listTexts()).toEqual(["Rahasia toko"]);
   });
 });

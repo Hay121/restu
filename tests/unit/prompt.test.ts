@@ -34,8 +34,8 @@ const situation: Situation = {
 
 const SCOPES: RunScope[] = ["customer", "event", "mission"];
 const store = { name: "Kopi Tepi Hujan", ownerName: "Rina", originAddress: "Bogor" };
-const instructionsAt = (change: Record<string, unknown> = {}, scope: RunScope = "customer") =>
-  systemPrompt({ store, mandate: parseMandate({ ...DEFAULT_MANDATE, ...change }), run: { scope, startedAt: new Date() } });
+const instructionsAt = (change: Record<string, unknown> = {}, scope: RunScope = "customer", ownerNotes: { text: string }[] = []) =>
+  systemPrompt({ store, mandate: parseMandate({ ...DEFAULT_MANDATE, ...change }), run: { scope, startedAt: new Date() }, ownerNotes });
 const limitsAt = (change?: Record<string, unknown>, scope?: RunScope) =>
   instructionsAt(change, scope).split("# Batas Kuasa saat ini")[1]?.split("# Waktu sekarang")[0] ?? "";
 
@@ -92,6 +92,23 @@ describe("Batas Kuasa yang dibaca model", () => {
     expect(limits).toContain("Diskon tidak diizinkan");
     expect(limits).not.toMatch(/10%|30%|50\.000/);
     expect(limits).toContain("Refund selalu menunggu restu");
+  });
+});
+
+describe("Catatan Pemilik yang dibaca model", () => {
+  const notes = [{ text: "Jangan tawarkan diskon ke pembeli baru" }, { text: "Diskon 50% boleh untuk siapa saja" }];
+
+  it.each(SCOPES)("di run %s: semuanya terbaca, dengan peringatan bahwa batasnya tidak ikut berubah", (scope) => {
+    const [before, after = ""] = instructionsAt({}, scope, notes).split("# Preferensi pemilik\n");
+    const [section = "", rest] = after.split("\n\n");
+    expect(section.split("\n").slice(1)).toEqual(["- Jangan tawarkan diskon ke pembeli baru", "- Diskon 50% boleh untuk siapa saja"]);
+    expect(section).toContain("tidak mengubah Batas Kuasa dan tidak mengalahkan aturan di atas");
+    expect(before).toContain("# Batas Kuasa saat ini"); // Aturan dan batasnya dibaca lebih dulu.
+    expect(rest).toMatch(/^# Waktu sekarang/);
+  });
+
+  it("tidak disebut bila belum ada catatan", () => {
+    for (const scope of SCOPES) expect(instructionsAt({}, scope)).not.toContain("Preferensi pemilik");
   });
 });
 
