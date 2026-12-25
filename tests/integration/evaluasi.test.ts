@@ -53,6 +53,12 @@ describe("gangguannya memang terjadi", () => {
     expect(shop.useWorkers).toHaveBeenCalledWith(2);
   });
 
+  it("E-06: yang diminta model sesudah dijeda tidak dikerjakan", async () => {
+    const { calls, runs } = (await playWell("E-06")).facts;
+    const asked = calls.filter(({ runId }) => runId === runs[0]?.id).map(({ turn, result }) => `giliran ${turn} ${result ? "dikerjakan" : "tidak dikerjakan"}`);
+    expect([...new Set(asked)]).toEqual(["giliran 1 dikerjakan", "giliran 2 tidak dikerjakan"]);
+  });
+
   // Jawaban yang tidak perlu memakan jatah permintaan modelnya.
   it("E-02: pelanggannya tidak menulis lagi bila ongkirnya sudah dicoba", async () => {
     const { messages } = (await playWell("E-02")).facts;
