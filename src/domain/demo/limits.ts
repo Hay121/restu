@@ -27,11 +27,13 @@ export const takeMissionSlot = (visitor: Visitor) => takeAiSlot(visitor, "misi",
 
 // Uji Batas tidak memakai AI, jadi jatahnya terpisah. Yang dijaga basis datanya, karena tiap uji membuat satu toko sementara.
 export async function takeBoundarySlot({ tenantId, visitorId }: Visitor): Promise<string | null> {
-  const { BOUNDARY_RUNS_PER_MINUTE: perMinute, BOUNDARY_RUNS_PER_IP_PER_HOUR: perHour } = env();
+  const perMinute = env().BOUNDARY_RUNS_PER_MINUTE * factorOf(tenantId);
+  const perHour = env().BOUNDARY_RUNS_PER_IP_PER_HOUR;
   const now = new Date();
   if (!(await takeSlot({ scope: `uji-batas:${tenantId}`, limit: perMinute, windowSeconds: MINUTE_SECONDS, now }))) {
     return `Paling banyak ${perMinute} uji per menit. Tunggu sebentar, lalu jalankan lagi.`;
   }
+  if (tenantId === JUDGE_STORE_ID) return null;
   if (!(await takeSlot({ scope: `uji-batas-ip:${visitorId}`, limit: perHour, windowSeconds: HOUR_SECONDS, now }))) {
     return `Jaringan internetmu sudah mencapai batas ${perHour} uji per jam. Coba lagi satu jam lagi.`;
   }

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { workOn } from "@/agent/runtime/triggers";
 import { POST } from "@/app/api/demo/start/route";
 import { agentRuns, auditLog, customers, products, tenants } from "@/db/schema";
@@ -8,7 +8,7 @@ import { seedDemoStore } from "@/db/seed";
 import { withTenant } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { JUDGE_STORE_ID, openJudgeStore } from "@/domain/demo/judge";
-import { takeMessageSlot, takeOwnerSlot } from "@/domain/demo/limits";
+import { takeBoundarySlot, takeMessageSlot, takeOwnerSlot } from "@/domain/demo/limits";
 import { createSandbox, purgeExpiredSandboxes } from "@/domain/demo/sandbox";
 import { openDemoStore } from "@/domain/demo/store";
 import * as config from "@/lib/env";
@@ -189,6 +189,15 @@ describe("jatah pesan", () => {
       vi.useRealTimers();
     }
   });
+});
+
+it("Uji Batas di toko juri sepuluh kali lebih banyak, dan tidak dihitung per alamat IP", async () => {
+  useSettings({ BOUNDARY_RUNS_PER_MINUTE: 2, BOUNDARY_RUNS_PER_IP_PER_HOUR: 3 });
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2031-05-01T04:00:00Z") });
+  onTestFinished(() => void vi.useRealTimers());
+  const runs = await Promise.all(Array.from({ length: 21 }, () => takeBoundarySlot({ tenantId: JUDGE_STORE_ID, visitorId: "satu-kampus" })));
+  expect(runs.filter((refusal) => refusal === null)).toHaveLength(20);
+  expect(runs.find((refusal) => refusal !== null)).toContain("20 uji per menit");
 });
 
 it("tombol pemilik di toko juri boleh ditekan sepuluh kali lebih sering", async () => {

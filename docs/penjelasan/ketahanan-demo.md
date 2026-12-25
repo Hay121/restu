@@ -31,7 +31,7 @@ Batasnya 10 kali per jam untuk tiap toko, dan 100 untuk toko juri. Hitungan jata
 1. Setiap alamat IP boleh salah 20 kali per jam. Kode yang benar tidak dihitung.
 2. Kodenya dibandingkan lewat sidiknya, supaya lama pemeriksaan tidak membocorkan huruf yang sudah cocok.
 3. Toko juri dibuat saat pertama kali dibuka. Id-nya tetap, dan penyapu tidak menghapusnya. Kalau umurnya lewat sehari dan sejam terakhir sepi, ia diisi ulang saat dibuka, karena tagihan contohnya kedaluwarsa sesudah dua hari.
-4. Sesinya berlaku 24 jam. Jatah pesannya sepuluh kali toko biasa dan tidak dihitung per alamat IP, karena para juri bisa memakai satu jaringan kampus.
+4. Sesinya berlaku 24 jam. Jatah pesan dan Uji Batasnya sepuluh kali toko biasa dan tidak dihitung per alamat IP, karena para juri bisa memakai satu jaringan kampus.
 
 **Cadangan AI** (`models.ts`): hitungan jatah tiap model tetap satu untuk semua toko. Toko biasa berhenti di 75% (`LLM_JUDGE_RESERVE_PCT=25`), toko juri di 100%. Aturannya baru berlaku bila `DEMO_JUDGE_CODE` diisi.
 

@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
-import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { readLatestEvaluation } from "@/agent/trial/evaluation";
 import { BOUNDARY_TESTS } from "@/agent/trial/lab";
 import { POST } from "@/app/api/boundary/run/route";
 import { agentRuns, auditLog, messages, orders } from "@/db/schema";
+import { takeBoundarySlot } from "@/domain/demo/limits";
 import { env } from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { recordReport } from "../../evals/report";
@@ -54,7 +55,17 @@ it("uji yang tidak dikenal, dan yang fiturnya dimatikan, dijawab tidak ada", asy
   Object.assign(env(), { FEATURE_BOUNDARY_LAB: on });
 });
 
+// Batasnya dihitung per menit dan per jam di jam dinding, jadi pergantian menit di tengah tes tidak boleh mengubah hasilnya.
+const freezeClock = () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => void vi.useRealTimers());
+};
+
 it("dibatasi per toko, lalu per alamat", async () => {
+  freezeClock();
+  const take = () => takeBoundarySlot({ tenantId: randomUUID(), visitorId: visitor });
+  expect([await take(), await take(), await take(), await take()]).toEqual([null, null, null, expect.stringContaining("3 uji per jam")]);
+  visitor = randomUUID();
   expect([(await press(first?.id)).status, (await press(first?.id)).status, (await press(first?.id)).status]).toEqual([200, 200, 429]);
 });
 
