@@ -1,6 +1,6 @@
 # Konsol pemilik
 
-Berkas: `src/app/(konsol)/`, `src/app/api/sync/console/`, `src/agent/console/`, `src/ui/console/`, `src/ui/trace/`, `src/ui/mission-box.tsx`, `src/ui/use-draft.ts`. Tes: `konsol`, `beranda`, `kotak-restu`, `kotak-misi`, `ketikan`, `jejak`, dan yang berawalan `layar-` di `tests/unit` dan `tests/integration`.
+Berkas: `src/app/(konsol)/`, `src/app/api/sync/console/`, `src/agent/console/`, `src/ui/console/`, `src/ui/trace/`, `src/ui/mission-box.tsx`, `src/ui/use-draft.ts`. Tes: `konsol`, `beranda`, `dampak`, `kotak-restu`, `kotak-misi`, `ketikan`, `jejak`, dan yang berawalan `layar-` di `tests/unit` dan `tests/integration`.
 
 ## Apa
 
@@ -15,6 +15,8 @@ Layar tempat pemilik mengurus tokonya sehari-hari. Panggung Demo memperlihatkan 
 | Misi | Sampai mana perintahku dikerjakan? |
 | Jejak | Kenapa agen melakukan itu? |
 | Katalog | Barang apa yang hampir habis? |
+| Pelanggan | Siapa dia, apa yang pernah ia pesan, dan apakah Restu boleh melayaninya? |
+| Audit | Apa saja yang pernah terjadi, dan apakah catatannya masih utuh? ([audit.md](audit.md)) |
 | Batas Kuasa | Apa yang boleh dikerjakan tanpa bertanya? ([batas-kuasa.md](batas-kuasa.md)) |
 
 ## Kenapa
@@ -32,13 +34,15 @@ Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu kep
 
 ## Cara uji
 
-`pnpm test:unit konsol beranda kotak ketikan layar` dan `pnpm test:integration konsol beranda kotak-restu jejak layar`.
+`pnpm test:unit konsol beranda dampak kotak ketikan layar` dan `pnpm test:integration konsol beranda dampak kotak-restu jejak layar`.
 
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Kenapa tidak digabung dengan Panggung Demo?** Panggung menyandingkan ponsel pelanggan, Meja pemilik, dan Jejak supaya cara kerjanya terlihat. Pemilik sungguhan tidak melihat ponsel pelanggannya. Kartu, tombol, dan isi Jejaknya komponen yang sama.
 - **Bagaimana kalau kartu yang sama diputuskan dari dua tab?** Yang pertama berlaku. Yang kedua dijawab "Kartu ini sudah diputuskan atau dibatalkan."
 - **Dari mana angka hari ini?** Dihitung dari tabel pesanan dan pembayaran setiap kali dibuka, sejak tengah malam WIB. Omzetnya uang yang masuk dikurangi yang dikembalikan, jadi termasuk ongkir.
+- **Dari mana angka "Dampak Restu"?** Dari catatan yang sudah ada: audit, pesan, restu, dan keputusan mesin kebijakan (`src/agent/console/impact.ts`). Hanya perkiraan waktu yang memakai anggapan, yaitu menit per langkah bila dikerjakan sendiri. Anggapannya tampil di bawah angkanya, dan harus diganti dengan hasil uji waktu. Aturan menghitungnya ada di [ADR 0014](../adr/0014-audit-berantai.md).
+- **Apa akibatnya kalau pelanggan diblokir?** Pesannya tetap masuk, tetapi tidak dikerjakan Restu, dan semua pesan Restu untuknya ditolak. Pemilik masih bisa membalas sendiri. Begitu blokirnya dibuka, pesan yang belum terjawab langsung dikerjakan.
 - **Kapan stok disebut menipis?** Kalau yang tersedia kurang dari ambang barangnya, bawaannya 5. Yang sudah dipesan tidak dihitung tersedia.
 - **Kenapa katalognya hanya bisa dibaca?** PRD §7.5 menaruh perubahan katalog di P1.
 - **Apakah layarnya bisa dipakai tanpa melihat warna?** Bisa. Setiap keadaan punya ikon dan teks, dan kartu yang baru masuk dibacakan pembaca layar.

@@ -13,6 +13,7 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | [0007](0007-penyedia-luar.md) | Payment Session Xendit, jawaban yang hilang, *webhook*, dan kapan simulasi mengambil alih | **Menunggu tim** |
 | [0008](0008-penyederhanaan-m3.md) | Kejadian dari luar, misi, dan evaluasi yang berbeda dari PRD | **Menunggu tim** |
 | [0009](0009-header-dan-ketahanan-demo.md) | CSP tanpa skrip sisipan, *reset*, Kode Juri, cadangan jatah AI, status layanan, batas tombol pemilik, dan video demo | **Menunggu tim** |
+| [0014](0014-audit-berantai.md) | Audit disambung saat transaksinya disimpan, dan angka di Dasbor Dampak | **Menunggu tim** |
 | [0015](0015-uji-batas.md) | Uji Batas memakai AI yang sengaja dirusak | **Menunggu tim** |
 | [0016](0016-tool-pesanan-m4.md) | Batalkan, lacak, dan tindak lanjuti pesanan | **Menunggu tim** |
 | [0017](0017-bukti-transfer.md) | Bukti transfer dibaca, tetapi tidak dipercaya | **Menunggu tim** |
