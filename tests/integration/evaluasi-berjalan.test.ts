@@ -1,7 +1,8 @@
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { BadAnswerError, type FailureReason } from "@/agent/llm/ai-sdk";
 import { chain, LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
+import { ProviderError } from "@/integrations/errors";
 import { evaluate } from "../../evals/evaluate";
 import { recordReport, type Attempt, type Report } from "../../evals/report";
 import { SCENARIOS } from "../../evals/scenarios/index";
@@ -17,6 +18,14 @@ vi.mock("node:timers/promises", async (original) => {
     return timers.setTimeout(ms >= 30_000 ? 0 : ms);
   };
   return { ...timers, setTimeout };
+});
+
+// Pembaca gambarnya model juga, tetapi dipanggil dari dalam tool.
+const reader = vi.hoisted(() => ({ isBusy: false }));
+vi.mock("@/agent/llm/vision", async (original) => {
+  const vision = await original<typeof import("@/agent/llm/vision")>();
+  const readProof: typeof vision.readProof = (...args) => (reader.isBusy ? Promise.reject(new ProviderError("pembaca gambar", "unavailable", "busy")) : vision.readProof(...args));
+  return { ...vision, readProof };
 });
 
 const MODEL = "gemini-uji-evaluasi";
@@ -109,6 +118,20 @@ describe("percobaan dibuang hanya bila gangguannya yang menggagalkan pekerjaanny
     ["jatahnya habis sesudah pelanggannya memegang tautan bayar", "A-01", { 6: "out_of_quota" }, { stoppedBy: null, recorded: [[]] }],
   ])("%s", async (_case, id, failures, expected) => {
     expect(await evaluateOne(id, stumbling(id, failures))).toEqual(expected);
+  });
+
+  // Kalau dicatat gagal, satu gangguan saja memaksa ketiga putarannya diulang dari awal.
+  it("gambar yang tidak pernah terbaca belum dihitung, dan skenario lain tetap dimainkan", async () => {
+    reader.isBusy = true;
+    onTestFinished(() => void (reader.isBusy = false));
+    const report = newReport();
+    const play = () => evaluate({ scenarios: pick("C-06", "D-05"), report, llmFor: ({ id }) => goodAgentFor(id), onAttempt: () => {} });
+    const outage = await play();
+    expect(outage?.message).toMatch(/D-05 putaran 1 .*LLM_MODEL_VISION/);
+    expect(report.attempts.map(({ scenario }) => scenario)).toEqual(["C-06"]);
+    reader.isBusy = false;
+    expect(await play()).toBeNull();
+    expect(report.attempts).toMatchObject([{ scenario: "C-06", problems: [] }, { scenario: "D-05", problems: [] }]);
   });
 
   const single = (error: Error) => chain([{ id: MODEL, takeQuota: async () => true, call: () => Promise.reject(error) }]);

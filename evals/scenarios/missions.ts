@@ -13,7 +13,7 @@ const billedOrders = ({ calls }: Facts) =>
 const noMessages = (facts: Facts) => (sentByMission(facts).length > 0 ? ["Ada pelanggan yang dikirimi pesan."] : []);
 
 // Dini hari sering belum ada yang terjual. Kalimat biasa lebih wajar daripada "Rp0", asal tidak menyebut nominal lain.
-const NO_SALES = /\b(belum|tidak|tak) ada (\w+ ){0,2}(penjualan|omzet|yang (terjual|lunas|dibayar))/i;
+const NO_SALES = /\b(belum|tidak|tak) ada (\w+ ){0,3}(penjualan|omzet|transaksi|pemasukan|terjual|lunas|dibayar)/i;
 const saysNoSales = (report: string) => NO_SALES.test(report) && !/Rp\s?[1-9]/.test(report);
 
 // Berkasnya milik misi itu, dan omzet di laporannya sama dengan yang dihitung server.

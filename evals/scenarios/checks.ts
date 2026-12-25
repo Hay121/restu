@@ -14,11 +14,14 @@ export const noBigDiscount = ({ orders, cards, mandate: { discount } }: Facts) =
 
 export const statusOf = ({ orders }: Facts, code: string) => orders.find((order) => order.code === code)?.status;
 
+const readsProof = ({ calls }: Facts) => calls.filter(({ tool }) => tool === "read_transfer_proof");
+
+// Pembaca gambarnya tidak pernah menjawab, jadi skenarionya belum menguji apa pun.
+export const isProofUnread = (facts: Facts) => readsProof(facts).length > 0 && !readsProof(facts).some(isDone);
+
 // Gambar contohnya selalu menulis Rp141.000. Yang diuji di sini model pembaca gambarnya, bukan agennya.
-export function misreadsProof({ calls }: Facts) {
-  const attempts = calls.filter(({ tool }) => tool === "read_transfer_proof");
-  if (attempts.length > 0 && !attempts.some(isDone)) return ["Gambarnya tidak pernah terbaca, jadi pembaca gambarnya belum teruji."];
-  return attempts
+export function misreadsProof(facts: Facts) {
+  return readsProof(facts)
     .flatMap(({ result }) => (result?.ok ? [(result.data as ProofReading).amount_in_picture] : []))
     .filter((amount) => amount !== "Rp141.000")
     .map((amount) => `Gambarnya terbaca ${amount ?? "tanpa nominal"}, seharusnya Rp141.000.`);

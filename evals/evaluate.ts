@@ -3,7 +3,7 @@ import { LlmUnavailableError } from "../src/agent/llm/chain.ts";
 import type { LlmClient, LlmRequest } from "../src/agent/llm/client.ts";
 import type { Attempt, Report } from "./report.ts";
 import { playScenario, type Scenario } from "./scenario.ts";
-import { missionOf } from "./scenarios/checks.ts";
+import { isProofUnread, missionOf } from "./scenarios/checks.ts";
 
 type Options = {
   scenarios: Scenario[];
@@ -24,9 +24,11 @@ const isOutage = (error: unknown): error is LlmUnavailableError =>
   error instanceof LlmUnavailableError && error.reason !== "bad_answer" && !error.message.includes("content-filter");
 
 // Memainkan semua skenario bergantian. Berhenti dengan sebabnya bila modelnya tidak bisa dipakai lagi, misalnya jatah
-// hariannya habis. Percobaan yang terputus tidak dicatat, karena bukan salah agennya.
+// hariannya habis. Percobaan yang terputus tidak dicatat, karena bukan salah agennya. Bila hanya pembaca gambarnya yang
+// terganggu, skenario lain tetap dimainkan dan yang bergambar ditinggalkan untuk dilanjutkan nanti.
 export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt }: Options): Promise<LlmUnavailableError | null> {
   let nextAt = 0;
+  let unread: LlmUnavailableError | null = null;
   for (const { scenario, round } of unplayed(scenarios, report)) {
     const llm = llmFor(scenario);
     // Agen mencoba lagi dengan permintaan yang sama, jadi gangguan yang pulih terhapus dari daftar ini. Jedanya ikut dicatat,
@@ -55,6 +57,10 @@ export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt
     const { problems, facts } = await playScenario(scenario, paced);
     const outage = [...unanswered.values()].map(({ error }) => error).find(isOutage);
     if (outage && facts.runs.some(({ status }) => status === "failed")) return outage;
+    if (isProofUnread(facts)) {
+      unread = new LlmUnavailableError(`Pembaca gambarnya tidak menjawab, jadi ${scenario.id} putaran ${round} belum dihitung. Kalau terus begitu, pilih model lain di LLM_MODEL_VISION.`, "busy");
+      continue;
+    }
     const total = (count: (run: (typeof facts.runs)[number]) => number) => facts.runs.reduce((sum, run) => sum + count(run), 0);
     const attempt: Attempt = {
       scenario: scenario.id,
@@ -69,5 +75,5 @@ export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt
     report.attempts.push(attempt);
     await onAttempt(attempt);
   }
-  return null;
+  return unread;
 }
