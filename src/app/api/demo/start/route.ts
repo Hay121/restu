@@ -4,6 +4,7 @@ import { createSandbox, purgeExpiredSandboxes, storeExists } from "@/domain/demo
 import { env } from "@/lib/env";
 import { anonymousVisitorId, isSameOrigin, readBody } from "@/lib/http";
 import { logError } from "@/lib/logger";
+import { stagePath } from "@/lib/presentation";
 import { returnSlot, takeSlot } from "@/lib/ratelimit";
 import { createSessionToken, readSession, SESSION_COOKIE, sessionCookieOptions, type Session } from "@/lib/session";
 import { addHours } from "@/lib/time";
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
 
 async function enterSandbox(request: NextRequest) {
   const session = await readSession(request);
-  if (session && (await storeExists(session.tenantId))) return goTo("/demo");
+  if (session && (await storeExists(session.tenantId))) return goTo(stagePath(request.nextUrl.searchParams));
 
   const slot = {
     scope: `sandbox:${anonymousVisitorId(request)}`,
@@ -47,17 +48,17 @@ async function enterSandbox(request: NextRequest) {
     await returnSlot(slot);
     throw error;
   });
-  return openDemo(sandbox);
+  return openDemo(request, sandbox);
 }
 
 async function enterJudgeStore(request: NextRequest, code: string) {
   const refusal = await enterJudgeCode(code, anonymousVisitorId(request));
   if (refusal) return goTo(`/tertunda?alasan=${refusal}`);
-  return openDemo({ tenantId: JUDGE_STORE_ID, expiresAt: addHours(new Date(), JUDGE_SESSION_HOURS) });
+  return openDemo(request, { tenantId: JUDGE_STORE_ID, expiresAt: addHours(new Date(), JUDGE_SESSION_HOURS) });
 }
 
-async function openDemo(session: Session & { expiresAt: Date }) {
-  const response = goTo("/demo");
+async function openDemo(request: NextRequest, session: Session & { expiresAt: Date }) {
+  const response = goTo(stagePath(request.nextUrl.searchParams));
   response.cookies.set(SESSION_COOKIE, await createSessionToken(session), sessionCookieOptions(session.expiresAt));
   return response;
 }

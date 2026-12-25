@@ -4,8 +4,10 @@ import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { ResetDemoButton } from "@/ui/reset-demo-button";
+import { CaptionBar } from "@/ui/caption-bar";
 import { AgentSwitch } from "./agent-switch";
 import { CallBar } from "./call-bar";
+import { captionOf } from "./caption";
 import { Desk } from "./desk";
 import { Guide } from "./guide";
 import { Phone } from "./phone";
@@ -21,6 +23,7 @@ type Props = {
   isShared: boolean; // Toko bersama juri.
   guide: GuideStep[];
   missions: typeof MISSION_TEMPLATES;
+  isPresenting?: boolean; // Mode Presentasi: satu kalimat besar menjelaskan yang sedang terjadi.
   header: React.ReactNode;
   children: React.ReactNode; // Pemberitahuan di bawah kepala halaman.
 };
@@ -34,7 +37,7 @@ type Tab = keyof typeof TABS;
 const tabs = Object.keys(TABS) as Tab[];
 
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
-export function Stage({ initial, storeName, ownerName, isShared, guide, missions, header, children }: Props) {
+export function Stage({ initial, storeName, ownerName, isShared, guide, missions, isPresenting = false, header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({}); // Menurut pelanggannya.
   const [command, setCommand] = useState(""); // Perintah misi yang sedang ditulis pemilik.
@@ -157,7 +160,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
             </label>
             <ResetDemoButton isShared={isShared} isCompact />
           </div>
-          <Guide steps={guide} done={stage.guideDone} onPick={prepare} />
+          <Guide steps={guide} done={stage.guideDone} onPick={prepare} isPresenting={isPresenting} />
         </div>
 
         {/* Di ponsel, status agen, deretan tab, dan satu panel bersama-sama setinggi layar. */}
@@ -169,7 +172,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
                 {problem}
               </p>
             )}
-            {agent.isPaused && (
+            {agent.isPaused && !isPresenting && (
               <p aria-hidden className={`rounded-m px-4 py-2 text-sm font-semibold ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
                 {pausedNote(agent)}
               </p>
@@ -193,6 +196,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
             <p role="status" className="sr-only">
               {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...awaitingReply.map(({ customerName: name }) => `${name} menunggu balasanmu.`)].join(" ")}
             </p>
+            {isPresenting && <CaptionBar text={captionOf(stage)} />}
             {tab !== "desk" && (
               <CallBar
                 pending={pending}

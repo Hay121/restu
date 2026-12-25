@@ -1,7 +1,9 @@
 import { Bot } from "lucide-react";
+import { Suspense } from "react";
 import { readDemoVideo } from "@/lib/demo-video";
 import { DemoVideo } from "@/ui/demo-video";
 import { JudgeCodeForm } from "@/ui/judge-code-form";
+import { LandingCaption } from "@/ui/landing-caption";
 import { Logo } from "@/ui/logo";
 import { StampMark } from "@/ui/stamp-mark";
 import { StartDemoButton } from "@/ui/start-demo-button";
@@ -11,6 +13,9 @@ export default function HomePage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-5 pt-4 pb-16">
       <Logo />
+      <Suspense>
+        <LandingCaption />
+      </Suspense>
 
       <section className={`mt-8 grid max-w-2xl items-start gap-12 md:mt-16 ${video ? "xl:max-w-none xl:grid-cols-[1fr_30rem]" : ""}`}>
         <div>

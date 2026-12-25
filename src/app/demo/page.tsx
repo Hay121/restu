@@ -6,6 +6,7 @@ import { readTenant, type Tx } from "@/db/tenant";
 import { listGuide, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { openDemoStore } from "@/domain/demo/store";
 import { env } from "@/lib/env";
+import { isPresenting } from "@/lib/presentation";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { formatWib } from "@/lib/time";
 import { Logo } from "@/ui/logo";
@@ -19,7 +20,7 @@ async function readDemo(tx: Tx) {
   return store && { store, view: (await readStage(tx, store.customerId)).view };
 }
 
-export default async function DemoPage() {
+export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const session = await readSessionToken((await cookies()).get(SESSION_COOKIE)?.value);
   const demo = session && (await readTenant(session.tenantId, readDemo));
   if (!demo) return <NoStore />;
@@ -34,6 +35,7 @@ export default async function DemoPage() {
         isShared={store.isShared}
         guide={listGuide({ mayAttachProof: env().FEATURE_TRANSFER_PROOF })}
         missions={MISSION_TEMPLATES}
+        isPresenting={isPresenting(await searchParams)}
         header={
           // Nama toko yang panjang dipotong, bukan turun ke baris sendiri. Di layar lebar kepalanya selalu satu baris.
           <header className="flex flex-wrap items-center gap-x-4 lg:flex-nowrap">

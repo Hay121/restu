@@ -5,7 +5,12 @@ import PostponedPage from "@/app/tertunda/page";
 import { SiteFooter } from "@/ui/site-footer";
 import { markupOf, textOf } from "./stage-view";
 
-afterEach(() => vi.unstubAllEnvs());
+const address = vi.hoisted(() => ({ query: "" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(address.query) }));
+afterEach(() => {
+  address.query = "";
+  vi.unstubAllEnvs();
+});
 
 const showPostponed = async (alasan?: string) =>
   renderToStaticMarkup(await PostponedPage({ params: Promise.resolve({}), searchParams: Promise.resolve({ alasan }) }));
@@ -24,6 +29,12 @@ describe("kolom Kode Juri di halaman depan", () => {
     vi.stubEnv("HAS_JUDGE_CODE", "");
     expect(markupOf(HomePage, {})).not.toContain("kode");
   });
+});
+
+it("angka BPS hanya tampil di Mode Presentasi, beserta sumbernya", () => {
+  expect(markupOf(HomePage, {})).not.toContain("94,76%");
+  address.query = "presentasi=1";
+  expect(textOf(markupOf(HomePage, {}))).toContain("94,76% usaha e-commerce di Indonesia berjualan lewat aplikasi pesan (BPS, 2024).");
 });
 
 it.each([

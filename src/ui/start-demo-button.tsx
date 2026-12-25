@@ -16,11 +16,13 @@ export function StartDemoButton() {
   }, []);
 
   // Tiap kiriman membuat satu toko dan memakai satu jatah. Klik beruntun tidak boleh menghabiskannya.
-  function handleSubmit(event: SubmitEvent) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     if (sending) {
       event.preventDefault();
       return;
     }
+    // Mode Presentasi ikut terbawa ke Panggung.
+    event.currentTarget.action = `/api/demo/start${window.location.search}`;
     setSending(true);
     setTimeout(() => setSending(false), GIVE_UP_MS);
   }

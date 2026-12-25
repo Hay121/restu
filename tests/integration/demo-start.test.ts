@@ -20,10 +20,10 @@ afterAll(async () => {
   await cleanUp(...created);
 });
 
-type Visitor = { ip?: string; cookie?: string; headers?: Record<string, string>; body?: string };
+type Visitor = { ip?: string; cookie?: string; headers?: Record<string, string>; body?: string; query?: string };
 
-async function start({ ip = randomUUID(), cookie, headers, body }: Visitor = {}) {
-  const request = new NextRequest("http://localhost:3000/api/demo/start", {
+async function start({ ip = randomUUID(), cookie, headers, body, query = "" }: Visitor = {}) {
+  const request = new NextRequest(`http://localhost:3000/api/demo/start${query}`, {
     method: "POST",
     headers: {
       host: "localhost:3000",
@@ -57,6 +57,13 @@ describe("tombol Coba demo", () => {
     expect(store.tenant).toMatchObject({ name: "Kopi Tepi Hujan", kind: "sandbox" });
     expect(store.products).toHaveLength(12);
     expect(store.audit).toMatchObject([{ actorType: "system", action: "sandbox.created", entityId: tenantId }]);
+  });
+
+  it("Mode Presentasi ikut terbawa, juga untuk yang tokonya sudah ada", async () => {
+    const { response, location } = await start({ query: "?presentasi=1" });
+    expect(location).toBe("/demo?presentasi=1");
+    expect((await start({ query: "?presentasi=1", cookie: cookieOf(response) })).location).toBe("/demo?presentasi=1");
+    expect((await start({ query: "?lain=https://contoh.test", cookie: cookieOf(response) })).location).toBe("/demo");
   });
 
   it("memasang cookie yang habis bersamaan dengan tokonya", async () => {

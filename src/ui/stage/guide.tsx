@@ -8,11 +8,11 @@ import type { GuideStep } from "@/domain/demo/scenarios";
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-m px-4 text-sm font-semibold";
 const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
 
-type Props = { steps: GuideStep[]; done: number[]; onPick: (step: GuideStep) => void };
+type Props = { steps: GuideStep[]; done: number[]; onPick: (step: GuideStep) => void; isPresenting?: boolean };
 
 // Panduan tiga menit (PRD §7.9). Di bilahnya cukup satu langkah, yaitu yang dipilih pengunjung atau yang berikutnya, supaya
 // ketiga panelnya kebagian tempat. Semua langkahnya ada di daftar periksa.
-export function Guide({ steps, done, onPick }: Props) {
+export function Guide({ steps, done, onPick, isPresenting = false }: Props) {
   const [chosen, setChosen] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -45,7 +45,8 @@ export function Guide({ steps, done, onPick }: Props) {
           </span>
         </button>
       </div>
-      <p aria-live="polite" className="min-w-0 grow basis-64 text-sm">
+      {/* Di Mode Presentasi cukup satu kalimat penjelas di layar. */}
+      <p aria-live="polite" className={isPresenting ? "sr-only" : "min-w-0 grow basis-64 text-sm"}>
         {step ? (
           step.hint
         ) : (
@@ -83,6 +84,12 @@ export function Guide({ steps, done, onPick }: Props) {
             <Row key={item.number} step={item} isDone={done.includes(item.number)} onPick={() => pick(item)} />
           ))}
         </ol>
+        <p className="mt-3 border-t border-garis pt-2 text-sm text-tinta-2">
+          Mode Presentasi menampilkan satu kalimat besar tentang yang sedang terjadi, untuk video atau layar proyektor.{" "}
+          <Link href={isPresenting ? "/demo" : "/demo?presentasi=1"} replace scroll={false} onClick={() => dialog.current?.close()} className="inline-flex min-h-11 items-center font-semibold text-tinta underline underline-offset-4">
+            {isPresenting ? "Matikan" : "Nyalakan"} Mode Presentasi
+          </Link>
+        </p>
       </dialog>
     </section>
   );
