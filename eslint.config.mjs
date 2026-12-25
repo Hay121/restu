@@ -12,8 +12,8 @@ const noAgent = {
   message: "Aturan toko (domain) tidak boleh bergantung pada agen.",
 };
 const noDeciding = {
-  group: ["**/approvals/*", "**/mandate/*", "**/runtime/control*", "**/runtime/telegram*", "**/store/pause*", "**/customers/block*"],
-  message: "Tool tidak boleh memutuskan restu, mengubah Batas Kuasa, menjeda atau menyalakan agen, atau memblokir pelanggan (INV-09). Tombol itu hanya untuk pemilik.",
+  group: ["**/approvals/*", "**/mandate/*", "**/runtime/control*", "**/runtime/telegram*", "**/store/pause*", "**/customers/block*", "**/trust/*", "**/notes/*"],
+  message: "Tool tidak boleh memutuskan restu, mengubah Batas Kuasa atau Catatan Pemilik, menjeda atau menyalakan agen, atau memblokir pelanggan (INV-09). Tombol itu hanya untuk pemilik.",
 };
 const forbid = (...patterns) => ({ "no-restricted-imports": ["error", { patterns }] });
 

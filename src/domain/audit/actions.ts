@@ -5,6 +5,8 @@ export const AUDIT_ACTIONS = {
   "judge.created": "Toko juri dibuat",
   "demo.reset": "Toko demo dikembalikan ke awal",
   "mandate.updated": "Batas Kuasa diubah",
+  "note.added": "Catatan Pemilik ditambah",
+  "note.removed": "Catatan Pemilik dihapus",
   "agent.paused": "Restu dijeda",
   "agent.resumed": "Restu dinyalakan lagi",
   "message.received": "Pesan masuk",

@@ -6,7 +6,7 @@ import { placeOf } from "./place";
 
 const COLUMNS = ["No.", "Waktu", "Pelaku", "Aksi", "Tentang", "Ringkasan"];
 const ACTOR: Record<AuditEntry["actor"], string> = { agent: "Restu", owner: "Kamu", customer: "Pelanggan", system: "Sistem" };
-const ENTITY: Record<string, string> = { approval: "Kotak Restu", run: "Jejak", mandate: "Batas Kuasa", file: "Katalog" };
+const ENTITY: Record<string, string> = { approval: "Kotak Restu", run: "Jejak", mandate: "Batas Kuasa", owner_note: "Batas Kuasa", file: "Katalog" };
 
 // Di layar sempit tiap baris tabel ditata menjadi satu butir daftar. Perannya ditulis lagi, karena sebagian peramban
 // berhenti menganggapnya tabel begitu tampilannya diganti.

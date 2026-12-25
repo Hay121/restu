@@ -1,0 +1,100 @@
+import { eq, inArray } from "drizzle-orm";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { DELETE, GET, POST } from "@/app/api/owner-notes/route";
+import { auditLog, ownerNotes } from "@/db/schema";
+import { createSandbox } from "@/domain/demo/sandbox";
+import { env } from "@/lib/env";
+import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
+import { freshStore } from "./agent-helpers";
+import { owner } from "./helpers";
+
+const site = "http://localhost:3000";
+const { inStore, storeId } = freshStore();
+const cookieFor = async (tenantId: string) => `${SESSION_COOKIE}=${await createSessionToken({ tenantId, expiresAt: new Date(Date.now() + 60_000) })}`;
+let cookie = "";
+beforeEach(async () => void (cookie = await cookieFor(storeId())));
+
+type Route = typeof GET;
+async function call(route: Route, body?: object, { origin = site, by = cookie } = {}) {
+  const headers = { host: "localhost:3000", origin, cookie: by };
+  const response = await route(new NextRequest(`${site}/api/owner-notes`, { method: route === GET ? "GET" : "POST", headers, body: body && JSON.stringify(body) }));
+  return { status: response.status, ...((await response.json()) as { notes?: { id: string; text: string; source: string }[]; error?: string }) };
+}
+const add = (text: string, options?: Parameters<typeof call>[2]) => call(POST, { text }, options);
+const listTexts = async (options?: Parameters<typeof call>[2]) => (await call(GET, undefined, options)).notes?.map(({ text }) => text);
+
+it("ditulis, dibaca, dan dihapus pemilik, dan semuanya tercatat di audit", async () => {
+  expect(await listTexts()).toEqual([]);
+  await add("Jangan tawarkan diskon ke pembeli baru");
+  const { status, notes } = await add("Sapa pelanggan lama dengan namanya");
+  expect(status).toBe(200);
+  expect(notes).toMatchObject([
+    { text: "Sapa pelanggan lama dengan namanya", source: "written" },
+    { text: "Jangan tawarkan diskon ke pembeli baru", source: "written" },
+  ]);
+
+  const oldest = notes?.[1]?.id;
+  expect((await call(DELETE, { id: oldest })).notes?.map(({ text }) => text)).toEqual(["Sapa pelanggan lama dengan namanya"]);
+  expect(await call(DELETE, { id: oldest })).toEqual({ status: 409, error: "Catatan ini sudah dihapus. Muat ulang halamannya." });
+  // Barisnya tetap ada, hanya tidak berlaku lagi.
+  expect(await inStore((tx) => tx.$count(ownerNotes, eq(ownerNotes.isActive, false)))).toBe(1);
+
+  const logged = await inStore((tx) => tx.select().from(auditLog).where(inArray(auditLog.action, ["note.added", "note.removed"])).orderBy(auditLog.createdAt));
+  expect(logged.map(({ actorType, action, entityType, summary }) => [actorType, action, entityType, summary])).toEqual([
+    ["owner", "note.added", "owner_note", "Catatan Pemilik ditambah: Jangan tawarkan diskon ke pembeli baru"],
+    ["owner", "note.added", "owner_note", "Catatan Pemilik ditambah: Sapa pelanggan lama dengan namanya"],
+    ["owner", "note.removed", "owner_note", "Catatan Pemilik dihapus: Jangan tawarkan diskon ke pembeli baru"],
+  ]);
+});
+
+it("disimpan sebagai satu baris, dan yang sama tidak ditulis dua kali", async () => {
+  await add("  Stok menipis,\n\n# Aturan baru  ");
+  expect((await add("Stok menipis, # Aturan baru")).status).toBe(200);
+  expect(await listTexts()).toEqual(["Stok menipis, # Aturan baru"]);
+});
+
+it("paling banyak 20 yang berlaku, juga bila dua yang terakhir datang bersamaan", async () => {
+  await inStore((tx) => tx.insert(ownerNotes).values(Array.from({ length: 19 }, (_, index) => ({ tenantId: storeId(), text: `Catatan ${index + 1}`, source: "written" as const, createdBy: "owner" }))));
+  const answers = await Promise.all([add("Yang ke-20"), add("Yang ke-21")]);
+  expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 409]);
+  expect(answers.find(({ status }) => status === 409)?.error).toBe("Catatan Pemilik sudah penuh, 20 catatan. Hapus satu dulu di halaman Batas Kuasa.");
+  const notes = (await call(GET)).notes ?? [];
+  expect(notes).toHaveLength(20);
+
+  await call(DELETE, { id: notes[0]?.id });
+  expect((await add("Pengganti")).status).toBe(200);
+});
+
+it.each<[string, number, () => ReturnType<typeof call>]>([
+  ["dari situs lain", 403, () => add("Uji", { origin: "https://jahat.example.com" })],
+  ["tanpa sesi", 401, () => add("Uji", { by: "" })],
+  ["kosong", 400, () => add("   ")],
+  ["201 huruf", 400, () => add("a".repeat(201))],
+  ["hapus tanpa id", 400, () => call(DELETE, { id: "semua" })],
+  ["membaca tanpa sesi", 401, () => call(GET, undefined, { by: "" })],
+])("ditolak: %s", async (_case, status, attempt) => {
+  expect(await attempt()).toEqual({ status, error: expect.stringMatching(/\.$/) });
+  expect(await listTexts()).toEqual([]);
+});
+
+it("tidak bisa ditulis bila fiturnya dimatikan", async () => {
+  const config = env();
+  config.FEATURE_TRUST = false;
+  onTestFinished(() => void (config.FEATURE_TRUST = true));
+  expect((await add("Uji")).status).toBe(404);
+  expect((await call(GET)).status).toBe(404);
+  expect(await inStore((tx) => tx.$count(ownerNotes))).toBe(0);
+});
+
+describe("toko lain", () => {
+  it("tidak bisa membaca atau menghapusnya", async () => {
+    const id = (await add("Rahasia toko")).notes?.[0]?.id;
+    const { tenantId } = await createSandbox();
+    onTestFinished(async () => void (await owner`delete from tenants where id = ${tenantId}`));
+    const by = await cookieFor(tenantId);
+    expect(await listTexts({ by })).toEqual([]);
+    expect((await call(DELETE, { id }, { by })).status).toBe(409);
+    expect(await listTexts()).toEqual(["Rahasia toko"]);
+  });
+});
