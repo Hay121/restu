@@ -3,7 +3,7 @@ import { appendStep } from "@/agent/runtime/history";
 import { workOn } from "@/agent/runtime/triggers";
 import { readTrace } from "@/agent/trace/read";
 import { listRuns, openTrace } from "@/agent/trace/runs";
-import { agentRuns } from "@/db/schema";
+import { agentRuns, files } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO } from "@/domain/demo/scenarios";
@@ -81,6 +81,15 @@ describe("satu Jejak", () => {
   it("misi tidak punya percakapan", async () => {
     const mission = await saveRun({ triggerType: "owner_mission", scope: "mission" });
     expect(await inStore((tx) => openTrace(tx, mission.id))).toMatchObject({ trigger: "owner_mission", conversationId: null, customerName: null, time: expect.stringMatching(/WIB$/) });
+  });
+
+  it("hanya menyebut berkas yang dibuat pekerjaan itu sendiri", async () => {
+    const mission = { triggerType: "owner_mission", scope: "mission" } as const;
+    const [before, latest] = [await saveRun({ ...mission, status: "completed" }), await saveRun(mission)];
+    const file = { tenantId: storeId(), mime: "text/csv", content: Buffer.from("isi") };
+    await inStore((tx) => tx.insert(files).values([{ ...file, kind: "report", name: "rekap.csv", runId: latest.id }, { ...file, kind: "stock_csv", name: "stok.csv" }]));
+    const filesOf = async (id: string) => (await inStore((tx) => openTrace(tx, id)))?.files.map(({ name }) => name);
+    expect([await filesOf(before.id), await filesOf(latest.id)]).toEqual([[], ["rekap.csv"]]);
   });
 
   it("milik toko lain dan yang tidak ada sama-sama tidak ditemukan", async () => {

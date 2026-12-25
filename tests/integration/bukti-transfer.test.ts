@@ -31,12 +31,14 @@ describe("melampirkan bukti transfer contoh", () => {
     const [file, ...others] = await inStore((tx) => tx.select().from(files));
     expect(others).toEqual([]);
     expect(file).toMatchObject({ kind: "transfer_proof", mime: "image/png", meta: { sample: { isProof: true, amountIdr: 141_000 } } });
+    expect(Date.parse(file?.meta.sample?.sentAt ?? "")).toBeLessThan(Date.now());
     expect(file?.content.subarray(1, 4).toString()).toBe("PNG");
     expect((await response.json()).chat).toMatchObject([{ sender: "customer", text: "udah aku transfer ya kak", picture: `/api/files/${file?.id}` }]);
   });
 
   it.each([
-    ["pelanggannya tidak punya tagihan yang belum dibayar", "Sari Wulandari", () => {}],
+    ["pelanggannya tidak punya tagihan", "Sari Wulandari", () => {}],
+    ["tagihannya sudah dibayar", "Mbak Intan", () => {}],
     ["fiturnya dimatikan", FAJAR, () => {
       const config = env();
       config.FEATURE_TRANSFER_PROOF = false;
@@ -102,6 +104,39 @@ describe("agen membaca bukti transfer", () => {
     const again = await startRun("Beneran udah kak", FAJAR);
     await work(again, script({ calls: [read] }));
     expect(await readingIn(again)).toMatchObject({ amount_in_picture: "Rp141.000" });
+  });
+
+  it("yang dibaca gambar terakhirnya, dan gambar sebelumnya tidak ikut berubah", async () => {
+    const older = { ...PROOF, amountIdr: 14_100 };
+    await say("Ini buktinya", FAJAR, pictureOf(older));
+    const run = await claim();
+    await work(run, script({ calls: [read] }));
+    expect(await readingIn(run)).toMatchObject({ amount_in_picture: "Rp141.000" });
+    const saved = await inStore((tx) => tx.select({ meta: files.meta }).from(files).orderBy(files.createdAt));
+    expect(saved).toEqual([{ meta: { sample: older } }, { meta: { sample: PROOF, reading: PROOF } }]);
+  });
+
+  it("tanpa AI, gambar yang tidak punya data contoh dianggap bukan bukti, dan nominalnya tidak dikarang", async () => {
+    const run = await startRun("udah aku transfer ya kak", FAJAR, { ...pictureOf(PROOF), meta: {} });
+    await work(run, script({ calls: [read] }));
+    expect(await readingIn(run)).toMatchObject({ is_transfer_proof: false, amount_in_picture: null, time_in_picture: null, matches_total: false });
+  });
+
+  it("yang dibaca AI sungguhan tidak disebut simulasi", async () => {
+    const config = env(), { LLM_MODE } = config;
+    config.LLM_MODE = "live";
+    onTestFinished(() => void (config.LLM_MODE = LLM_MODE));
+    const run = await startRun("udah aku transfer ya kak", FAJAR, { ...pictureOf(PROOF), meta: { reading: PROOF } }); // Sudah terbaca, jadi AI-nya tidak dipanggil.
+    await work(run, script({ calls: [read] }));
+    expect(await readingIn(run)).toMatchObject({ is_transfer_proof: true });
+    expect(await readingIn(run)).not.toHaveProperty("simulated");
+  });
+
+  // Jawaban "cocok dengan totalnya" sudah membocorkan isi pesanan orang lain.
+  it("gambarnya tidak bisa dicocokkan dengan pesanan pelanggan lain (INV-06)", async () => {
+    const run = await claim();
+    await work(run, script({ calls: [call("read_transfer_proof", { order_code: "KTH-1012" })] })); // Milik Bu Ratna.
+    expect(await resultsOf(run)).toEqual([{ tool: "read_transfer_proof", code: "UNKNOWN_ORDER" }]);
   });
 
   it("gambar pelanggan lain tidak pernah dibaca (INV-06)", async () => {

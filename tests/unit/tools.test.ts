@@ -55,6 +55,38 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
   });
 });
 
+// Tabel di PRD §5.4. C: chat pelanggan, E: peristiwa, M: misi pemilik.
+it("tiap tool hanya tersedia di jenis run yang disetujui", () => {
+  const scopes = { C: "customer", E: "event", M: "mission" } as const;
+  const available = (tool: string) => Object.entries(scopes).flatMap(([initial, scope]) => (toolSpecs(scope).some(({ name }) => name === tool) ? [initial] : []));
+  expect(Object.fromEntries(TOOLS.map(({ name }) => [name, available(name).join(" ")]))).toEqual({
+    update_plan: "C E M",
+    search_products: "C M",
+    get_customer_context: "C E",
+    check_shipping_rates: "C M",
+    check_payment_status: "C E M",
+    read_transfer_proof: "C",
+    track_shipment: "C E M",
+    schedule_followup: "C E M",
+    upsert_draft_order: "C",
+    apply_discount: "C",
+    create_payment_link: "C",
+    book_courier: "E",
+    issue_refund: "C E M",
+    cancel_order: "C M",
+    confirm_payment_manually: "C M",
+    query_orders: "M",
+    get_sales_summary: "M",
+    create_document: "E M",
+    read_uploaded_file: "M",
+    adjust_stock: "M",
+    send_bulk_messages: "M",
+    send_customer_message: "C E",
+    ask_owner: "C E M",
+    handover_to_human: "C",
+  });
+});
+
 it.each(specs.map((spec) => [spec.name, spec] as const))("%s tidak menerima uang dari model (INV-01)", (_name, spec) => {
   expect(fieldsOf(spec.inputSchema).filter((field) => /_idr$|price|discount|pct|weight/.test(field))).toEqual([]);
 });

@@ -7,6 +7,7 @@ import { startMission } from "@/agent/runtime/missions";
 import type { FoundOrders } from "@/agent/tools/query-orders";
 import { approvals, auditLog, conversations, customers, messages, ORDER_STATUSES, orders, payments, tenants, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
+import { cancelOrder } from "@/domain/orders/cancel";
 import { readOrder } from "@/domain/orders/detail";
 import { call, freshStore, readOrderByCode, script, work } from "./agent-helpers";
 
@@ -80,8 +81,11 @@ describe("mencari pesanan", () => {
 });
 
 describe("mengecek pembayaran saat misi", () => {
+  // Satu per giliran. Yang diminta di giliran yang sama dikerjakan bersamaan, jadi urutan hasilnya tidak pasti.
+  const check = (...codes: string[]) => mission(...codes.map((code) => ({ calls: [call("check_payment_status", { order_code: code })] })));
+
   it("yang ternyata lunas dicatat, dan modelnya disuruh melewatinya", async () => {
-    const { results } = await mission({ calls: ["KTH-1011", "KTH-1012"].map((code) => call("check_payment_status", { order_code: code })) });
+    const { results } = await check("KTH-1011", "KTH-1012");
     expect(results).toMatchObject([
       { order_code: "KTH-1011", payment: "paid", note: expect.stringContaining("lewati pesanan ini") },
       { order_code: "KTH-1012", payment: "pending" },
@@ -89,8 +93,15 @@ describe("mengecek pembayaran saat misi", () => {
     expect(results[1]).not.toHaveProperty("note");
   });
 
+  it("yang sudah lama lunas dan yang sudah batal juga disuruh dilewati", async () => {
+    await inStore(async (tx) => cancelOrder(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, "KTH-1014")).id, actor: "system", why: "untuk tes" }));
+    const { results } = await check("KTH-1015", "KTH-1014");
+    const note = "Tidak perlu ditagih. Lewati pesanan ini dan sebut di laporanmu.";
+    expect(results).toMatchObject([{ order_code: "KTH-1015", payment: "paid", note }, { order_code: "KTH-1014", payment: "expired", note }]);
+  });
+
   it("pesanan yang tidak ada di toko ini disebut begitu", async () => {
-    const { results } = await mission({ calls: [call("check_payment_status", { order_code: "KTH-9999" })] });
+    const { results } = await check("KTH-9999");
     expect(results).toMatchObject([{ code: "UNKNOWN_ORDER", message: "Pesanan KTH-9999 tidak ada di toko ini." }]);
   });
 });

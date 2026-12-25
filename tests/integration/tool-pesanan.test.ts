@@ -5,6 +5,7 @@ import { agentRuns, customers, orders, payments } from "@/db/schema";
 import { settlePayment } from "@/agent/runtime/events";
 import { paySimulatedBill } from "@/domain/payments/simulate";
 import { mockPayments } from "@/integrations/payments/mock";
+import { xenditPayments } from "@/integrations/payments/xendit";
 import { addHours } from "@/lib/time";
 import { call, freshStore, script, send, work } from "./agent-helpers";
 
@@ -68,6 +69,22 @@ it("tagihan yang menurut penyedianya sudah dibayar tidak dibatalkan", async () =
   expect(await callTool("Lia Kusuma", "check_payment_status", { order_code: "KTH-1011" })).toMatchObject({ ok: true, data: { payment: "paid" } });
   expect(await saveDraft("Lia Kusuma", "KTH-GYO-200")).toMatchObject({ ok: true });
   expect((await ordersOf("Lia Kusuma")).map(({ status }) => status)).toEqual(["paid", "draft"]);
+});
+
+it("uang yang baru masuk disebut kabar baru satu kali saja", async () => {
+  const check = () => callTool("Lia Kusuma", "check_payment_status", { order_code: "KTH-1011" });
+  expect(await check()).toMatchObject({ ok: true, data: { payment: "paid", note: expect.stringMatching(/^Baru saja tercatat lunas\. .*beri tahu pelanggan/) } });
+  const later = await check();
+  expect(later).toMatchObject({ ok: true, data: { payment: "paid" } });
+  expect(later).not.toHaveProperty("data.note");
+});
+
+it("tagihan di penyedia sungguhan tidak disebut simulasi", async () => {
+  await inStore((tx) => tx.update(payments).set({ provider: "xendit" }).where(eq(payments.status, "pending")));
+  vi.spyOn(xenditPayments, "getStatus").mockResolvedValue("pending");
+  const result = await callTool("Fajar Nugroho", "check_payment_status", { order_code: "KTH-1014" });
+  expect(result).toMatchObject({ ok: true, data: { payment: "pending" } });
+  expect(result).not.toHaveProperty("data.simulated");
 });
 
 it("pelanggan yang mengaku sudah membayar bisa sekalian memesan lagi", async () => {

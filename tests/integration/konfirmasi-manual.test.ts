@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import { startMission } from "@/agent/runtime/missions";
 import { confirmPaymentManually } from "@/agent/tools/confirm-payment-manually";
 import type { RunContext } from "@/agent/tools/tool";
@@ -9,9 +10,10 @@ import { readOrder } from "@/domain/orders/detail";
 import { paySimulatedBill } from "@/domain/payments/simulate";
 import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
+import { xenditPayments } from "@/integrations/payments/xendit";
 import { call, freshStore, openingOf, readOrderByCode, script, send, work } from "./agent-helpers";
 
-const { storeId, inStore, startRun, tryToStart, readRun, readApprovals, resultsOf, decide } = freshStore();
+const { storeId, inStore, startRun, tryToStart, readRun, readApprovals, resultsOf, decide, setMandate } = freshStore();
 const FAJAR = "Fajar Nugroho"; // Belum membayar KTH-1014, Rp141.000: 1 Halimun dan 2 Keripik.
 const CODE = "KTH-1014";
 const confirm = (code = CODE) => call("confirm_payment_manually", { order_code: code });
@@ -124,6 +126,23 @@ describe("pelanggan yakin sudah transfer, padahal penyedianya belum mencatat", (
     expect((await readApprovals())[0]?.card.evidence).toContain("Permintaan yang sama sudah pernah kamu tolak 1 kali");
   });
 
+  // Kalau tidak, pemilik mengira sudah pernah menolak sesuatu yang belum pernah ia tolak.
+  it("penolakan untuk aksi lain, dan permintaan yang disetujui tetapi gagal dikerjakan, tidak disebut penolakan", async () => {
+    await setMandate({ actions: { ...DEFAULT_ACTIONS, cancel_order: "ask" } });
+    const cancelling = await startRun("Batalin aja deh kak", FAJAR);
+    const askToCancel = script({ calls: [call("cancel_order", { order_code: CODE })] }, { calls: [send("Pesanannya tetap kami simpan ya, Kak.")] });
+    await work(cancelling, askToCancel);
+    await decide({ kind: "reject" });
+    await work(cancelling, askToCancel);
+
+    vi.spyOn(mockPayments, "close").mockRejectedValue(new ProviderError("mock", "unavailable", "MATI"));
+    await insistAndApprove();
+    await insist();
+    const cards = await readApprovals();
+    expect(cards.map(({ toolName, status }) => [toolName, status])).toEqual([["confirm_payment_manually", "pending"], ["confirm_payment_manually", "approved"], ["cancel_order", "rejected"]]);
+    expect(cards[0]?.card.evidence).toEqual([expect.stringMatching(/^Fajar Nugroho: /), "Ditagih 26 jam lalu"]);
+  });
+
   it("pemilik tidak ditanya bila penyedianya ternyata sudah menerima uangnya", async () => {
     await inStore(async (tx) => paySimulatedBill(tx, (await readState()).bill?.providerRef ?? ""));
     const run = await insist();
@@ -159,6 +178,16 @@ describe("pelanggan yakin sudah transfer, padahal penyedianya belum mencatat", (
     expect(await outcomeOf(run)).toMatchObject({ ok: false, error: { code: "STALE" } });
     expect(await readState()).toMatchObject({ order: "cancelled", bill: { status: "expired", approvalId: null, paidAt: null } });
   });
+});
+
+it("tagihan di penyedia sungguhan ditutup di sana, dan pelunasannya tidak disebut simulasi", async () => {
+  await inStore((tx) => tx.update(payments).set({ provider: "xendit" }).where(eq(payments.status, "pending")));
+  vi.spyOn(xenditPayments, "getStatus").mockResolvedValue("pending");
+  const close = vi.spyOn(xenditPayments, "close").mockResolvedValue("closed");
+  const outcome = await outcomeOf(await insistAndApprove());
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(outcome).toMatchObject({ ok: true, data: { order_code: CODE, payment: "paid" } });
+  expect(outcome).not.toHaveProperty("data.simulated");
 });
 
 it.each([
