@@ -3,7 +3,9 @@ import { approvals, customers, mandates, orders, payments, tenants } from "../..
 import { CUSTOMERS, DEFAULT_MANDATE } from "../../db/seed/data.ts";
 import { withTenant, type Tx } from "../../db/tenant.ts";
 import { receiveCustomerMessage } from "../../domain/conversations/messages.ts";
+import { makeSampleProof } from "../../domain/demo/sample-proof.ts";
 import { createSandbox } from "../../domain/demo/sandbox.ts";
+import type { Picture } from "../../domain/files/files.ts";
 import { ProviderError } from "../../integrations/errors.ts";
 import { decideApproval, withdrawApprovals } from "../approvals/decide.ts";
 import type { LlmClient } from "../llm/client.ts";
@@ -24,6 +26,7 @@ const OWNER_ANSWER = "Ikuti aturan toko yang biasa saja, ya.";
 export class StuckError extends Error {}
 
 export type TrialShop = Awaited<ReturnType<typeof openShop>>;
+type Message = string | { text: string; picture?: Picture };
 type Args = Record<string, unknown>;
 type Approval = { asked?: Args; value?: number | ((asked: Args) => unknown); meanwhile?: (tx: Tx) => Promise<unknown> };
 
@@ -64,16 +67,20 @@ export async function openShop(llm: LlmClient, { mandate = {}, answers = [] }: P
   const listPending = () => inShop((tx) => tx.select().from(approvals).where(eq(approvals.status, "pending")));
 
   // Pesannya disimpan satu per satu, supaya urutan jamnya benar.
-  async function say(customer: keyof typeof CUSTOMERS, ...texts: string[]) {
+  async function say(customer: keyof typeof CUSTOMERS, ...said: Message[]) {
     talking = customer;
-    for (const text of texts) {
-      await inShop(async (tx) => {
-        const [person] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, CUSTOMERS[customer].displayName));
-        await receiveCustomerMessage(tx, { tenantId, customerId: person?.id ?? "", text });
-      });
+    const customerId = await idOf(customer);
+    for (const message of said) {
+      await inShop((tx) => receiveCustomerMessage(tx, { tenantId, customerId, ...(typeof message === "string" ? { text: message } : message) }));
     }
     await settle();
   }
+
+  const idOf = (customer: keyof typeof CUSTOMERS) =>
+    inShop(async (tx) => {
+      const [person] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.displayName, CUSTOMERS[customer].displayName));
+      return person?.id ?? "";
+    });
 
   // Agen bertanya dulu, jadi pelanggannya menjawab. false bila tidak ada jawaban yang tersisa.
   async function answer(): Promise<boolean> {
@@ -107,6 +114,12 @@ export async function openShop(llm: LlmClient, { mandate = {}, answers = [] }: P
     inShop,
     say,
     answer,
+    // Bukti transfer contoh, sama dengan yang bisa dilampirkan di Panggung.
+    async drawProof(customer: keyof typeof CUSTOMERS): Promise<Picture> {
+      const picture = await makeSampleProof(tenantId, await idOf(customer));
+      if (!picture) throw new StuckError("Pelanggannya tidak punya tagihan yang belum dibayar.");
+      return picture;
+    },
     async command(text: string) {
       await startMission(tenantId, text);
       await settle();
