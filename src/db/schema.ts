@@ -718,6 +718,22 @@ export const auditLog = pgTable(
 );
 
 // Bukan milik satu toko: batas laju berlaku sebelum toko ada, dan kuota LLM dipakai bersama.
+// Hasil evaluasi agen (evals/), untuk ditampilkan di Uji Batas. Tidak memuat data toko, jadi tidak ber-tenant_id.
+export const evalResults = pgTable(
+  "eval_results",
+  {
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(), // Saat evaluasinya dimulai, jadi satu evaluasi punya satu waktu.
+    scenarioId: text("scenario_id").notNull(),
+    round: integer("round").notNull(),
+    model: text("model").notNull(),
+    problems: jsonb("problems").$type<string[]>().notNull(), // Kosong berarti lulus.
+  },
+  (t) => [
+    primaryKey({ columns: [t.startedAt, t.scenarioId, t.round] }),
+    pgPolicy("app_only", { for: "all", to: restuApp, using: sql`true`, withCheck: sql`true` }),
+  ],
+);
+
 export const usageCounters = pgTable(
   "usage_counters",
   {

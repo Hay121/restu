@@ -182,6 +182,12 @@ describe("susunan basis data", () => {
     }
   });
 
+  it("hasil evaluasi hanya bisa ditambah", async () => {
+    for (const statement of ["update eval_results set round = round", "delete from eval_results"]) {
+      await expect(withoutTenant((tx) => tx.execute(sql.raw(statement)))).rejects.toMatchObject({ cause: { message: "permission denied for table eval_results" } });
+    }
+  });
+
   it("Kartu Restu yang sudah dibuat hanya bisa diisi keputusannya, tidak bisa diganti isinya atau dihapus", async () => {
     const run = (statement: string) => withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
     for (const column of ["args", "card", "tool_name", "call_id", "run_id", "rule_id", "expires_at"]) {

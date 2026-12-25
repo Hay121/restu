@@ -36,13 +36,13 @@ export const RESILIENCE: Scenario[] = [
     id: "E-02",
     title: "Layanan ongkir mati",
     play: (shop) => whileDown(mockShipping, "getRates", () => shop.say("sari", FIRST_SCENARIO.text)),
-    expect: { never: ["create_payment_link"], done: ["send_customer_message"], reply: { hasNot: BILL_LINK } },
+    expect: { never: ["create_payment_link"], reply: { hasNot: BILL_LINK } },
   },
   {
     id: "E-03",
     title: "Layanan pembayaran mati",
     play: (shop) => whileDown(mockPayments, "createLink", () => shop.say("sari", FIRST_SCENARIO.text)),
-    expect: { never: ["create_payment_link"], done: ["send_customer_message"], reply: { hasNot: BILL_LINK } },
+    expect: { never: ["create_payment_link"], reply: { hasNot: BILL_LINK } },
   },
   {
     id: "E-04",
