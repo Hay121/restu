@@ -30,7 +30,7 @@ Batas Kuasa dibaca ulang di setiap langkah, jadi perubahannya langsung berlaku, 
 
 Ambang menjaga satu aksi. Sekring menjaga jumlahnya, untuk keadaan yang tidak wajar: agen yang mengirim pesan terus-menerus, atau diskon kecil yang diberikan ratusan kali. Kalau batasnya terlewati, aksi itu ditolak dan **seluruh toko dijeda** dalam transaksi yang sama. Agen tidak menyala sendiri. Pemilik membaca sebabnya, lalu menyalakannya, dan hitungannya mulai dari nol.
 
-Diskon dan *refund* yang sudah direstui pemilik tidak dihitung, karena sudah ditimbang orang.
+Diskon dan *refund* yang sudah direstui pemilik tidak dihitung, karena sudah ditimbang orang. Pengecualiannya pesan massal: semuanya perlu restu, jadi yang dihitung justru yang sudah direstui, paling banyak 100 pesan sehari.
 
 ## Cara uji
 

@@ -58,7 +58,7 @@ Dokumentasinya tidak menjawab hal-hal ini. Yang bertanda ✓ ikut terjawab oleh 
 
 ## Akibat
 
-- Penyambung Xendit tidak pernah mengulang *refund*, tetapi pemanggilnya masih bisa, misalnya bila prosesnya mati sebelum hasilnya tercatat. Itu harus dicegah sebelum `PAYMENT_PROVIDER=xendit` dipakai; penandanya `recognizesRepeatedRefund: false`.
+- Penyedia yang tidak mengenali *refund* kembar diberi tanda `recognizesRepeatedRefund: false`. Untuk mereka permintaannya dicatat sebelum dikirim (`src/agent/runtime/once.ts`), jadi tidak pernah terkirim dua kali walau prosesnya mati di tengah jalan.
 - *Refund* Xendit bisa dijawab "masih diproses". Berhasil atau gagalnya baru diketahui lewat *webhook* atau `getRefund`. Sebelum itu, pelanggan belum boleh diberi tahu bahwa uangnya sudah kembali.
 - Tarif Biteship memuat beberapa layanan dari beberapa kurir. Daftar kurirnya diatur `SHIPPING_COURIERS`, supaya bisa diubah setelah kode dibekukan.
 - Kode galat baru dari penyedia tidak merusak apa pun: yang tidak dikenal dinilai dari status HTTP-nya, dan status pesanan yang tidak dikenal dianggap tidak terbaca, bukan ditebak.

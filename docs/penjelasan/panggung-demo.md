@@ -18,7 +18,9 @@ Juri perlu melihat bahwa agen benar-benar bekerja, bukan memutar rekaman. Karena
 4. `readStage` merakit semua isi layar dalam satu bentuk. Halaman pertama dan sinkronisasi memakai fungsi yang sama, jadi isinya tidak bisa berbeda. Semua kuerinya membaca satu potret basis data (`readTenant`), jadi run yang mulai di tengah pembacaan tidak membuat layar bertentangan dengan dirinya sendiri.
 5. `readTrace` menggabungkan panggilan *tool*, keputusan kebijakan, dan hasilnya menjadi satu kartu. Di Jejak, nama jalan dan nomor telepon disamarkan sebelum dikirim ke peramban, juga di tampilan teknis. Yang sudah tersimpan diambil dari data pelanggan, pesanannya, dan langkah agen. Yang baru diketik di chat dikenali dari bentuknya, misalnya "0812-…" atau "Jl. … No. 5". Cara kedua ini tidak sempurna, misalnya "Komplek Permata 12" masih tampil. Chat di ponsel pelanggan tidak disamarkan.
 
-**Meja pemilik** menaruh yang menunggu keputusan paling atas: Kartu Restu, lalu pelanggan yang menunggu balasan pemilik. Tombol **Jeda** menghentikan agen di seluruh toko, **Ambil alih** hanya di percakapan yang dibuka. Kalau sekringnya putus, spanduk merah menulis sebabnya.
+**Pesanan di bawah panggung** punya tombol yang menggantikan dunia luar: **Pelanggan membayar** dan langkah kurirnya. Tombol itu hanya mengubah catatan di penyedia simulasi. Pesanannya baru berubah sesudah Restu bertanya balik ke penyedia itu, sama seperti dengan Xendit dan Biteship ([pengiriman.md](pengiriman.md)).
+
+**Meja pemilik** menaruh yang menunggu keputusan paling atas: Kartu Restu, lalu pelanggan yang menunggu balasan pemilik. Di bawahnya ada kotak perintah untuk [misi](misi.md). Tombol **Jeda** menghentikan agen di seluruh toko, **Ambil alih** hanya di percakapan yang dibuka. Kalau sekringnya putus, spanduk merah menulis sebabnya.
 
 Layar yang tersembunyi tidak bertanya. Kalau sambungan putus, layar memberi tahu dan mencoba lagi.
 

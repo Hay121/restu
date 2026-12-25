@@ -4,7 +4,13 @@ Berkas: `src/agent/runtime/`, `src/agent/prompts/`. Tes: `tests/integration/agen
 
 ## Apa
 
-Pesan pelanggan memulai satu *run*: agen bekerja langkah demi langkah sampai pekerjaannya selesai, lalu berhenti. Pesan yang beruntun, atau menyusul selagi agen bekerja, dijawab run yang sama. Semua run digerakkan satu fungsi, `advance()`.
+Satu *run* adalah satu kali agen bekerja, langkah demi langkah, sampai pekerjaannya selesai. Semuanya digerakkan satu fungsi, `advance()`. Yang memulainya tiga:
+
+| Pemicu | Cakupannya | Contoh |
+|---|---|---|
+| Pesan pelanggan | Satu percakapan. Pesan yang beruntun dijawab run yang sama | "Mau pesan Halimun 2" |
+| Kejadian | Satu pesanan | Pembayaran masuk, kurir batal ([pengiriman.md](pengiriman.md)) |
+| Perintah pemilik | Seluruh toko | Menagih yang belum dibayar ([misi.md](misi.md)) |
 
 ## Kenapa
 
@@ -20,7 +26,7 @@ Fungsi di Vercel hidup paling lama 300 detik dan bisa mati kapan saja. Karena it
 4. Model menjawab tanpa memanggil *tool*: run selesai. Kalau pelanggan belum dibalas, agen diingatkan satu kali.
 5. Selain itu: periksa batas pengaman, lalu minta satu giliran ke model ([lapisan-llm.md](lapisan-llm.md)).
 
-**Siapa yang memulai.** Rute pesan menyimpan pesannya, menjawab peramban, lalu menunggu 4 detik. Hanya pesan yang masih paling baru yang memulai run. Run yang ditinggal proses mati dilanjutkan `/api/sync` selama ada layar yang terbuka, dan oleh penyapu berkala (`tick.ts`) tiap menit bila tidak ada.
+**Siapa yang memulai.** Rute pesan menyimpan pesannya, menjawab peramban, lalu menunggu 4 detik. Hanya pesan yang masih paling baru yang memulai run. Kejadian antre di percakapan pelanggannya, supaya tidak bertabrakan dengan run yang sedang membalas. Run yang ditinggal proses mati dilanjutkan `/api/sync` selama ada layar yang terbuka, dan oleh penyapu berkala (`tick.ts`) tiap menit bila tidak ada.
 
 **Satu run, satu pekerja.** Pekerja, yaitu proses server yang mengerjakan run, memegang kunci berisi token acak yang berlaku 90 detik. Setiap penulisan memperpanjangnya dalam transaksi yang sama. Kalau tokennya sudah diganti pekerja lain, seluruh transaksi batal ([ADR 0003](../adr/0003-kunci-run.md)).
 
@@ -37,6 +43,6 @@ Fungsi di Vercel hidup paling lama 300 detik dan bisa mati kapan saja. Karena it
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Bagaimana kalau prosesnya mati di tengah jalan?** Tesnya membekukan pekerja di setiap giliran model, lalu melanjutkan dengan pekerja lain. Hasilnya tetap satu balasan, satu pesanan, dan stok yang benar.
-- **Apa yang mencegah agen berputar-putar?** Tiga batas di `budget.ts`: 16 giliran model, tiga giliran berturut-turut yang isinya sama, dan argumen satu *tool* yang salah di tiga giliran. Di atas itu ada sekring harian ([batas-kuasa.md](batas-kuasa.md)).
+- **Apa yang mencegah agen berputar-putar?** Tiga batas di `budget.ts`: 16 giliran model (30 untuk misi), tiga giliran berturut-turut yang isinya sama, dan argumen satu *tool* yang salah di tiga giliran. Di atas itu ada sekring harian ([batas-kuasa.md](batas-kuasa.md)).
 - **Kenapa tidak memakai siklus bawaan AI SDK?** Siklus itu hidup di memori dan menjalankan *tool* langsung. Kita perlu menyimpan tiap langkah dan bertanya ke mesin kebijakan sebelum bertindak.
 - **Kenapa teks akhir model tidak dikirim ke pelanggan?** Teks itu laporan untuk pemilik. Kata-kata model hanya sampai ke pelanggan lewat `send_customer_message`, yang melewati kebijakan dan tercatat di Jejak. Pesan lain dari sistem kalimatnya tetap.

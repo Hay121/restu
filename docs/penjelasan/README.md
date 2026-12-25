@@ -4,8 +4,8 @@ Halaman ini mengikuti satu pesan pelanggan, dari layar sampai keputusan pemilik 
 
 Dua istilah dipakai di semua halaman:
 
-- **M0 sampai M6** adalah tahap pengerjaan (PRD §10.3). Halaman-halaman ini menggambarkan keadaan M2, ditambah [penyambung Xendit dan Biteship](integrasi.md) dari M3. Yang ditulis menyusul di M3 atau M5 belum ada.
-- **Satu *run*** adalah satu kali agen bekerja, dari pesan pelanggan masuk sampai pekerjaannya selesai.
+- **M0 sampai M6** adalah tahap pengerjaan (PRD §10.3). Halaman-halaman ini menggambarkan keadaan M3. Yang ditulis menyusul di M5 belum ada.
+- **Satu *run*** adalah satu kali agen bekerja sampai pekerjaannya selesai. Yang memulainya pesan pelanggan, kejadian seperti pembayaran masuk, atau perintah pemilik.
 
 | Langkah | Berkas | Yang terjadi |
 |---|---|---|
@@ -35,6 +35,7 @@ Dua istilah dipakai di semua halaman:
 |---|---|
 | Fondasi | [Konfigurasi](konfigurasi.md), [Isolasi antartoko](isolasi-tenant.md), [Sesi dan toko demo](sesi-sandbox.md) |
 | Inti agen | [Siklus agen](siklus-agen.md), [Mesin kebijakan](mesin-kebijakan.md), [Gerbang restu](restu.md), [Batas Kuasa dan sekring](batas-kuasa.md), [*Tool* agen](tool-agen.md), [Lapisan LLM](lapisan-llm.md) |
+| Pekerjaan agen | [Pembayaran masuk sampai paket tiba](pengiriman.md), [Misi pemilik](misi.md), [Evaluasi agen](evaluasi.md) |
 | Aturan toko | [Pesanan, ongkir, dan stok](pesanan-dan-stok.md), [Tagihan dan pembayaran](pembayaran.md) |
 | Layanan luar | [Xendit dan Biteship](integrasi.md) |
 | Layar | [Halaman depan](halaman-depan.md), [Panggung Demo](panggung-demo.md) |

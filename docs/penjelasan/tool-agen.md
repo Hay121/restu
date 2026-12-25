@@ -4,15 +4,17 @@ Berkas: `src/agent/tools/`, `src/agent/runtime/calls.ts`, `src/agent/guards/`. T
 
 ## Apa
 
-*Tool* adalah satu-satunya cara agen berbuat sesuatu. Ada dua belas:
+*Tool* adalah satu-satunya cara agen berbuat sesuatu. Ada lima belas:
 
 | Jenis | *Tool* |
 |---|---|
-| Membaca | Cari produk, lihat riwayat pelanggan, cek ongkir, cek pembayaran |
+| Membaca | Cari produk, lihat riwayat pelanggan, cek ongkir, cek pembayaran, cari pesanan |
 | Mengubah data toko | Simpan draf pesanan, beri diskon |
-| Uang | Buat tagihan, *refund* |
-| Komunikasi | Kirim pesan, serahkan ke pemilik, tanya pemilik |
+| Uang | Buat tagihan, *refund*, pesan kurir |
+| Komunikasi | Kirim pesan, kirim banyak pesan, serahkan ke pemilik, tanya pemilik |
 | Lainnya | Susun rencana |
+
+Tiap run hanya mendapat *tool* untuk tugasnya. Yang melayani pelanggan tidak bisa mencari pesanan seluruh toko, dan yang mengurus misi tidak bisa membalas chat ([misi.md](misi.md)).
 
 ## Kenapa
 
@@ -22,7 +24,7 @@ Model bahasa bisa salah atau dibujuk pelanggan. Karena itu model hanya memilih *
 
 1. **Periksa argumen** dengan skema Zod. Yang salah dikembalikan ke model untuk diperbaiki.
 2. **`load`** membaca fakta dari basis data, misalnya total pesanan.
-3. **`rule`** dan mesin kebijakan memutuskan. Kalau perlu restu, **`card`** menyusun isi Kartu Restu dan run-nya tidur. Keputusannya dicatat sebelum aksinya dikerjakan.
+3. **`lookUp`**, bila perlu, menanyakan harga terbaru ke layanan luar. Lalu **`rule`** dan mesin kebijakan memutuskan. Kalau perlu restu, **`card`** menyusun isi Kartu Restu dan run-nya tidur. Keputusannya dicatat sebelum aksinya dikerjakan.
 4. **`callOut`** memanggil layanan luar, di luar transaksi.
 5. **`run`** mengubah data dan menyimpan hasilnya dalam satu transaksi.
 
@@ -39,6 +41,6 @@ Tulis berkasnya beserta aturan (`rule`) dan kartunya (`card`), daftarkan di `reg
 ## Pertanyaan yang mungkin diajukan juri
 
 - **Bisakah pelanggan menyuruh agen memberi harga lain?** Tidak ada *tool* yang menerima harga. Yang bisa diminta hanya persen diskon, dan itu melewati Batas Kuasa.
-- **Bisakah agen membuka pesanan pelanggan lain?** Tidak. Id pelanggan diambil dari run, bukan dari model, lalu dicocokkan dengan kode pesanannya (`findCustomerOrder`). Pesanan orang lain dianggap tidak ada. Data toko lain ditutup basis data ([isolasi-tenant.md](isolasi-tenant.md)).
+- **Bisakah agen membuka pesanan pelanggan lain?** Tidak. Id pelanggan diambil dari run, bukan dari model, lalu dicocokkan dengan kode pesanannya (`findOrder`). Pesanan orang lain dianggap tidak ada. Data toko lain ditutup basis data ([isolasi-tenant.md](isolasi-tenant.md)).
 - **Kenapa layanan luar dipanggil di luar transaksi?** Transaksi yang menunggu jaringan menahan kunci dan koneksi, jadi pengunjung lain ikut menunggu.
 - **Bagaimana kalau tautan bayar sudah dibuat tetapi prosesnya mati?** Percobaan berikutnya memakai kunci permintaan yang sama, jadi penyedia simulasi mengembalikan tautan yang sama. Xendit bisa membuat tautan kedua, tetapi yang pertama tidak dipegang siapa pun dan kedaluwarsa sendiri.

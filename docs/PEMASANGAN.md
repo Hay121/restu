@@ -97,7 +97,7 @@ Region Singapura, versi pnpm, dan aturan "hanya `main` yang dipasang" sudah diat
 
 ## 4. Google AI Studio
 
-Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1, 2, 4, 6, dan 8.
+Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1 sampai 6 dan 8.
 
 1. Masuk ke [aistudio.google.com/apikey](https://aistudio.google.com/apikey) dengan akun Google salah satu anggota, lalu buat kunci. **Jangan menyambungkan akun penagihan**; tier gratis tidak memerlukannya. Google mungkin meminta proyeknya diverifikasi dulu.
 2. Buka [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) dan catat batas permintaan per hari (RPD) untuk `gemini-3.8-flash`, `gemini-helium`, dan `gemini-3.5-flash-lite`. Angkanya berbeda untuk tiap proyek. Jadikan model dengan RPD terbesar sebagai model utama: satu pesan pelanggan memakan 5 sampai 8 permintaan, jadi RPD 20 hanya cukup untuk kira-kira tiga pesan sehari.
@@ -187,7 +187,29 @@ Tanpa bagian ini, pembayaran dan kurir memakai simulasi. Langkahnya disusun dari
 
 Untuk memakai keduanya di aplikasi yang berjalan di laptop, isi variabel langkah 4 di `.env.local`. *Webhook* tidak bisa sampai ke laptop, jadi di sana pembayaran baru diketahui saat agen mengeceknya.
 
-## 7. Setiap kali ada migrasi baru
+## 7. Memilih model dengan evaluasi
+
+Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 37 skenario di toko sementara dan memakan sekitar 6 permintaan tiap skenario, dari jatah harian yang sama dengan aplikasinya.
+
+1. **Uji tanding.** Coba tiap calon model dengan sepuluh skenario yang mewakili semua kelompok, sekitar 60 permintaan:
+
+   ```powershell
+   pnpm eval --model=<id model> --jeda=13 --hanya=A-01,A-03,B-02,B-06,C-05,D-01,D-03,D-06,E-02,F-01
+   ```
+
+   `--jeda=13` menjaga paling banyak lima permintaan per menit. Kalau batas per menit modelnya lebih besar, kecilkan. Modelnya harus punya angka di `LLM_DAILY_REQUEST_LIMITS`.
+2. **Pilih** yang paling banyak lulus. Kalau sama, pilih yang jatah hariannya paling besar, karena jatah itu dipakai bersama semua pengunjung. Catat pilihan dan angkanya sebagai ADR baru.
+3. **Gerbang rilis.** Jalankan semuanya tiga putaran:
+
+   ```powershell
+   pnpm eval --putaran=3 --jeda=13
+   ```
+
+   Ini memakan sekitar 660 permintaan. Kalau jatahnya habis, perintahnya berhenti dan menulis cara melanjutkannya besok.
+4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya.
+5. Untuk menampilkan hasilnya di produksi, jalankan `pnpm eval --catat=evals/report/<nama>.json` dengan `DATABASE_URL` produksi di `.env.local`, lalu kembalikan isinya.
+
+## 8. Setiap kali ada migrasi baru
 
 Vercel memasang `main` begitu *pull request* digabungkan, tetapi basis datanya tidak ikut berubah.
 

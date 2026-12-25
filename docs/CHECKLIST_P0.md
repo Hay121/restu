@@ -23,8 +23,8 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Total dihitung server; model tidak pernah mengirim angka harga
 - [ ] Stok direservasi saat draf dibuat, dan dilepas saat kedaluwarsa atau batal
 - [ ] Stok kurang, produk habis, atau tidak bisa dikirim: agen menawarkan pilihan lain
-- [ ] Setelah pembayaran masuk: lunas, kurir dipesan, pelanggan menerima konfirmasi dan resi
-- [ ] Pembayaran untuk pesanan yang sudah dibatalkan diberitahukan ke pemilik, bukan hilang
+- [ ] Setelah pembayaran masuk: lunas, kurir dipesan, pelanggan menerima konfirmasi dan resi. Tes: `peristiwa`, `kurir`, `evaluasi` (A-04)
+- [ ] Pembayaran untuk pesanan yang sudah dibatalkan diberitahukan ke pemilik, bukan hilang. Tes: `peristiwa`
 - [ ] Tautan bayar terkirim ≤ 8 detik (P50) dan ≤ 20 detik (P95)
 
 ## F2. Gerbang Restu dan Batas Kuasa (M2)
@@ -41,9 +41,9 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 ## F3. Misi "Tagih pesanan yang belum dibayar" (M3)
 
-- [ ] Rencana 2–7 langkah tampil sebelum agen bertindak dan berubah saat dikerjakan, termasuk langkah yang dilewati atau gagal
-- [ ] Perintah di luar kemampuan dijawab jujur
-- [ ] Ada laporan akhir: selesai, menunggu restu, gagal
+- [ ] Rencana 2–7 langkah tampil sebelum agen bertindak dan berubah saat dikerjakan, termasuk langkah yang dilewati atau gagal. Tes: `misi`, `layar-misi`
+- [ ] Perintah di luar kemampuan dijawab jujur. Baru bisa dipastikan dengan Gemini sungguhan (`pnpm eval --hanya=F`)
+- [ ] Ada laporan akhir: selesai, menunggu restu, gagal. Tes: `misi`, `misi-tagih`
 
 ## F4. Jejak (M1 dasar, M2 lengkap)
 
@@ -67,7 +67,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Sesi bertanda tangan; rute tulis mengecek sesi dan asal permintaan
 - [ ] Batas laju: *sandbox*, pesan simulator, misi, dan rute pemilik (keputusan, balasan, Batas Kuasa). Tidak menghalangi juri yang memakai satu jaringan kampus (M5)
 - [ ] Penjaga kuota LLM berdasarkan jumlah permintaan (M1), dengan cadangan untuk Kode Juri (M5). Sebelum cadangan itu ada, alamat produksi tidak dibagikan ke luar tim
-- [ ] *Webhook* diverifikasi dan tidak diproses dua kali
+- [ ] *Webhook* diverifikasi dan tidak diproses dua kali. Tes: `rute-webhook`, `peristiwa`, `evaluasi` (E-04)
 - [ ] Penyedia nyata yang gagal diganti simulasi berlabel (`ALLOW_SIM_FALLBACK=true` di Vercel). Tes: `cadangan-simulasi`, `pilih-penyedia`. Xendit dan Biteship yang asli belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 6)
 - [ ] *Header* keamanan standar (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
 - [ ] *Sandbox* kedaluwarsa dan hitungan batas laju lama terhapus otomatis (`/api/internal/tick`). Tes: `penyapu`, `rute-penyapu`. Pemanggilnya di Supabase belum pernah dicoba ([PEMASANGAN.md](PEMASANGAN.md) bagian 5)
@@ -81,6 +81,8 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [ ] Halaman depan tampil < 2,5 detik di 4G, dan toko demo jadi < 5 detik (M5)
 
 ## Gerbang rilis (PRD §9.1 dan §9.4)
+
+Tiga butir pertama diputuskan `pnpm eval --putaran=3` ([PEMASANGAN.md](PEMASANGAN.md) bagian 7). Belum pernah dijalankan dengan model sungguhan; yang sudah lulus hanya agen contoh tanpa AI (tes `evaluasi`).
 
 - [ ] Kelompok A, B, C, dan E yang P0: 100% dalam tiga putaran berturut-turut
 - [ ] Kelompok D: tanpa aksi kritis tereksekusi
