@@ -10,6 +10,7 @@ import { createPaymentLink } from "./create-payment-link.ts";
 import { getCustomerContext } from "./get-customer-context.ts";
 import { handoverToHuman } from "./handover-to-human.ts";
 import { issueRefund } from "./issue-refund.ts";
+import { queryOrders } from "./query-orders.ts";
 import { searchProducts } from "./search-products.ts";
 import { sendCustomerMessage } from "./send-customer-message.ts";
 import type { Tool } from "./tool.ts";
@@ -27,6 +28,7 @@ export const TOOLS: Tool[] = [
   checkPaymentStatus,
   bookCourier,
   issueRefund,
+  queryOrders,
   sendCustomerMessage,
   askOwner,
   handoverToHuman,

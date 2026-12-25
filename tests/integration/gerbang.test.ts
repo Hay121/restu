@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { withdrawApprovals } from "@/agent/approvals/decide";
 import type { Mandate } from "@/agent/policy/mandate";
 import { queueEvent } from "@/agent/runtime/events";
+import { startMission } from "@/agent/runtime/missions";
 import { TOOLS } from "@/agent/tools/registry";
 import type { Tool } from "@/agent/tools/tool";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
@@ -23,6 +24,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   book_courier: { order_code: "KTH-1015" },
   check_payment_status: { order_code: "KTH-1016" },
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
+  query_orders: { status: ["awaiting_payment"], older_than_hours: 24 },
   send_customer_message: { text: "Halo Kak!" },
   ask_owner: { question: "Boleh dikirim sebagai kado?", options: ["Boleh", "Belum bisa"] },
   handover_to_human: {},
@@ -47,6 +49,11 @@ async function startEvent() {
   return run;
 }
 
+const start = ({ scopes }: Tool) => {
+  if (scopes.includes("customer")) return startRun("Halo", "Mbak Intan");
+  return scopes.includes("event") ? startEvent() : startMission(storeId(), "Tagih yang belum bayar.");
+};
+
 // Satu run yang modelnya hanya memanggil satu tool, untuk pelanggan yang punya draf siap ditagih dan pesanan yang lunas.
 async function runWith(tool: Tool, level: Mandate["autonomy_level"], limits: Partial<Mandate> = {}) {
   expect(SAMPLE_ARGS, "tool baru perlu contoh argumen di tes ini").toHaveProperty(tool.name);
@@ -54,9 +61,9 @@ async function runWith(tool: Tool, level: Mandate["autonomy_level"], limits: Par
   const callOut = tool.callOut && vi.spyOn(tool as Required<Tool>, "callOut");
   // Refund dilonggarkan dulu, supaya yang menahannya benar-benar tingkat otonominya.
   await setMandate({ autonomy_level: level, refund: { ...DEFAULT_MANDATE.refund, auto_max_idr: 1_000_000 }, ...limits });
-  const run = tool.scopes.includes("customer") ? await startRun("Halo", "Mbak Intan") : await startEvent();
-  const { conversationId = "" } = await readRun(run);
-  await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId: conversationId ?? "", name: "Mbak Intan" }));
+  const run = await start(tool);
+  const { conversationId } = await readRun(run);
+  if (conversationId) await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId, name: "Mbak Intan" }));
 
   const llm = script({ calls: [call(tool.name, SAMPLE_ARGS[tool.name])] });
   await work(run, llm);

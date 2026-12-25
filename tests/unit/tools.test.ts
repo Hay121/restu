@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { z } from "zod";
 import { describeCall, findTool, TOOLS, toolSpecs } from "@/agent/tools/registry";
 
-const specs = toolSpecs("customer");
+const specs = (["customer", "event", "mission"] as const).flatMap(toolSpecs).filter(({ name }, index, all) => all.findIndex((other) => other.name === name) === index);
 
 // Semua nama kolom di dalam satu skema, termasuk yang bertingkat.
 function fieldsOf(schema: unknown): string[] {
@@ -18,6 +18,13 @@ it("rencana menghitung langkah yang dilewati atau gagal sebagai langkah yang sud
   expect(plan("done", "skipped", "failed", "in_progress")).toBe("Rencana: 3 dari 4 langkah selesai");
 });
 
+it("pencarian pesanan diceritakan dengan kalimat, bukan nama status", () => {
+  const search = (args: object, output: object | null = null) => describeCall("query_orders", { reason: "uji", ...args }, output);
+  expect(search({ status: ["awaiting_payment"], older_than_hours: 24 }, { matched: 3 })).toBe("Mencari pesanan yang belum dibayar lebih dari 24 jam: 3 ditemukan");
+  expect(search({ status: ["paid", "processing"], customer_name: "Ratna" })).toBe("Mencari pesanan yang lunas atau disiapkan atas nama Ratna");
+  expect(search({})).toBe("Mencari pesanan");
+});
+
 // Risikonya menentukan mana yang boleh otomatis di tingkat Pantau dan Dampingi, jadi mengubahnya harus disengaja.
 it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang mengubah kuasa atau memutuskan restu (INV-09)", () => {
   expect(Object.fromEntries(TOOLS.map(({ name, risk }) => [name, risk]))).toEqual({
@@ -31,15 +38,20 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
     create_payment_link: "money_in",
     book_courier: "money_out",
     issue_refund: "money_out",
+    query_orders: "read",
     send_customer_message: "external_comm",
     ask_owner: "write_internal",
     handover_to_human: "external_comm",
   });
 });
 
-it.each(specs.map((spec) => [spec.name, spec] as const))("%s tidak menerima uang atau identitas dari model (INV-01, INV-06)", (_name, spec) => {
-  const forbidden = fieldsOf(spec.inputSchema).filter((field) => /_idr$|price|discount|pct|customer|tenant|conversation|weight/.test(field));
-  expect(forbidden).toEqual([]);
+it.each(specs.map((spec) => [spec.name, spec] as const))("%s tidak menerima uang dari model (INV-01)", (_name, spec) => {
+  expect(fieldsOf(spec.inputSchema).filter((field) => /_idr$|price|discount|pct|weight/.test(field))).toEqual([]);
+});
+
+// Misi memang boleh menyentuh semua pelanggan. Run lain tidak: siapa pelanggannya ditentukan server.
+it.each([...toolSpecs("customer"), ...toolSpecs("event")].map((spec) => [spec.name, spec] as const))("%s tidak bisa memilih pelanggannya sendiri (INV-06)", (_name, spec) => {
+  expect(fieldsOf(spec.inputSchema).filter((field) => /customer|tenant|conversation/.test(field))).toEqual([]);
 });
 
 it.each(specs.map((spec) => [spec.name, spec] as const))("%s menjelaskan kegunaannya dan mewajibkan alasan", (_name, { description, inputSchema }) => {

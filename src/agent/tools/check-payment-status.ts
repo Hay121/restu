@@ -22,7 +22,11 @@ export type PaymentStatus = {
   note?: string;
 };
 
-function noteFor(isCancelled: boolean, isPaid: boolean, isNews: boolean): { note?: string } {
+function noteFor(isCancelled: boolean, isPaid: boolean, isNews: boolean, isMission: boolean): { note?: string } {
+  if (isMission) {
+    if (isNews) return { note: "Baru saja tercatat lunas. Kurir dan kabar ke pelanggannya diurus terpisah, jadi lewati pesanan ini dan sebut di laporanmu." };
+    return isPaid || isCancelled ? { note: "Tidak perlu ditagih. Lewati pesanan ini dan sebut di laporanmu." } : {};
+  }
   if (isCancelled && isPaid) return { note: "Uangnya masuk, tetapi pesanan ini sudah dibatalkan. Ajukan issue_refund, atau tanya pemilik bila pelanggan masih mau barangnya." };
   if (isCancelled) return { note: "Pesanan ini sudah dibatalkan. Kalau pelanggan masih mau, simpan draf baru." };
   return isNews ? { note: "Baru saja tercatat lunas. Kurir dan kabar resinya diurus sesudah ini secara terpisah, jadi cukup beri tahu pelanggan bahwa pembayarannya sudah diterima." } : {};
@@ -58,7 +62,7 @@ export const checkPaymentStatus = defineTool({
       payment: state,
       total_idr: order.totalIdr,
       ...(payment?.refundedIdr && { refunded_idr: payment.refundedIdr }),
-      ...noteFor(order.status === "cancelled", state === "paid", isNews),
+      ...noteFor(order.status === "cancelled", state === "paid", isNews, ctx.serving === null),
     };
   },
   describe: ({ order_code }, output) => `Status bayar ${order_code}${output ? `: ${STATE[output.payment]}` : ""}`,
