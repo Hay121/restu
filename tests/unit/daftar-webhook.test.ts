@@ -9,7 +9,7 @@ const HOOK = `${SITE}/api/webhooks/telegram`;
 
 // Skripnya dijalankan seperti oleh tim, tetapi fetch-nya diganti sebelum baris pertamanya. Jadi tidak ada yang keluar ke internet.
 const fakeFetch = `
-  const { UJI_APLIKASI = "200", UJI_BOT = "restu_uji_bot", UJI_DITOLAK, UJI_MASALAH, TELEGRAM_WEBHOOK_SECRET } = process.env;
+  const { UJI_APLIKASI = "200", UJI_BOT = "restu_uji_bot", UJI_TERCATAT = "${HOOK}", UJI_DITOLAK, UJI_MASALAH, TELEGRAM_WEBHOOK_SECRET } = process.env;
   globalThis.fetch = async (url, { body, headers, redirect }) => {
     const method = url.split("/").pop();
     const sent = JSON.parse(body ?? "{}");
@@ -23,7 +23,7 @@ const fakeFetch = `
     const results = {
       getMe: { id: 1, is_bot: true, first_name: "Restu", username: UJI_BOT },
       setWebhook: true,
-      getWebhookInfo: { url: "${HOOK}", has_custom_certificate: false, pending_update_count: 3, ...(UJI_MASALAH && { last_error_date: 1798182120, last_error_message: UJI_MASALAH }) },
+      getWebhookInfo: { url: UJI_TERCATAT, has_custom_certificate: false, pending_update_count: 3, ...(UJI_MASALAH && { last_error_date: 1798182120, last_error_message: UJI_MASALAH }) },
     };
     return Response.json({ ok: true, result: results[method] });
   };
@@ -84,6 +84,12 @@ it.each([
   const result = register(SITE, change);
   expect({ code: result.code, sent: result.sent }).toEqual({ code: 1, sent });
   expect(result.text).toContain(reason);
+});
+
+it("gagal bila yang dicatat Telegram ternyata alamat lain", () => {
+  const { code, text } = register(SITE, { UJI_TERCATAT: "https://lama.example.com/api/webhooks/telegram" });
+  expect(code).toBe(1);
+  expect(text).toContain("alamat lain: https://lama.example.com/api/webhooks/telegram");
 });
 
 it("nama botnya tidak membedakan huruf besar", () => {
