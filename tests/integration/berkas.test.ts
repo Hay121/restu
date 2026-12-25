@@ -1,0 +1,61 @@
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import { NextRequest } from "next/server";
+import { expect, it } from "vitest";
+import { GET } from "@/app/api/files/[id]/route";
+import { customers, files, messages } from "@/db/schema";
+import { receiveCustomerMessage } from "@/domain/conversations/messages";
+import { MAX_FILE_BYTES } from "@/domain/files/files";
+import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
+import { freshStore } from "./agent-helpers";
+
+const { storeId, inStore } = freshStore();
+const PNG = Buffer.from("89504e470d0a1a0a00ff", "hex"); // Tanda awal berkas PNG, cukup untuk memeriksa isinya tidak berubah.
+
+const sendPicture = (content = PNG) =>
+  inStore(async (tx) => {
+    const [fajar] = await tx.select().from(customers).where(eq(customers.displayName, "Fajar Nugroho"));
+    const picture = { kind: "transfer_proof", name: "bukti-transfer.png", mime: "image/png", content } as const;
+    return receiveCustomerMessage(tx, { tenantId: storeId(), customerId: fajar?.id ?? "", text: "udah aku transfer ya kak", picture });
+  });
+const readMessage = (id: string) => inStore(async (tx) => (await tx.select().from(messages).where(eq(messages.id, id)))[0]);
+
+async function open(url: string, tenantId: string | null = storeId()) {
+  const cookie = tenantId ? `${SESSION_COOKIE}=${await createSessionToken({ tenantId, expiresAt: new Date(Date.now() + 60_000) })}` : "";
+  return GET(new NextRequest(`http://localhost:3000${url}`, { headers: { cookie } }), { params: Promise.resolve({ id: url.split("/").at(-1) ?? "" }) });
+}
+
+it("gambar tersimpan bersama pesannya, dan pemegang sesi tokonya bisa membukanya", async () => {
+  const { conversationId, messageId } = await sendPicture();
+  const message = await readMessage(messageId);
+  expect(message).toMatchObject({ kind: "image", body: "udah aku transfer ya kak" });
+  expect(await inStore((tx) => tx.select({ conversationId: files.conversationId, kind: files.kind }).from(files))).toEqual([{ conversationId, kind: "transfer_proof" }]);
+
+  const response = await open(message?.mediaPath ?? "");
+  expect(response.status).toBe(200);
+  expect(Object.fromEntries(response.headers)).toMatchObject({
+    "content-type": "image/png",
+    "content-disposition": 'inline; filename="bukti-transfer.png"',
+    "cache-control": expect.stringContaining("private"),
+  });
+  expect(Buffer.from(await response.arrayBuffer())).toEqual(PNG);
+});
+
+it("toko lain, alamat karangan, dan pengunjung tanpa sesi tidak bisa membukanya", async () => {
+  const { messageId } = await sendPicture();
+  const url = (await readMessage(messageId))?.mediaPath ?? "";
+  expect((await open(url, randomUUID())).status).toBe(404);
+  expect((await open(url, null)).status).toBe(401);
+  expect((await open(`/api/files/${randomUUID()}`)).status).toBe(404);
+  expect((await open("/api/files/bukan-uuid")).status).toBe(404);
+});
+
+it("basis data menolak pesan gambar tanpa berkas, berkas kosong, dan berkas yang terlalu besar", async () => {
+  const { conversationId } = await sendPicture(Buffer.alloc(MAX_FILE_BYTES));
+  const save = (message: Partial<typeof messages.$inferInsert>) =>
+    inStore((tx) => tx.insert(messages).values({ tenantId: storeId(), conversationId, sender: "customer", body: "halo", ...message }));
+  await expect(save({ kind: "image" })).rejects.toThrow();
+  await expect(save({ kind: "text", mediaPath: "/api/files/apa-saja" })).rejects.toThrow();
+  await expect(sendPicture(Buffer.alloc(0))).rejects.toThrow();
+  await expect(sendPicture(Buffer.alloc(MAX_FILE_BYTES + 1))).rejects.toThrow();
+});

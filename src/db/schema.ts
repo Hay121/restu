@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   foreignKey,
   integer,
   jsonb,
@@ -27,6 +28,7 @@ export const CHANNELS = ["sim", "telegram", "whatsapp"] as const;
 export const CONVERSATION_STATUSES = ["agent", "human", "closed"] as const;
 export const MESSAGE_SENDERS = ["customer", "agent", "owner", "system"] as const;
 export const MESSAGE_KINDS = ["text", "image", "event"] as const;
+export const FILE_KINDS = ["transfer_proof"] as const;
 export const ORDER_STATUSES = [
   "draft",
   "awaiting_payment",
@@ -60,6 +62,10 @@ export const PLAN_STATUSES = ["pending", "in_progress", "done", "skipped", "fail
 export type PlanStep = { title: string; status: (typeof PLAN_STATUSES)[number] };
 export type RefundItem = { sku: string; name: string; qty: number };
 export type TrackingEntry = { status: (typeof SHIPMENT_STATUSES)[number]; note: string; at: string };
+// Yang tertulis di sebuah bukti transfer.
+export type TransferProof = { isProof: boolean; amountIdr: number | null; sentAt: string | null; reference: string | null };
+// sample: isi gambar contoh, supaya mode tanpa AI tahu jawabannya. reading: yang dibaca AI dari gambarnya.
+export type FileMeta = { sample?: TransferProof; reading?: TransferProof };
 // Isi Kartu Restu (PRD §5.6). Disimpan saat agen meminta, jadi yang diputuskan pemilik persis yang ia baca.
 export type ApprovalCard = {
   title: string;
@@ -89,6 +95,8 @@ const tenantId = () =>
   uuid("tenant_id")
     .notNull()
     .references(() => tenants.id, { onDelete: "cascade" });
+
+const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" }); // Drizzle belum punya bawaannya.
 
 const oneOf = (column: AnyPgColumn, values: readonly string[]) =>
   sql`${column} in (${sql.raw(values.map((value) => `'${value}'`).join(", "))})`;
@@ -279,7 +287,7 @@ export const messages = pgTable(
     sender: text("sender", { enum: MESSAGE_SENDERS }).notNull(),
     kind: text("kind", { enum: MESSAGE_KINDS }).notNull().default("text"),
     body: text("body").notNull(),
-    mediaPath: text("media_path"),
+    mediaPath: text("media_path"), // Alamat gambarnya di aplikasi ini.
     // Pesan pelanggan: run yang mengambilnya. Kosong bila belum diambil, atau dilepas lagi karena run-nya dihentikan.
     // Pesan agen: run yang mengirimnya.
     runId: uuid("run_id"),
@@ -303,6 +311,34 @@ export const messages = pgTable(
     }),
     check("messages_sender_valid", oneOf(t.sender, MESSAGE_SENDERS)),
     check("messages_kind_valid", oneOf(t.kind, MESSAGE_KINDS)),
+    check("messages_media_matches", sql`(${t.kind} = 'image') = (${t.mediaPath} is not null)`),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// Isi berkasnya ikut disimpan di sini: ukurannya kecil, dijaga RLS yang sama, dan terhapus bersama tokonya (ADR 0017).
+export const files = pgTable(
+  "files",
+  {
+    tenantId: tenantId(),
+    id: id(),
+    kind: text("kind", { enum: FILE_KINDS }).notNull(),
+    conversationId: uuid("conversation_id"), // Percakapan tempat gambarnya dikirim.
+    name: text("name").notNull(),
+    mime: text("mime").notNull(),
+    content: bytes("content").notNull(),
+    meta: jsonb("meta").$type<FileMeta>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.id] }),
+    foreignKey({
+      name: "files_conversation_fk",
+      columns: [t.tenantId, t.conversationId],
+      foreignColumns: [conversations.tenantId, conversations.id],
+    }),
+    check("files_kind_valid", oneOf(t.kind, FILE_KINDS)),
+    check("files_size_valid", sql`octet_length(${t.content}) between 1 and 2097152`),
     onlyCurrentTenant(t.tenantId),
   ],
 );

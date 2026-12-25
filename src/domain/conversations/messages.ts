@@ -2,6 +2,7 @@ import { and, desc, eq, gt, inArray, isNull, max, ne, sql } from "drizzle-orm";
 import { conversations, customers, messages, orders, payments, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../audit/record.ts";
+import { savePicture, type Picture } from "../files/files.ts";
 import { answerMessages } from "./queue.ts";
 
 // Jam basis data, bukan jam server aplikasi. Urutan chat tidak boleh bergantung pada jam yang berbeda-beda.
@@ -22,13 +23,14 @@ export async function openConversation(tx: Tx, { tenantId, customerId }: { tenan
 
 // Menyimpan pesan pelanggan. Mengunci baris percakapan membuat pesan ini pasti terlihat oleh run yang sedang ditutup,
 // atau datang sesudahnya dan memulai run baru.
-export async function receiveCustomerMessage(tx: Tx, message: { tenantId: string; customerId: string; text: string }) {
-  const { tenantId, customerId, text } = message;
+export async function receiveCustomerMessage(tx: Tx, message: { tenantId: string; customerId: string; text: string; picture?: Picture | null }) {
+  const { tenantId, customerId, text, picture } = message;
   const conversationId = await openConversation(tx, { tenantId, customerId });
   await tx.update(conversations).set({ lastCustomerMessageAt: dbClock }).where(eq(conversations.id, conversationId));
+  const media = picture && { kind: "image" as const, mediaPath: await savePicture(tx, { ...picture, tenantId, conversationId }) };
   const [saved] = await tx
     .insert(messages)
-    .values({ tenantId, conversationId, sender: "customer", body: text, createdAt: dbClock })
+    .values({ tenantId, conversationId, sender: "customer", body: text, ...media, createdAt: dbClock })
     .returning({ id: messages.id });
   await recordAudit(tx, {
     tenantId,
@@ -37,7 +39,7 @@ export async function receiveCustomerMessage(tx: Tx, message: { tenantId: string
     action: "message.received",
     entityType: "conversation",
     entityId: conversationId,
-    summary: "Pesan pelanggan masuk",
+    summary: picture ? "Pesan bergambar dari pelanggan masuk" : "Pesan pelanggan masuk",
   });
   return { conversationId, messageId: saved?.id ?? "" };
 }
