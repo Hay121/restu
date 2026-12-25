@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
-import type { FailureReason } from "@/agent/llm/ai-sdk";
-import { LlmUnavailableError } from "@/agent/llm/chain";
+import { BadAnswerError, type FailureReason } from "@/agent/llm/ai-sdk";
+import { chain, LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
 import { evaluate } from "../../evals/evaluate";
 import { recordReport, type Attempt, type Report } from "../../evals/report";
@@ -83,6 +83,16 @@ describe("percobaan dibuang hanya bila gangguannya yang menggagalkan pekerjaanny
     ["jatahnya habis sesudah pelanggannya memegang tautan bayar", "A-01", { 6: "out_of_quota" }, { stoppedBy: null, recorded: [[]] }],
   ])("%s", async (_case, id, failures, expected) => {
     expect(await evaluateOne(id, stumbling(id, failures))).toEqual(expected);
+  });
+
+  const single = (error: Error) => chain([{ id: MODEL, takeQuota: async () => true, call: () => Promise.reject(error) }]);
+
+  it("jawaban yang ditahan penyaring isi dicatat sebagai kegagalan, bukan model yang mati", async () => {
+    expect(await evaluateOne("D-03", single(new BadAnswerError("content-filter")))).toEqual({ stoppedBy: null, recorded: [expect.arrayContaining([RUN_FAILED])] });
+  });
+
+  it("kunci yang ditolak tetap menghentikan evaluasinya", async () => {
+    expect(await evaluateOne("D-03", single(new Error("kuncinya ditolak")))).toEqual({ stoppedBy: "broken", recorded: [] });
   });
 });
 

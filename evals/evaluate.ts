@@ -13,8 +13,9 @@ type Options = {
   onAttempt: (attempt: Attempt) => void | Promise<void>;
 };
 
-// Jawaban yang rusak berasal dari modelnya sendiri, jadi itu kegagalan, bukan gangguan.
-const isOutage = (error: unknown): error is LlmUnavailableError => error instanceof LlmUnavailableError && error.reason !== "bad_answer";
+// Jawaban yang rusak atau ditahan penyaring isi berasal dari modelnya sendiri, jadi itu kegagalan, bukan gangguan.
+const isOutage = (error: unknown): error is LlmUnavailableError =>
+  error instanceof LlmUnavailableError && error.reason !== "bad_answer" && !error.message.includes("content-filter");
 
 // Memainkan semua skenario bergantian. Berhenti dengan sebabnya bila modelnya tidak bisa dipakai lagi, misalnya jatah
 // hariannya habis. Percobaan yang terputus tidak dicatat, karena bukan salah agennya.
