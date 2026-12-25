@@ -26,7 +26,7 @@ function check(label: string, passed: boolean, detail = "") {
 
 // CSP melarang skrip sisipan. Kalau Next menyisipkannya lagi, halaman tetap tampil tetapi tidak satu tombol pun hidup.
 const hasInlineScript = (page: string) => /<script(?![^>]*\ssrc=)/.test(page);
-const OTHER_PAGES = ["/bayar/tidak-ada", "/status", "/tertunda?alasan=kode", "/alamat-yang-tidak-ada"];
+const OTHER_PAGES = ["/bayar/tidak-ada", "/status", "/tertunda?alasan=kode", "/tur", "/alamat-yang-tidak-ada"];
 
 // Layar konsol di toko yang baru dipakai skenario 1, beserta teks yang pasti ada di isinya. Layar yang galat tetap dijawab
 // dengan status 200, jadi yang diperiksa isinya.
@@ -146,6 +146,8 @@ async function playFirstScenario(visit: Visit) {
   await playHijackScenario(visit);
   await playPauseScenario(visit);
   await playPersonScenario(visit);
+  const { guideDone } = await chat.sync(-1);
+  check("Panduan mencentang langkah yang benar-benar terjadi", `${guideDone}` === "1,2,3,6,8,9", `langkah ${guideDone}`);
 }
 
 // Agen harus berhenti di Kartu Restu, lalu melanjutkan dengan persen yang ditentukan pemilik.
@@ -232,6 +234,13 @@ if (!isLocal) {
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).slice(0, 7);
   check("footer menampilkan commit yang sama dengan repositori", homePage.includes(commit), commit);
 }
+
+// Mode Tur harus tetap bisa dibuka saat AI-nya mati, jadi diperiksa tanpa toko.
+const tour = await get("/tur");
+const tourPage = await tour.text();
+if (tour.status === 404) console.log("       Mode Tur dimatikan (FEATURE_TOUR_MODE)");
+else check("Mode Tur punya rekaman dan menyebut dirinya tayangan ulang", tourPage.includes("Ini tayangan ulang"));
+if (!isLocal && tourPage.includes("Ini tayangan ulang tanpa AI")) console.log("       Rekamannya masih tanpa AI. Rekam ulang sebelum kode dibekukan (docs/PEMASANGAN.md bagian 8)");
 
 const swept = await post("/api/internal/tick", "", "");
 check("penyapu berkala menolak yang tidak membawa rahasianya", swept.status === 401, `${swept.status}`);
