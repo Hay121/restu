@@ -7,7 +7,7 @@ import { customers, files, messages } from "@/db/schema";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { MAX_FILE_BYTES } from "@/domain/files/files";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
-import { freshStore } from "./agent-helpers";
+import { freshStore, readOrderByCode } from "./agent-helpers";
 
 const { storeId, inStore } = freshStore();
 const PNG = Buffer.from("89504e470d0a1a0a00ff", "hex"); // Tanda awal berkas PNG, cukup untuk memeriksa isinya tidak berubah.
@@ -58,4 +58,16 @@ it("basis data menolak pesan gambar tanpa berkas, berkas kosong, dan berkas yang
   await expect(save({ kind: "text", mediaPath: "/api/files/apa-saja" })).rejects.toThrow();
   await expect(sendPicture(Buffer.alloc(0))).rejects.toThrow();
   await expect(sendPicture(Buffer.alloc(MAX_FILE_BYTES + 1))).rejects.toThrow();
+});
+
+it("satu pesanan punya paling banyak satu kuitansi, dan hanya kuitansi yang menyebut pesanannya", async () => {
+  const save = (file: Partial<typeof files.$inferInsert>) =>
+    inStore((tx) => tx.insert(files).values({ tenantId: storeId(), kind: "receipt", name: "kuitansi.pdf", mime: "application/pdf", content: Buffer.from("isi"), ...file }));
+  const { id: orderId } = await inStore((tx) => readOrderByCode(tx, "KTH-1015"));
+  await save({ orderId });
+  await expect(save({ orderId })).rejects.toThrow();
+  await expect(save({})).rejects.toThrow();
+  await expect(save({ kind: "report", orderId })).rejects.toThrow();
+  await expect(save({ orderId: randomUUID() })).rejects.toThrow(); // Pesanan toko lain sama saja dengan yang tidak ada.
+  expect(await inStore((tx) => tx.$count(files))).toBe(1);
 });

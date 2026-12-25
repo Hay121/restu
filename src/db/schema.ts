@@ -28,7 +28,7 @@ export const CHANNELS = ["sim", "telegram", "whatsapp"] as const;
 export const CONVERSATION_STATUSES = ["agent", "human", "closed"] as const;
 export const MESSAGE_SENDERS = ["customer", "agent", "owner", "system"] as const;
 export const MESSAGE_KINDS = ["text", "image", "event"] as const;
-export const FILE_KINDS = ["transfer_proof"] as const;
+export const FILE_KINDS = ["transfer_proof", "receipt", "report", "stock_csv"] as const;
 export const ORDER_STATUSES = [
   "draft",
   "awaiting_payment",
@@ -328,6 +328,8 @@ export const files = pgTable(
     id: id(),
     kind: text("kind", { enum: FILE_KINDS }).notNull(),
     conversationId: uuid("conversation_id"), // Percakapan tempat gambarnya dikirim.
+    orderId: uuid("order_id"), // Pesanan yang dikuitansikan.
+    runId: uuid("run_id"), // Pekerjaan agen yang membuatnya.
     name: text("name").notNull(),
     mime: text("mime").notNull(),
     content: bytes("content").notNull(),
@@ -341,7 +343,12 @@ export const files = pgTable(
       columns: [t.tenantId, t.conversationId],
       foreignColumns: [conversations.tenantId, conversations.id],
     }),
+    foreignKey({ name: "files_order_fk", columns: [t.tenantId, t.orderId], foreignColumns: [orders.tenantId, orders.id] }),
+    foreignKey({ name: "files_run_fk", columns: [t.tenantId, t.runId], foreignColumns: [agentRuns.tenantId, agentRuns.id] }),
+    // Satu pesanan punya satu kuitansi. Yang diminta lagi mendapat berkas yang sama.
+    uniqueIndex("files_one_receipt").on(t.tenantId, t.orderId).where(sql`${t.kind} = 'receipt'`),
     check("files_kind_valid", oneOf(t.kind, FILE_KINDS)),
+    check("files_receipt_has_order", sql`(${t.kind} = 'receipt') = (${t.orderId} is not null)`),
     check("files_size_valid", sql`octet_length(${t.content}) between 1 and 2097152`),
     onlyCurrentTenant(t.tenantId),
   ],
