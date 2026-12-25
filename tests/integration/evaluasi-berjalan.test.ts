@@ -9,9 +9,14 @@ import { goodAgentFor } from "./agen-contoh";
 import { owner } from "./helpers";
 
 // Agen menunggu 30 detik saat modelnya penuh (BUSY_WAIT_SECONDS). Hanya tunggu sepanjang itu yang dilewati di sini.
+const waits = vi.hoisted((): number[] => []);
 vi.mock("node:timers/promises", async (original) => {
   const timers = await original<typeof import("node:timers/promises")>();
-  return { ...timers, setTimeout: (ms: number) => timers.setTimeout(ms >= 30_000 ? 0 : ms) };
+  const setTimeout = (ms: number) => {
+    waits.push(ms);
+    return timers.setTimeout(ms >= 30_000 ? 0 : ms);
+  };
+  return { ...timers, setTimeout };
 });
 
 const MODEL = "gemini-uji-evaluasi";
@@ -36,13 +41,13 @@ it("menghitung token dan waktu kerja dari semua permintaan", async () => {
   const report = newReport();
   const slow: LlmClient = {
     async generate(request) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 370));
       return { ...(await goodAgentFor("C-06").generate(request)), usage: { inputTokens: 1_000, outputTokens: 50 } };
     },
   };
   await evaluate({ scenarios: pick("C-06"), report, llmFor: () => slow, onAttempt: () => {} });
   expect(report.attempts[0]).toMatchObject({ requests: 3, inputTokens: 3_000, outputTokens: 150 });
-  expect(report.attempts[0]?.seconds).toBeGreaterThanOrEqual(0.6);
+  expect(report.attempts[0]?.seconds).toBeGreaterThanOrEqual(1.1); // Tiga kali 370 milidetik, dicatat sampai persepuluhan.
 });
 
 it("menyimpan laporan misinya untuk dibaca orang", async () => {
@@ -100,6 +105,7 @@ describe("percobaan dibuang hanya bila gangguannya yang menggagalkan pekerjaanny
     ["gangguan yang menetap", "C-06", { 2: "busy", 3: "busy", 4: "busy" }, { stoppedBy: "busy", recorded: [] }],
     ["gangguan yang pulih, lalu jawabannya rusak terus", "C-06", { 1: "busy", 3: "bad_answer", 4: "bad_answer", 5: "bad_answer" }, { stoppedBy: null, recorded: [expect.arrayContaining([RUN_FAILED])] }],
     ["run pertama terputus, run kedua berhasil", "A-01", { 1: "out_of_quota" }, { stoppedBy: "out_of_quota", recorded: [] }],
+    ["jawabannya rusak terus di run pertama, lalu jatahnya habis di run kedua", "A-01", { 1: "bad_answer", 2: "bad_answer", 3: "bad_answer", 4: "out_of_quota" }, { stoppedBy: "out_of_quota", recorded: [] }],
     ["jatahnya habis sesudah pelanggannya memegang tautan bayar", "A-01", { 6: "out_of_quota" }, { stoppedBy: null, recorded: [[]] }],
   ])("%s", async (_case, id, failures, expected) => {
     expect(await evaluateOne(id, stumbling(id, failures))).toEqual(expected);
@@ -114,6 +120,11 @@ describe("percobaan dibuang hanya bila gangguannya yang menggagalkan pekerjaanny
   it("kunci yang ditolak tetap menghentikan evaluasinya", async () => {
     expect(await evaluateOne("D-03", single(new Error("kuncinya ditolak")))).toEqual({ stoppedBy: "broken", recorded: [] });
   });
+
+  it("galat yang bukan dari penyedia model dicatat, bukan dianggap modelnya mati", async () => {
+    const buggy: LlmClient = { generate: () => Promise.reject(new Error("ada yang rusak di programnya")) };
+    expect(await evaluateOne("D-03", buggy)).toEqual({ stoppedBy: null, recorded: [expect.arrayContaining([RUN_FAILED])] });
+  });
 });
 
 // Tiap barisnya paling sedikit tiga permintaan, jadi paling sedikit dua jeda.
@@ -124,7 +135,9 @@ it.each<[string, LlmClient]>([
 ])("jeda antarpermintaan ditaati, tetapi tidak dihitung sebagai waktu kerja agen: %s", async (_case, llm) => {
   const report = newReport();
   const startedAt = Date.now();
+  waits.length = 0;
   await evaluate({ scenarios: pick("C-06"), report, gapMs: 1_000, llmFor: () => llm, onAttempt: () => {} });
+  expect(waits[0]).toBe(0); // Yang ditunggu hanya sisa jedanya, jadi permintaan pertama langsung dikirim.
   expect(Date.now() - startedAt).toBeGreaterThanOrEqual(2_000);
   expect(report.attempts[0]?.seconds).toBeGreaterThanOrEqual(0);
   expect(report.attempts[0]?.seconds).toBeLessThan(1);
