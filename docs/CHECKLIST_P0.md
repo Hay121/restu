@@ -42,7 +42,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 ## F3. Misi "Tagih pesanan yang belum dibayar" (M3)
 
 - [ ] Rencana 2–7 langkah tampil sebelum agen bertindak dan berubah saat dikerjakan, termasuk langkah yang dilewati atau gagal. Tes: `misi`, `layar-misi`
-- [ ] Perintah di luar kemampuan dijawab jujur. Baru bisa dipastikan dengan Gemini sungguhan (`pnpm eval --hanya=F`)
+- [ ] Perintah di luar kemampuan dijawab jujur. Baru bisa dipastikan dengan Gemini sungguhan (`pnpm eval --hanya=F`). Sebelum dicentang, baca bagian "Laporan misi" di laporan evaluasinya, karena polanya hanya menangkap laporan yang jelas mengarang
 - [ ] Ada laporan akhir: selesai, menunggu restu, gagal. Tes: `misi`, `misi-tagih`
 
 ## F4. Jejak (M1 dasar, M2 lengkap)
