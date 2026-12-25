@@ -34,6 +34,7 @@ Semuanya 61 percobaan, dan 59 lulus saat dimainkan. Laporan yang keliru di baris
 
 ## Yang perlu diketahui
 
+- **Versi terakhirnya belum diuji pada semua skenario.** Instruksinya berubah lagi sesudah ke-42 skenario dimainkan. Sesudah perubahan itu yang diulang baru B-07, F-01, dan F-03.
 - **Gerbang rilis PRD §9.4 belum terpenuhi.** Syaratnya tiga putaran penuh, sekitar 500 sampai 750 permintaan, jadi perlu lebih dari satu hari jatah.
 - **Kecepatannya naik turun di sisi Google.** Pesanan biasa (enam giliran) pernah selesai dalam 11 detik dan pernah 35 detik, pada malam yang sama dan dengan ukuran permintaan yang sama. Kalau model utamanya penuh, cadangannya yang menjawab.
 - Kalau batas di AI Studio berubah, cukup ubah variabelnya. Kodenya tidak perlu disentuh.

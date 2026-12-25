@@ -210,7 +210,7 @@ Dijalankan 25 Desember 2026 di komputer pengembangan (Windows 11, basis data lok
 | Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,8 detik (P95) |
 | Latihan kebakaran: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
 | Aksesibilitas (axe-core, 40 keadaan layar di 1280 px dan 41 di 360 px) | Tidak ada pelanggaran. Dua alarm palsunya sudah diperiksa satu per satu ([layar yang diperiksa](docs/penjelasan/aksesibilitas.md)). Lighthouse belum dijalankan |
-| Evaluasi dengan Gemini asli (`gemini-3.5-flash-lite`) | Ke-42 skenario sudah lulus, sesudah dua kekeliruan yang ditemukannya dibetulkan ([ADR 0019](docs/adr/0019-model-utama.md)). Gerbang rilisnya, tiga putaran penuh, **belum dijalankan** |
+| Evaluasi dengan Gemini asli (`gemini-3.5-flash-lite`) | Tiap skenario dari ke-42 sudah pernah lulus. Dua kekeliruan ditemukan dan dibetulkan ([ADR 0019](docs/adr/0019-model-utama.md)). Gerbang rilisnya, tiga putaran penuh dengan versi terakhir, **belum dijalankan** |
 
 ## Batasan yang diketahui
 
