@@ -1,7 +1,10 @@
-import { expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CatalogItem } from "@/domain/catalog/list";
 import { CatalogList } from "@/ui/console/catalog-list";
+import { StockUpload, UploadResult } from "@/ui/console/stock-upload";
 import { markupOf, textOf } from "./stage-view";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 const product = (change: Partial<CatalogItem>): CatalogItem => ({
   sku: "KTH-HLM", name: "Kopi Halimun", priceIdr: 85_000, available: 23, reserved: 0, lowStockThreshold: 5, level: "enough", limits: null, ...change,
@@ -31,4 +34,25 @@ it("tidak menulis judul untuk kelompok yang kosong", () => {
 
 it("menyebut batas kirimnya di barangnya", () => {
   expect(show(product({ limits: "Cold Brew hanya bisa dikirim dengan layanan instan." }))).toContain("Cold Brew hanya bisa dikirim dengan layanan instan.");
+});
+
+describe("unggahan stok", () => {
+  it("menjelaskan kolomnya dan yang dihitung, dengan contoh yang bisa diunduh", () => {
+    const html = markupOf(StockUpload, { storeSlug: "toko", command: "Perbarui stok." });
+    expect(textOf(html)).toMatch(/kolom sku dan stok\. .*termasuk yang sudah dipesan\. .*sesudah kamu merestuinya/);
+    expect(html).toMatch(/<input type="file"[^>]*accept="\.csv,text\/csv"/);
+    expect(html).toMatch(/<a href="\/api\/files\/example"[^>]*>.*Unduh contohnya/);
+  });
+
+  const result = (change: object) => textOf(markupOf(UploadResult, { saved: { name: "stok.csv", changes: 3, skipped: [], ...change }, onContinue: () => {} }));
+
+  it("sesudah tersimpan, menyebut yang akan berubah dan menunjukkan langkah berikutnya", () => {
+    expect(result({})).toMatch(/stok\.csv tersimpan\. Stok 3 barang berbeda dengan katalog\. .*Lanjut ke Misi/);
+    expect(result({ skipped: ["Baris 4: SKU-nya tidak ada di katalog."] })).toContain("Baris 4: SKU-nya tidak ada di katalog.");
+  });
+
+  it("tanpa perubahan, tidak menyuruh pemilik mengerjakan apa pun", () => {
+    expect(result({ changes: 0 })).toMatch(/stok\.csv tersimpan\. Tidak ada stok yang berbeda dengan katalog\./);
+    expect(result({ changes: 0 })).not.toContain("Lanjut ke Misi");
+  });
 });
