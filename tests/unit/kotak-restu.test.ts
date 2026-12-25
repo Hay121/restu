@@ -39,6 +39,7 @@ describe("tumpukan kartu yang menunggu", () => {
   it("keputusan sebelumnya menyusul di bawah kartu yang menunggu", () => {
     const text = textOf(stack([pending], { history: [{ ...decision, id: "a0", title: "Kirim pengingat ke 2 pelanggan" }] }));
     expect(text).toMatch(/Beri diskon 20% untuk pesanan KTH-1016 .*Kirim pengingat ke 2 pelanggan .*DIRESTUI/);
+    expect(text).toContain("Dimas Aryo, diputuskan lewat web");
   });
 
   it("yang melebihi batasnya tinggal disebut, dengan jalan ke Kotak Restu", () => {
@@ -78,6 +79,11 @@ describe("riwayat keputusan", () => {
     expect(shown).toContain(when);
     expect(shown).toContain(text);
     expect(shown).not.toMatch(/DIRESTUI|DITOLAK/);
+  });
+
+  it("di halaman asalnya sendiri, asal dan jalan ke Jejaknya tidak disebut lagi", () => {
+    const html = markupOf(DecisionHistory, { decisions: [decision], ownerName: "Rina", isAtOrigin: true });
+    expect(textOf(html)).not.toMatch(/Dimas Aryo|Jejak/);
   });
 
   it("yang dari misi menyebut misinya", () => {

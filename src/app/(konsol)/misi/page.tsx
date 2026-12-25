@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { listCards, listHistory } from "@/agent/console/decisions";
+import { listMissions } from "@/agent/console/missions";
+import type { Tx } from "@/db/tenant";
+import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { MissionDesk } from "@/ui/console/mission-desk";
+import { MissionSheet } from "@/ui/console/mission-sheet";
+import { EmptyState, Page } from "@/ui/console/page";
+import { PastMissions } from "@/ui/console/past-missions";
+import { NoStore } from "@/ui/no-store";
+import { readPage } from "../open-console";
+
+export const metadata: Metadata = { title: "Misi" };
+
+// Misi (PRD §7.5 S6): perintah pemilik, misi terakhir dengan rencana dan keputusannya, lalu yang sebelumnya.
+export default async function MissionPage() {
+  const opened = await readPage(readMissions);
+  if (!opened) return <NoStore />;
+  const { store, content } = opened;
+  const { now, latest, past, cards, decisions } = content;
+  return (
+    <Page title="Misi">
+      <MissionDesk customerId={store.customerId} templates={MISSION_TEMPLATES} isBusy={latest !== undefined && latest.finishedAt === null}>
+        {latest ? (
+          <MissionSheet key={latest.id} mission={latest} cards={cards} decisions={decisions} now={now} ownerName={store.ownerName} customerId={store.customerId} />
+        ) : (
+          <EmptyState text="Belum ada misi. Tulis yang harus dikerjakan, seperti menyuruh karyawan. Restu menyusun rencananya di sini, minta restumu untuk hal penting, lalu melapor." />
+        )}
+      </MissionDesk>
+      {past.length > 0 && <PastMissions missions={past} now={now} />}
+    </Page>
+  );
+}
+
+async function readMissions(tx: Tx) {
+  const now = new Date();
+  const [latest, ...past] = await listMissions(tx);
+  const isOfLatest = ({ runId }: { runId: string }) => runId === latest?.id;
+  const cards = (await listCards(tx, now)).filter(isOfLatest);
+  const decisions = [...(await listHistory(tx, "diputuskan")), ...(await listHistory(tx, "kedaluwarsa"))].filter(isOfLatest);
+  return { now, latest, past, cards, decisions };
+}

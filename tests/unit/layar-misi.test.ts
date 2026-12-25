@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from "vitest";
+import type { ConsoleCard, Decision } from "@/agent/console/decisions";
+import type { Mission } from "@/agent/console/missions";
+import { MissionSheet } from "@/ui/console/mission-sheet";
+import { PastMissions } from "@/ui/console/past-missions";
+import { markupOf, textOf } from "./stage-view";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+
+const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
+const mission: Mission = {
+  id: "m1", goal: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam.", status: "running", report: null, error: null, lastStep: "Mengecek pembayaran KTH-1011",
+  plan: [{ title: "Cari yang belum dibayar", status: "done" }, { title: "Cek pembayarannya", status: "in_progress" }, { title: "Kirim pengingat", status: "pending" }],
+  createdAt: new Date("2026-12-25T07:00:00Z"), startedAt: new Date("2026-12-25T07:00:00Z"), finishedAt: null,
+};
+const finished = { status: "completed", lastStep: null, finishedAt: new Date("2026-12-25T07:00:42Z"), report: "Dua pelanggan sudah diingatkan.\nKTH-1011 ternyata sudah lunas." } as const;
+const pending: ConsoleCard = {
+  id: "a1", status: "pending", customerId: null, customerName: null, conversationId: null, runId: "m1", isQuestion: false, reason: "Dua pesanan belum dibayar.", ruleId: "MND-BULK",
+  policyReason: "Pesan ke banyak pelanggan selalu menunggu restu.", minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
+  card: { title: "Kirim pengingat ke 2 pelanggan", button: "Kirim 2 pengingat", risk: "sedang", undo: "Pesan yang terkirim tidak bisa ditarik.", impact: [], evidence: [], quote: null, form: null },
+};
+const decision: Decision = {
+  id: "a1", status: "approved", customerId: null, customerName: null, conversationId: null, runId: "m1", title: pending.card.title, isQuestion: false,
+  decidedAt: "25 Des 2026, 14.01 WIB", time: "14.01", change: null, note: null, outcome: { isDone: true, text: "2 pesan terkirim" },
+};
+
+describe("misi yang dibuka", () => {
+  const sheet = (change: Partial<Mission> = {}, cards: ConsoleCard[] = [], decisions: Decision[] = []) =>
+    markupOf(MissionSheet, { mission: { ...mission, ...change }, cards, decisions, now, ownerName: "Rina", customerId: "dimas" });
+
+  it("yang berjalan menyebut perintahnya, langkah terakhir, dan kemajuan rencananya", () => {
+    const text = textOf(sheet());
+    expect(text).toMatch(/Tagih semua pesanan .* Dikirim 14\.00\. Berjalan\. .*Sedang dikerjakan Mengecek pembayaran KTH-1011/);
+    expect(text).toMatch(/Rencana 1 dari 3 langkah selesai Cari yang belum dibayar Cek pembayarannya Kirim pengingat/);
+    expect(sheet()).toContain('href="/jejak/m1"');
+  });
+
+  it("sebelum rencananya jadi, tidak ada rencana kosong", () => {
+    const text = textOf(sheet({ status: "queued", plan: [], lastStep: null }));
+    expect(text).toContain("Restu sedang membaca perintahmu dan menyusun rencananya.");
+    expect(text).not.toContain("0 dari 0");
+  });
+
+  it("yang menunggu restu menampilkan kartunya, tanpa jalan ke halaman ini sendiri", () => {
+    const html = sheet({ status: "waiting_approval", lastStep: null }, [pending]);
+    expect(textOf(html)).toMatch(/Menunggu restu\. .*Kirim pengingat ke 2 pelanggan .*Kirim 2 pengingat/);
+    expect(html).not.toMatch(/Buka misinya|Sedang dikerjakan/);
+  });
+
+  it("yang selesai menampilkan keputusan yang pernah diambil, lalu laporannya", () => {
+    const html = sheet(finished, [], [decision]);
+    expect(textOf(html)).toMatch(/Selesai dalam 42,0 detik\. .*DIRESTUI .*Laporan Dua pelanggan sudah diingatkan\. KTH-1011 ternyata sudah lunas\./);
+    expect(html).toMatch(/<p class="[^"]*whitespace-pre-line[^"]*">Dua pelanggan sudah diingatkan\.\nKTH-1011/);
+  });
+
+  it.each([
+    ["failed", "Gagal setelah 42,0 detik karena jatah AI habis."],
+    ["cancelled", "Dihentikan setelah 42,0 detik karena jatah AI habis."],
+  ] as const)("yang %s menyebut sebabnya dan apa yang bisa dilakukan", (status, ending) => {
+    const text = textOf(sheet({ ...finished, status, report: null, error: "jatah AI habis" }));
+    expect(text).toContain(ending);
+    expect(text).toContain("Yang sudah dikerjakan tetap berlaku dan tercatat di Jejak. Kirim lagi perintahnya kalau masih perlu.");
+  });
+});
+
+describe("misi sebelumnya", () => {
+  const past = (change: Partial<Mission> = {}) => markupOf(PastMissions, { missions: [{ ...mission, ...finished, ...change }], now });
+
+  it("tertutup, dengan akhir dan kemajuan rencananya; dibuka untuk membaca rencana dan laporannya", () => {
+    const plan: Mission["plan"] = [{ title: "Cari", status: "done" }, { title: "Kirim", status: "failed" }, { title: "Cek ulang", status: "skipped" }];
+    const html = past({ plan });
+    expect(html).toMatch(/<details(?![^>]*open)/);
+    expect(textOf(html.split("</summary>")[0] ?? "")).toMatch(/Misi sebelumnya Tagih semua pesanan .* 14\.00\. Selesai dalam 42,0 detik\. 1 dari 3 langkah selesai, 1 dilewati, 1 gagal/);
+    expect(textOf(html.split("</summary>")[1] ?? "")).toMatch(/Cari Kirim Cek ulang Dua pelanggan sudah diingatkan\. .*Lihat langkahnya di Jejak/);
+  });
+});

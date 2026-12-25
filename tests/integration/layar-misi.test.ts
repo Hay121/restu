@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { listMissions } from "@/agent/console/missions";
+import { appendStep } from "@/agent/runtime/history";
+import { workOn } from "@/agent/runtime/triggers";
+import { agentRuns } from "@/db/schema";
+import { FIRST_SCENARIO, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { call, freshStore } from "./agent-helpers";
+
+const { storeId, inStore, say } = freshStore();
+const missions = () => inStore(listMissions);
+const at = (clock: string) => new Date(`2026-06-10T${clock}Z`);
+
+// Baris run misi yang ditulis langsung, supaya layarnya bisa diuji tanpa menjalankan agennya.
+const saveMission = (run: Partial<typeof agentRuns.$inferInsert> = {}) =>
+  inStore(async (tx) => {
+    const mission = { tenantId: storeId(), triggerType: "owner_mission", scope: "mission", goal: MISSION_TEMPLATES[0].text, mandateVersion: 1, autonomyLevel: "mandat" } as const;
+    const [saved] = await tx.insert(agentRuns).values({ ...mission, ...run }).returning();
+    if (!saved) throw new Error("Misi tidak tersimpan.");
+    return { tenantId: storeId(), runId: saved.id };
+  });
+
+describe("daftar misi", () => {
+  it("kosong sebelum pemilik memberi perintah, walau Restu sudah membalas pelanggan", async () => {
+    await workOn({ tenantId: storeId(), ...(await say(FIRST_SCENARIO.text)) });
+    expect(await missions()).toEqual([]);
+  });
+
+  it("yang terbaru di atas, dengan rencana, laporan, dan sebab berhentinya", async () => {
+    const plan = [{ title: "Cari pesanan yang belum dibayar", status: "done" as const }];
+    await saveMission({ goal: "Yang pertama", status: "failed", error: "jatah AI habis", createdAt: at("01:00:00"), finishedAt: at("01:00:09") });
+    await saveMission({ goal: "Yang kedua", status: "completed", plan, resultSummary: "Tidak ada yang perlu ditagih.", createdAt: at("02:00:00"), finishedAt: at("02:00:04") });
+    await saveMission({ goal: "Yang ketiga", createdAt: at("03:00:00") });
+    expect(await missions()).toMatchObject([
+      { goal: "Yang ketiga", status: "queued", plan: [], report: null, finishedAt: null },
+      { goal: "Yang kedua", status: "completed", plan, report: "Tidak ada yang perlu ditagih.", error: null, finishedAt: at("02:00:04") },
+      { goal: "Yang pertama", status: "failed", report: null, error: "jatah AI habis" },
+    ]);
+  });
+
+  it("yang sedang berjalan menyebut langkah terakhirnya", async () => {
+    const mission = await saveMission({ status: "running" });
+    expect(await missions()).toMatchObject([{ lastStep: null }]);
+    const payload = { text: "", toolCalls: [{ id: "p1", ...call("check_payment_status", { order_code: "KTH-1011" }) }], usage: { inputTokens: 0, outputTokens: 0 }, model: "uji" };
+    await inStore((tx) => appendStep(tx, mission, { type: "model", payload, providerRaw: null, durationMs: 0 }));
+    expect(await missions()).toMatchObject([{ lastStep: expect.stringContaining("KTH-1011") }]);
+  });
+});

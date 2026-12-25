@@ -27,7 +27,7 @@ export const RunList = ({ runs, now }: { runs: RunRow[]; now: Date }) => (
 );
 
 // Akhir run dalam satu kalimat, misalnya "Selesai dalam 4,0 detik."
-function endingOf({ status, error, startedAt, finishedAt }: RunRow): string {
+export function endingOf({ status, error, startedAt, finishedAt }: Pick<RunRow, "status" | "error" | "startedAt" | "finishedAt">): string {
   if (!finishedAt) return `${RUN_STATUS[status]}.`;
   const span = formatSpan(finishedAt.getTime() - startedAt.getTime());
   return `${RUN_STATUS[status]} ${status === "completed" ? "dalam" : "setelah"} ${span}${error ? ` karena ${error}` : ""}.`;

@@ -53,7 +53,7 @@ export function DecisionStack({ cards, ownerName, customerId, limit = Infinity, 
         ))}
       </div>
       {pending.length > limit && <TextLink href="/restu">Lihat {pending.length - limit} lainnya di Kotak Restu</TextLink>}
-      {earlier.length > 0 && <DecisionHistory decisions={earlier} ownerName={ownerName} />}
+      {earlier.length > 0 && <DecisionHistory decisions={earlier} ownerName={ownerName} isAtOrigin={isAtOrigin} />}
     </>
   );
 }
