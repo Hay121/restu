@@ -25,6 +25,9 @@ Halaman depan selalu tampil sama. Tabel ini tentang `/demo` dan tombol **Coba de
 | Basis data tidak menjawab saat `/demo` dibuka | Pesan galat dan tombol **Coba lagi** |
 | Jatah toko habis (bawaannya 5 toko baru per jam untuk satu alamat IP) | `/tertunda?alasan=batas` |
 | Toko baru gagal dibuat, misalnya karena basis data mati | `/tertunda?alasan=gangguan` |
+| Kode Juri salah, atau terlalu banyak kode yang salah | `/tertunda?alasan=kode` dengan kolomnya lagi, atau `kode-batas` |
+
+Halaman galat, `/tertunda`, dan `/status` juga menautkan video demo bila `DEMO_VIDEO_URL` diisi. Jadi saat basis datanya mati pun, orang yang datang dari poster masih bisa melihat Restu bekerja.
 
 ## Cara uji
 

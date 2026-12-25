@@ -1,9 +1,14 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import ErrorPage from "@/app/error";
 import HomePage from "@/app/page";
+import PostponedPage from "@/app/tertunda/page";
 import { readDemoVideo } from "@/lib/demo-video";
+import { ServiceStatus } from "@/ui/service-status";
 import { markupOf, textOf } from "./stage-view";
 
 const ID = "a1B2c3D4e5_";
+afterEach(() => vi.unstubAllEnvs());
 
 describe("alamat di DEMO_VIDEO_URL", () => {
   it.each([
@@ -37,7 +42,6 @@ describe("alamat di DEMO_VIDEO_URL", () => {
 });
 
 describe("video di halaman depan", () => {
-  afterEach(() => vi.unstubAllEnvs());
   const show = (url: string) => {
     vi.stubEnv("DEMO_VIDEO_URL", url);
     return markupOf(HomePage, {});
@@ -56,5 +60,27 @@ describe("video di halaman depan", () => {
 
   it("tidak tampil sama sekali selama belum diisi", () => {
     expect(textOf(show("")).toLowerCase()).not.toContain("video");
+  });
+});
+
+describe("saat demonya tidak bisa dibuka", () => {
+  const error = new Error("rincian yang tidak boleh tampil");
+  const down = { database: "gagal", isolation: "tidak diketahui", llm: "tidak diketahui", payments: "simulasi", shipping: "simulasi" } as const;
+  const health = { status: "gangguan", checks: down, llm: { lastAnswerAt: null, quotaUsedPct: null } } as const;
+  const searchParams = Promise.resolve({ alasan: "gangguan" });
+
+  it.each([
+    ["/tertunda", async () => renderToStaticMarkup(await PostponedPage({ params: Promise.resolve({}), searchParams }))],
+    ["halaman galat", async () => markupOf(ErrorPage, { error, retry: () => {} })],
+    ["/status", async () => markupOf(ServiceStatus, { health, checkedAt: new Date() })],
+  ])("%s menautkan videonya, dan hanya bila videonya ada", async (_, show) => {
+    vi.stubEnv("DEMO_VIDEO_URL", `https://youtu.be/${ID}`);
+    expect(await show()).toContain(`href="https://youtu.be/${ID}"`);
+    vi.stubEnv("DEMO_VIDEO_URL", "");
+    expect(textOf(await show()).toLowerCase()).not.toContain("video");
+  });
+
+  it("halaman galat tidak menampilkan isi galatnya", () => {
+    expect(markupOf(ErrorPage, { error, retry: () => {} })).not.toContain(error.message);
   });
 });

@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, TriangleAlert } from "lucide-react";
 import type { Health } from "@/agent/health";
 import { formatWib } from "@/lib/time";
+import { VideoLink } from "./video-link";
 
 const HEADLINE: Record<Health["status"], string> = {
   ok: "Semua layanan berjalan",
@@ -57,6 +58,7 @@ export function ServiceStatus({ health: { status, checks, llm }, checkedAt }: { 
         Diperiksa {formatWib(checkedAt)}. Model AI dinilai dari panggilan terakhir agen, sedangkan pembayaran dan kurir dari pengaturannya. Halaman ini
         tidak memanggil ketiganya.
       </p>
+      <VideoLink />
     </>
   );
 }

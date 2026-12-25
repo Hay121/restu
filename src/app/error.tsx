@@ -1,6 +1,7 @@
 "use client";
 
 import { MessagePage } from "@/ui/message-page";
+import { VideoLink } from "@/ui/video-link";
 
 export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (
@@ -8,6 +9,7 @@ export default function ErrorPage({ retry }: { error: unknown; retry: () => void
       <button className="min-h-13 cursor-pointer rounded-m bg-tinta px-8 text-lg font-semibold text-kertas" onClick={retry}>
         Coba lagi
       </button>
+      <VideoLink />
     </MessagePage>
   );
 }

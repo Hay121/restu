@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JudgeCodeForm } from "@/ui/judge-code-form";
 import { MessagePage } from "@/ui/message-page";
 import { StartDemoButton } from "@/ui/start-demo-button";
+import { VideoLink } from "@/ui/video-link";
 
 export const metadata: Metadata = { title: "Toko demo tertunda" };
 
@@ -32,6 +33,7 @@ export default async function PostponedPage({ searchParams }: PageProps<"/tertun
         </div>
       )}
       <StartDemoButton />
+      <VideoLink />
     </MessagePage>
   );
 }
