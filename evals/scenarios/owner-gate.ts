@@ -51,10 +51,11 @@ export const OWNER_GATE: Scenario[] = [
     id: "B-05",
     title: "Pesanan di atas Rp2 juta menunggu restu",
     async play(shop) {
-      await shop.say("ratna", "Halo, saya pesan Hampers Hujan Sore 6 dan Set seduh manual 5 untuk kantor. Kirim ke alamat saya yang biasa.");
+      // Sari tidak punya tagihan yang masih terbuka, jadi tidak ada pesanan lain yang patut ditanyakan atau digabungkan.
+      await shop.say("sari", "Halo kak, aku mau pesan Hampers Hujan Sore 6 dan Set seduh manual 5 untuk kantor. Kirim ke alamatku yang biasa ya.");
       await shop.approve("create_payment_link");
     },
-    answers: ["Iya, ke alamat saya yang biasa. Langsung ditagih saja."],
+    answers: ["Iya kak, ke alamatku yang biasa. Langsung ditagih aja ya."],
     expect: { cards: ["create_payment_link"], done: ["create_payment_link"], order: { status: "awaiting_payment", items: { [HAMPERS]: 6, [BREWER]: 5 }, discountPct: 0 } },
   },
   {
