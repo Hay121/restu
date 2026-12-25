@@ -164,15 +164,21 @@ describe("susunan basis data", () => {
     expect(role).toEqual({ name: "restu_app", super: false, bypass: false, owned: 0, memberships: 0 });
   });
 
-  it("fungsi lintas toko hanya mengembalikan id dan hanya bisa dipanggil aplikasi", async () => {
+  it("fungsi yang berjalan dengan hak pemilik tabel hanya mengembalikan id, atau hanya bisa dijalankan trigger", async () => {
     const functions = await owner`
       select p.proname as name, pg_get_function_result(p.oid) as result, p.proconfig as settings,
         has_function_privilege('restu_app', p.oid, 'execute') as app,
         exists (select from aclexplode(p.proacl) where grantee = 0) as everyone
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'internal' and p.prosecdef order by p.proname`;
-    const locked = { result: "TABLE(tenant_id uuid)", settings: "{\"search_path=pg_catalog, pg_temp\"}", app: true, everyone: false };
-    expect([...functions]).toEqual(["expired_sandboxes", "store_of_provider_ref", "unfinished_stores"].map((name) => ({ name, ...locked })));
+    const locked = { settings: "{\"search_path=pg_catalog, pg_temp\"}", everyone: false };
+    const returnsIds = { ...locked, result: "TABLE(tenant_id uuid)", app: true };
+    expect([...functions]).toEqual([
+      { name: "expired_sandboxes", ...returnsIds },
+      { name: "link_audit_on_commit", ...locked, result: "trigger", app: false }, // Mengisi rantai audit (ADR 0014).
+      { name: "store_of_provider_ref", ...returnsIds },
+      { name: "unfinished_stores", ...returnsIds },
+    ]);
   });
 
   it.each(["agent_steps", "audit_log", "mandate_versions", "shipping_quotes", "stock_movements"])("%s hanya bisa ditambah", async (table) => {

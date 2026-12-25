@@ -14,7 +14,7 @@ import { openDemoStore } from "@/domain/demo/store";
 import * as config from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { addHours } from "@/lib/time";
-import { cleanUp, owner } from "./helpers";
+import { cleanUp, owner, unguarded } from "./helpers";
 
 vi.mock("@/db/seed", { spy: true });
 
@@ -138,7 +138,7 @@ describe("kode yang salah", () => {
 
 describe("umur toko juri", () => {
   const age = (hours: number) => owner`update tenants set created_at = now() - make_interval(hours => ${hours}) where id = ${JUDGE_STORE_ID}`;
-  const quietFor = (minutes: number) => owner`update audit_log set created_at = now() - make_interval(mins => ${minutes}) where tenant_id = ${JUDGE_STORE_ID}`;
+  const quietFor = (minutes: number) => unguarded((tx) => tx`update audit_log set created_at = now() - make_interval(mins => ${minutes}) where tenant_id = ${JUDGE_STORE_ID}`);
   const messagesLeft = async () => (await owner`select 1 from messages where tenant_id = ${JUDGE_STORE_ID}`).length;
 
   beforeEach(async () => {

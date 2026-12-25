@@ -786,9 +786,15 @@ export const auditLog = pgTable(
     summary: text("summary").notNull(),
     data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
+    // Rantainya (docs/adr/0014). Diisi trigger basis data saat transaksinya disimpan, tidak pernah oleh aplikasi.
+    chainSeq: bigint("chain_seq", { mode: "number" }),
+    prevHash: text("prev_hash"),
+    hash: text("hash"),
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.id] }),
+    // Satu nomor hanya untuk satu catatan, jadi rantainya tidak bisa bercabang.
+    uniqueIndex("audit_log_chain").on(t.tenantId, t.chainSeq).where(sql`${t.chainSeq} is not null`),
     check("audit_log_actor_valid", oneOf(t.actorType, AUDIT_ACTORS)),
     onlyCurrentTenant(t.tenantId),
   ],

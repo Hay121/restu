@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { TransactionSql } from "postgres";
 import { closePool } from "@/db/client";
 import { connect } from "@/db/connect";
 import { customers, mandates, products, tenants } from "@/db/schema";
@@ -45,6 +46,13 @@ export async function createStore(name: string, expiresAt = new Date(Date.now() 
   });
   return store;
 }
+
+// Pemegang hak penuh atas basis datanya bisa mematikan penjaga catatan audit dulu. Hanya berlaku di transaksi ini.
+export const unguarded = (change: (tx: TransactionSql) => Promise<unknown>) =>
+  owner.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    await change(tx);
+  });
 
 export async function cleanUp(...stores: { id: string }[]) {
   if (stores.length > 0) await owner`delete from tenants where id in ${owner(stores.map((store) => store.id))}`;

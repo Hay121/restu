@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { acquireLock, write } from "@/agent/runtime/locks";
 import { appendStep } from "@/agent/runtime/history";
 import { answerCustomer } from "@/agent/runtime/triggers";
@@ -118,7 +118,9 @@ it("reset yang bertabrakan dengan run yang sedang menulis dicoba lagi", async ()
 it("toko yang sudah terhapus tidak dihidupkan lagi, dan toko sungguhan tidak pernah dikembalikan ke awal", async () => {
   expect(await resetDemoStore(randomUUID())).toBe(false);
   await store.say("Pesan pelanggan sungguhan");
-  await store.inStore((tx) => tx.update(tenants).set({ kind: "real" }));
+  const become = async (kind: "real" | "sandbox") => void (await store.inStore((tx) => tx.update(tenants).set({ kind })));
+  await become("real");
+  onTestFinished(() => become("sandbox")); // Toko sungguhan tidak bisa dihapus, juga oleh pembersih tes.
   expect(await resetDemoStore(store.storeId())).toBe(false);
   expect(await store.readChat()).toHaveLength(1);
 });
