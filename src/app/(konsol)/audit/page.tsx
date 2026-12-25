@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ROWS_PER_FILE } from "@/domain/audit/export";
 import { auditAddress, readAuditQuery } from "@/domain/audit/filter";
 import { listAudit, listAuditActions } from "@/domain/audit/list";
+import { AuditCheck } from "@/ui/console/audit-check";
 import { AuditFilter } from "@/ui/console/audit-filter";
 import { AuditTable } from "@/ui/console/audit-table";
 import { TextLink } from "@/ui/console/link";
@@ -25,6 +26,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
   const isFiltered = auditAddress("/audit", newest) !== "/audit";
   return (
     <Page title="Audit" note={<p className="mt-1 text-tinta-2">Semua yang terjadi di tokomu dan siapa pelakunya. Catatan di sini tidak bisa diubah atau dihapus, juga olehmu.</p>}>
+      <AuditCheck />
       <AuditFilter query={query} actions={actions} />
       {entries.length > 0 ? (
         <>

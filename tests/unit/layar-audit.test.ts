@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AuditEntry } from "@/domain/audit/entry";
 import { readAuditQuery } from "@/domain/audit/filter";
+import type { AuditCheck } from "@/domain/audit/verify";
+import { CheckResult } from "@/ui/console/audit-check";
 import { AuditFilter } from "@/ui/console/audit-filter";
 import { AuditTable } from "@/ui/console/audit-table";
 import { markupOf, textOf } from "./stage-view";
@@ -72,5 +74,30 @@ describe("saringan audit", () => {
 
   it("halaman berikutnya bukan saringan", () => {
     expect(textOf(markup({ sebelum: "31" }))).not.toContain("Hapus saringan");
+  });
+});
+
+describe("hasil verifikasi rantai", () => {
+  const whole: AuditCheck = { total: 1532, since: new Date("2026-12-24T02:12:00Z"), lastHash: "0f".repeat(32), problem: null };
+  const broken = { seq: 1214, summary: "Diskon 15% untuk KTH-1016", createdAt: new Date("2026-12-25T07:01:00Z") };
+  const show = (change: Partial<AuditCheck>) => textOf(markupOf(CheckResult, { check: { ...whole, ...change } })).trim();
+
+  it("yang utuh menyebut jumlah, sejak kapan, dan kode terakhirnya", () => {
+    expect(show({})).toBe(`1.532 catatan cocok, dari 24 Des 09.12 sampai sekarang. Kode catatan terakhir: ${"0f".repeat(32)}`);
+    expect(show({ total: 0, since: null, lastHash: null })).toBe("Belum ada catatan yang bisa diperiksa.");
+  });
+
+  // Bila sambungannya yang putus, yang ditulis ulang bisa catatan sebelumnya. Jadi tidak ada yang boleh disebut masih cocok.
+  it.each([
+    ["changed", "Catatan nomor 1.214 diubah sesudah ditulis: “Diskon 15% untuk KTH-1016” (25 Des 14.01). 1.213 catatan sebelumnya masih cocok."],
+    ["missing", "Catatan nomor 1.214 hilang. Sesudahnya langsung “Diskon 15% untuk KTH-1016” (25 Des 14.01). 1.213 catatan sebelumnya masih cocok."],
+    ["unlinked", "Catatan nomor 1.214 tidak menyambung ke catatan sebelumnya, jadi ada yang ditulis ulang: “Diskon 15% untuk KTH-1016” (25 Des 14.01)."],
+    ["unchained", "Ada catatan yang diselipkan tanpa rantai: “Diskon 15% untuk KTH-1016” (25 Des 14.01). 1.213 catatan sebelumnya masih cocok."],
+  ] as const)("yang rusak menyebut catatannya, dan sampai mana rantainya masih bisa dipercaya: %s", (kind, text) => {
+    expect(show({ problem: { ...broken, kind } })).toBe(text);
+  });
+
+  it("catatan pertama yang rusak tidak punya catatan sebelumnya", () => {
+    expect(show({ problem: { ...broken, kind: "changed", seq: 1 } })).toBe("Catatan nomor 1 diubah sesudah ditulis: “Diskon 15% untuk KTH-1016” (25 Des 14.01).");
   });
 });

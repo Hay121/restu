@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 import { workOn } from "@/agent/runtime/triggers";
 import { GET as download } from "@/app/api/audit/export/route";
+import { POST as verify } from "@/app/api/audit/verify/route";
 import type { AuditAction } from "@/domain/audit/actions";
 import { exportAudit } from "@/domain/audit/export";
 import { readAuditQuery } from "@/domain/audit/filter";
@@ -112,6 +113,24 @@ async function request(path: string, { method = "GET", tenantId = storeId(), ori
   const session = tenantId && (await createSessionToken({ tenantId, expiresAt: new Date(Date.now() + 60_000) }));
   return new NextRequest(`${site}${path}`, { method, headers: { host: "localhost:3000", origin, ...(session && { cookie: `${SESSION_COOKIE}=${session}` }) } });
 }
+
+describe("POST /api/audit/verify", () => {
+  const ask = async (options = {}) => verify(await request("/api/audit/verify", { method: "POST", ...options }));
+
+  it("menghitung ulang rantai toko pada sesi, dan menyebut catatan yang rusak", async () => {
+    await say("Halo");
+    const whole = await ask();
+    expect(whole.status).toBe(200);
+    expect(await whole.json()).toMatchObject({ total: 2, lastHash: expect.stringMatching(/^[0-9a-f]{64}$/), problem: null });
+    await unguarded((tx) => tx`update audit_log set summary = 'diubah' where tenant_id = ${storeId()} and chain_seq = 1`);
+    expect(await (await ask()).json()).toMatchObject({ total: 2, problem: { kind: "changed", seq: 1, summary: "diubah" } });
+  });
+
+  it("menolak yang tanpa sesi dan yang dari situs lain", async () => {
+    expect((await ask({ tenantId: null })).status).toBe(401);
+    expect((await ask({ origin: "https://lain.example" })).status).toBe(403);
+  });
+});
 
 describe("GET /api/audit/export", () => {
   const ask = async (query = "", options = {}) => download(await request(`/api/audit/export${query}`, options));
