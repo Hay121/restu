@@ -10,8 +10,8 @@ import { defineTool } from "./tool.ts";
 export type StockReading = {
   file_name: string;
   uploaded_at: string;
-  changes: { sku: string; name: string; stock_now: number; stock_in_file: number }[];
-  blocked: { sku: string; name: string; stock_in_file: number; reserved: number }[];
+  changes: { sku: string; name: string; stock_now: number; stock_in_file: number; new_stock: number }[];
+  blocked: { sku: string; name: string; stock_in_file: number; new_stock: number; reserved: number }[];
   unchanged: number;
   skipped_rows: string[];
 };
@@ -22,7 +22,8 @@ export const readUploadedFile = defineTool({
   label: "Baca berkas",
   description:
     "Membaca berkas CSV stok yang diunggah pemilik dan membandingkannya dengan stok sekarang. Tanpa file_name, yang dibaca yang terakhir diunggah. " +
-    "changes: barang yang stoknya berbeda. blocked: yang di berkasnya kurang dari yang sudah dipesan pelanggan, jadi tidak bisa diubah. " +
+    "changes: barang yang stoknya berbeda. new_stock: angka di berkasnya, disesuaikan dengan penjualan sesudah diunggah. " +
+    "blocked: yang new_stock-nya kurang dari yang sudah dipesan pelanggan, jadi tidak bisa diubah. " +
     "skipped_rows: baris yang tidak bisa dipakai; sebutkan di laporanmu. Belum mengubah apa pun; untuk mengubahnya panggil adjust_stock.",
   input: z.object({ reason, file_name: stockFileName.optional() }),
   risk: "read",
@@ -30,13 +31,13 @@ export const readUploadedFile = defineTool({
   source: "berkas",
   async load(tx, { file_name: name }): Promise<Facts> {
     const file = await findStockFile(tx, name);
-    return { file, ...(await compareStock(tx, file.content)) };
+    return { file, ...(await compareStock(tx, file)) };
   },
   run: async (_tx, { facts: { file, changes, unchanged, skipped } }): Promise<StockReading> => ({
     file_name: file.name,
     uploaded_at: formatWib(file.createdAt),
-    changes: changes.filter((change) => !isShort(change)).map(({ sku, name, before, after }) => ({ sku, name, stock_now: before, stock_in_file: after })),
-    blocked: changes.filter(isShort).map(({ sku, name, after, reserved }) => ({ sku, name, stock_in_file: after, reserved })),
+    changes: changes.filter((change) => !isShort(change)).map(({ sku, name, before, after, written }) => ({ sku, name, stock_now: before, stock_in_file: written, new_stock: after })),
+    blocked: changes.filter(isShort).map(({ sku, name, after, written, reserved }) => ({ sku, name, stock_in_file: written, new_stock: after, reserved })),
     unchanged,
     skipped_rows: describeSkipped(skipped),
   }),

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { adjustStock as saveStock } from "../../domain/catalog/stock.ts";
-import { compareStock, describeSkipped, type SkippedRow, type StockChange } from "../../domain/catalog/stock-sheet.ts";
+import { compareStock, describeSkipped, describeTrades, type SkippedRow, type StockChange } from "../../domain/catalog/stock-sheet.ts";
 import { BusinessError } from "../../domain/errors.ts";
 import { findStockFile, type StockFile } from "../../domain/files/stock-file.ts";
 import { formatWib } from "../../lib/time.ts";
@@ -32,7 +32,7 @@ export const adjustStock = defineTool({
   source: "basis data",
   async load(tx, { file_name: name, skip_skus: skipSkus = [] }): Promise<Facts> {
     const file = await findStockFile(tx, name);
-    const { changes, skipped } = await compareStock(tx, file.content);
+    const { changes, skipped } = await compareStock(tx, file);
     const isLeft = ({ sku }: StockChange) => skipSkus.includes(sku);
     const wanted = changes.filter((change) => !isLeft(change));
     if (wanted.length === 0) throw new BusinessError("NOTHING_TO_CHANGE", `Tidak ada stok yang perlu diubah menurut ${file.name}.`);
@@ -47,6 +47,7 @@ export const adjustStock = defineTool({
     impact: changes.map(({ name, before, after }) => ({ label: name, before: `${before}`, after: `${after}` })),
     evidence: [
       `Angkanya dari ${file.name}, diunggah ${formatWib(file.createdAt)}`,
+      ...describeTrades(changes),
       ...(left.length > 0 ? [`Tidak diubah: ${new Intl.ListFormat("id-ID").format(left.map(({ name }) => name))}.`] : []),
       ...describeSkipped(skipped),
     ],

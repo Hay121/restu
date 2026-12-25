@@ -131,7 +131,7 @@ export function courierRule({ costIdr, paidIdr, cancelledTimes, hasLeftStore, is
   return { kind: "ALLOW", ruleId: "MND-SHIP" };
 }
 
-// before dan after: isi rak, termasuk yang sudah dipesan pelanggan (reserved).
+// before dan after: stok di katalog, termasuk yang dipesan tetapi belum dibayar (reserved).
 export function stockRule(changes: { name: string; before: number; after: number; reserved: number }[], { stock }: Mandate): Decision {
   const short = changes.filter(({ after, reserved }) => after < reserved);
   if (short.length > 0) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readStockSheet } from "@/domain/catalog/stock-sheet";
+import { describeTrades, readStockSheet, type StockChange } from "@/domain/catalog/stock-sheet";
 import { BusinessError } from "@/domain/errors";
 
 const read = (text: string) => readStockSheet(Buffer.from(text));
@@ -48,6 +48,22 @@ describe("baris yang tidak bisa dipakai disebut nomornya, dan yang lain tetap di
   it("puluhan ribu baris dengan SKU yang sama tetap cepat dibaca", { timeout: 5_000 }, () => {
     expect(read(`sku,stok\n${"A-1,5\n".repeat(40_000)}`).rows).toEqual([{ line: 2, sku: "A-1", stock: 5 }]);
     expect(read(`sku,stok\n${"A-1,5\nA-1,6\n".repeat(20_000)}A-2,7`)).toMatchObject({ rows: [{ sku: "A-2" }], skipped: { length: 40_000 } });
+  });
+});
+
+describe("angka yang disesuaikan dengan penjualan sesudah berkasnya diunggah", () => {
+  const sold = (name: string): StockChange => ({ productId: name, sku: name, name, before: 1, after: 4, reserved: 0, written: 5 });
+  const START = "Disesuaikan dengan penjualan sesudah berkasnya diunggah:";
+
+  it("disebut barang dan angkanya, dan yang tidak berubah tidak ikut disebut", () => {
+    expect(describeTrades([sold("Kopi"), { ...sold("Teh"), after: 5 }])).toEqual([`${START} Kopi dari 5 menjadi 4.`]);
+    expect(describeTrades([{ ...sold("Teh"), after: 5 }])).toEqual([]);
+  });
+
+  it("paling banyak lima yang disebut, supaya kartunya tetap terbaca", () => {
+    expect(describeTrades(["A", "B", "C", "D", "E", "F", "G"].map(sold))).toEqual([
+      `${START} A dari 5 menjadi 4, B dari 5 menjadi 4, C dari 5 menjadi 4, D dari 5 menjadi 4, E dari 5 menjadi 4, dan 2 barang lain.`,
+    ]);
   });
 });
 

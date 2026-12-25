@@ -757,7 +757,7 @@ describe("misi: perbarui stok dari berkas CSV", () => {
       status: "completed",
       resultSummary:
         "Stok 2 barang sudah diperbarui dari stok.csv: Kopi Arabika Gayo 200 g dari 3 menjadi 13 dan Tumbler 350 ml dari 0 menjadi 10. " +
-        "Kopi Arabika Puntang 200 g tidak kuubah: 2 sudah dipesan pelanggan, sedangkan di berkasmu 1. Baris 6: SKU-nya tidak ada di katalog.",
+        "Kopi Arabika Puntang 200 g tidak kuubah: 2 sudah dipesan pelanggan, sedangkan menurut berkasmu tinggal 1. Baris 6: SKU-nya tidak ada di katalog.",
     });
     expect(stepsOf(done)).toEqual(["done", "done", "done"]);
     expect(await stockOf("KTH-GYO-200", "KTH-TMB-350", "KTH-HLM-200", "KTH-PTG-200")).toEqual([13, 10, 24, 12]);
@@ -790,7 +790,7 @@ describe("misi: perbarui stok dari berkas CSV", () => {
     ["berkasnya belum ada", [], "Belum ada berkas stok yang bisa kubaca. Unggah CSV-nya di halaman Katalog, lalu kirim lagi perintah ini.", ["failed", "skipped", "done"]],
     ["isinya sudah sama", ["KTH-HLM-200;24", "KTH-LAIN;1"], "Stok di katalog sudah sama dengan stok.csv, jadi tidak ada yang kuubah. Baris 3: SKU-nya tidak ada di katalog.", ["done", "skipped", "done"]],
     ["tidak ada barang yang dikenali", ["KTH-LAIN;1"], "Tidak ada stok yang kuubah. Baris 2: SKU-nya tidak ada di katalog.", ["done", "skipped", "done"]],
-    ["satu-satunya yang berbeda sudah dipesan pelanggan", ["KTH-PTG-200;1", "KTH-HLM-200;24"], "Tidak ada stok yang kuubah. Kopi Arabika Puntang 200 g tidak kuubah: 2 sudah dipesan pelanggan, sedangkan di berkasmu 1.", ["done", "skipped", "done"]],
+    ["satu-satunya yang berbeda sudah dipesan pelanggan", ["KTH-PTG-200;1", "KTH-HLM-200;24"], "Tidak ada stok yang kuubah. Kopi Arabika Puntang 200 g tidak kuubah: 2 sudah dipesan pelanggan, sedangkan menurut berkasmu tinggal 1.", ["done", "skipped", "done"]],
   ])("%s: berhenti tanpa meminta restu", async (_case, rows, resultSummary, steps) => {
     if (rows.length > 0) await upload(...rows);
     const done = await readRun(await importStock());

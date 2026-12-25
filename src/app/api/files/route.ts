@@ -21,7 +21,7 @@ const readInput = async (request: NextRequest) => ({
 
 async function upload(tenantId: string, { name, content }: z.output<typeof schema>) {
   if (!content) return refuse(413, "Berkasnya lebih dari 2 MB. Sisakan kolom sku dan stok saja, lalu unggah lagi.");
-  const { changes, skipped } = await readTenant(tenantId, (tx) => compareStock(tx, content)); // Yang tidak terbaca ditolak sebelum memakan jatah.
+  const { changes, skipped } = await readTenant(tenantId, (tx) => compareStock(tx, { content })); // Yang tidak terbaca ditolak sebelum memakan jatah.
   const tooMany = await takeUploadSlot(tenantId);
   if (tooMany) return refuse(429, tooMany);
   const saved = await withTenant(tenantId, (tx) => saveStockFile(tx, { tenantId, name, content }));

@@ -37,7 +37,8 @@ export function StockUpload({ storeSlug, command }: Props) {
     <section id="perbarui-stok" className="mt-8 rounded-m border border-garis bg-permukaan p-4 @max-3xs:px-2">
       <h2 className="text-lg font-bold">Perbarui stok dari berkas</h2>
       <p className="mt-1 max-w-xl text-tinta-2">
-        Unggah CSV dengan kolom sku dan stok. Tulis semua barang yang ada di rak, termasuk yang sudah dipesan. Stoknya baru berubah sesudah kamu merestuinya.
+        Unggah CSV dengan kolom sku dan stok. Hitung semua barang di rak, kecuali yang sudah dibayar dan tinggal menunggu kurir. Stoknya baru berubah sesudah kamu
+        merestuinya.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label className={`${BUTTON} cursor-pointer bg-tinta text-kertas has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-tinta`}>

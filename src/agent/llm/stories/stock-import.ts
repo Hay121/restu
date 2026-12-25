@@ -27,7 +27,7 @@ export function importStock({ last, failed, isRejected, isPlanDone }: Progress):
   if (isRefused) return { text: "Stoknya belum kuperbarui, karena sudah berubah sejak kartunya dibuat. Kirim lagi perintahnya supaya angkanya dihitung ulang." };
   const nothing = file.unchanged > 0 && file.blocked.length === 0 ? `Stok di katalog sudah sama dengan ${file.file_name}, jadi tidak ada yang kuubah.` : "Tidak ada stok yang kuubah.";
   const outcome = result ? `Stok ${result.updated.length} barang sudah diperbarui dari ${result.file_name}: ${listUpdated(result.updated)}.` : nothing;
-  const blocked = file.blocked.map(({ name, reserved, stock_in_file: stock }) => `${name} tidak kuubah: ${reserved} sudah dipesan pelanggan, sedangkan di berkasmu ${stock}.`);
+  const blocked = file.blocked.map(({ name, reserved, new_stock: stock }) => `${name} tidak kuubah: ${reserved} sudah dipesan pelanggan, sedangkan menurut berkasmu tinggal ${stock}.`);
   return { text: [outcome, ...blocked, ...file.skipped_rows].join(" ") };
 }
 

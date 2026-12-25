@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { StockReading } from "@/agent/tools/read-uploaded-file";
 import type { StockResult } from "@/agent/tools/adjust-stock";
 import { startMission } from "@/agent/runtime/missions";
 import { auditLog, files, products, stockMovements } from "@/db/schema";
-import { adjustStock } from "@/domain/catalog/stock";
+import { adjustStock, changeReservation, returnToStock, turnReservationIntoSale } from "@/domain/catalog/stock";
 import { cleanFileName, findStockFile, saveStockFile } from "@/domain/files/stock-file";
 import { call, freshStore, script, work } from "./agent-helpers";
 
@@ -14,6 +15,17 @@ const upload = (rows: string[], name = "stok.csv") => inStore((tx) => saveStockF
 const stockOf = async (sku: string) => (await inStore((tx) => tx.select().from(products).where(eq(products.sku, sku))))[0];
 const setStock = (sku: string, change: { stock?: number; reserved?: number }) => inStore((tx) => tx.update(products).set(change).where(eq(products.sku, sku)));
 const adjustments = () => inStore((tx) => tx.select().from(stockMovements).where(eq(stockMovements.refType, "file")));
+
+// Dibayar pelanggan, atau dananya dikembalikan sebelum barangnya dikirim.
+async function trade(sku: string, qty: number, kind: "sale" | "refund") {
+  const line = { productId: (await stockOf(sku))?.id ?? "", qty };
+  const cause = { tenantId: storeId(), orderId: randomUUID(), actor: "system" as const };
+  await inStore(async (tx) => {
+    if (kind === "refund") return returnToStock(tx, cause, [line]);
+    await changeReservation(tx, cause, [], [line]);
+    await turnReservationIntoSale(tx, cause, [line]);
+  });
+}
 
 // Isi awal tokonya: Halimun 24, Puntang 12 (2 dipesan), Gayo 3, Tumbler 0.
 const GAYO_UP = "KTH-GYO-200;Gayo;13";
@@ -68,10 +80,10 @@ describe("read_uploaded_file", () => {
       data: {
         file_name: "stok.csv",
         changes: [
-          { sku: "KTH-GYO-200", name: "Kopi Arabika Gayo 200 g", stock_now: 3, stock_in_file: 13 },
-          { sku: "KTH-TMB-350", name: "Tumbler 350 ml", stock_now: 0, stock_in_file: 10 },
+          { sku: "KTH-GYO-200", name: "Kopi Arabika Gayo 200 g", stock_now: 3, stock_in_file: 13, new_stock: 13 },
+          { sku: "KTH-TMB-350", name: "Tumbler 350 ml", stock_now: 0, stock_in_file: 10, new_stock: 10 },
         ],
-        blocked: [{ sku: "KTH-PTG-200", name: "Kopi Arabika Puntang 200 g", stock_in_file: 1, reserved: 2 }],
+        blocked: [{ sku: "KTH-PTG-200", name: "Kopi Arabika Puntang 200 g", stock_in_file: 1, new_stock: 1, reserved: 2 }],
         unchanged: 1,
         skipped_rows: ["Baris 6: SKU-nya tidak ada di katalog.", "Baris 7: angka stoknya tidak terbaca."],
       } satisfies Omit<StockReading, "uploaded_at">,
@@ -200,6 +212,54 @@ describe("adjust_stock", () => {
     expect(await adjustments()).toEqual([]);
   });
 
+  // Angka di berkasnya benar saat diunggah. Kalau dipakai apa adanya, barang yang sudah laku kembali ke stok dan bisa dibayar
+  // dua pelanggan.
+  describe("yang terjual sesudah berkasnya diunggah", () => {
+    it("selagi kartunya menunggu: pembacaan ulangnya tidak mengembalikan barang yang sudah laku", async () => {
+      const { resume, run } = await ask([GAYO_UP]);
+      await trade("KTH-GYO-200", 1, "sale");
+      await decide({ kind: "approve" });
+      await resume();
+      expect(await resultsOf(run)).toEqual([{ tool: "adjust_stock", code: "STALE" }]);
+
+      const again = await runTool("adjust_stock", { file_name: "stok.csv" });
+      const [card] = (await readApprovals()).filter(({ status }) => status === "pending");
+      expect(card?.card.impact).toEqual([{ label: "Kopi Arabika Gayo 200 g", before: "2", after: "12" }]);
+      expect(card?.card.evidence).toContain("Disesuaikan dengan penjualan sesudah berkasnya diunggah: Kopi Arabika Gayo 200 g dari 13 menjadi 12.");
+      await decide({ kind: "approve" });
+      await again.resume();
+      expect((await stockOf("KTH-GYO-200"))?.stock).toBe(12);
+    });
+
+    it("barang yang tidak diubah pemilik tidak ikut terbawa kembali", async () => {
+      await upload([HALIMUN_SAME, GAYO_UP]);
+      await trade("KTH-HLM-200", 2, "sale");
+      const { output } = await runTool("read_uploaded_file");
+      expect(await output()).toMatchObject({ data: { changes: [{ sku: "KTH-GYO-200" }], unchanged: 1 } });
+    });
+
+    it("yang dananya kembali sebelum dikirim menambah stoknya", async () => {
+      await upload([GAYO_UP]);
+      await trade("KTH-GYO-200", 2, "refund");
+      const { output } = await runTool("read_uploaded_file");
+      expect(await output()).toMatchObject({ data: { changes: [{ stock_now: 5, stock_in_file: 13, new_stock: 15 }] } });
+    });
+
+    it("yang terjual sebelum diunggah tidak dikurangkan lagi, karena sudah tidak ada saat dihitung", async () => {
+      await trade("KTH-GYO-200", 1, "sale");
+      await upload([GAYO_UP]);
+      const { output } = await runTool("read_uploaded_file");
+      expect(await output()).toMatchObject({ data: { changes: [{ stock_now: 2, new_stock: 13 }] } });
+    });
+
+    it("stoknya tidak pernah menjadi negatif, walau di berkasnya sudah habis", async () => {
+      await upload(["KTH-GYO-200;Gayo;0"]);
+      await trade("KTH-GYO-200", 1, "sale");
+      const { output } = await runTool("read_uploaded_file");
+      expect(await output()).toMatchObject({ data: { changes: [{ stock_now: 2, stock_in_file: 0, new_stock: 0 }] } });
+    });
+  });
+
   it("berkas lain dengan nama yang sama tidak bisa menumpang pada persetujuan yang lama", async () => {
     const { resume, run } = await ask([GAYO_UP]);
     await upload(["KTH-GYO-200;Gayo;300"]);
@@ -238,7 +298,7 @@ describe("adjustStock sesudah barisnya dikunci", () => {
     const gayo = await stockOf("KTH-GYO-200");
     const run = await startMission(storeId(), "Perbarui stok dari berkas.");
     const file = await upload([GAYO_UP]);
-    const change = { productId: gayo?.id ?? "", sku: "KTH-GYO-200", name: "Kopi Arabika Gayo 200 g", before, after, reserved: 0 };
+    const change = { productId: gayo?.id ?? "", sku: "KTH-GYO-200", name: "Kopi Arabika Gayo 200 g", before, after, reserved: 0, written: after };
     return inStore((tx) => adjustStock(tx, { tenantId: storeId(), runId: run.runId, approvalId: null, file }, [change]));
   };
 
