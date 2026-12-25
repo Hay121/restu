@@ -37,7 +37,8 @@ export const issueRefund = defineTool({
   rule({ input, facts, ctx }) {
     if ("problem" in facts) return { kind: "DENY", ruleId: "INV-03", reason: facts.problem };
     const { payment, history } = facts;
-    return refundRule({ amountIdr: input.amount_idr ?? facts.amountIdr, paidIdr: payment.amountIdr, refusals: history.refusals }, ctx.mandate);
+    const amountIdr = input.amount_idr ?? facts.amountIdr;
+    return refundRule({ amountIdr, paidIdr: payment.amountIdr, refusals: history.refusals, isMission: ctx.serving === null }, ctx.mandate);
   },
   usage: async (tx, { ctx }) => ({ fuse: "refunds_per_day", total: (await countRefunds(tx, ctx.now)) + 1 }),
   card({ facts, ctx }) {

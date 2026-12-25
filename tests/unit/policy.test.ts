@@ -181,7 +181,14 @@ describe("MND-RFND", () => {
     [50_000, 148_001, "DENY", "INV-03"],
     [9_000_000, 148_001, "DENY", "INV-03"], // Batas otomatis yang longgar tidak menembus invarian.
   ])("batas otomatis %d, refund %d dari Rp148.000 yang dibayar: %s", (limitIdr, amountIdr, kind, ruleId) => {
-    expect(refundRule({ amountIdr, paidIdr: 148_000, refusals: 0 }, upTo(limitIdr))).toMatchObject({ kind, ruleId });
+    expect(refundRule({ amountIdr, paidIdr: 148_000, refusals: 0, isMission: false }, upTo(limitIdr))).toMatchObject({ kind, ruleId });
+  });
+
+  // Perintah pemilik bisa salah dipahami model, jadi kartunya yang memastikan jumlah dan pesanannya.
+  it("lewat misi tidak pernah otomatis, dan invariannya tetap berlaku", () => {
+    const refund = { amountIdr: 1_000, paidIdr: 148_000, refusals: 0, isMission: true };
+    expect(refundRule(refund, upTo(1_000_000))).toEqual({ kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Refund lewat misi selalu perlu restu." });
+    expect(refundRule({ ...refund, amountIdr: 148_001 }, upTo(1_000_000))).toMatchObject({ kind: "DENY", ruleId: "INV-03" });
   });
 });
 

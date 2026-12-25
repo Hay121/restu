@@ -182,6 +182,14 @@ describe("diperintahkan pemilik lewat misi", () => {
     expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "Laporan." });
   });
 
+  it("tetap menunggu restu walau jumlahnya di dalam batas otomatis", async () => {
+    await setMandate({ refund: { ...DEFAULT_MANDATE.refund, auto_max_idr: 1_000_000 } });
+    const { run } = await command({ order_code: "KTH-1015" });
+    expect((await readRun(run)).status).toBe("waiting_approval");
+    expect(await readApprovals()).toMatchObject([{ ruleId: "MND-RFND", policyReason: "Refund lewat misi selalu perlu restu." }]);
+    expect(await readMoney("KTH-1015")).toMatchObject({ refundedIdr: 0 });
+  });
+
   it.each([
     ["tanpa kodenya, disuruh mencari dulu", {}, "ORDER_CODE_REQUIRED", "Isi order_code. Cari dulu pesanannya."],
     ["yang belum dibayar", { order_code: "KTH-1012" }, "POLICY_DENIED", "Tidak ada pembayaran di toko ini untuk KTH-1012 yang bisa dikembalikan."],

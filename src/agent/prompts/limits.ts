@@ -23,7 +23,7 @@ export function describeLimits(mandate: Mandate, scope: RunScope): string {
     apply_discount: upTo(discount.auto_max_pct, (percent) => `${percent}%`),
     create_payment_link: upTo(order.auto_max_idr, formatRupiah),
     book_courier: shipping.auto_book_when_paid ? `dengan ongkir paling banyak ${formatRupiah(shipping.cost_tolerance_idr)} di atas yang dibayar pelanggan` : null,
-    issue_refund: upTo(refund.auto_max_idr, formatRupiah),
+    issue_refund: scope === "mission" ? null : upTo(refund.auto_max_idr, formatRupiah),
   };
   const isUsable = (action: Action) => findTool(action)?.scopes.includes(scope) === true;
   const lines = ACTIONS.filter(isUsable).flatMap((action) => {

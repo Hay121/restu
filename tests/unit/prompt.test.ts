@@ -115,6 +115,8 @@ describe("Batas Kuasa di run peristiwa", () => {
 it("Batas Kuasa di misi hanya menyebut pesan massal dan refund, dan keduanya menunggu restu", () => {
   expect(limitsAt({}, "mission").split("\n").filter((line) => line.startsWith("- "))).toEqual(["- Refund selalu menunggu restu.", "- Mengirim pesan massal selalu menunggu restu."]);
   expect(limitsAt({ actions: { send_bulk_messages: "deny" } }, "mission")).toContain("Mengirim pesan massal tidak diizinkan pemilik.");
+  // Refund lewat misi tidak pernah otomatis, jadi batas otomatisnya tidak ditawarkan ke model.
+  expect(limitsAt({ refund: { auto_max_idr: 50_000 } }, "mission")).toContain("- Refund selalu menunggu restu.");
 });
 
 it("perintah pemilik tidak bisa menutup penandanya sendiri", () => {

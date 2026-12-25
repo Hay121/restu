@@ -27,7 +27,7 @@ const rowOf = (name: Action) => actions.find((action) => action.name === name) ?
 const RULES = {
   apply_discount: (percent: number, mandate: ReturnType<typeof parseMandate>) => discountRule({ percent, approvedPct: null, refusedPct: null, problem: null }, mandate),
   create_payment_link: (valueIdr: number, mandate: ReturnType<typeof parseMandate>) => orderRule({ valueIdr, discountPct: 0, problem: null }, mandate),
-  issue_refund: (amountIdr: number, mandate: ReturnType<typeof parseMandate>) => refundRule({ amountIdr, paidIdr: 1_000_000, refusals: 0 }, mandate),
+  issue_refund: (amountIdr: number, mandate: ReturnType<typeof parseMandate>) => refundRule({ amountIdr, paidIdr: 1_000_000, refusals: 0, isMission: false }, mandate),
 };
 const CONTROL = { ALLOW: "auto", REQUIRE_APPROVAL: "ask", DENY: "deny" };
 
