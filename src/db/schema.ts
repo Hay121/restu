@@ -45,6 +45,7 @@ export const SHIPMENT_STATUSES = ["booked", "in_transit", "delivered", "cancelle
 export const REFUND_STATUSES = ["pending", "succeeded", "failed"] as const;
 export const EVENT_PROVIDERS = ["xendit", "biteship", "mock"] as const;
 export const EVENT_KINDS = ["payment", "refund", "shipment"] as const;
+export const FOLLOW_UP_TOPICS = ["payment", "shipment"] as const;
 export const AUDIT_ACTORS = ["owner", "agent", "customer", "system"] as const;
 export const RUN_TRIGGERS = ["customer_message", "owner_mission", "payment_event", "shipment_event", "schedule"] as const;
 export const RUN_SCOPES = ["customer", "event", "mission"] as const;
@@ -681,6 +682,36 @@ export const webhookEvents = pgTable(
     onlyCurrentTenant(t.tenantId),
   ],
 );
+
+// ---------- Tindak lanjut ----------
+
+// Kapan agen harus memeriksa satu pesanan lagi. Isinya catatan untuk dirinya sendiri, bukan pesan yang akan dikirim.
+export const scheduledJobs = pgTable(
+  "scheduled_jobs",
+  {
+    tenantId: tenantId(),
+    id: id(),
+    orderId: uuid("order_id").notNull(),
+    topic: text("topic", { enum: FOLLOW_UP_TOPICS }).notNull(), // Yang ditunggu. Sesudah itu terjadi, jadwalnya tidak berlaku lagi.
+    note: text("note").notNull(),
+    runAt: timestamp("run_at", { withTimezone: true }).notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }), // Kosong selama waktunya belum tiba.
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.id] }),
+    foreignKey({
+      name: "scheduled_jobs_order_fk",
+      columns: [t.tenantId, t.orderId],
+      foreignColumns: [orders.tenantId, orders.id],
+    }),
+    uniqueIndex("scheduled_jobs_one_waiting").on(t.tenantId, t.orderId).where(sql`${t.startedAt} is null`),
+    check("scheduled_jobs_topic_valid", oneOf(t.topic, FOLLOW_UP_TOPICS)),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// ---------- Panggilan yang tidak boleh terulang ----------
 
 // Panggilan ke luar yang tidak boleh terjadi dua kali, ke penyedia yang tidak mengenali permintaan ulang. Barisnya ditulis
 // sebelum memanggil. result yang masih kosong berarti belum pasti apakah panggilannya sampai.

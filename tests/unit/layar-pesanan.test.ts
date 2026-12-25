@@ -23,6 +23,7 @@ const order: OrderView = {
   payment: { status: "pending", amountIdr: 350_000, paidAt: null, url: "/bayar/mock-1", isSimulated: true },
   refund: null,
   shipment: null,
+  followUp: null,
   timeline: [],
 };
 const note = (change: Partial<OrderView> = {}) => markupOf(OrderNote, { order: { ...order, ...change } });

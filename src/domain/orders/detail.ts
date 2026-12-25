@@ -3,6 +3,7 @@ import { approvals, auditLog, customers, orders, payments, refunds, shipments } 
 import type { Tx } from "../../db/tenant.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { listOrderItems } from "./find.ts";
+import { listWaitingFollowUps } from "./followup.ts";
 
 export type OrderView = NonNullable<Awaited<ReturnType<typeof readOrder>>>;
 type Event = {
@@ -28,6 +29,7 @@ export async function readOrder(tx: Tx, code: string) {
   const [payment] = await tx.select().from(payments).where(eq(payments.orderId, order.id)).orderBy(desc(payments.createdAt)).limit(1);
   const parcels = await tx.select().from(shipments).where(eq(shipments.orderId, order.id)).orderBy(asc(shipments.createdAt));
   const shipment = parcels.at(-1);
+  const [followUp] = await listWaitingFollowUps(tx, [order.id]);
   const [refund] = payment ? await tx.select().from(refunds).where(eq(refunds.paymentId, payment.id)) : [];
   const { status, createdAt, expiresAt, conversationId, subtotalIdr, discountPct, discountIdr, shippingCostIdr, totalIdr, shipping } = order;
   return {
@@ -60,6 +62,7 @@ export async function readOrder(tx: Tx, code: string) {
           isSimulated: shipment.provider === "mock",
         }
       : null,
+    followUp: followUp ? { at: followUp.at, note: followUp.note } : null, // Kapan agen memeriksanya lagi.
     timeline: await readTimeline(tx, order, payment, parcels),
   };
 }

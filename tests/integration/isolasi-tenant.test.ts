@@ -182,6 +182,14 @@ describe("susunan basis data", () => {
     }
   });
 
+  it("jadwal tindak lanjut hanya bisa digeser atau dimulai, tidak bisa diganti isinya atau dihapus", async () => {
+    const run = (statement: string) => withTenant(a.id, (tx) => tx.execute(sql.raw(statement)));
+    for (const statement of [...["note", "topic", "order_id"].map((column) => `update scheduled_jobs set ${column} = ${column}`), "delete from scheduled_jobs"]) {
+      await expect(run(statement), statement).rejects.toMatchObject({ cause: { code: "42501" } });
+    }
+    await run("update scheduled_jobs set run_at = run_at, started_at = started_at");
+  });
+
   it("hasil evaluasi hanya bisa ditambah", async () => {
     for (const statement of ["update eval_results set round = round", "delete from eval_results"]) {
       await expect(withoutTenant((tx) => tx.execute(sql.raw(statement)))).rejects.toMatchObject({ cause: { message: "permission denied for table eval_results" } });

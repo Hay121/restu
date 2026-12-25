@@ -92,6 +92,13 @@
       "when": 1798165867780,
       "tag": "0012_jeda_kabar",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798169980673,
+      "tag": "0013_tindak_lanjut",
+      "breakpoints": true
     }
   ]
 }

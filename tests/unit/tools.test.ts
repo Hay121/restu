@@ -34,6 +34,7 @@ it("daftar tool dan risikonya persis seperti yang disetujui: tidak ada yang meng
     check_shipping_rates: "read",
     check_payment_status: "read",
     track_shipment: "read",
+    schedule_followup: "meta",
     upsert_draft_order: "write_internal",
     apply_discount: "write_internal",
     create_payment_link: "money_in",

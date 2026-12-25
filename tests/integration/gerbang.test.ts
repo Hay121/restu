@@ -24,6 +24,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   book_courier: { order_code: "KTH-1015" },
   check_payment_status: { order_code: "KTH-1016" },
   track_shipment: { order_code: "KTH-1013" },
+  schedule_followup: { order_code: "KTH-1013", hours: 24, note: "Pastikan paketnya sudah sampai." },
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
   cancel_order: { order_code: "KTH-1016" },
   query_orders: { status: ["awaiting_payment"], older_than_hours: 24 },

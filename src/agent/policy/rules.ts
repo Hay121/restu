@@ -2,6 +2,7 @@ import type { DiscountRulings } from "../../domain/orders/discount.ts";
 import type { DiscountLimits } from "../../domain/orders/draft.ts";
 import type { OrderStatus } from "../../domain/orders/list.ts";
 import { formatRupiah } from "../../lib/money.ts";
+import { formatWib } from "../../lib/time.ts";
 import { checkBreaker } from "./breaker.ts";
 import type { Decision } from "./decision.ts";
 import { standingRule } from "./engine.ts";
@@ -89,6 +90,18 @@ export const cancelRule = ({ code, status }: { code: string; status: OrderStatus
   status === "draft" || status === "awaiting_payment"
     ? { kind: "ALLOW", ruleId: "MND-CANCEL" }
     : { kind: "DENY", ruleId: "MND-CANCEL", reason: NOT_CANCELLABLE[status](code) };
+
+const MAX_FOLLOW_UPS = 3;
+
+// topic: yang masih ditunggu dari pesanannya. waitingUntil: jadwal yang sudah ada. Batas banyaknya menjaga supaya satu
+// pelanggan tidak terus dikejar agen; sesudah itu pemilik yang memutuskan.
+export function followUpRule({ code, topic, waitingUntil, times }: { code: string; topic: string | null; waitingUntil: Date | null; times: number }): Decision {
+  const refuse = (reason: string): Decision => ({ kind: "DENY", ruleId: "MND-JADWAL", reason });
+  if (!topic) return refuse(`Tidak ada yang bisa ditindaklanjuti dari ${code}: pesanannya tidak sedang menunggu pembayaran atau kiriman.`);
+  if (waitingUntil) return refuse(`Tindak lanjut ${code} sudah dijadwalkan ${formatWib(waitingUntil)}.`);
+  if (times >= MAX_FOLLOW_UPS) return refuse(`${code} sudah dijadwalkan ${MAX_FOLLOW_UPS} kali. Selanjutnya pemilik yang memutuskan.`);
+  return { kind: "ALLOW", ruleId: "MND-JADWAL" };
+}
 
 const MAX_CANCELLED = 2;
 
