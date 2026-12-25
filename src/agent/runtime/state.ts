@@ -65,7 +65,7 @@ export const situationOf = ({ run, store, conversation, mandate }: RunState, cal
   ...call,
 });
 
-export const contextOf = ({ run, store, conversation, mandate, steps }: RunState, approvalId: string | null): RunContext => ({
+export const contextOf = ({ run, store, conversation, mandate, steps, approvals }: RunState, approvalId: string | null): RunContext => ({
   tenantId: run.tenantId,
   runId: run.id,
   serving: conversation && { conversationId: conversation.id, customerId: conversation.customerId },
@@ -76,5 +76,6 @@ export const contextOf = ({ run, store, conversation, mandate, steps }: RunState
   unpaidOrders: unpaidOrders(steps),
   unsettledSince: unsettledSince(steps),
   approvalId,
+  approvedCard: approvals.find(({ id }) => id === approvalId)?.card ?? null,
   now: new Date(),
 });

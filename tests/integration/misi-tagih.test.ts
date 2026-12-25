@@ -1,12 +1,13 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listApprovals } from "@/agent/approvals/read";
 import { takeOver } from "@/agent/runtime/control";
 import { DEFAULT_ACTIONS, parseMandate } from "@/agent/policy/mandate";
 import { startMission } from "@/agent/runtime/missions";
 import type { FoundOrders } from "@/agent/tools/query-orders";
-import { auditLog, conversations, customers, messages, ORDER_STATUSES, orders, payments, tenants, type BulkMessage } from "@/db/schema";
+import { approvals, auditLog, conversations, customers, messages, ORDER_STATUSES, orders, payments, tenants, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
+import { readOrder } from "@/domain/orders/detail";
 import { call, freshStore, readOrderByCode, script, work } from "./agent-helpers";
 
 const { inStore, storeId, startRun, readRun, resultsOf, say, setMandate, decide, readApprovals, pay } = freshStore();
@@ -20,6 +21,8 @@ async function mission(...turns: Parameters<typeof script>) {
   return { run, llm, results: await outputsOf(run) };
 }
 const setOrder = (code: string, change: Partial<typeof orders.$inferInsert>) => inStore((tx) => tx.update(orders).set(change).where(eq(orders.code, code)));
+const raiseShipping = (code: string) =>
+  inStore((tx) => tx.update(orders).set({ shippingCostIdr: sql`${orders.shippingCostIdr} + 5000`, totalIdr: sql`${orders.totalIdr} + 5000` }).where(eq(orders.code, code)));
 const outputsOf = async (run: Parameters<typeof readRun>[0]) =>
   (await readRun(run)).steps.flatMap((step) => (step.type === "tool_result" ? [step.payload.ok ? step.payload.data : step.payload.error] : []));
 
@@ -219,6 +222,48 @@ describe("mengirim banyak pesan", () => {
     expect((await inStore((tx) => listApprovals(tx)))[0]).toMatchObject({ outcome: { text: "Pesan terkirim ke Bu Ratna, 1 dilewati" } });
   });
 
+  // Tanpa tautan pun kalimatnya bisa menagih. Sistem tidak menebak maksudnya, jadi yang dibandingkan keadaan pesanannya.
+  it("pesan tanpa tautan juga dilewati bila pesanannya dibayar atau totalnya berubah sejak ditulis", async () => {
+    const asked = await ask({ ...RATNA, payment_link: false }, { ...FAJAR, payment_link: false });
+    await raiseShipping("KTH-1012");
+    await setOrder("KTH-1014", { status: "paid" });
+    expect(await approveAndWork(asked)).toEqual({
+      sent: [],
+      skipped: [
+        { order_code: "KTH-1012", customer: "Bu Ratna", reason: "isi pesanannya berubah sejak pesannya ditulis" },
+        { order_code: "KTH-1014", customer: "Fajar Nugroho", reason: "statusnya berubah jadi lunas sejak pesannya ditulis" },
+      ],
+    });
+    expect(await readSent()).toEqual([]);
+  });
+
+  it("tautannya masih ada, tetapi totalnya sudah lain: tetap dilewati", async () => {
+    const asked = await ask(RATNA);
+    await raiseShipping("KTH-1012");
+    expect(await approveAndWork(asked)).toMatchObject({ sent: [], skipped: [{ reason: "isi pesanannya berubah sejak pesannya ditulis" }] });
+  });
+
+  it.each([
+    ["processing", { sent: [{ order_code: "KTH-1015", customer: "Mbak Intan" }], skipped: [] }],
+    ["refunded", { sent: [], skipped: [{ order_code: "KTH-1015", customer: "Mbak Intan", reason: "statusnya berubah jadi dananya dikembalikan sejak pesannya ditulis" }] }],
+  ] as const)("pesanan lunas yang sementara itu menjadi %s", async (status, outcome) => {
+    const asked = await ask({ order_code: "KTH-1015", text: "Halo Mbak Intan, paketnya kami kirim besok ya.", payment_link: false });
+    await setOrder("KTH-1015", { status });
+    expect(await approveAndWork(asked)).toEqual(outcome);
+  });
+
+  it("tercatat di perjalanan pesanannya sebagai aksi yang direstui, beserta kartunya", async () => {
+    await approveAndWork(await ask(RATNA, FAJAR));
+    const [card] = await inStore((tx) => tx.select({ id: approvals.id }).from(approvals));
+    const logged = await inStore((tx) => tx.select({ data: auditLog.data }).from(auditLog).where(eq(auditLog.action, "order.messaged")));
+    expect(logged).toEqual([{ data: { approval_id: card?.id } }, { data: { approval_id: card?.id } }]);
+    for (const code of ["KTH-1012", "KTH-1014"]) {
+      const detail = await inStore((tx) => readOrder(tx, code));
+      const events = detail?.timeline.map(({ action, isApproved }) => [action, isApproved]);
+      expect(events?.slice(-3)).toEqual([["approval.requested", false], ["approval.approved", false], ["order.messaged", true]]);
+    }
+  });
+
   it("percakapan yang diambil alih pemilik selama kartunya menunggu tidak dikirimi", async () => {
     const asked = await ask(RATNA);
     const { conversationId } = await say("Halo", "Bu Ratna");
@@ -292,6 +337,18 @@ describe("mengirim banyak pesan", () => {
     expect(orders.find(({ order_code: code }) => code === "KTH-1011")).not.toHaveProperty("cannot_message");
 
     await ask(RATNA);
+    expect((await inStore((tx) => listApprovals(tx)))[0]).toMatchObject({ card: { form: { recipients: [{ lastContact: "Terakhir dihubungi baru saja" }] } } });
+  });
+
+  // Yang tidak ingin dihubungi terus-menerus orangnya, bukan pesanannya.
+  it("terakhir dihubungi berlaku untuk semua pesanan orang yang sama", async () => {
+    await approveAndWork(await ask({ order_code: "KTH-1010", text: "Halo Kak Dimas, paketnya sudah di jalan.", payment_link: false }));
+    const { results } = await mission({ calls: [call("query_orders", { customer_name: "Dimas" })] });
+    const { orders: found } = results[0] as FoundOrders;
+    expect(found.length).toBeGreaterThan(1);
+    for (const order of found) expect(order).toMatchObject({ last_messaged_hours_ago: 0 });
+
+    await ask({ order_code: "KTH-1008", text: "Halo Kak Dimas, kopinya cocok?", payment_link: false });
     expect((await inStore((tx) => listApprovals(tx)))[0]).toMatchObject({ card: { form: { recipients: [{ lastContact: "Terakhir dihubungi baru saja" }] } } });
   });
 

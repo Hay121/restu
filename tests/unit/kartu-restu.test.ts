@@ -252,8 +252,8 @@ describe("kartu dari misi, yang tidak punya pelanggan", () => {
       { order_code: "KTH-1014", text: "Halo Kak Fajar, masih jadi pesan?", payment_link: false },
     ];
     const recipients = [
-      { orderCode: "KTH-1012", customerName: "Bu Ratna", about: "KTH-1012, 1 Set Seduh V60, Rp211.000, 30 jam lalu", lastContact: null },
-      { orderCode: "KTH-1014", customerName: "Fajar Nugroho", about: "KTH-1014, 1 Tumbler, Rp130.000, 26 jam lalu", lastContact: "Terakhir dihubungi 3 jam lalu" },
+      { orderCode: "KTH-1012", customerName: "Bu Ratna", about: "KTH-1012, 1 Set Seduh V60, Rp211.000, 30 jam lalu", lastContact: null, status: "awaiting_payment" as const, totalIdr: 211_000 },
+      { orderCode: "KTH-1014", customerName: "Fajar Nugroho", about: "KTH-1014, 1 Tumbler, Rp130.000, 26 jam lalu", lastContact: "Terakhir dihubungi 3 jam lalu", status: "awaiting_payment" as const, totalIdr: 130_000 },
     ];
     const card = { ...reminder.card, title: "Kirim 2 pesan ke pelanggan", button: "Kirim", impact: [], form: { field: "messages" as const, value, recipients } };
     const html = markupOf(PendingCard, { approval: { ...reminder, card }, ...frame });

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, max, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, max, ne, sql } from "drizzle-orm";
 import { auditLog, conversations, customers, orderItems, orders, payments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../audit/record.ts";
@@ -23,11 +23,13 @@ export async function readContacts(tx: Tx, codes: string[]) {
     .select({ orderId: payments.orderId, url: payments.url })
     .from(payments)
     .where(and(inArray(payments.orderId, ids), eq(payments.status, "pending")));
+  // Per orang, bukan per pesanan: yang tidak ingin dihubungi terus-menerus itu orangnya.
   const messaged = await tx
-    .select({ orderId: auditLog.entityId, at: max(auditLog.createdAt) })
+    .select({ customerId: orders.customerId, at: max(auditLog.createdAt) })
     .from(auditLog)
-    .where(and(eq(auditLog.action, ORDER_MESSAGED), inArray(auditLog.entityId, ids)))
-    .groupBy(auditLog.entityId);
+    .innerJoin(orders, sql`${orders.id}::text = ${auditLog.entityId}`)
+    .where(and(eq(auditLog.action, ORDER_MESSAGED), inArray(orders.customerId, rows.map(({ order }) => order.customerId))))
+    .groupBy(orders.customerId);
   return new Map(
     rows.map(({ order, chatStatus, ...customer }) => [
       order.code,
@@ -37,7 +39,7 @@ export async function readContacts(tx: Tx, codes: string[]) {
         items: items.filter(({ orderId }) => orderId === order.id),
         isTakenOver: chatStatus === "human",
         payUrl: openBills.find(({ orderId }) => orderId === order.id)?.url ?? null, // Hanya tagihan yang masih menunggu dibayar.
-        lastMessagedAt: messaged.find(({ orderId }) => orderId === order.id)?.at ?? null,
+        lastMessagedAt: messaged.find(({ customerId }) => customerId === order.customerId)?.at ?? null,
       },
     ]),
   );
@@ -49,9 +51,9 @@ export function contactProblem({ isBlocked, isTakenOver }: Pick<Contact, "isBloc
   return isTakenOver ? "percakapannya sedang ditangani pemilik" : null;
 }
 
-type OrderMessage = { tenantId: string; runId: string; contact: Contact; text: string };
+type OrderMessage = { tenantId: string; runId: string; approvalId: string | null; contact: Contact; text: string };
 
-export async function messageAboutOrder(tx: Tx, { tenantId, runId, contact: { order, customerName }, text }: OrderMessage) {
+export async function messageAboutOrder(tx: Tx, { tenantId, runId, approvalId, contact: { order, customerName }, text }: OrderMessage) {
   const conversationId = await openConversation(tx, { tenantId, customerId: order.customerId });
   await sendAgentMessage(tx, { tenantId, conversationId, runId, text });
   await recordAudit(tx, {
@@ -62,5 +64,6 @@ export async function messageAboutOrder(tx: Tx, { tenantId, runId, contact: { or
     entityType: "order",
     entityId: order.id,
     summary: `Pesan soal ${order.code} dikirim ke ${customerName}`,
+    data: { approval_id: approvalId },
   });
 }

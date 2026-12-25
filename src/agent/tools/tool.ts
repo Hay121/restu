@@ -21,6 +21,7 @@ export type RunContext = {
   unpaidOrders: string[]; // Kode pesanan yang menurut bacaan terakhir model belum dibayar.
   unsettledSince: Date; // Kapan pertanyaan pelanggan yang belum tuntas mulai dibaca agen.
   approvalId: string | null; // Terisi bila aksinya sudah direstui pemilik.
+  approvedCard: ApprovalCard | null; // Kartu yang ia baca saat merestuinya.
   now: Date;
 };
 

@@ -72,7 +72,9 @@ async function readTimeline(
   payment: typeof payments.$inferSelect | undefined,
   parcels: (typeof shipments.$inferSelect)[],
 ): Promise<Event[]> {
-  const cards = await tx.select({ id: approvals.id }).from(approvals).where(sql`${approvals.args} ->> 'order_code' = ${code}`);
+  // Kartunya bisa untuk pesanan ini saja, atau untuk banyak pesan sekaligus.
+  const isAboutOrder = or(sql`${approvals.args} ->> 'order_code' = ${code}`, sql`${approvals.args} -> 'messages' @> ${JSON.stringify([{ order_code: code }])}::jsonb`);
+  const cards = await tx.select({ id: approvals.id }).from(approvals).where(isAboutOrder);
   const audits = await tx
     .select()
     .from(auditLog)
