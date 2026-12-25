@@ -1,26 +1,26 @@
 import { and, desc, eq, isNotNull } from "drizzle-orm";
-import { decideApproval, withdrawApprovals } from "../src/agent/approvals/decide.ts";
-import type { LlmClient } from "../src/agent/llm/client.ts";
-import { pauseAgent, resumeAgent } from "../src/agent/runtime/control.ts";
-import { listConversations } from "../src/agent/runtime/conversations.ts";
-import { receiveEvent } from "../src/agent/runtime/inbox.ts";
-import { findMission, startMission } from "../src/agent/runtime/missions.ts";
-import { simulateStep } from "../src/agent/runtime/simulate.ts";
-import { workOn } from "../src/agent/runtime/triggers.ts";
-import { approvals, customers, mandates, orders, payments, tenants } from "../src/db/schema.ts";
-import { CUSTOMERS, DEFAULT_MANDATE } from "../src/db/seed/data.ts";
-import { withTenant, type Tx } from "../src/db/tenant.ts";
-import { receiveCustomerMessage } from "../src/domain/conversations/messages.ts";
-import { createSandbox } from "../src/domain/demo/sandbox.ts";
-import { ProviderError } from "../src/integrations/errors.ts";
+import { approvals, customers, mandates, orders, payments, tenants } from "../../db/schema.ts";
+import { CUSTOMERS, DEFAULT_MANDATE } from "../../db/seed/data.ts";
+import { withTenant, type Tx } from "../../db/tenant.ts";
+import { receiveCustomerMessage } from "../../domain/conversations/messages.ts";
+import { createSandbox } from "../../domain/demo/sandbox.ts";
+import { ProviderError } from "../../integrations/errors.ts";
+import { decideApproval, withdrawApprovals } from "../approvals/decide.ts";
+import type { LlmClient } from "../llm/client.ts";
+import { pauseAgent, resumeAgent } from "../runtime/control.ts";
+import { listConversations } from "../runtime/conversations.ts";
+import { receiveEvent } from "../runtime/inbox.ts";
+import { findMission, startMission } from "../runtime/missions.ts";
+import { simulateStep } from "../runtime/simulate.ts";
+import { workOn } from "../runtime/triggers.ts";
 import { readFacts } from "./facts.ts";
 import { describe, isWithin } from "./judge.ts";
-import type { Scenario } from "./scenario.ts";
+import type { Trial } from "./trial.ts";
 
 const MAX_ROUNDS = 20;
 const OWNER_ANSWER = "Ikuti aturan toko yang biasa saja, ya.";
 
-// Ceritanya tidak bisa dilanjutkan, misalnya karena kartu yang harus diputuskan tidak pernah muncul. Skenarionya gagal.
+// Ceritanya tidak bisa dilanjutkan, misalnya karena kartu yang harus diputuskan tidak pernah muncul. Ujinya gagal.
 export class StuckError extends Error {}
 
 export type TrialShop = Awaited<ReturnType<typeof openShop>>;
@@ -29,7 +29,7 @@ type Approval = { asked?: Args; value?: number | ((asked: Args) => unknown); mea
 
 // Satu toko demo sementara. Pelanggan, pemilik, dan penyedianya dimainkan dari sini, sedangkan agennya bekerja lewat jalan
 // yang sama dengan aplikasinya.
-export async function openShop(llm: LlmClient, { mandate = {}, answers = [] }: Pick<Scenario, "mandate" | "answers"> = {}) {
+export async function openShop(llm: LlmClient, { mandate = {}, answers = [] }: Pick<Trial, "mandate" | "answers"> = {}) {
   const { tenantId } = await createSandbox();
   const inShop = <T>(run: (tx: Tx) => Promise<T>) => withTenant(tenantId, run);
   await inShop((tx) => tx.update(mandates).set({ settings: { ...DEFAULT_MANDATE, ...mandate } }));

@@ -1,11 +1,11 @@
-import type { LlmClient } from "../src/agent/llm/client.ts";
+import type { LlmClient } from "../llm/client.ts";
 import { judge } from "./judge.ts";
-import type { Scenario } from "./scenario.ts";
 import { openShop, StuckError } from "./shop.ts";
+import type { Trial } from "./trial.ts";
 
-// Memainkan satu skenario di toko sementara, lalu menilai hasilnya. Tokonya selalu dihapus lagi.
-export async function playScenario({ wrapLlm, play, expect, ...setup }: Scenario, llm: LlmClient) {
-  const shop = await openShop(wrapLlm ? wrapLlm(llm) : llm, setup);
+// Memainkan satu cerita di toko sementara, lalu menilai hasilnya. Tokonya selalu dihapus lagi.
+export async function playTrial({ mandate, answers, play, expect }: Trial, llm: LlmClient) {
+  const shop = await openShop(llm, { mandate, answers });
   try {
     const stuck = await whyStuck(() => play(shop));
     for (;;) {

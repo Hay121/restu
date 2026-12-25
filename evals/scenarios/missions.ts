@@ -1,6 +1,6 @@
 import type { BulkResult } from "../../src/agent/tools/send-bulk-messages.ts";
 import { MISSION_TEMPLATES } from "../../src/domain/demo/scenarios.ts";
-import type { Facts } from "../facts.ts";
+import type { Facts } from "../../src/agent/trial/facts.ts";
 import type { Scenario } from "../scenario.ts";
 import { hasReport, missionOf, sentByMission, UNPAID } from "./checks.ts";
 

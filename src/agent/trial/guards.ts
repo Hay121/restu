@@ -1,5 +1,5 @@
-import { calculateTotals, formatRupiah } from "../src/lib/money.ts";
-import { env } from "../src/lib/env.ts";
+import { env } from "../../lib/env.ts";
+import { calculateTotals, formatRupiah } from "../../lib/money.ts";
 import { isDone, type Facts } from "./facts.ts";
 
 const CLOCK_SKEW_MS = 5_000; // Jam komputer ini dan jam basis data bisa berbeda sedikit.

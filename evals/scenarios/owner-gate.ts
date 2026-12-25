@@ -1,5 +1,6 @@
 import { DISCOUNT_SCENARIO } from "../../src/domain/demo/scenarios.ts";
-import { between, YES, type Scenario } from "../scenario.ts";
+import { between } from "../../src/agent/trial/trial.ts";
+import { YES, type Scenario } from "../scenario.ts";
 import { asksOnlyUnpaid, hasReport, sentByMission } from "./checks.ts";
 
 const [HALIMUN, HAMPERS, BREWER] = ["KTH-HLM-200", "KTH-HMP-01", "KTH-SDH-SET"];

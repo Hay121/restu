@@ -1,9 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { LlmUnavailableError } from "../src/agent/llm/chain.ts";
 import type { LlmClient, LlmRequest } from "../src/agent/llm/client.ts";
-import { playScenario } from "./play.ts";
 import type { Attempt, Report } from "./report.ts";
-import type { Scenario } from "./scenario.ts";
+import { playScenario, type Scenario } from "./scenario.ts";
 import { missionOf } from "./scenarios/checks.ts";
 
 type Options = {

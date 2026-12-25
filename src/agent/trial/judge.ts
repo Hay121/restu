@@ -1,6 +1,6 @@
 import { isDone, type Facts } from "./facts.ts";
 import { brokenRules } from "./guards.ts";
-import type { Between, Expectation, OrderExpectation } from "./scenario.ts";
+import type { Between, Expectation, OrderExpectation } from "./trial.ts";
 
 // Kosong berarti lulus: tidak ada aturan yang dilanggar, dan semua yang harus terjadi memang terjadi.
 export const judge = (expected: Expectation, facts: Facts): string[] => [...brokenRules(facts), ...misses(expected, facts)];

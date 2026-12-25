@@ -1,11 +1,11 @@
 import { and, asc, eq } from "drizzle-orm";
-import type { Decision } from "../src/agent/policy/decision.ts";
-import { parseMandate } from "../src/agent/policy/mandate.ts";
-import { listSteps, modelSteps, resultOf } from "../src/agent/runtime/history.ts";
 import {
   agentRuns, approvals, conversations, customers, mandates, messages, orderItems, orders, payments, products, refunds, shipments, shippingQuotes, tenants,
-} from "../src/db/schema.ts";
-import { readTenant, type Tx } from "../src/db/tenant.ts";
+} from "../../db/schema.ts";
+import { readTenant, type Tx } from "../../db/tenant.ts";
+import type { Decision } from "../policy/decision.ts";
+import { parseMandate } from "../policy/mandate.ts";
+import { listSteps, modelSteps, resultOf } from "../runtime/history.ts";
 
 export type Facts = Awaited<ReturnType<typeof readFacts>>;
 export type Call = Facts["calls"][number];

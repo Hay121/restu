@@ -5,7 +5,7 @@ import { demoScript } from "@/agent/llm/demo-script";
 import { call, type Draft } from "@/agent/llm/stories/story";
 import { billUnpaid } from "@/agent/llm/stories/unpaid-orders";
 import type { FoundOrders } from "@/agent/tools/query-orders";
-import { playScenario } from "../../evals/play";
+import { playScenario } from "../../evals/scenario";
 import { agent, findScenario, goodAgentFor, mission, orders, say, step, textOf } from "./agen-contoh";
 
 // Satu jawaban rusak di tengah jalan, misalnya MALFORMED_FUNCTION_CALL dari Gemini.

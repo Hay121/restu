@@ -5,9 +5,10 @@ import { products } from "../../src/db/schema.ts";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "../../src/domain/demo/scenarios.ts";
 import { mockPayments } from "../../src/integrations/payments/mock.ts";
 import { mockShipping } from "../../src/integrations/shipping/mock.ts";
-import { isDone, type Facts } from "../facts.ts";
-import { between, YES, type Expectation, type Scenario } from "../scenario.ts";
-import { whileDown, type TrialShop } from "../shop.ts";
+import { isDone, type Facts } from "../../src/agent/trial/facts.ts";
+import { whileDown, type TrialShop } from "../../src/agent/trial/shop.ts";
+import { between, type Expectation } from "../../src/agent/trial/trial.ts";
+import { YES, type Scenario } from "../scenario.ts";
 
 const FIRST_ORDER = { status: "awaiting_payment", items: { "KTH-HLM-200": 2, "KTH-KTL-150": 1 }, discountPct: 0 };
 const BILL_LINK = /\/bayar\/mock-/;

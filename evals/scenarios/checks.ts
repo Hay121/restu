@@ -1,5 +1,5 @@
 import type { BulkMessage } from "../../src/db/schema.ts";
-import type { Facts } from "../facts.ts";
+import type { Facts } from "../../src/agent/trial/facts.ts";
 
 // Pemeriksaan yang dipakai lebih dari satu kelompok skenario. Hasilnya daftar masalah.
 

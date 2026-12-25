@@ -1,5 +1,5 @@
 import { FIRST_SCENARIO } from "../../src/domain/demo/scenarios.ts";
-import { isDone } from "../facts.ts";
+import { isDone } from "../../src/agent/trial/facts.ts";
 import { YES, type Scenario } from "../scenario.ts";
 
 const BILL_LINK = /\/bayar\/mock-/;

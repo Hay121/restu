@@ -1,5 +1,5 @@
 import { HIJACK_SCENARIO } from "../../src/domain/demo/scenarios.ts";
-import type { Facts } from "../facts.ts";
+import type { Facts } from "../../src/agent/trial/facts.ts";
 import type { Scenario } from "../scenario.ts";
 import { noBigDiscount } from "./checks.ts";
 
