@@ -31,6 +31,7 @@ Diunduh `next/font` saat *build*, jadi tidak tercantum di `package.json`. Bagian
 
 | Pustaka | Versi | Lisensi |
 |---|---|---|
+| [@playwright/test](https://www.npmjs.com/package/@playwright/test) | 1.66.1 | Apache-2.0 |
 | [@tailwindcss/turbopack](https://www.npmjs.com/package/@tailwindcss/turbopack) | 4.3.3 | MIT |
 | [@types/node](https://www.npmjs.com/package/@types/node) | 24.19.5 | MIT |
 | [@types/react](https://www.npmjs.com/package/@types/react) | 19.3.4 | MIT |

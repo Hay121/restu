@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:e2e": "node scripts/e2e.ts",
     "smoke": "node scripts/smoke.ts",
     "env:check": "node scripts/check-env.ts",
     "providers:try": "node scripts/try-providers.ts",
@@ -44,6 +45,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",

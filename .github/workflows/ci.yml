@@ -17,7 +17,7 @@ jobs:
   periksa:
     name: Periksa
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
       # Basis data sementara, hilang setelah CI selesai. Sandinya bukan rahasia.
       postgres:
@@ -46,13 +46,15 @@ jobs:
       - run: pnpm test:unit
       - run: pnpm test:integration
       - run: pnpm build
-      # Menjalankan hasil build lalu mencobanya seperti pengunjung.
+      # Menjalankan hasil build lalu mencobanya seperti pengunjung, juga di peramban.
       # Basis datanya sudah dimigrasi oleh tes integrasi di atas.
-      - name: Uji asap
+      - name: Uji asap dan uji di peramban
         run: |
           pnpm start &
           pnpm smoke
+          pnpm test:e2e
         env:
+          DEMO_SANDBOX_PER_IP_PER_HOUR: 20
           APP_URL: http://localhost:3000
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
           SESSION_SECRET: khusus-ci-sesi-khusus-ci-sesi-khusus-ci

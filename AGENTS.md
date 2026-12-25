@@ -30,6 +30,7 @@ Produk: **Restu**, agen operasional toko chat yang selalu minta restu untuk kepu
 | `pnpm test:integration` | Tes dengan basis data uji (`TEST_DATABASE_URL`) |
 | `pnpm build` | Membuat versi produksi |
 | `pnpm smoke [alamat]` | Mencoba aplikasi yang sedang berjalan seperti pengunjung |
+| `pnpm test:e2e [alamat]` | Mengerjakan sepuluh langkah panduan juri di peramban, di lebar ponsel dan laptop |
 | `pnpm env:check` | Memeriksa isi `.env.local` |
 | `pnpm eval` | Menguji agen dengan model sungguhan (memakai jatah harian) |
 | `pnpm providers:try` | Mencoba Xendit dan Biteship mode uji dengan kunci di `.env.local` |

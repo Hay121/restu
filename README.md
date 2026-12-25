@@ -27,7 +27,7 @@ Lima fitur berikut dibangun bertahap. Kemajuannya ada di [docs/CHECKLIST_P0.md](
 | Akses data | Drizzle ORM, postgres.js | 0.45.4, 3.4.11 | Apache-2.0, Unlicense |
 | Model AI | Gemini API lewat AI SDK (`ai`, `@ai-sdk/google`) | 7.1.18, 4.0.148 | Apache-2.0 |
 | Validasi | Zod | 4.6.7 | MIT |
-| Pengujian | Vitest | 5.1.2 | MIT |
+| Pengujian | Vitest, Playwright | 5.1.2, 1.66.1 | MIT, Apache-2.0 |
 
 Daftar lengkap ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 
