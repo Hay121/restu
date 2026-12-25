@@ -8,7 +8,7 @@ import { formatRupiah } from "../../lib/money.ts";
 import { discountLimits } from "../policy/rules.ts";
 import { courierLine, destinationLine, discountLine, goodsLine } from "./card-lines.ts";
 import { item, postalCode, reason } from "./inputs.ts";
-import { defineTool, type RunContext } from "./tool.ts";
+import { defineTool, servedBy, type RunContext } from "./tool.ts";
 
 const input = z.object({
   reason,
@@ -43,7 +43,7 @@ export const upsertDraftOrder = defineTool({
   // atau baru diketahui penyedianya. Sesudah agen mengeceknya, draf ini adalah pesanan tambahan.
   async load(tx, input, ctx) {
     const request = draftRequest(input, ctx);
-    return { request, draft: await priceDraft(tx, request), bill: await findBillBelievedUnpaid(tx, ctx.customerId, ctx.unpaidOrders) };
+    return { request, draft: await priceDraft(tx, request), bill: await findBillBelievedUnpaid(tx, servedBy(ctx).customerId, ctx.unpaidOrders) };
   },
   card: ({ facts: { request, draft, bill } }) => ({
     title: `Simpan draf pesanan ${formatRupiah(draft.price.totalIdr)}`,
@@ -77,7 +77,7 @@ export const upsertDraftOrder = defineTool({
       throw new BusinessError("ORDER_CHANGED", `Tagihan ${bill.orderCode} baru saja berubah. Coba sekali lagi.`);
     }
     // Paling banyak satu pesanan yang belum dibayar, yaitu draf ini. Jadi pesanan aktif yang lain pasti sudah lunas.
-    const paid = (await listActiveOrders(tx, ctx.customerId)).map(({ code }) => code).filter((code) => code !== order.code);
+    const paid = (await listActiveOrders(tx, servedBy(ctx).customerId)).map(({ code }) => code).filter((code) => code !== order.code);
     const notes = [
       ...(paid.length > 0 ? [`${paid.join(" dan ")} sudah dibayar dan tidak ikut berubah. Draf ini terpisah, jadi jangan masukkan lagi barang yang sudah dibayar di sana, kecuali pelanggan memintanya lagi.`] : []),
       ...(order.droppedDiscount ? [`Diskon ${order.droppedDiscount.percent}% dilepas karena ${order.droppedDiscount.why}. Kalau pelanggan masih memintanya, panggil apply_discount lagi.`] : []),
@@ -108,7 +108,8 @@ export const upsertDraftOrder = defineTool({
 });
 
 function draftRequest({ items, destination, shipping_quote_id: shippingQuoteId }: z.output<typeof input>, ctx: RunContext): DraftRequest {
-  const { tenantId, conversationId, customerId, mandate, now } = ctx;
+  const { tenantId, mandate, now } = ctx;
+  const { conversationId, customerId } = servedBy(ctx);
   return {
     tenantId,
     conversationId,

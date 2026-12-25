@@ -2,7 +2,7 @@ import { z } from "zod";
 import { findCustomer } from "../../domain/customers/find.ts";
 import { listRecentOrders } from "../../domain/orders/find.ts";
 import { reason } from "./inputs.ts";
-import { defineTool } from "./tool.ts";
+import { defineTool, servedBy } from "./tool.ts";
 
 export const getCustomerContext = defineTool({
   name: "get_customer_context",
@@ -15,8 +15,9 @@ export const getCustomerContext = defineTool({
   scopes: ["customer", "event"],
   source: "basis data",
   async run(tx, { ctx }) {
-    const customer = await findCustomer(tx, ctx.customerId);
-    const orders = await listRecentOrders(tx, ctx.customerId);
+    const { customerId } = servedBy(ctx);
+    const customer = await findCustomer(tx, customerId);
+    const orders = await listRecentOrders(tx, customerId);
     return {
       name: customer.displayName,
       saved_address: customer.address && {

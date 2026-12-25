@@ -16,12 +16,10 @@ export const loadState = ({ tenantId, runId }: RunRef) => withTenant(tenantId, (
 
 export async function readState(tx: Tx, runId: string) {
   const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, runId));
-  if (!run?.conversationId) throw new Error("Run atau percakapannya tidak ditemukan.");
-  const { conversationId, startedAt } = run;
-  const [conversation] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
   const [store] = await tx.select().from(tenants);
   const [mandate] = await tx.select().from(mandates);
-  if (!conversation || !store || !mandate) throw new Error("Data run tidak lengkap.");
+  if (!run || !store || !mandate) throw new Error("Data run tidak lengkap.");
+  const conversation = run.conversationId ? await readConversation(tx, run.conversationId) : null; // null untuk misi.
   return {
     run,
     store,
@@ -31,9 +29,15 @@ export async function readState(tx: Tx, runId: string) {
     steps: await listSteps(tx, runId),
     approvals: await tx.select().from(approvals).where(eq(approvals.runId, runId)),
     // Run peristiwa tidak menjawab chat. Pesan yang datang menunggu run pelanggan sesudahnya.
-    unread: run.scope === "customer" ? await listUnclaimedMessages(tx, conversationId) : [],
-    stopReason: await readStopReason(tx, { conversationId, startedAt }),
+    unread: conversation && run.scope === "customer" ? await listUnclaimedMessages(tx, conversation.id) : [],
+    stopReason: await readStopReason(tx, run),
   };
+}
+
+async function readConversation(tx: Tx, conversationId: string) {
+  const [conversation] = await tx.select().from(conversations).where(eq(conversations.id, conversationId));
+  if (!conversation) throw new Error("Percakapan tidak ditemukan.");
+  return conversation;
 }
 
 export const PAUSED = "toko dijeda pemilik";
@@ -43,17 +47,20 @@ export const TAKEN_OVER = "percakapan diambil alih pemilik";
 // Kenapa run ini tidak boleh dilanjutkan, atau null bila boleh. Balasan pemilik di tengah run juga menghentikannya, walau
 // percakapannya sudah dikembalikan: model sedang menyusun jawaban tanpa membaca balasan itu.
 // Ambil alih diperiksa sebelum Jeda, karena yang belum terjawab di sana menunggu pemilik, bukan agen.
-export async function readStopReason(tx: Tx, run: { conversationId: string; startedAt: Date }) {
-  const { isPaused, pausedReason, isTakenOver } = await readRecipient(tx, run.conversationId);
-  if (isTakenOver || (await hasOwnerWritten(tx, run.conversationId, run.startedAt))) return TAKEN_OVER;
-  if (!isPaused) return null;
-  return pausedReason ? BLOWN : PAUSED;
+export async function readStopReason(tx: Tx, { conversationId, startedAt }: { conversationId: string | null; startedAt: Date }) {
+  if (conversationId) {
+    const { isTakenOver } = await readRecipient(tx, conversationId);
+    if (isTakenOver || (await hasOwnerWritten(tx, conversationId, startedAt))) return TAKEN_OVER;
+  }
+  const [store] = await tx.select({ isPaused: tenants.agentPaused, blownBecause: tenants.pausedReason }).from(tenants);
+  if (!store?.isPaused) return null;
+  return store.blownBecause ? BLOWN : PAUSED;
 }
 
 export const situationOf = ({ run, store, conversation, mandate }: RunState, call: Pick<Situation, "usage" | "isApproved">): Situation => ({
   scope: run.scope,
   agentPaused: store.agentPaused,
-  conversationStatus: conversation.status,
+  conversationStatus: conversation?.status ?? "agent",
   mandate,
   ...call,
 });
@@ -61,8 +68,7 @@ export const situationOf = ({ run, store, conversation, mandate }: RunState, cal
 export const contextOf = ({ run, store, conversation, mandate, steps }: RunState, approvalId: string | null): RunContext => ({
   tenantId: run.tenantId,
   runId: run.id,
-  conversationId: conversation.id,
-  customerId: conversation.customerId,
+  serving: conversation && { conversationId: conversation.id, customerId: conversation.customerId },
   orderId: run.orderId,
   originPostal: store.originPostalCode,
   mandate,

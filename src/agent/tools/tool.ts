@@ -13,8 +13,7 @@ import type { Mandate } from "../policy/mandate.ts";
 export type RunContext = {
   tenantId: string;
   runId: string;
-  conversationId: string;
-  customerId: string;
+  serving: { conversationId: string; customerId: string } | null; // null untuk misi: tidak ada satu pelanggan yang dilayani.
   orderId: string | null; // Hanya untuk run peristiwa: satu-satunya pesanan yang boleh ia sentuh.
   originPostal: string;
   mandate: Mandate;
@@ -26,7 +25,16 @@ export type RunContext = {
 };
 
 // Pesanan yang boleh dilihat run ini (INV-06).
-export const reachOf = ({ customerId, orderId }: Pick<RunContext, "customerId" | "orderId">): OrderReach => (orderId ? { orderId } : { customerId });
+export function reachOf({ serving, orderId }: Pick<RunContext, "serving" | "orderId">): OrderReach {
+  if (orderId) return { orderId };
+  return serving ? { customerId: serving.customerId } : "whole_store";
+}
+
+// Pelanggan yang sedang dilayani, untuk tool yang cakupannya tidak memuat misi.
+export function servedBy({ serving }: Pick<RunContext, "serving">) {
+  if (!serving) throw new Error("Tool ini hanya untuk run yang melayani satu pelanggan.");
+  return serving;
+}
 
 export type ToolResult =
   | { ok: true; data: unknown; note?: string }

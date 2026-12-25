@@ -30,7 +30,7 @@ export async function listApprovals(tx: Tx, now = new Date()) {
       policyReason: approval.policyReason,
       // Dihitung di server, supaya jam peramban yang salah tidak mengubah sisa waktunya.
       minutesLeft: Math.max(0, Math.ceil((approval.expiresAt.getTime() - now.getTime()) / MINUTE_MS)),
-      newMessages: approval.status === "pending" ? (await listUnclaimedMessages(tx, conversationId)).map(({ body }) => body) : [],
+      newMessages: conversationId && approval.status === "pending" ? (await listUnclaimedMessages(tx, conversationId)).map(({ body }) => body) : [],
       decidedAt: approval.decidedAt && formatClock(approval.decidedAt),
       change: changeOf(approval),
       note: approval.decisionNote,
@@ -43,6 +43,7 @@ export async function listApprovals(tx: Tx, now = new Date()) {
 export const changeOf = ({ card: { form }, finalArgs }: Pick<Approval, "card" | "finalArgs">) =>
   form && finalArgs ? formatField(form.field, finalArgs[form.field]) : null;
 
+// Kartu dari misi tidak punya percakapan dan pelanggan.
 const readCards = (tx: Tx, condition: SQL, order: SQL) =>
   tx
     .select({
@@ -54,8 +55,8 @@ const readCards = (tx: Tx, condition: SQL, order: SQL) =>
     })
     .from(approvals)
     .innerJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
-    .innerJoin(conversations, and(eq(conversations.tenantId, agentRuns.tenantId), eq(conversations.id, agentRuns.conversationId)))
-    .innerJoin(customers, and(eq(customers.tenantId, conversations.tenantId), eq(customers.id, conversations.customerId)))
+    .leftJoin(conversations, and(eq(conversations.tenantId, agentRuns.tenantId), eq(conversations.id, agentRuns.conversationId)))
+    .leftJoin(customers, and(eq(customers.tenantId, conversations.tenantId), eq(customers.id, conversations.customerId)))
     .where(condition)
     .orderBy(order)
     .$dynamic();

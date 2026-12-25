@@ -9,7 +9,7 @@ import { env } from "../../lib/env.ts";
 import { outboundProblem } from "../guards/outbound.ts";
 import { messageRule } from "../policy/rules.ts";
 import { orderCode, reason } from "./inputs.ts";
-import { defineTool, reachOf } from "./tool.ts";
+import { defineTool, reachOf, servedBy } from "./tool.ts";
 
 // note hanya ada bila pesannya tidak dikirim lagi karena kembar dengan pesan terakhir.
 export type MessageResult = { sent: true; payment_link_attached: boolean; tracking_attached?: true; note?: string };
@@ -44,13 +44,14 @@ export const sendCustomerMessage = defineTool({
     const bill = billed ? await requireOpenBill(tx, await findOrder(tx, billed, reachOf(ctx))) : null;
     const payUrl = bill && new URL(bill.url, env().APP_URL).href; // Tagihan simulasi hanya menyimpan path-nya.
     const shipment = shipped ? await requireShipment(tx, await findOrder(tx, shipped, reachOf(ctx))) : null;
-    const { isBlocked } = await readRecipient(tx, ctx.conversationId);
-    return { isBlocked, lastActiveAt: await readLastActivity(tx, ctx.conversationId), payUrl, shipment };
+    const { conversationId } = servedBy(ctx);
+    const { isBlocked } = await readRecipient(tx, conversationId);
+    return { isBlocked, lastActiveAt: await readLastActivity(tx, conversationId), payUrl, shipment };
   },
   rule: ({ facts: { isBlocked, lastActiveAt }, ctx }) => messageRule({ isBlocked, lastActiveAt, now: ctx.now }, ctx.mandate),
-  usage: async (tx, { ctx: { now, conversationId } }) => ({
+  usage: async (tx, { ctx }) => ({
     fuse: "agent_messages_per_conversation_per_hour",
-    total: (await countMessages(tx, now, conversationId)) + 1,
+    total: (await countMessages(tx, ctx.now, servedBy(ctx).conversationId)) + 1,
   }),
   card: ({ input, facts }) => ({
     title: "Kirim pesan ke pelanggan",
@@ -61,7 +62,9 @@ export const sendCustomerMessage = defineTool({
     evidence: [],
     form: null,
   }),
-  async run(tx, { input, facts: { payUrl, shipment }, ctx: { tenantId, runId, conversationId } }): Promise<MessageResult> {
+  async run(tx, { input, facts: { payUrl, shipment }, ctx }): Promise<MessageResult> {
+    const { tenantId, runId } = ctx;
+    const { conversationId } = servedBy(ctx);
     const text = textFor(input, { payUrl, shipment });
     const result: MessageResult = { sent: true, payment_link_attached: payUrl !== null, ...(shipment && { tracking_attached: true as const }) };
     if (shipment) await markAnnounced(tx, shipment.id);

@@ -29,14 +29,18 @@ export function finish(lock: RunLock, ending: Ending): Promise<boolean> {
   const { tenantId, runId } = lock;
   return withTenant(tenantId, async (tx) => {
     const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, runId));
-    if (!run?.conversationId) throw new Error("Run atau percakapannya tidak ditemukan.");
+    if (!run) throw new Error("Run tidak ditemukan.");
     const { conversationId, startedAt } = run;
-    await lockConversation(tx, conversationId);
+    if (conversationId) await lockConversation(tx, conversationId);
     await renewLock(tx, lock);
 
-    const stopReason = await readStopReason(tx, { conversationId, startedAt });
+    const stopReason = await readStopReason(tx, run);
     // Pemilik bisa menjeda atau mengambil alih tepat saat run-nya gagal. Pelanggan lalu dilayani pemilik, bukan sistem.
     const { status, note }: Ending = ending.status === "failed" && stopReason ? { status: "cancelled", note: stopReason } : ending;
+    if (!conversationId) {
+      await closeRun(tx, lock, { status, note }); // Misi: yang membacanya pemilik, jadi tidak ada pelanggan yang dikabari.
+      return true;
+    }
     if (run.scope === "event") return finishEvent(tx, { ...run, conversationId }, { status, note });
 
     const unread = await listUnclaimedMessages(tx, conversationId);

@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { agentRuns, approvals, tenants } from "../../db/schema.ts";
-import { withTenant } from "../../db/tenant.ts";
+import { withTenant, type Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../../domain/audit/record.ts";
-import { listLatestMessages, lockConversation, readRecipient } from "../../domain/conversations/messages.ts";
+import { listLatestMessages, lockConversation } from "../../domain/conversations/messages.ts";
 import { reopenMessages } from "../../domain/conversations/queue.ts";
 import { findCustomer } from "../../domain/customers/find.ts";
 import { formatRupiah } from "../../lib/money.ts";
@@ -15,7 +15,7 @@ import { appendStep } from "../runtime/history.ts";
 import { renewLock, type RunLock } from "../runtime/locks.ts";
 import { sendNotice } from "../runtime/notice.ts";
 import { unsettledSince } from "../runtime/questions.ts";
-import type { RunState } from "../runtime/state.ts";
+import { readStopReason, type RunState } from "../runtime/state.ts";
 import type { ToolCard } from "../tools/tool.ts";
 import { sealOf } from "./seal.ts";
 
@@ -26,32 +26,24 @@ type Request = { call: ToolCall; decision: ApprovalRequest; card: ToolCard };
 // Menyimpan Kartu Restu, mengabari pelanggan, dan menidurkan run-nya. Semuanya satu transaksi, jadi kartu yang menunggu
 // selalu berpasangan dengan run yang menunggu, dan tidak ada proses yang menggantung selama pemilik berpikir.
 // false berarti pemilik baru saja menjeda atau mengambil alih, jadi tidak ada yang perlu ditanyakan lagi.
-export function requestApproval(lock: RunLock, { run, conversation, mandate, mandateVersion, steps }: RunState, { call, decision, card }: Request): Promise<boolean> {
+export function requestApproval(lock: RunLock, state: RunState, { call, decision, card }: Request): Promise<boolean> {
+  const { run, conversation, mandate, mandateVersion, steps } = state;
   const { tenantId, runId } = lock;
-  const isEvent = run.scope === "event";
   return withTenant(tenantId, async (tx) => {
-    await lockConversation(tx, conversation.id);
+    if (conversation) await lockConversation(tx, conversation.id);
     await renewLock(tx, lock);
     // Jeda yang datang bersamaan menunggu transaksi ini selesai, lalu melihat run yang harus ia tutup.
     await tx.select({ id: tenants.id }).from(tenants).for("share");
-    const { isServedByAgent } = await readRecipient(tx, conversation.id);
-    if (!isServedByAgent) return false;
+    if (await readStopReason(tx, run)) return false;
 
-    const customer = await findCustomer(tx, conversation.customerId);
-    const chat = await listLatestMessages(tx, conversation.id, CHAT_LIMIT);
-    const history = customer.orderCount > 0 ? `${customer.orderCount} pesanan, total belanja ${formatRupiah(customer.totalSpentIdr)}` : "belum pernah memesan";
+    const { about, quote } = await readBackground(tx, state);
     const request = {
       tenantId,
       runId,
       callId: call.id,
       toolName: call.name,
       args: call.args as Record<string, unknown>,
-      card: {
-        ...card,
-        evidence: [`${customer.displayName}: ${history}`, ...card.evidence],
-        // Yang memicu run peristiwa bukan pesan pelanggan, jadi tidak ada yang dikutip.
-        quote: isEvent ? null : (chat.findLast(({ sender }) => sender === "customer")?.body ?? null),
-      },
+      card: { ...card, evidence: [...about, ...card.evidence], quote },
       status: "pending" as const,
       finalArgs: null,
     };
@@ -76,13 +68,27 @@ export function requestApproval(lock: RunLock, { run, conversation, mandate, man
       summary: `Minta restu: ${card.title}`,
     });
 
-    await reopenMessages(tx, runId, unsettledSince(steps));
-    if (isEvent) await sendEventNotice(tx, { ...run, conversationId: conversation.id });
-    else await sendNotice(tx, { tenantId, conversationId: conversation.id, runId, text: WAITING });
+    if (conversation) {
+      await reopenMessages(tx, runId, unsettledSince(steps));
+      if (run.scope === "event") await sendEventNotice(tx, { ...run, conversationId: conversation.id });
+      else await sendNotice(tx, { tenantId, conversationId: conversation.id, runId, text: WAITING });
+    }
     await tx
       .update(agentRuns)
       .set({ status: "waiting_approval", lockToken: null, lockedUntil: null })
       .where(eq(agentRuns.id, runId));
     return true;
   });
+}
+
+// Yang ditambahkan sistem ke kartunya: siapa pelanggannya, dan kalimat siapa yang memicunya. Misi dipicu perintah pemilik
+// sendiri. Peristiwa tidak dipicu siapa pun, jadi tidak ada yang dikutip.
+async function readBackground(tx: Tx, { run, conversation }: RunState): Promise<{ about: string[]; quote: string | null }> {
+  if (!conversation) return { about: [], quote: run.goal };
+  const { displayName, orderCount, totalSpentIdr } = await findCustomer(tx, conversation.customerId);
+  const history = orderCount > 0 ? `${orderCount} pesanan, total belanja ${formatRupiah(totalSpentIdr)}` : "belum pernah memesan";
+  const about = [`${displayName}: ${history}`];
+  if (run.scope === "event") return { about, quote: null };
+  const chat = await listLatestMessages(tx, conversation.id, CHAT_LIMIT);
+  return { about, quote: chat.findLast(({ sender }) => sender === "customer")?.body ?? null };
 }

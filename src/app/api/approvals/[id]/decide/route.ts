@@ -23,6 +23,9 @@ export const POST = (request: NextRequest, { params }: { params: Promise<{ id: s
   ownerAction(
     request,
     schema,
-    async (tenantId, { id, decision }) => [(await decideApproval({ tenantId, approvalId: id }, decision)).conversationId],
+    async (tenantId, { id, decision }) => {
+      const { conversationId } = await decideApproval({ tenantId, approvalId: id }, decision);
+      return conversationId ? [conversationId] : [];
+    },
     params,
   );

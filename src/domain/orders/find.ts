@@ -5,15 +5,18 @@ import { BusinessError } from "../errors.ts";
 
 const RECENT_ORDERS = 5;
 
-// Pesanan mana saja yang boleh dilihat sebuah run: milik satu pelanggan, atau hanya satu pesanan.
-export type OrderReach = { customerId: string } | { orderId: string };
+// Pesanan mana saja yang boleh dilihat sebuah run: satu pesanan, milik satu pelanggan, atau semuanya untuk misi pemilik.
+export type OrderReach = { orderId: string } | { customerId: string } | "whole_store";
 
-export const isWithin = (reach: OrderReach) => ("orderId" in reach ? eq(orders.id, reach.orderId) : eq(orders.customerId, reach.customerId));
+export function isWithin(reach: OrderReach): SQL | undefined {
+  if (reach === "whole_store") return undefined; // Toko lain tetap tertutup oleh RLS.
+  return "orderId" in reach ? eq(orders.id, reach.orderId) : eq(orders.customerId, reach.customerId);
+}
 
 // INV-06: pesanan di luar jangkauannya diperlakukan sama dengan pesanan yang tidak ada.
 export async function findOrder(tx: Tx, code: string, reach: OrderReach) {
   const [order] = await tx.select().from(orders).where(and(eq(orders.code, code), isWithin(reach)));
-  if (!order) throw new BusinessError("UNKNOWN_ORDER", `Pesanan ${code} tidak ada pada pelanggan ini.`);
+  if (!order) throw new BusinessError("UNKNOWN_ORDER", `Pesanan ${code} tidak ada ${reach === "whole_store" ? "di toko ini" : "pada pelanggan ini"}.`);
   return order;
 }
 

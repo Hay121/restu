@@ -4,7 +4,7 @@ import { reopenMessages } from "../../domain/conversations/queue.ts";
 import { transferConversation } from "../../domain/conversations/transfer.ts";
 import { mayMessage } from "../policy/rules.ts";
 import { reason } from "./inputs.ts";
-import { defineTool } from "./tool.ts";
+import { defineTool, servedBy } from "./tool.ts";
 
 const HANDED_OVER = "Baik Kak, percakapan ini kuteruskan ke pemilik toko. Balasannya langsung di sini, ya.";
 
@@ -33,7 +33,8 @@ export const handoverToHuman = defineTool({
     form: null,
   }),
   async run(tx, { input, ctx }): Promise<HandoverResult> {
-    const { tenantId, runId, conversationId } = ctx;
+    const { tenantId, runId } = ctx;
+    const { conversationId } = servedBy(ctx);
     const [latest] = await listLatestMessages(tx, conversationId, 1);
     const { isBlocked } = await readRecipient(tx, conversationId);
     // Kabarnya hanya keluar bila pemilik sudah membacanya di kartu, atau memang tidak ingin membaca setiap pesan dulu.
