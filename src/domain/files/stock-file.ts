@@ -6,6 +6,9 @@ import { BusinessError } from "../errors.ts";
 
 export type StockFile = Pick<typeof files.$inferSelect, "id" | "name" | "createdAt" | "content">;
 
+// Jawaban ke halaman Katalog sesudah berkasnya tersimpan. changes: banyaknya barang yang stoknya berbeda.
+export type UploadedStock = { name: string; changes: number; skipped: string[] };
+
 const MAX_NAME_LETTERS = 60;
 
 // Namanya dibaca model dan ditulis di header unduhannya, jadi yang tersisa hanya huruf, angka, titik, dan garis.

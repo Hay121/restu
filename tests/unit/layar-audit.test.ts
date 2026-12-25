@@ -31,6 +31,7 @@ describe("tabel audit", () => {
     ["keputusan pemilik", { ...plain, actor: "owner", action: "approval.rejected", label: "Ditolak", entityType: "approval", summary: "Ditolak pemilik: Beri diskon" }, "Kamu Ditolak Kotak Restu Ditolak pemilik: Beri diskon", "/restu?tab=diputuskan"],
     ["pekerjaan selesai", { ...plain, actor: "system", action: "run.completed", label: "Pekerjaan selesai", entityType: "run", entityId: "r1", summary: "Run agen selesai" }, "Sistem Pekerjaan selesai Jejak Run agen selesai", "/jejak/r1"],
     ["Batas Kuasa", { ...plain, actor: "owner", action: "mandate.updated", label: "Batas Kuasa diubah", entityType: "mandate", summary: "Batas Kuasa versi 2" }, "Kamu Batas Kuasa diubah Batas Kuasa Batas Kuasa versi 2", "/batas-kuasa"],
+    ["berkas dari pemilik", { ...plain, actor: "owner", action: "stock.file_uploaded", label: "Berkas stok diunggah", entityType: "file", summary: "Berkas stok toko.csv diunggah" }, "Kamu Berkas stok diunggah Katalog Berkas stok toko.csv diunggah", "/katalog"],
   ])("%s", (_case, change, text, href) => {
     const html = markup(change);
     expect(bodyOf(html)).toContain(text);

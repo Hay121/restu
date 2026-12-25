@@ -18,9 +18,12 @@ export function isSameSecret(given: string | null, expected: string | undefined)
 // Rute yang hanya boleh dipanggil penjadwal membawa rahasia bersama.
 export const isFromScheduler = (request: Request) => isSameSecret(request.headers.get("authorization"), `Bearer ${env().INTERNAL_CRON_SECRET}`);
 
-// Isi permintaan sebagai teks, atau null bila lebih besar dari batasnya. Yang dihitung yang benar-benar dibaca, jadi ukuran
+// Isi permintaan sebagai teks, atau null bila lebih besar dari batasnya.
+export const readBody = async (request: Request, maxBytes: number) => (await readBytes(request, maxBytes))?.toString("utf8") ?? null;
+
+// Isi permintaan apa adanya, atau null bila lebih besar dari batasnya. Yang dihitung yang benar-benar dibaca, jadi ukuran
 // palsu di header Content-Length tidak menolong pengirimnya.
-export async function readBody(request: Request, maxBytes: number): Promise<string | null> {
+export async function readBytes(request: Request, maxBytes: number): Promise<Buffer | null> {
   const reader = request.body?.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -34,7 +37,7 @@ export async function readBody(request: Request, maxBytes: number): Promise<stri
     }
     chunks.push(value);
   }
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
 }
 
 // Jawaban galat untuk rute yang dipanggil JavaScript. Isinya kalimat yang langsung ditampilkan ke pengunjung.

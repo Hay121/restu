@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { products } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { toCsv } from "../../lib/csv.ts";
 import { readCsv } from "../../lib/read-csv.ts";
 import { BusinessError } from "../errors.ts";
 
@@ -61,6 +62,16 @@ export async function compareStock(tx: Tx, content: Buffer) {
     throw new BusinessError("TOO_MANY_CHANGES", `Berkas ini mengubah ${changes.length} barang, sedangkan yang muat di satu kartu paling banyak ${MAX_CHANGES}. Bagi berkasnya, lalu unggah satu per satu.`);
   }
   return { changes, unchanged: known.length - changes.length, skipped: inOrder([...skipped, ...unknown]) };
+}
+
+const EXAMPLES = { count: 3, added: 10 };
+
+// Berkas contoh dari katalog toko ini, yang tinggal diganti angkanya. Tiga barang yang paling sedikit sudah ditambah,
+// supaya contohnya langsung punya perubahan.
+export async function writeStockExample(tx: Tx): Promise<string> {
+  const goods = await tx.select().from(products).where(eq(products.isActive, true)).orderBy(asc(products.name));
+  const low = goods.toSorted((a, b) => a.stock - a.reserved - (b.stock - b.reserved)).slice(0, EXAMPLES.count);
+  return toCsv([["sku", "nama", "stok"], ...goods.map((product) => [product.sku, product.name, product.stock + (low.includes(product) ? EXAMPLES.added : 0)])]);
 }
 
 const inOrder = (skipped: SkippedRow[]) => skipped.toSorted((a, b) => a.line - b.line);

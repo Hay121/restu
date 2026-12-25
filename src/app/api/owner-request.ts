@@ -9,17 +9,18 @@ import { readSession } from "@/lib/session";
 // Kerangka semua permintaan yang mengubah toko: asal permintaan, sesi, isian, lalu pekerjaannya. Tokonya selalu dari sesi,
 // jadi data toko lain tidak akan ditemukan. extra: isian dari alamatnya, yang menang atas isian di badannya.
 // isAlwaysAllowed: untuk tombol yang menghentikan agen. Tombol itu tidak pernah ditolak karena terlalu sering ditekan.
+// readInput: untuk badan yang bukan JSON, misalnya berkas.
 export async function ownerRequest<Input>(
   request: NextRequest,
   schema: z.ZodType<Input>,
   handle: (tenantId: string, input: Input) => Promise<Response>,
   extra: Promise<object> | null = null,
-  { isAlwaysAllowed = false } = {},
+  { isAlwaysAllowed = false, readInput = (sent) => sent.json() }: { isAlwaysAllowed?: boolean; readInput?: (request: NextRequest) => Promise<object> } = {},
 ): Promise<Response> {
   if (!isSameOrigin(request)) return refuse(403, "Asal permintaan ditolak.");
   const session = await readSession(request);
   if (!session) return refuse(401, "Toko demomu sudah berakhir. Buat yang baru dari halaman depan.");
-  const input = schema.safeParse({ ...(await request.json().catch(() => null)), ...(await extra) });
+  const input = schema.safeParse({ ...(await readInput(request).catch(() => null)), ...(await extra) });
   if (!input.success) return refuse(400, "Permintaannya tidak terbaca. Muat ulang halamannya, lalu coba lagi.");
 
   const { tenantId } = session;

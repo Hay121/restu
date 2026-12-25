@@ -7,6 +7,7 @@ export function placeOf({ entityType, entityId, orderCode, action }: Pick<Activi
   if (entityType === "customer") return `/pelanggan/${entityId}`;
   if (entityType === "run") return `/jejak/${entityId}`;
   if (entityType === "mandate") return "/batas-kuasa";
+  if (entityType === "file") return "/katalog"; // Berkas stok diunggah dari sana.
   if (entityType !== "approval") return null;
   if (action === "approval.requested") return "/restu";
   return action === "approval.expired" || action === "approval.cancelled" ? "/restu?tab=kedaluwarsa" : "/restu?tab=diputuskan";
