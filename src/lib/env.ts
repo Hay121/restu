@@ -19,6 +19,8 @@ const requestLimits = text
     const entries = value.split(",").map((entry) => entry.split("="));
     return Object.fromEntries(entries.map(([id = "", limit]) => [id.trim(), Number(limit)]));
   });
+// Pengunjung demo bisa menerbitkan tagihan dan memesan kurir, jadi kunci mode asli tidak boleh terpasang.
+const testKey = (isTest: (key: string) => boolean) => text.refine(isTest, "harus kunci mode uji");
 const trueOrFalse = z.enum(["true", "false"], { error: "pilih true atau false" }).transform((value) => value === "true");
 
 const appUrl = text
@@ -61,10 +63,10 @@ const variables = z.object({
   LLM_THINKING_LEVEL: z.enum(["low", "medium", "high"], { error: "pilih low, medium, atau high" }).default("low"),
   LLM_TIMEOUT_SECONDS: positiveInt.default(20),
   PAYMENT_PROVIDER: z.enum(["xendit", "mock"], { error: "pilih xendit atau mock" }).default("mock"),
-  XENDIT_SECRET_KEY: text.optional(),
+  XENDIT_SECRET_KEY: testKey((key) => !key.startsWith("xnd_production_")).optional(),
   XENDIT_WEBHOOK_TOKEN: text.optional(),
   SHIPPING_PROVIDER: z.enum(["biteship", "mock"], { error: "pilih biteship atau mock" }).default("mock"),
-  BITESHIP_API_KEY: text.optional(),
+  BITESHIP_API_KEY: testKey((key) => key.startsWith("biteship_test.")).optional(),
   BITESHIP_WEBHOOK_SECRET: secret.optional(),
   BITESHIP_WEBHOOK_HEADER: text.regex(/^[A-Za-z0-9-]+$/, "hanya huruf, angka, dan tanda hubung").default("x-restu-biteship"),
   SHIPPING_COURIERS: courierList.default(["jne", "sicepat", "jnt", "anteraja"]),

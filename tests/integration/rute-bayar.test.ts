@@ -1,9 +1,10 @@
 import { desc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { POST } from "@/app/api/demo/simulate/route";
 import { POST as playStep } from "@/app/api/demo/step/route";
 import { agentRuns, customers, messages, orders, payments, shipments } from "@/db/schema";
+import { env } from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore } from "./agent-helpers";
 
@@ -83,6 +84,19 @@ describe("tombol Alat demo di panggung", () => {
     const told = (await lastText())?.body;
     expect(told).toContain("batal mengantar");
     expect(told).toContain(`Nomor resi: ${parcels[1]?.waybill}`);
+  });
+
+  it("kurir batal memotong jatah pesan, karena agennya bekerja lagi; langkah lain tidak", async () => {
+    const config = env();
+    const perDay = config.SIM_MESSAGES_PER_DAY;
+    onTestFinished(() => void (config.SIM_MESSAGES_PER_DAY = perDay));
+    config.SIM_MESSAGES_PER_DAY = 1;
+    await play("pay");
+    expect((await play("cancelled")).status).toBe(200);
+    const refused = await play("cancelled");
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).error).toContain("batas 1 pesan dan misi sehari");
+    expect((await play("in_transit")).status).toBe(200);
   });
 
   it("yang tidak mungkin terjadi ditolak dengan sebabnya", async () => {

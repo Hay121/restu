@@ -93,8 +93,18 @@ describe("penyedia luar", () => {
   });
 });
 
+// Pengunjung demo bisa membuat kurir dipesan dan tagihan terbit, jadi kunci mode asli tidak boleh terpasang.
+it.each([
+  ["XENDIT_SECRET_KEY", "xnd_production_rahasia"],
+  ["BITESHIP_API_KEY", "biteship_live.rahasia"],
+])("menolak kunci mode asli di %s, walau penyedianya sedang tidak dipakai", (name, value) => {
+  const read = () => parseEnv({ ...CORE, [name]: value });
+  expect(read).toThrow(`${name}: harus kunci mode uji`);
+  expect(read).not.toThrow("rahasia");
+});
+
 describe("Biteship", () => {
-  const ready = { ...CORE, SHIPPING_PROVIDER: "biteship", BITESHIP_API_KEY: "kunci-uji", BITESHIP_WEBHOOK_SECRET: "biteship-".padEnd(32, "x") };
+  const ready = { ...CORE, SHIPPING_PROVIDER: "biteship", BITESHIP_API_KEY: "biteship_test.uji", BITESHIP_WEBHOOK_SECRET: "biteship-".padEnd(32, "x") };
 
   it("menanyakan kurir reguler di Jawa Barat bila daftarnya tidak diisi", () => {
     expect(parseEnv(ready).values).toMatchObject({

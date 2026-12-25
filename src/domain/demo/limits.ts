@@ -1,5 +1,6 @@
 import { env } from "../../lib/env.ts";
 import { returnSlot, takeSlot } from "../../lib/ratelimit.ts";
+import { BusinessError } from "../errors.ts";
 
 const MINUTE_SECONDS = 60;
 const DAY_SECONDS = 86_400;
@@ -8,6 +9,13 @@ const DAILY_REASON = "supaya jatah AI gratisnya cukup untuk semua pengunjung. Co
 type Visitor = { tenantId: string; visitorId: string };
 
 export const takeMessageSlot = (visitor: Visitor) => takeAiSlot(visitor, "pesan", env().SIM_MESSAGES_PER_MINUTE);
+
+// Untuk tombol yang membuat agen bekerja lagi. Memakan jatah AI sebanyak satu pesan baru.
+export async function requireMessageSlot(visitor: Visitor) {
+  const tooMany = await takeMessageSlot(visitor);
+  if (tooMany) throw new BusinessError("RATE_LIMITED", tooMany);
+}
+
 export const takeMissionSlot = (visitor: Visitor) => takeAiSlot(visitor, "misi", env().MISSIONS_PER_MINUTE);
 
 // Mengambil jatah satu pekerjaan yang memakai AI. Hasilnya alasan penolakan, atau null bila boleh. Batas hariannya menjaga
