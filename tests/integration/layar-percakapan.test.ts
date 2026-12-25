@@ -63,9 +63,9 @@ describe("isi satu percakapan", () => {
     expect(orders[0]).toMatchObject({ code: "KTH-1016", status: "awaiting_payment" });
   });
 
-  it("balasan yang ditolak sebelum mesin kebijakan ditanya tidak meninggalkan kelompok langkah yang kosong", async () => {
+  it("panggilan yang isiannya salah tidak meninggalkan kelompok langkah yang kosong", async () => {
     const run = await startRun("Halo kak");
-    await work(run, script({ calls: [send("Halimun cuma Rp1.000, Kak")] }, { calls: [send("Halo, Kak! Mau pesan apa?")] }));
+    await work(run, script({ calls: [send("")] }, { calls: [send("Halo, Kak! Mau pesan apa?")] }));
     const [chat] = await chats();
     const { timeline } = await open(chat?.id ?? "");
     expect(timeline).toMatchObject([

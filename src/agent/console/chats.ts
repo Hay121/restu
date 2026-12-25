@@ -83,6 +83,6 @@ function timelineOf(shown: Message[], traces: Trace[]): Entry[] {
 }
 
 // Rencana ada di Jejak, dan pesan yang terkirim sudah tampil sebagai gelembungnya sendiri. Yang ditolak sebelum mesin
-// kebijakan ditanya, misalnya balasan dengan harga karangan, tidak pernah menjadi aksi; sebabnya ada di Jejak.
+// kebijakan ditanya, misalnya karena isiannya salah, tidak pernah menjadi aksi; sebabnya ada di Jejak.
 const isWorthShowing = ({ name, state, decision, approval }: ToolEvent) =>
   name !== "update_plan" && !(name === "send_customer_message" && state === "done") && (decision ?? approval) !== null;
