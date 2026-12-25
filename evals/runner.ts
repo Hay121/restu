@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { agentLlm } from "../src/agent/llm/models.ts";
+import { JUDGE_STORE_ID } from "../src/domain/demo/judge.ts";
 import { env } from "../src/lib/env.ts";
 import { evaluate } from "./evaluate.ts";
 import { recordReport, summarize, writeMarkdown, type Report } from "./report.ts";
@@ -65,7 +66,8 @@ console.log(`${report.model}: ${left} percobaan, sekitar ${left * REQUESTS_PER_S
 
 mkdirSync(FOLDER, { recursive: true });
 const path = options.lanjut ?? join(FOLDER, `${report.startedAt.slice(0, 16).replace(":", ".")}-${report.model}.json`);
-const llm = agentLlm({ ...config, LLM_MODEL_AGENT: report.model, LLM_FALLBACK_CHAIN: [] });
+// Seperti toko juri: seluruh jatah hariannya boleh dipakai.
+const llm = agentLlm(JUDGE_STORE_ID, { ...config, LLM_MODEL_AGENT: report.model, LLM_FALLBACK_CHAIN: [] });
 const outage = await evaluate({
   scenarios,
   report,

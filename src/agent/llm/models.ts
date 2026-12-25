@@ -1,5 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { createGoogle } from "@ai-sdk/google";
+import { JUDGE_STORE_ID } from "../../domain/demo/judge.ts";
 import { agentModels, env, type Env } from "../../lib/env.ts";
 import { returnSlot, takeSlot } from "../../lib/ratelimit.ts";
 import { callModel, isUnserved } from "./ai-sdk.ts";
@@ -9,16 +10,20 @@ import { demoScript } from "./demo-script.ts";
 
 const DAY_SECONDS = 86_400;
 
-// Model yang dipakai agen. Semuanya dari environment variable, jadi bisa diganti setelah kode dibekukan.
-export function agentLlm(config: Env = env()): LlmClient {
+// Model yang dipakai agen di satu toko. Semuanya dari environment variable, jadi bisa diganti setelah kode dibekukan.
+export function agentLlm(tenantId: string, config: Env = env()): LlmClient {
   if (config.LLM_MODE === "fake") return paced(demoScript, config.LLM_FAKE_TURN_MS);
+
+  // Hitungannya satu untuk semua toko. Selain toko juri berhenti lebih awal, jadi sisanya selalu ada untuk juri.
+  const reservedPct = config.DEMO_JUDGE_CODE && tenantId !== JUDGE_STORE_ID ? config.LLM_JUDGE_RESERVE_PCT : 0;
+  const limitOf = (id: string) => Math.floor(((config.LLM_DAILY_REQUEST_LIMITS[id] ?? 0) * (100 - reservedPct)) / 100);
 
   const google = createGoogle({ apiKey: config.GOOGLE_GENERATIVE_AI_API_KEY });
   const models = agentModels(config).map((id): ChainModel => {
     const slotNow = () => ({ scope: `llm:${id}`, windowSeconds: DAY_SECONDS, now: quotaDay(new Date()) });
     return {
       id,
-      takeQuota: () => takeSlot({ ...slotNow(), limit: config.LLM_DAILY_REQUEST_LIMITS[id] ?? 0 }),
+      takeQuota: () => takeSlot({ ...slotNow(), limit: limitOf(id) }),
       async call(request, signal) {
         const slot = slotNow(); // Jawabannya bisa datang sesudah harinya berganti.
         try {

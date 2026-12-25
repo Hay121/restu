@@ -170,6 +170,12 @@ describe("Kode Juri", () => {
     expect(parseEnv({ ...CORE, DEMO_JUDGE_CODE: "kopi-hujan" }).values.DEMO_JUDGE_CODE).toBe("kopi-hujan");
     expect(() => parseEnv({ ...CORE, DEMO_JUDGE_CODE: "juri-2027" })).toThrow("DEMO_JUDGE_CODE: minimal 10 karakter");
   });
+
+  it("cadangannya seperempat jatah AI, dan bisa diatur dari 0 sampai 100 persen", () => {
+    expect(parseEnv(CORE).values.LLM_JUDGE_RESERVE_PCT).toBe(25);
+    expect(parseEnv({ ...CORE, LLM_JUDGE_RESERVE_PCT: "0" }).values.LLM_JUDGE_RESERVE_PCT).toBe(0);
+    for (const pct of ["-1", "101", "12.5"]) expect(() => parseEnv({ ...CORE, LLM_JUDGE_RESERVE_PCT: pct })).toThrow("LLM_JUDGE_RESERVE_PCT");
+  });
 });
 
 it("jeda tiap langkah naskah boleh nol, tetapi tidak negatif", () => {

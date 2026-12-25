@@ -15,7 +15,7 @@ Satu antarmuka, `generate()`, untuk meminta satu giliran ke model AI. Di belakan
 
 1. `advance()` memanggil `generate()` dengan *prompt* sistem, riwayat, dan daftar *tool*.
 2. `chain.ts` mencoba model satu per satu sesuai urutan. Setiap model dicoba satu kali, paling lama 20 detik. Seluruh rantai paling lama 60 detik.
-3. Sebelum memanggil, `models.ts` mengambil satu slot dari jatah harian model itu. Kalau habis, model itu dilewati. Pengambilannya satu perintah basis data, jadi dua agen tidak bisa sama-sama mendapat slot terakhir.
+3. Sebelum memanggil, `models.ts` mengambil satu slot dari jatah harian model itu. Kalau habis, model itu dilewati. Bila Kode Juri dipasang, toko biasa sudah berhenti di 75% jatah, dan sisanya hanya untuk toko juri ([ketahanan-demo.md](ketahanan-demo.md)). Pengambilannya satu perintah basis data, jadi dua agen tidak bisa sama-sama mendapat slot terakhir.
 4. `ai-sdk.ts` menerjemahkan pesan kita ke bentuk AI SDK dan sebaliknya. Jawaban teks hanya diterima bila tidak kosong dan ditandai selesai oleh Gemini (`stop`). Yang terpotong atau ditahan penyaring Google dianggap gagal, lalu model berikutnya dicoba.
 5. Kalau semua model gagal, langkah berikutnya bergantung pada sebabnya. Ada yang jawabannya rusak: langsung coba lagi. Ada yang penuh, terganggu, atau terlalu lama menjawab: tunggu 30 detik, lalu coba lagi. Paling banyak dua kali untuk tiap giliran. Kalau tetap gagal, jatahnya habis, atau kunci API-nya salah, run ditutup sebagai gagal dan pelanggan menerima pesan maaf, kecuali tautan bayarnya sudah terkirim.
 

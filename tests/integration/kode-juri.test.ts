@@ -1,14 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { workOn } from "@/agent/runtime/triggers";
 import { POST } from "@/app/api/demo/start/route";
-import { auditLog, customers, products, tenants } from "@/db/schema";
+import { agentRuns, auditLog, customers, products, tenants } from "@/db/schema";
 import { seedDemoStore } from "@/db/seed";
 import { withTenant } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
 import { JUDGE_STORE_ID, openJudgeStore } from "@/domain/demo/judge";
 import { takeMessageSlot } from "@/domain/demo/limits";
-import { purgeExpiredSandboxes } from "@/domain/demo/sandbox";
+import { createSandbox, purgeExpiredSandboxes } from "@/domain/demo/sandbox";
 import * as config from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { addHours } from "@/lib/time";
@@ -186,6 +187,44 @@ describe("jatah pesan", () => {
       vi.useRealTimers();
     }
   });
+});
+
+// Jatah model ini 5 sehari dan 40%-nya, yaitu 2, disisihkan untuk juri. Pengunjung biasa berhenti di 3.
+it("cadangan jatah AI hanya bisa dipakai toko juri, sampai ke run yang sungguhan", async () => {
+  useSettings({
+    LLM_MODE: "live",
+    GOOGLE_GENERATIVE_AI_API_KEY: "kunci-uji",
+    LLM_MODEL_AGENT: "gemini-juri",
+    LLM_DAILY_REQUEST_LIMITS: { "gemini-juri": 5 },
+    LLM_JUDGE_RESERVE_PCT: 40,
+  });
+  let calls = 0; // Balasannya dibuat berbeda, karena langkah yang sama berulang kali menghentikan run.
+  const network = vi.fn(async () => {
+    const functionCall = { name: "send_customer_message", args: { reason: "Menyapa.", text: `Halo Kak, ini balasan ke-${(calls += 1)}.` } };
+    return Response.json({ candidates: [{ content: { role: "model", parts: [{ functionCall }] }, finishReason: "STOP" }], usageMetadata: {} });
+  });
+  vi.stubGlobal("fetch", network);
+  await owner`delete from usage_counters where scope = 'llm:gemini-juri'`;
+  const sandbox = await createSandbox();
+  await openJudgeStore();
+  const ask = async (tenantId: string) => {
+    const conversation = await withTenant(tenantId, async (tx) => {
+      const [customer] = await tx.select().from(customers);
+      return receiveCustomerMessage(tx, { tenantId, customerId: customer?.id ?? "", text: "Halo" });
+    });
+    await workOn({ tenantId, conversationId: conversation.conversationId });
+    return withTenant(tenantId, (tx) => tx.select({ status: agentRuns.status, error: agentRuns.error }).from(agentRuns));
+  };
+  try {
+    expect(await ask(sandbox.tenantId)).toMatchObject([{ status: "failed", error: "jatah AI hari ini sudah habis" }]);
+    expect(network).toHaveBeenCalledTimes(3);
+    await ask(JUDGE_STORE_ID);
+    expect(network).toHaveBeenCalledTimes(5);
+  } finally {
+    vi.unstubAllGlobals();
+    await owner`delete from usage_counters where scope = 'llm:gemini-juri'`;
+    await owner`delete from tenants where id = ${sandbox.tenantId}`;
+  }
 });
 
 it("toko juri yang baru dibuat masih muda, jadi tidak langsung diisi ulang", async () => {

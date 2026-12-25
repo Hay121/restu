@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { like } from "drizzle-orm";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import type { LlmRequest } from "@/agent/llm/client";
@@ -17,6 +18,7 @@ const config = (limits: number[]) => ({
   LLM_FALLBACK_CHAIN: ["gemini-uji-b"],
   LLM_DAILY_REQUEST_LIMITS: Object.fromEntries(models.map((id, index) => [id, limits[index] ?? 0])),
 });
+const store = randomUUID();
 const request: LlmRequest = {
   instructions: "Kamu adalah Restu.",
   messages: [{ role: "user", text: "Halo" }],
@@ -52,7 +54,7 @@ afterAll(async () => {
 
 it("memakai model utama dan menghitung satu permintaan", async () => {
   const network = networkAnswering(() => answer("Halo Kak!"));
-  const turn = await agentLlm(config([5, 5])).generate(request);
+  const turn = await agentLlm(store, config([5, 5])).generate(request);
 
   expect(turn).toMatchObject({ text: "Halo Kak!", model: "gemini-uji-a", usage: { inputTokens: 12, outputTokens: 3 } });
   expect(await readCounters()).toEqual({ a: 1 });
@@ -68,13 +70,13 @@ it("memakai model utama dan menghitung satu permintaan", async () => {
 // Gemma 4 hanya mengenal "high" dan "minimal", jadi tingkat dari konfigurasi bisa ditolak.
 it("tidak mengirim tingkat berpikir ke model selain Gemini", async () => {
   const network = networkAnswering(answer);
-  await agentLlm({ ...config([]), LLM_MODEL_AGENT: "gemma-uji-a", LLM_FALLBACK_CHAIN: [], LLM_DAILY_REQUEST_LIMITS: { "gemma-uji-a": 5 } }).generate(request);
+  await agentLlm(store, { ...config([]), LLM_MODEL_AGENT: "gemma-uji-a", LLM_FALLBACK_CHAIN: [], LLM_DAILY_REQUEST_LIMITS: { "gemma-uji-a": 5 } }).generate(request);
   expect(JSON.parse(String(network.mock.calls[0]?.[1]?.body)).generationConfig).not.toHaveProperty("thinkingConfig");
 });
 
 it("berpindah ke model cadangan bila jatah harian model utama habis", async () => {
   networkAnswering(answer);
-  const llm = agentLlm(config([1, 5]));
+  const llm = agentLlm(store, config([1, 5]));
   expect((await llm.generate(request)).model).toBe("gemini-uji-a");
   expect((await llm.generate(request)).model).toBe("gemini-uji-b");
   expect(await readCounters()).toEqual({ a: 1, b: 1 });
@@ -83,7 +85,7 @@ it("berpindah ke model cadangan bila jatah harian model utama habis", async () =
 // Slot dikembalikan hanya bila Google pasti belum melayani permintaannya.
 it("mengembalikan jatah yang ditolak karena batas per menit, tetapi tidak untuk gangguan di Google", async () => {
   networkAnswering((model) => refusal(model === "gemini-uji-a" ? 429 : 503));
-  await expect(agentLlm(config([5, 5])).generate(request)).rejects.toMatchObject({ reason: "busy" });
+  await expect(agentLlm(store, config([5, 5])).generate(request)).rejects.toMatchObject({ reason: "busy" });
   expect(await readCounters()).toEqual({ a: 0, b: 1 });
 });
 
@@ -91,7 +93,7 @@ it("mengembalikan jatah bila jaringannya putus", async () => {
   vi.stubGlobal("fetch", async () => {
     throw new TypeError("fetch failed", { cause: new Error("ECONNREFUSED") });
   });
-  await expect(agentLlm(config([5, 5])).generate(request)).rejects.toMatchObject({ reason: "busy" });
+  await expect(agentLlm(store, config([5, 5])).generate(request)).rejects.toMatchObject({ reason: "busy" });
   expect(await readCounters()).toEqual({ a: 0, b: 0 });
 });
 
@@ -102,7 +104,7 @@ it("mengembalikan jatah ke hari saat jatah itu diambil, walau harinya sudah berg
       vi.setSystemTime(new Date("2030-01-09T08:00:05Z"));
       return refusal(429);
     });
-    await expect(agentLlm(config([5, 0])).generate(request)).rejects.toMatchObject({ reason: "busy" });
+    await expect(agentLlm(store, config([5, 0])).generate(request)).rejects.toMatchObject({ reason: "busy" });
   } finally {
     vi.useRealTimers();
   }
@@ -112,17 +114,17 @@ it("mengembalikan jatah ke hari saat jatah itu diambil, walau harinya sudah berg
 it("tidak menunggu dan tidak mengembalikan jatah bila Google menyebut batas hariannya habis", async () => {
   const violations = [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier", quotaValue: "20" }];
   networkAnswering(() => Response.json({ error: { code: 429, message: "habis", details: [{ violations }] } }, { status: 429 }));
-  await expect(agentLlm(config([5, 5])).generate(request)).rejects.toMatchObject({ reason: "out_of_quota" });
+  await expect(agentLlm(store, config([5, 5])).generate(request)).rejects.toMatchObject({ reason: "out_of_quota" });
   expect(await readCounters()).toEqual({ a: 1, b: 1 });
 });
 
 it.each([404, 403, 400, 500, 503])("galat %i dari model utama tetap dijawab model cadangan", async (status) => {
   networkAnswering((model) => (model === "gemini-uji-a" ? refusal(status) : answer("Dari cadangan.")));
-  expect((await agentLlm(config([5, 5])).generate(request)).model).toBe("gemini-uji-b");
+  expect((await agentLlm(store, config([5, 5])).generate(request)).model).toBe("gemini-uji-b");
 });
 
 it("berhenti tanpa memanggil siapa pun bila semua jatah habis", async () => {
   const network = networkAnswering(answer);
-  await expect(agentLlm(config([0, 0])).generate(request)).rejects.toMatchObject({ reason: "out_of_quota" });
+  await expect(agentLlm(store, config([0, 0])).generate(request)).rejects.toMatchObject({ reason: "out_of_quota" });
   expect(network).not.toHaveBeenCalled();
 });

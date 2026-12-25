@@ -50,7 +50,7 @@ export async function workOn({ tenantId, conversationId }: Lane, { deadline = Da
       const run = conversationId ? await startNextRun(tenantId, conversationId) : await continueMission(tenantId);
       // Run yang sama muncul lagi berarti ia menunggu restu, dipegang pekerja lain, atau waktunya habis.
       if (!run || run.runId === previous?.runId) break;
-      await advance(run, { llm: llm ?? agentLlm(), deadline });
+      await advance(run, { llm: llm ?? agentLlm(tenantId), deadline });
       await closeOldBills(tenantId); // Tagihan yang baru saja diganti agen.
       previous = run;
     }

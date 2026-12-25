@@ -61,6 +61,7 @@ const variables = z.object({
   LLM_MODEL_AGENT: text.optional(),
   LLM_FALLBACK_CHAIN: commaList.default([]),
   LLM_DAILY_REQUEST_LIMITS: requestLimits.default({}),
+  LLM_JUDGE_RESERVE_PCT: wholeNumber.min(0, "antara 0 dan 100").max(100, "antara 0 dan 100").default(25),
   LLM_THINKING_LEVEL: z.enum(["low", "medium", "high"], { error: "pilih low, medium, atau high" }).default("low"),
   LLM_TIMEOUT_SECONDS: positiveInt.default(20),
   PAYMENT_PROVIDER: z.enum(["xendit", "mock"], { error: "pilih xendit atau mock" }).default("mock"),
