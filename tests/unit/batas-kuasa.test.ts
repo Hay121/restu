@@ -65,7 +65,7 @@ describe("yang tampil di halaman sama dengan yang ditegakkan", () => {
 it("tiap aksi yang mengubah data atau uang bisa diatur, kecuali yang memang selalu bertanya atau menyerahkan ke pemilik", () => {
   const adjustable = new Set<string>(ACTIONS);
   const others = TOOLS.filter(({ name, risk }) => !["read", "meta"].includes(risk) && !adjustable.has(name));
-  expect(others.map(({ name }) => name)).toEqual(["confirm_payment_manually", "ask_owner", "handover_to_human"]);
+  expect(others.map(({ name }) => name)).toEqual(["confirm_payment_manually", "adjust_stock", "ask_owner", "handover_to_human"]);
 });
 
 describe("kalimat ambangnya", () => {
@@ -143,7 +143,18 @@ describe("halamannya", () => {
     expect(bulk.map((tag) => tag.match(/value="(\w+)"/)?.[1])).toEqual(["ask", "deny"]);
     expect(checkedIn(bulk)).toEqual(["ask"]);
     expect(textOf(html)).not.toContain("Di tingkat Mandat, aksi ini selalu minta restu.");
-    expect(textOf(html)).toContain("7 dari 8 aksi bisa otomatis");
+    expect(textOf(html)).toContain("8 dari 9 aksi bisa otomatis");
+  });
+
+  it("kuitansi dan rekap bisa diminta menunggu restu atau dilarang, beserta akibatnya", () => {
+    expect(checkedIn(choicesOf(htmlOf(), "create_document"))).toEqual(["auto"]);
+    for (const [choice, effect] of [
+      ["auto", "Restu membuat kuitansi sesudah pesanannya lunas, dan rekap penjualan bila kamu minta."],
+      ["ask", "Setiap kuitansi dan rekap menunggu restumu."],
+      ["deny", "Restu tidak membuat kuitansi atau rekap. Pelanggan tetap dikabari saat pembayarannya masuk."],
+    ] as const) {
+      expect(textOf(htmlOf({ actions: { ...bundled.actions, create_document: choice } }))).toContain(effect);
+    }
   });
 
   it("mengirim pesan tidak punya pilihan Dilarang", () => {

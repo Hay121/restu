@@ -23,6 +23,11 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
     ask: "Setiap pembatalan menunggu restumu.",
     deny: "Restu tidak membatalkan pesanan. Yang tidak dibayar tetap batal sendiri sesudah tagihannya kedaluwarsa.",
   },
+  create_document: {
+    auto: "Restu membuat kuitansi sesudah pesanannya lunas, dan rekap penjualan bila kamu minta.",
+    ask: "Setiap kuitansi dan rekap menunggu restumu.",
+    deny: "Restu tidak membuat kuitansi atau rekap. Pelanggan tetap dikabari saat pembayarannya masuk.",
+  },
   send_bulk_messages: {
     auto: "",
     ask: "Restu menyiapkan pesannya, misalnya pengingat bayar. Kamu membaca semuanya dulu di satu Kartu Restu, di tingkat mana pun.",

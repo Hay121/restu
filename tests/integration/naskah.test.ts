@@ -100,6 +100,15 @@ describe("skenario 3: sesudah pelanggan membayar", () => {
     expect((await readRun(run)).plan?.map(({ status }) => status)).toEqual(["done", "done", "failed", "done"]);
   });
 
+  it("kuitansi dilarang di Batas Kuasa: pemilik tidak ditanya, dan kabarnya tetap sampai tanpa kuitansi", async () => {
+    await setMandate({ actions: { ...DEFAULT_ACTIONS, create_document: "deny" } });
+    const run = await buyAndPay();
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: expect.stringMatching(/menerima nomor resinya\. Kuitansinya belum dibuat\.$/) });
+    expect(await readApprovals()).toEqual([]);
+    expect((await lastMessage())?.body).toContain("Nomor resi:");
+    expect((await lastMessage())?.body).not.toMatch(/kuitansi/i);
+  });
+
   it("kurir yang tidak disetujui pemilik: pelanggan tahu pembayarannya diterima, tanpa janji pengiriman", async () => {
     await setMandate({ shipping: { ...DEFAULT_MANDATE.shipping, auto_book_when_paid: false } });
     const run = await buyAndPay();

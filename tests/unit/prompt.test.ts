@@ -110,6 +110,12 @@ describe("Batas Kuasa di run peristiwa", () => {
     expect(limitsAt({ autonomy_level: "dampingi" }, "event")).toContain(waiting);
     expect(limitsAt({ actions: { book_courier: "ask" } }, "event")).toContain(waiting);
   });
+
+  it("dokumen baru disebut bila pemilik membatasinya", () => {
+    expect(limitsAt({}, "event")).not.toContain("dokumen");
+    expect(limitsAt({ actions: { create_document: "ask" } }, "event")).toContain("Membuat dokumen selalu menunggu restu");
+    expect(limitsAt({ actions: { create_document: "deny" } }, "event")).toContain("Membuat dokumen tidak diizinkan pemilik");
+  });
 });
 
 it("Batas Kuasa di misi hanya menyebut aksi yang dipunyainya dan harus menunggu", () => {

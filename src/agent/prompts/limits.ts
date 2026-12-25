@@ -11,6 +11,7 @@ const NAME: Record<Action, string> = {
   book_courier: "Memesan kurir",
   cancel_order: "Membatalkan pesanan",
   issue_refund: "Refund",
+  create_document: "Membuat dokumen",
   send_bulk_messages: "Mengirim pesan massal",
 };
 
