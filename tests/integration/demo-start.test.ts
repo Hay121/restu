@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, type NextResponse } from "next/server";
-import { afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/demo/start/route";
 import { auditLog, products, tenants } from "@/db/schema";
 import { seedDemoStore } from "@/db/seed";
 import { withTenant } from "@/db/tenant";
+import { quotaDay } from "@/agent/llm/quota";
 import { recordAudit } from "@/domain/audit/record";
 import { purgeExpiredSandboxes } from "@/domain/demo/sandbox";
+import * as settings from "@/lib/env";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
-import { addHours } from "@/lib/time";
+import { addHours, addMinutes } from "@/lib/time";
 import { cleanUp, createStore, owner } from "./helpers";
 
 vi.mock("@/domain/audit/record", { spy: true });
@@ -130,6 +132,61 @@ describe("penyalahgunaan", () => {
       expect((await start({ ip })).location).toBe("/tertunda?alasan=gangguan");
     }
     expect((await start({ ip })).location).toBe("/demo");
+  });
+});
+
+describe("saat AI-nya tidak bisa dipakai", () => {
+  const MODEL = "gemini-tur";
+  const fake = settings.env();
+  const useAi = (change: Partial<settings.Env> = {}) =>
+    vi.spyOn(settings, "env").mockReturnValue({ ...fake, LLM_MODE: "live", LLM_MODEL_AGENT: MODEL, LLM_FALLBACK_CHAIN: [], LLM_DAILY_REQUEST_LIMITS: { [MODEL]: 20 }, ...change });
+  const count = (scope: string, at: Date, times: number) => owner`insert into usage_counters (scope, window_start, count) values (${scope}, ${at.toISOString()}, ${times})`;
+  const spendAll = () => count(`llm:${MODEL}`, quotaDay(new Date()), 20);
+  const clear = () => owner`delete from usage_counters where scope in ${owner([`llm:${MODEL}`, `panggilan-ai:${MODEL}:gagal`])}`;
+  beforeEach(async () => {
+    await clear();
+    return async () => {
+      vi.mocked(settings.env).mockRestore();
+      await clear();
+    };
+  });
+
+  it("selama jatahnya masih ada, tokonya dibuka seperti biasa", async () => {
+    useAi();
+    await count(`llm:${MODEL}`, quotaDay(new Date()), 19);
+    expect((await start()).location).toBe("/demo");
+  });
+
+  it("jatah habis: pengunjung melihat tayangan ulang tanpa menghabiskan jatah toko. Dari sana tokonya tetap bisa dibuka", async () => {
+    useAi();
+    await spendAll();
+    const ip = randomUUID();
+    for (let time = 1; time <= 6; time += 1) {
+      const { location, tenantId } = await start({ ip });
+      expect({ location, tenantId }).toEqual({ location: "/tur?sebab=jatah", tenantId: undefined });
+    }
+    const { location, tenantId } = await start({ ip, query: "?sebab=jatah" });
+    expect(location).toBe("/demo");
+    expect(tenantId).toBeDefined();
+  });
+
+  it("semua model gagal: sebabnya disebut berbeda", async () => {
+    useAi();
+    await count(`panggilan-ai:${MODEL}:gagal`, addMinutes(new Date(), -2), 1);
+    expect((await start()).location).toBe("/tur?sebab=gangguan");
+  });
+
+  it("yang tokonya sudah ada tidak diusir dari tokonya", async () => {
+    const { response } = await start();
+    useAi();
+    await spendAll();
+    expect((await start({ cookie: cookieOf(response) })).location).toBe("/demo");
+  });
+
+  it("tidak dialihkan ke halaman yang dimatikan", async () => {
+    useAi({ FEATURE_TOUR_MODE: false });
+    await spendAll();
+    expect((await start()).location).toBe("/demo");
   });
 });
 

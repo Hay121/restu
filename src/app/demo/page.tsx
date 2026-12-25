@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
+import { tourReason } from "@/agent/llm/status";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, type Tx } from "@/db/tenant";
 import { listGuide, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
@@ -12,6 +13,8 @@ import { formatWib } from "@/lib/time";
 import { Logo } from "@/ui/logo";
 import { NoStore } from "@/ui/no-store";
 import { Stage } from "@/ui/stage/stage";
+import { TOUR_REASONS } from "@/ui/tour/reasons";
+import { TourLink } from "@/ui/tour/tour-link";
 
 export const metadata: Metadata = { title: "Panggung Demo" };
 
@@ -26,6 +29,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   if (!demo) return <NoStore />;
 
   const { store, view } = demo;
+  const problem = await tourReason(session.tenantId);
   return (
     <main className="mx-auto w-full max-w-[90rem] px-5 pb-16">
       <Stage
@@ -62,6 +66,14 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
           <p className="rounded-m border border-garis-kuat bg-permukaan px-4 py-2 text-sm">
             <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks di Panduan. Angka diskon dan jumlah jamnya boleh diganti.
             Harga, stok, dan pesanannya tetap dihitung sungguhan.
+          </p>
+        )}
+        {problem && (
+          <p className="flex flex-wrap items-center gap-x-3 rounded-m border border-garis-kuat bg-permukaan px-4 text-sm max-sm:pt-2">
+            <span>
+              <strong>{TOUR_REASONS[problem]}</strong> Pesan dan perintah baru belum bisa dijawab.
+            </span>
+            <TourLink />
           </p>
         )}
       </Stage>

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import type { Health } from "@/agent/health";
 import { ServiceStatus } from "@/ui/service-status";
 import { StatusBadge } from "@/ui/status-badge";
@@ -28,6 +28,16 @@ it.each([
   const shown = show({ ...fine, status: "terbatas", checks: { ...fine.checks, llm } });
   expect(shown).toContain("Aplikasinya bisa dipakai, tetapi AI-nya sedang terbatas");
   expect(shown).toContain(text);
+});
+
+it("tayangan ulang ditawarkan selama ada yang bermasalah", () => {
+  const isOffered = (health: Health) => markupOf(ServiceStatus, { health, checkedAt: new Date() }).includes(`href="/tur"`);
+  expect(isOffered({ ...fine, status: "terbatas" })).toBe(false); // Fiturnya dimatikan.
+  vi.stubEnv("HAS_TOUR", "1");
+  onTestFinished(() => void vi.unstubAllEnvs());
+  expect(isOffered({ ...fine, status: "terbatas" })).toBe(true);
+  expect(isOffered({ ...fine, status: "gangguan" })).toBe(true);
+  expect(isOffered(fine)).toBe(false);
 });
 
 it("basis data mati: yang tidak bisa diperiksa disebut belum diketahui, bukan berjalan", () => {

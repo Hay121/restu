@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { tourReason } from "@/agent/llm/status";
 import { enterJudgeCode, JUDGE_STORE_ID } from "@/domain/demo/judge";
 import { createSandbox, purgeExpiredSandboxes, storeExists } from "@/domain/demo/sandbox";
 import { env } from "@/lib/env";
@@ -32,6 +33,10 @@ export async function POST(request: NextRequest) {
 async function enterSandbox(request: NextRequest) {
   const session = await readSession(request);
   if (session && (await storeExists(session.tenantId))) return goTo(stagePath(request.nextUrl.searchParams));
+
+  // Yang sudah tahu sebabnya menekan tombol yang sama dari halaman tayangan ulang, jadi tidak dialihkan lagi.
+  const reason = request.nextUrl.searchParams.has("sebab") ? null : await tourReason();
+  if (reason) return goTo(`/tur?sebab=${reason}`);
 
   const slot = {
     scope: `sandbox:${anonymousVisitorId(request)}`,

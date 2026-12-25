@@ -47,6 +47,16 @@ it.each([
 
 describe("halaman /tertunda", () => {
   it.each([
+    ["gangguan", true],
+    ["batas", true],
+    ["kode", false],
+  ])("alasan %s: menawarkan tayangan ulang? %s", async (reason, hasTour) => {
+    expect(await showPostponed(reason)).not.toContain("/tur"); // Fiturnya dimatikan.
+    vi.stubEnv("HAS_TOUR", "1");
+    expect((await showPostponed(reason)).includes(`href="/tur"`)).toBe(hasTour);
+  });
+
+  it.each([
     ["kode", "Kode Juri itu tidak cocok", true],
     ["kode-batas", "Terlalu banyak kode yang salah", false],
     ["batas", "Jatah toko demo dari jaringanmu habis", false],

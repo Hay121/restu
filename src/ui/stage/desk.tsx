@@ -5,6 +5,7 @@ import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { StageView } from "@/agent/trace/stage";
 import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { MissionBox } from "@/ui/mission-box";
+import { TourLink } from "@/ui/tour/tour-link";
 import type { CardApproval } from "./card-frame";
 import { DecidedCard, EarlierDecisions } from "./decided-card";
 import { DeskHead } from "./desk-head";
@@ -106,6 +107,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
         {lastDecided && <DecidedCard key={lastDecided.id} approval={lastDecided} ownerName={ownerName} isFresh={lastDecided.id === freshId} />}
         <div aria-live="polite">
           {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
+          {hasNews && run?.status === "failed" && <TourLink />}
           {!hasNews && !isTakenOver && approvals.length === 0 && (
             <p className="mt-3 text-tinta-2">
               {isLoading ? "Membuka data pelanggan…" : `Belum ada yang perlu kamu putuskan. ${stage.agent.isPaused ? "Restu sedang dijeda." : "Restu sedang berjaga."}`}
