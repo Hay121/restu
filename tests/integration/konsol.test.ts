@@ -3,7 +3,10 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readPulse, readShell } from "@/agent/console/shell";
 import { LlmUnavailableError } from "@/agent/llm/chain";
+import { release, replyAsOwner, takeOver } from "@/agent/runtime/control";
+import { listConversations } from "@/agent/runtime/conversations";
 import { startMission } from "@/agent/runtime/missions";
+import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import { GET as sync } from "@/app/api/sync/console/route";
 import { agentRuns, conversations, tenants } from "@/db/schema";
@@ -42,13 +45,31 @@ describe("kerangka konsol", () => {
     await askDiscount();
     const { conversationId } = await say("Halo, ada orang?");
     await inStore((tx) => tx.update(conversations).set({ status: "human" }).where(eq(conversations.id, conversationId)));
-    expect(await shell()).toMatchObject({ pending: [{ customerName: "Dimas Aryo", isQuestion: false }], needsYou: [{ customerName: "Sari Wulandari", isTakenOver: true }] });
+    expect(await shell()).toMatchObject({ pending: [{ customerName: "Dimas Aryo", isQuestion: false }], needsYou: [{ customerName: "Sari Wulandari", awaitsReply: true }] });
   });
 
   it("pesan yang gagal dijawab Restu ikut menunggu pemilik", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await work(await startRun("Halimun ada?"), { generate: () => Promise.reject(new LlmUnavailableError("utama: habis", "out_of_quota")) });
-    expect(await shell()).toMatchObject({ needsYou: [{ customerName: "Sari Wulandari", isTakenOver: false }] });
+    expect(await shell()).toMatchObject({ needsYou: [{ customerName: "Sari Wulandari", awaitsReply: false }] });
+  });
+
+  // Tidak ada yang memesan kurirnya sebelum percakapannya dikembalikan, jadi pemilik harus tahu.
+  it("pembayaran yang masuk selama percakapannya dipegang pemilik ikut menunggu pemilik", async () => {
+    const held = { tenantId: storeId(), conversationId: (await say("Halo", "Bu Ratna")).conversationId };
+    const chat = async () => (await inStore((tx) => listConversations(tx)))[0];
+    await takeOver(held);
+    await replyAsOwner({ ...held, text: "Halo juga", messagesSeen: 1 });
+    expect((await shell())?.needsYou).toEqual([]);
+    expect(await chat()).toMatchObject({ openTask: null });
+
+    await simulateStep(storeId(), { orderCode: "KTH-1012", step: "pay" });
+    expect((await shell())?.needsYou).toEqual([{ customerName: "Bu Ratna", awaitsReply: false }]);
+    expect(await chat()).toMatchObject({ activity: "idle", openTask: "Mengurus pembayaran KTH-1012" });
+
+    await release(held);
+    expect((await shell())?.needsYou).toEqual([]);
+    expect(await chat()).toMatchObject({ activity: "working" });
   });
 
   it("kosong bila tokonya sudah terhapus", async () => {

@@ -55,5 +55,5 @@ export function ConsoleShell({ shell, children }: { shell: Shell; children: Reac
   );
 }
 
-const needingSentence = ({ customerName, isTakenOver }: Shell["needsYou"][number]) =>
-  isTakenOver ? `${customerName} menunggu balasanmu.` : `Percakapan ${customerName} belum selesai.`;
+const needingSentence = ({ customerName, awaitsReply }: Shell["needsYou"][number]) =>
+  awaitsReply ? `${customerName} menunggu balasanmu.` : `Percakapan ${customerName} belum selesai.`;

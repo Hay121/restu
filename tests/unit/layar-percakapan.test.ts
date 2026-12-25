@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const row: ChatRow = {
-  id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle", stuckRunId: null, isAbandoned: false, needsYou: false,
+  id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle", openTask: null, stuckRunId: null, isAbandoned: false, needsYou: false,
   latest: { conversationId: "c1", sender: "agent", text: "Siap, Kak.", at: new Date("2026-12-25T07:01:00Z") },
 };
 
@@ -88,11 +88,13 @@ describe("pesanan pelanggannya", () => {
 });
 
 describe("kaki percakapan", () => {
-  const chat = { id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle" as const, newsRun: null, timeline: [] };
+  const chat = { id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle" as const, openTask: null, newsRun: null, timeline: [] };
   const footer = (change: Partial<typeof chat> | object = {}, isPaused = false) => textOf(markupOf(ChatFooter, { chat: { ...chat, ...change }, isPaused }));
 
   it("selama dipegang pemilik ada kotak balasan, tanpa itu ada keterangan siapa yang membalas", () => {
     expect(footer({ isTakenOver: true })).toMatch(/Balasanmu untuk Dimas Aryo .*Kirim balasan/);
+    expect(footer({ isTakenOver: true, openTask: "Mengurus pembayaran KTH-1012" })).toMatch(/Tertunda: mengurus pembayaran KTH-1012\. Kembalikan ke Restu supaya dilanjutkan\. .*Kirim balasan/);
+    expect(footer({ openTask: "Mengurus pembayaran KTH-1012" })).not.toContain("Tertunda"); // Sedang atau segera dikerjakan.
     expect(footer()).toContain("Restu yang membalas di sini. Ambil alih kalau kamu mau membalas sendiri.");
     expect(footer({ activity: "waiting" })).toContain("Restu melanjutkan sesudah kamu memutuskan kartunya.");
     expect(footer({}, true)).toContain("Restu sedang dijeda, jadi belum ada yang membalas. Ambil alih kalau kamu mau membalas sendiri.");

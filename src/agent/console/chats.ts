@@ -23,8 +23,9 @@ type Entry = { kind: "message"; id: string; sender: Message["sender"]; text: str
 export type ChatRow = Awaited<ReturnType<typeof listChats>>[number];
 export type ChatView = NonNullable<Awaited<ReturnType<typeof readChat>>>;
 
-// Percakapan yang harus diurus pemilik: dipegangnya sendiri dan belum dibalas, atau Restu berhenti sebelum selesai.
-export const isLeftToOwner = ({ isTakenOver, unanswered, activity }: Conversation) => (isTakenOver && unanswered.length > 0) || activity === "stuck";
+// Percakapan yang harus diurus pemilik: dipegangnya sendiri dan masih ada yang ditunggu, atau Restu berhenti sebelum selesai.
+export const isLeftToOwner = ({ isTakenOver, unanswered, openTask, activity }: Conversation) =>
+  (isTakenOver && (unanswered.length > 0 || openTask !== null)) || activity === "stuck";
 
 // Semua percakapan dengan pesan terakhirnya. Yang menunggu pemilik di atas, lalu yang terbaru.
 export async function listChats(tx: Tx, now = Date.now()) {

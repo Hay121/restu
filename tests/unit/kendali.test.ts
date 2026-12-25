@@ -17,7 +17,7 @@ const toolEvent = (change: Partial<ToolEvent>): ToolEvent => ({
   decision: null, approval: null, state: "running", problem: null, durationMs: null, args: {}, output: null, ...change,
 });
 const paused = { isPaused: true, blownBecause: null, level: "mandat" } as const;
-const conversation = (change: Partial<NonNullable<StageView["conversation"]>>) => ({ id: "c1", isTakenOver: false, unanswered: [], ...change });
+const conversation = (change: Partial<NonNullable<StageView["conversation"]>>) => ({ id: "c1", isTakenOver: false, unanswered: [], openTask: null, ...change });
 
 describe("status agen", () => {
   const show = (agent: StageView["agent"]) => textOf(markupOf(AgentSwitch, { agent, act: async () => null, className: "" }));
@@ -85,6 +85,13 @@ describe("balasan pemilik", () => {
     expect(shown).toContain("Kamu yang melayani Dimas Aryo");
     expect(shown).toContain("Kirim balasan");
     expect(shown).not.toContain("berjaga"); // Percakapannya sedang tidak dijaga Restu.
+    expect(shown).not.toContain("Tertunda");
+  });
+
+  it("menyebut pembayaran atau kiriman yang tertunda selama ia yang melayani", () => {
+    const openTask = "Mengurus kiriman KTH-1012";
+    expect(showDesk({ conversation: conversation({ isTakenOver: true, openTask }) })).toContain("Tertunda: mengurus kiriman KTH-1012. Kembalikan ke Restu supaya dilanjutkan.");
+    expect(showDesk({ conversation: conversation({ openTask }) })).not.toContain("Tertunda");
   });
 
   it("pelanggan lain yang menunggu ikut disebut, yang sedang dibuka tidak dua kali", () => {

@@ -4,13 +4,15 @@ import { User } from "lucide-react";
 import { useId, type SubmitEvent } from "react";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
+import { openTaskNote } from "./sentences";
 
 const QUOTES_SHOWN = 3; // Selebihnya tetap terbaca di percakapannya.
 
 type FormProps = { label: string; text: string; onText: (text: string) => void; onReply: (text: string) => Promise<string | null> };
 
 // Balasan pemilik sendiri, selama percakapannya ia ambil alih (PRD §7.5, S4).
-export const ReplyCard = ({ customerName, unanswered, ...form }: Omit<FormProps, "label"> & { customerName: string; unanswered: string[] }) => (
+type CardProps = Omit<FormProps, "label"> & { customerName: string; unanswered: string[]; openTask: string | null };
+export const ReplyCard = ({ customerName, unanswered, openTask, ...form }: CardProps) => (
   <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
     <h3 className="flex items-center gap-2 font-semibold text-manual">
       <User size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
@@ -21,6 +23,7 @@ export const ReplyCard = ({ customerName, unanswered, ...form }: Omit<FormProps,
         “{message}”
       </p>
     ))}
+    {openTask && <p className="mt-1 text-sm">{openTaskNote(openTask, true)}</p>}
     <div className="mt-3">
       <ReplyForm label="Balasanmu" {...form} />
     </div>

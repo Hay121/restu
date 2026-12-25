@@ -33,7 +33,7 @@ export async function listConversations(tx: Tx, now = Date.now()) {
     .where(ne(conversations.status, "closed"))
     .orderBy(customers.displayName);
   const runs = await tx
-    .select({ conversationId: agentRuns.conversationId, status: agentRuns.status, lockedUntil: agentRuns.lockedUntil, createdAt: agentRuns.createdAt })
+    .select({ conversationId: agentRuns.conversationId, status: agentRuns.status, goal: agentRuns.goal, lockedUntil: agentRuns.lockedUntil, createdAt: agentRuns.createdAt })
     .from(agentRuns)
     .where(inArray(agentRuns.status, ["queued", "running", "waiting_approval"]));
   const messages = await listUnansweredMessages(tx);
@@ -45,6 +45,7 @@ export async function listConversations(tx: Tx, now = Date.now()) {
     const run = here.find((one) => one.status !== "queued") ?? here[0];
     const unanswered = messages.filter(({ conversationId }) => conversationId === id);
     const stuckEvent = stuckEvents.find(({ conversationId }) => conversationId === id);
+    const openEvent = here.find((one) => one.status === "queued") ?? stuckEvent;
     const service = { isStopped: isTakenOver || store?.isPaused === true, isBlocked, isEventStuck: stuckEvent !== undefined };
     const { activity, heldUntil } = situationOf(run, unanswered, service);
     return {
@@ -54,6 +55,9 @@ export async function listConversations(tx: Tx, now = Date.now()) {
       isTakenOver,
       unanswered: unanswered.map(({ body }) => body),
       activity,
+      // Pembayaran atau kiriman yang belum diurus, misalnya "Mengurus pembayaran KTH-1016". Selama percakapannya dipegang
+      // pemilik, tidak ada yang mengurusnya.
+      openTask: openEvent?.goal ?? null,
       stuckRunId: stuckEvent?.id ?? null, // Pembayaran atau kiriman yang belum selesai diurus.
       isAbandoned: heldUntil !== undefined && heldUntil < now,
     };

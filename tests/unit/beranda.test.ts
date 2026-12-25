@@ -87,13 +87,29 @@ describe("yang sedang berjalan", () => {
   it("percakapan di tanganmu menyebut siapa yang masih menunggu, dan pesan terakhirnya", () => {
     const html = markupOf(HeldList, {
       chats: [
-        { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, unanswered: ["Halo?", "Kak?"] },
-        { id: "c2", customerName: "Lia Kusuma", isTakenOver: true, unanswered: [] },
-        { id: "c3", customerName: "Bu Ratna", isTakenOver: false, unanswered: ["Ada diskon?"] },
-        { id: "c4", customerName: "Fajar Nugroho", isTakenOver: false, unanswered: [] },
+        { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, unanswered: ["Halo?", "Kak?"], openTask: null },
+        { id: "c2", customerName: "Lia Kusuma", isTakenOver: true, unanswered: [], openTask: null },
+        { id: "c3", customerName: "Bu Ratna", isTakenOver: false, unanswered: ["Ada diskon?"], openTask: null },
       ],
     });
-    expect(textOf(html)).toMatch(/Sari Wulandari menunggu balasanmu Kak\? .*Lia Kusuma sudah kamu balas .*Bu Ratna belum selesai Ada diskon\? .*Fajar Nugroho belum selesai Ada pembayaran atau kiriman yang belum diurus Restu\./);
+    expect(textOf(html)).toMatch(/Sari Wulandari menunggu balasanmu Kak\? .*Lia Kusuma sudah kamu balas .*Bu Ratna belum selesai Ada diskon\?/);
     expect(html).toContain('href="/percakapan/c1"');
+  });
+
+  it("pembayaran atau kiriman yang belum diurus disebut, walau pesannya sudah dibalas", () => {
+    const openTask = "Mengurus pembayaran KTH-1012";
+    const html = markupOf(HeldList, {
+      chats: [
+        { id: "c1", customerName: "Fajar Nugroho", isTakenOver: false, unanswered: [], openTask },
+        { id: "c2", customerName: "Bu Ratna", isTakenOver: true, unanswered: [], openTask },
+        { id: "c3", customerName: "Sari Wulandari", isTakenOver: true, unanswered: ["Halo?"], openTask },
+      ],
+    });
+    expect(textOf(html).split("KTH-1012").map((part) => part.trim())).toEqual([
+      "Fajar Nugroho belum selesai Belum selesai: mengurus pembayaran",
+      ". Bu Ratna menunggu kamu kembalikan Tertunda: mengurus pembayaran",
+      ". Kembalikan ke Restu supaya dilanjutkan. Sari Wulandari menunggu balasanmu Tertunda: mengurus pembayaran",
+      ". Kembalikan ke Restu supaya dilanjutkan.",
+    ]);
   });
 });

@@ -1,5 +1,6 @@
 import type { ActiveRun } from "@/agent/trace/runs";
 import { formatMoment } from "@/lib/time";
+import { openTaskNote } from "@/ui/stage/sentences";
 import { ConsoleLink } from "./link";
 
 type Row = { key: string; href: string; title: string; state: string; needsYou?: boolean; text?: string };
@@ -19,19 +20,19 @@ export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) =>
     <p className="mt-2 text-tinta-2">Tidak ada yang sedang dikerjakan. Restu mulai begitu ada pesan pelanggan atau perintahmu.</p>
   );
 
-type HeldChat = { id: string; customerName: string; isTakenOver: boolean; unanswered: string[] };
+type HeldChat = { id: string; customerName: string; isTakenOver: boolean; unanswered: string[]; openTask: string | null };
 
-// Percakapan yang tidak akan dilanjutkan Restu: yang dipegang pemilik, dan yang berhenti sebelum selesai. Yang berhenti bisa
-// tanpa pesan yang menunggu, karena yang belum diurus sebuah pembayaran atau kiriman.
+// Percakapan yang tidak akan dilanjutkan Restu: yang dipegang pemilik, dan yang berhenti sebelum selesai. Yang belum diurus
+// bisa juga sebuah pembayaran atau kiriman, tanpa pesan yang menunggu.
 export const HeldList = ({ chats }: { chats: HeldChat[] }) => (
   <Rows
-    rows={chats.map(({ id, customerName, isTakenOver, unanswered }) => ({
+    rows={chats.map(({ id, customerName, isTakenOver, unanswered, openTask }) => ({
       key: id,
       href: `/percakapan/${id}`,
       title: customerName,
-      state: !isTakenOver ? "belum selesai" : unanswered.length > 0 ? "menunggu balasanmu" : "sudah kamu balas",
-      needsYou: !isTakenOver || unanswered.length > 0,
-      text: unanswered.at(-1) ?? (isTakenOver ? undefined : "Ada pembayaran atau kiriman yang belum diurus Restu."),
+      state: !isTakenOver ? "belum selesai" : unanswered.length > 0 ? "menunggu balasanmu" : openTask ? "menunggu kamu kembalikan" : "sudah kamu balas",
+      needsYou: !isTakenOver || unanswered.length > 0 || openTask !== null,
+      text: openTask ? openTaskNote(openTask, isTakenOver) : unanswered.at(-1),
     }))}
   />
 );

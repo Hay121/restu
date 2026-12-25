@@ -17,7 +17,7 @@ const calm: Shell = {
   pending: [],
   needsYou: [],
 };
-const held = { customerName: "Sari Wulandari", isTakenOver: true };
+const held = { customerName: "Sari Wulandari", awaitsReply: true };
 const markup = (change: Partial<Shell> = {}) => markupOf(ConsoleShell, { shell: { ...calm, ...change }, children: "ISI HALAMAN" });
 const partOf = (html: string, start: string, end: string) => {
   const from = html.indexOf(start);
@@ -43,7 +43,7 @@ describe("navigasi konsol", () => {
 
   it("menghitung yang menunggu pemilik, dengan sebutannya untuk pembaca layar", () => {
     const pending = [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, card }];
-    const html = markup({ pending, needsYou: [held, { customerName: "Lia Kusuma", isTakenOver: false }] });
+    const html = markup({ pending, needsYou: [held, { customerName: "Lia Kusuma", awaitsReply: false }] });
     expect(bottomNav(html)).toBe("Beranda Restu 1 menunggu keputusanmu Chat 2 menunggu kamu Pesanan Misi");
     expect(sideNav(html)).toContain("Percakapan 2 menunggu kamu");
     expect(textOf(html)).toContain("Sari Wulandari menunggu balasanmu. Percakapan Lia Kusuma belum selesai.");

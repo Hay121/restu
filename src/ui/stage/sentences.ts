@@ -10,6 +10,12 @@ export const askingLine = ({ customerName, isQuestion }: Pick<CardApproval, "cus
 export const askingSentence = ({ card: { title }, ...approval }: Pick<CardApproval, "customerName" | "isQuestion" | "card">) =>
   approval.isQuestion ? `${askingLine(approval)}: ${title}` : `${askingLine(approval)}: ${title.charAt(0).toLowerCase()}${title.slice(1)}.`;
 
+// Pembayaran atau kiriman yang belum diurus Restu. task: tujuan run-nya, misalnya "Mengurus pembayaran KTH-1016".
+export function openTaskNote(task: string, isTakenOver: boolean): string {
+  const what = `${task.charAt(0).toLowerCase()}${task.slice(1)}`;
+  return isTakenOver ? `Tertunda: ${what}. Kembalikan ke Restu supaya dilanjutkan.` : `Belum selesai: ${what}.`;
+}
+
 // Kabar selama agen dijeda. blownBecause hanya terisi bila yang menjeda sekring, bukan pemilik.
 export function pausedNote({ blownBecause }: Pick<StageView["agent"], "blownBecause">): string {
   if (blownBecause) return `Sekring putus, jadi Restu berhenti di seluruh toko. ${blownBecause}`;
