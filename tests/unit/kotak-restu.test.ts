@@ -78,7 +78,7 @@ describe("riwayat keputusan", () => {
 
   it.each([
     ["waktunya habis", { status: "expired" as const }, "Dimas Aryo, waktunya habis 25 Des 2026", "Waktu habis. Aksi dibatalkan dengan aman."],
-    ["ditarik", { status: "cancelled" as const }, "Dimas Aryo, dibatalkan 25 Des 2026", "Dibatalkan, karena Restu dihentikan lebih dulu."],
+    ["ditarik", { status: "cancelled" as const }, "Dimas Aryo, dibatalkan 25 Des 2026", "Dibatalkan sebelum diputuskan, jadi tidak ada yang dikerjakan."],
     ["pertanyaan yang dijawab", { isQuestion: true, change: "Boleh, pakai pita" }, "Dimas Aryo, dijawab lewat web 25 Des 2026", "Jawabanmu: Boleh, pakai pita"],
   ])("%s: tidak dicap", (_case, change, when, text) => {
     const shown = textOf(show({ outcome: null, ...change }));

@@ -80,5 +80,5 @@ function outcomeOf(approval: Approval, result: ToolResult | undefined, isRunOver
   if (result?.ok) return { isDone: true, text: isQuestion(approval) ? "Restu sudah membaca jawabanmu." : describeCall(toolName, finalArgs ?? args, result.data) };
   if (result?.error.code === "STALE") return { isDone: false, text: "Keadaannya sudah berubah sejak kartu ini dibuat, jadi tidak dikerjakan." };
   if (result) return { isDone: false, text: "Belum berhasil dikerjakan karena ada gangguan." };
-  return isRunOver ? { isDone: false, text: "Tidak dikerjakan, karena Restu dihentikan lebih dulu." } : null;
+  return isRunOver ? { isDone: false, text: "Tidak dikerjakan, karena pekerjaannya berhenti lebih dulu." } : null;
 }

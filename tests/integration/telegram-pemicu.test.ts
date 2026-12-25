@@ -76,7 +76,7 @@ it.each<[string, () => Promise<unknown>]>([
   await syncTelegram(storeId());
   await pressIt();
   await scheduled.mock.lastCall?.[0]();
-  expect(telegram.messages).toMatchObject([{ text: expect.stringContaining("Dibatalkan, karena Restu dihentikan"), buttons: [] }]);
+  expect(telegram.messages).toMatchObject([{ text: expect.stringContaining("Dibatalkan sebelum diputuskan"), buttons: [] }]);
 });
 
 it("selama fiturnya mati tidak ada yang dijadwalkan selain agennya", async () => {

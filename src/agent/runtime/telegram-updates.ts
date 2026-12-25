@@ -22,7 +22,7 @@ const OUTCOMES: Partial<Record<Approval["status"], Reply>> = {
   approved: { text: "Direstui. Restu melanjutkan." },
   rejected: { text: "Ditolak. Restu melanjutkan tanpa aksi ini." },
   expired: { text: "Waktunya sudah habis, jadi tidak ada yang dikerjakan.", isAlert: true },
-  cancelled: { text: "Kartunya sudah dibatalkan, karena Restu dihentikan lebih dulu.", isAlert: true },
+  cancelled: { text: "Kartunya sudah dibatalkan sebelum diputuskan, jadi tidak ada yang dikerjakan.", isAlert: true },
 };
 
 // Satu kabar dari Telegram. Tidak ada yang menunggu hasilnya, jadi galatnya hanya dicatat.

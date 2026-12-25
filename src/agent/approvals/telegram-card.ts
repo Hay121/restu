@@ -62,7 +62,7 @@ const isProposal = ({ kind }: Approval) => kind === "mandate_change"; // Naik Ke
 function verdictOf(approval: Approval): string {
   const { status, decidedAt, decidedVia } = approval;
   if (status === "expired") return `Waktunya habis sebelum diputuskan, jadi ${isProposal(approval) ? "batasnya tetap" : "tidak ada yang dikerjakan"}.`;
-  if (!decidedAt || status === "cancelled") return "Dibatalkan, karena Restu dihentikan lebih dulu.";
+  if (!decidedAt || status === "cancelled") return "Dibatalkan sebelum diputuskan, jadi tidak ada yang dikerjakan.";
 
   const isAnswer = isQuestion(approval), isRejected = status === "rejected";
   const verb = isAnswer ? (isRejected ? "Dilewati" : "Dijawab") : isRejected ? "Ditolak" : "Direstui";

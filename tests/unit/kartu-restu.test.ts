@@ -199,7 +199,7 @@ describe("kartu yang sudah diputuskan", () => {
 
   it.each([
     ["kedaluwarsa", "expired", "Waktu habis. Aksi dibatalkan dengan aman."],
-    ["dibatalkan", "cancelled", "Dibatalkan, karena Restu dihentikan lebih dulu."],
+    ["dibatalkan", "cancelled", "Dibatalkan sebelum diputuskan, jadi tidak ada yang dikerjakan."],
   ] as const)("%s: tidak dicap, karena pemilik tidak memutuskan apa pun", (_case, status, text) => {
     const shown = show([decided({ status })]);
     expect(shown).toContain(text);

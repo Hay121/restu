@@ -110,7 +110,7 @@ it("yang disetujui tetapi tidak jadi dikerjakan menyebut sebabnya", async () => 
   await decide({ kind: "approve" });
   await inStore((tx) => tx.update(tenants).set({ agentPaused: true }));
   await stopped.resume();
-  expect((await cards())[0]?.outcome).toEqual({ isDone: false, text: "Tidak dikerjakan, karena Restu dihentikan lebih dulu." });
+  expect((await cards())[0]?.outcome).toEqual({ isDone: false, text: "Tidak dikerjakan, karena pekerjaannya berhenti lebih dulu." });
 });
 
 it("pesan susulan pelanggan ikut tampil di kartunya", async () => {

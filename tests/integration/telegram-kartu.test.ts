@@ -94,7 +94,7 @@ describe("mengikuti kartunya", () => {
     ["diubah di web", () => decide({ kind: "approve", value: 15 }), "Kamu mengubahnya jadi 15%."],
     ["ditolak di web", () => decide({ kind: "reject" }), "Ditolak lewat web"],
     ["kedaluwarsa", () => withdrawApprovals(storeId(), addMinutes(new Date(), 999)), "Waktunya habis"],
-    ["dicabut karena Restu dijeda", () => pauseAgent(storeId()), "Dibatalkan, karena Restu dihentikan"],
+    ["dicabut karena Restu dijeda", () => pauseAgent(storeId()), "Dibatalkan sebelum diputuskan"],
   ])("yang %s berubah menjadi hasilnya, tanpa tombol", async (_case, change, verdict) => {
     await linkAndAsk();
     await change();

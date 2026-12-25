@@ -16,7 +16,7 @@ const NEXT: Texts = {
   edited_approved: "Direstui. Restu melanjutkan.",
   rejected: "Ditolak. Restu akan menawarkan pilihan lain ke pelanggan.",
   expired: "Waktu habis. Aksi dibatalkan dengan aman.",
-  cancelled: "Dibatalkan, karena Restu dihentikan lebih dulu.",
+  cancelled: "Dibatalkan sebelum diputuskan, jadi tidak ada yang dikerjakan.",
 };
 const QUESTION_LABEL: Texts = { ...LABEL, approved: "Dijawab", rejected: "Dilewati" };
 const QUESTION_NEXT: Texts = {

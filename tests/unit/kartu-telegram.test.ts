@@ -142,7 +142,7 @@ describe("kartu yang sudah selesai", () => {
     ["diubah di web", { status: "edited_approved", decidedVia: "web", finalArgs: { percent: 15 } }, "Direstui lewat web pukul 14.15 WIB.\nKamu mengubahnya jadi 15%.\nRestu melanjutkan."],
     ["ditolak", { status: "rejected", decidedVia: "telegram" }, "Ditolak lewat Telegram pukul 14.15 WIB.\nRestu melanjutkan tanpa aksi ini."],
     ["kedaluwarsa", { status: "expired" }, "Waktunya habis sebelum diputuskan, jadi tidak ada yang dikerjakan."],
-    ["dibatalkan", { status: "cancelled" }, "Dibatalkan, karena Restu dihentikan lebih dulu."],
+    ["dibatalkan", { status: "cancelled" }, "Dibatalkan sebelum diputuskan, jadi tidak ada yang dikerjakan."],
   ])("%s: hasilnya saja, tanpa tombol dan tanpa tulisan pelanggan", (_case, change, verdict) => {
     expect(show({ ...change, decidedAt })).toEqual({ text: `Kopi Tetangga\nBeri diskon 20% untuk pesanan KTH-1016\n\n${verdict}`, buttons: [] });
   });

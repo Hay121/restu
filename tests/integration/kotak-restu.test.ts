@@ -89,7 +89,7 @@ describe("riwayat keputusan", () => {
       await tx.insert(approvals).values({ tenantId, runId: run?.id ?? "", callId: "p1", toolName: "send_customer_message", args: {}, ruleId: "UJI", policyReason: "Uji.", card, ...answer });
     });
     expect(await decided()).toMatchObject([
-      { customerId: null, customerName: null, conversationId: null, outcome: { isDone: false, text: "Tidak dikerjakan, karena Restu dihentikan lebih dulu." } },
+      { customerId: null, customerName: null, conversationId: null, outcome: { isDone: false, text: "Tidak dikerjakan, karena pekerjaannya berhenti lebih dulu." } },
       { customerName: "Dimas Aryo" },
     ]);
   });
