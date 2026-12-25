@@ -6,6 +6,7 @@ import { controlOf, isRanged, RANGES, sentenceOf, zonesOf, type ActionRow as Row
 
 type Props = { row: Row; settings: OwnerSettings; saved: OwnerSettings; onChange: (settings: OwnerSettings) => void };
 
+const CHOICES: Partial<Record<Action, Control[]>> = { send_customer_message: ["auto", "ask"], send_bulk_messages: ["ask", "deny"] };
 const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
   send_customer_message: {
     auto: "Restu membalas pelanggan yang menulis dalam 24 jam terakhir.",
@@ -16,6 +17,11 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
     auto: "Restu mencatat pesanan dan menyisihkan stoknya sendiri. Belum ada yang ditagih.",
     ask: "Setiap draf menunggu restumu.",
     deny: "Restu tidak mencatat pesanan, jadi juga tidak bisa menagih.",
+  },
+  send_bulk_messages: {
+    auto: "",
+    ask: "Restu menyiapkan pesannya, misalnya pengingat bayar. Kamu membaca semuanya dulu di satu Kartu Restu, di tingkat mana pun.",
+    deny: "Restu hanya melaporkan siapa yang perlu dihubungi. Kamu yang menghubunginya sendiri.",
   },
 };
 const NOTE: Partial<Record<Action, { text: string; when: Control[] }>> = {
@@ -29,7 +35,8 @@ const NOTE: Partial<Record<Action, { text: string; when: Control[] }>> = {
 export function ActionRow({ row, settings, saved, onChange }: Props) {
   const { name, label, waitsAt } = row;
   const control = controlOf(row, settings);
-  const isHeldByLevel = waitsAt.includes(settings.autonomy_level);
+  const choices = CHOICES[name] ?? ["auto", "ask", "deny"];
+  const isHeldByLevel = choices.includes("auto") && waitsAt.includes(settings.autonomy_level);
   const note = NOTE[name];
   return (
     <li className="border-t border-garis py-5">
@@ -37,6 +44,7 @@ export function ActionRow({ row, settings, saved, onChange }: Props) {
         <legend className="float-left mr-4 min-h-11 content-center text-lg font-semibold">{label}</legend>
         <Choices
           name={name}
+          choices={choices}
           control={control}
           isHeldByLevel={isHeldByLevel}
           onChoose={(choice) => onChange({ ...settings, actions: { ...settings.actions, [name]: choice } })}
@@ -55,10 +63,9 @@ export function ActionRow({ row, settings, saved, onChange }: Props) {
   );
 }
 
-type ChoicesProps = { name: Action; control: Control; isHeldByLevel: boolean; onChoose: (choice: Control) => void };
+type ChoicesProps = { name: Action; choices: Control[]; control: Control; isHeldByLevel: boolean; onChoose: (choice: Control) => void };
 
-function Choices({ name, control, isHeldByLevel, onChoose }: ChoicesProps) {
-  const choices: Control[] = name === "send_customer_message" ? ["auto", "ask"] : ["auto", "ask", "deny"];
+function Choices({ name, choices, control, isHeldByLevel, onChoose }: ChoicesProps) {
   return (
     <div className="flex overflow-hidden rounded-m border border-garis-kuat bg-permukaan max-sm:clear-both sm:ml-auto sm:w-fit">
       {choices.map((choice) => {

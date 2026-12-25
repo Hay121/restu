@@ -10,6 +10,7 @@ const NAME: Record<Action, string> = {
   create_payment_link: "Tagihan",
   book_courier: "Memesan kurir",
   issue_refund: "Refund",
+  send_bulk_messages: "Mengirim pesan massal",
 };
 
 const upTo = (limit: number, format: (value: number) => string) => (limit > 0 ? `sampai ${format(limit)}` : null);
@@ -28,7 +29,7 @@ export function describeLimits(mandate: Mandate, scope: RunScope): string {
   const lines = ACTIONS.filter(isUsable).flatMap((action) => {
     const tool = findTool(action);
     const standing = tool && standingRule(tool, mandate);
-    if (standing?.kind === "DENY") return [`${NAME[action]} tidak diizinkan pemilik. Kalau pelanggan memintanya, jelaskan dengan sopan bahwa kamu tidak bisa.`];
+    if (standing?.kind === "DENY") return [`${NAME[action]} tidak diizinkan pemilik. Kalau diminta, jelaskan dengan sopan bahwa kamu tidak bisa.`];
     if (standing || limits[action] === null) return [`${NAME[action]} selalu menunggu restu.`];
     return limits[action] ? [`${NAME[action]} ${limits[action]} boleh kamu kerjakan sendiri. Di atas itu menunggu restu.`] : [];
   });

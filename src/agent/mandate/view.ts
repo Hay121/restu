@@ -1,10 +1,10 @@
 import { desc } from "drizzle-orm";
 import { mandates, mandateVersions } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
-import { countMessages, countRefunds, countRuns, sumDiscounts } from "../../domain/store/usage.ts";
+import { countBulkMessages, countMessages, countRefunds, countRuns, sumDiscounts } from "../../domain/store/usage.ts";
 import { formatWib } from "../../lib/time.ts";
 import { standingRule } from "../policy/engine.ts";
-import { ACTIONS, ALL_AUTO, LEVELS, ownerSettingsOf, parseMandate, type Action, type OwnerSettings } from "../policy/mandate.ts";
+import { ACTIONS, DEFAULT_ACTIONS, LEVELS, ownerSettingsOf, parseMandate, type Action, type OwnerSettings } from "../policy/mandate.ts";
 import { findTool } from "../tools/registry.ts";
 import { changesBetween } from "./changes.ts";
 
@@ -28,6 +28,7 @@ export async function readMandate(tx: Tx, now = new Date()) {
       agent_messages_per_conversation_per_hour: await countMessages(tx, now),
       discount_total_per_day_idr: await sumDiscounts(tx, now),
       refunds_per_day: await countRefunds(tx, now),
+      bulk_recipients_per_day: await countBulkMessages(tx, now),
       runs_per_day: await countRuns(tx, now),
     },
     actions: ACTIONS.map(readAction),
@@ -48,6 +49,6 @@ export async function readMandate(tx: Tx, now = new Date()) {
 function readAction(name: Action) {
   const tool = findTool(name);
   if (!tool) throw new Error(`Tool ${name} tidak ada.`);
-  const waitsAt = LEVELS.filter((level) => standingRule(tool, { autonomy_level: level, actions: ALL_AUTO }) !== null);
+  const waitsAt = LEVELS.filter((level) => standingRule(tool, { autonomy_level: level, actions: DEFAULT_ACTIONS }) !== null);
   return { name, label: tool.label, waitsAt };
 }

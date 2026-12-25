@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { MandateView } from "@/agent/mandate/view";
 import { decide, standingRule } from "@/agent/policy/engine";
-import { ACTIONS, ALL_AUTO, LEVELS, ownerSettingsOf, parseMandate, type Action, type OwnerSettings } from "@/agent/policy/mandate";
+import { ACTIONS, DEFAULT_ACTIONS, LEVELS, ownerSettingsOf, parseMandate, type Action, type OwnerSettings } from "@/agent/policy/mandate";
 import { discountRule, orderRule, refundRule } from "@/agent/policy/rules";
 import { findTool, TOOLS } from "@/agent/tools/registry";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
@@ -18,7 +18,7 @@ const toolNamed = (name: Action) => {
 };
 const actions = ACTIONS.map((name) => {
   const tool = toolNamed(name);
-  return { name, label: tool.label, waitsAt: LEVELS.filter((level) => standingRule(tool, { autonomy_level: level, actions: ALL_AUTO }) !== null) };
+  return { name, label: tool.label, waitsAt: LEVELS.filter((level) => standingRule(tool, { autonomy_level: level, actions: DEFAULT_ACTIONS }) !== null) };
 });
 const bundled = ownerSettingsOf(parseMandate(DEFAULT_MANDATE));
 const rowOf = (name: Action) => actions.find((action) => action.name === name) ?? actions[0]!;
@@ -65,7 +65,7 @@ describe("yang tampil di halaman sama dengan yang ditegakkan", () => {
 it("tiap aksi yang mengubah data atau uang bisa diatur, kecuali yang memang selalu bertanya atau menyerahkan ke pemilik", () => {
   const adjustable = new Set<string>(ACTIONS);
   const others = TOOLS.filter(({ name, risk }) => !["read", "meta"].includes(risk) && !adjustable.has(name));
-  expect(others.map(({ name }) => name)).toEqual(["send_bulk_messages", "ask_owner", "handover_to_human"]);
+  expect(others.map(({ name }) => name)).toEqual(["ask_owner", "handover_to_human"]);
 });
 
 describe("kalimat ambangnya", () => {
@@ -98,7 +98,7 @@ describe("halamannya", () => {
   const view: MandateView = {
     version: 2,
     settings: bundled,
-    usage: { agent_messages_per_conversation_per_hour: 3, discount_total_per_day_idr: 23_700, refunds_per_day: 0, runs_per_day: 12 },
+    usage: { agent_messages_per_conversation_per_hour: 3, discount_total_per_day_idr: 23_700, refunds_per_day: 0, bulk_recipients_per_day: 2, runs_per_day: 12 },
     actions,
     history: [
       { version: 2, time: "25 Des 2026, 01.20 WIB", isByOwner: true, changes: ["Diskon otomatis: 5% jadi 10%"] },
@@ -137,6 +137,15 @@ describe("halamannya", () => {
     }
   });
 
+  it("pesan massal tidak punya pilihan Otomatis, dan itu bukan karena tingkatnya", () => {
+    const html = htmlOf({ autonomy_level: "mandat" });
+    const bulk = choicesOf(html, "send_bulk_messages");
+    expect(bulk.map((tag) => tag.match(/value="(\w+)"/)?.[1])).toEqual(["ask", "deny"]);
+    expect(checkedIn(bulk)).toEqual(["ask"]);
+    expect(textOf(html)).not.toContain("Di tingkat Mandat, aksi ini selalu minta restu.");
+    expect(textOf(html)).toContain("6 dari 7 aksi bisa otomatis");
+  });
+
   it("mengirim pesan tidak punya pilihan Dilarang", () => {
     expect(choicesOf(htmlOf(), "send_customer_message")).toHaveLength(2);
     expect(choicesOf(htmlOf(), "issue_refund")).toHaveLength(3);
@@ -145,13 +154,13 @@ describe("halamannya", () => {
   const slidersIn = (html: string) => [...html.matchAll(/aria-valuetext="([^"]+)"/g)].map(([, value]) => value);
 
   it("tiap sekring punya batas yang bisa digeser dan pemakaiannya", () => {
-    expect(slidersIn(htmlOf()).slice(-4)).toEqual(["30 pesan", "Rp500.000", "5 kali", "500 kali"]);
+    expect(slidersIn(htmlOf()).slice(-5)).toEqual(["30 pesan", "Rp500.000", "5 kali", "100 pesan", "500 kali"]);
     const shown = textOf(htmlOf());
-    for (const text of ["Terbanyak satu jam ini: 3 pesan", "Hari ini: Rp23.700", "Hari ini: 0 kali", "Hari ini: 12 kali"]) expect(shown).toContain(text);
+    for (const text of ["Terbanyak satu jam ini: 3 pesan", "Hari ini: Rp23.700", "Hari ini: 0 kali", "Hari ini: 2 pesan", "Hari ini: 12 kali"]) expect(shown).toContain(text);
   });
 
   it("penggeser batas otomatis hanya ada selama batas itu berpengaruh", () => {
-    const limitsIn = (html: string) => slidersIn(html).slice(0, -4);
+    const limitsIn = (html: string) => slidersIn(html).slice(0, -5);
     expect(limitsIn(htmlOf())).toEqual(["10%", "30%", "Rp2.000.000", "Rp5.000", "Rp0", "30 menit"]);
     expect(limitsIn(htmlOf({ autonomy_level: "pantau" }))).toEqual(["30%", "30 menit"]);
     expect(limitsIn(htmlOf({ actions: { ...bundled.actions, apply_discount: "deny" } }))).toEqual(["Rp2.000.000", "Rp5.000", "Rp0", "30 menit"]);

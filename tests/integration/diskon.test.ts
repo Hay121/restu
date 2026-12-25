@@ -1,6 +1,6 @@
 import { eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { ALL_AUTO } from "@/agent/policy/mandate";
+import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import { auditLog, orders, products } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { setDiscount } from "@/domain/orders/discount";
@@ -276,8 +276,8 @@ describe("diskon lama di tagihan pengganti", () => {
   });
 
   it.each([
-    ["pemilik ingin memutuskan setiap diskon", { actions: { ...ALL_AUTO, apply_discount: "ask" as const } }],
-    ["pemilik melarang diskon", { actions: { ...ALL_AUTO, apply_discount: "deny" as const } }],
+    ["pemilik ingin memutuskan setiap diskon", { actions: { ...DEFAULT_ACTIONS, apply_discount: "ask" as const } }],
+    ["pemilik melarang diskon", { actions: { ...DEFAULT_ACTIONS, apply_discount: "deny" as const } }],
   ])("dilepas bila %s", async (_case, change) => {
     await askForDiscount(8);
     await setMandate(change);

@@ -18,6 +18,7 @@ const describe = ({ autonomy_level, actions, discount, order, refund, shipping, 
   "Sekring pesan per jam": `${breaker.agent_messages_per_conversation_per_hour} pesan`,
   "Sekring diskon per hari": formatRupiah(breaker.discount_total_per_day_idr),
   "Sekring refund per hari": `${breaker.refunds_per_day} kali`,
+  "Sekring pesan massal per hari": `${breaker.bulk_recipients_per_day} pesan`,
   "Sekring kerja per hari": `${breaker.runs_per_day} kali`,
 });
 

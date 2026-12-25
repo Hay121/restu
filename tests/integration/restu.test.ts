@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { decideApproval, withdrawApprovals } from "@/agent/approvals/decide";
-import { ALL_AUTO } from "@/agent/policy/mandate";
+import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import { handleOpenCalls } from "@/agent/runtime/calls";
 import { appendStep, type RunRef } from "@/agent/runtime/history";
 import { acquireLock } from "@/agent/runtime/locks";
@@ -178,7 +178,7 @@ describe("kartu yang lewat waktunya", () => {
   // Kalau permintaan maafnya juga perlu restu, kartunya bisa beranak tanpa henti.
   it.each([
     ["di tingkat Pantau", { autonomy_level: "pantau" }],
-    ["bila pemilik ingin membaca setiap pesan dulu", { actions: { ...ALL_AUTO, send_customer_message: "ask" } }],
+    ["bila pemilik ingin membaca setiap pesan dulu", { actions: { ...DEFAULT_ACTIONS, send_customer_message: "ask" } }],
   ] as const)("%s selesai begitu saja, tanpa pesan dan tanpa kartu baru", async (_case, change) => {
     await setMandate(change);
     const run = await startRun("Halimun ada?");

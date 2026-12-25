@@ -8,6 +8,7 @@ export const LEVELS = ["pantau", "dampingi", "mandat"] as const;
 
 // Matriks aksi di halaman Batas Kuasa. auto: mengikuti tingkat dan ambangnya. Dua yang lain hanya bisa memperketat.
 // Mengirim pesan tidak bisa dilarang: untuk menghentikan agen ada Jeda, dan untuk satu percakapan ada Ambil alih.
+// Pesan massal tidak punya auto, karena selalu perlu restu (MND-BULK).
 const choice = z.enum(["auto", "ask", "deny"]);
 const actionsSchema = z.object({
   send_customer_message: z.enum(["auto", "ask"]),
@@ -16,16 +17,27 @@ const actionsSchema = z.object({
   create_payment_link: choice,
   book_courier: choice,
   issue_refund: choice,
+  send_bulk_messages: z.enum(["ask", "deny"]),
 });
-export type Action = keyof z.output<typeof actionsSchema>;
+type Actions = z.output<typeof actionsSchema>;
+export type Action = keyof Actions;
 export const ACTIONS = Object.keys(actionsSchema.shape) as Action[];
-export const ALL_AUTO = Object.fromEntries(ACTIONS.map((action) => [action, "auto"])) as Record<Action, "auto">;
+// Pilihan bawaan, sekaligus yang paling longgar untuk tiap aksi.
+export const DEFAULT_ACTIONS: Actions = {
+  send_customer_message: "auto",
+  upsert_draft_order: "auto",
+  apply_discount: "auto",
+  create_payment_link: "auto",
+  book_courier: "auto",
+  issue_refund: "auto",
+  send_bulk_messages: "ask",
+};
 
 // Batas Kuasa satu toko (PRD §5.5). Isinya jsonb, jadi bentuknya diperiksa setiap kali dibaca.
 const mandateSchema = z.object({
   autonomy_level: z.enum(LEVELS),
-  // Aksi yang belum ada di versi lama mengikuti tingkat dan ambangnya, seperti sebelum matriks ini ada.
-  actions: actionsSchema.partial().prefault({}).transform((saved) => ({ ...ALL_AUTO, ...saved })),
+  // Aksi yang belum ada di versi lama memakai bawaannya, seperti sebelum matriks ini ada.
+  actions: actionsSchema.partial().prefault({}).transform((saved) => ({ ...DEFAULT_ACTIONS, ...saved })),
   discount: z.object({ auto_max_pct: percent, hard_max_pct: percent }),
   order: z.object({ auto_max_idr: rupiah }),
   refund: z.object({ auto_max_idr: rupiah }),

@@ -76,16 +76,17 @@ describe("menyimpan", () => {
   it("tiap bagian yang bisa diubah disebut di riwayatnya", async () => {
     await store({
       autonomy_level: "mandat",
-      actions: { ...bundled.actions, send_customer_message: "ask" },
+      actions: { ...bundled.actions, send_customer_message: "ask", send_bulk_messages: "deny" },
       discount: { auto_max_pct: 10, hard_max_pct: 25 },
       order: { auto_max_idr: 1_500_000 },
       shipping: { ...bundled.shipping, cost_tolerance_idr: 8_000 },
       refund: { auto_max_idr: 50_000 },
       approval: { ttl_minutes: 10 },
-      breaker: { ...bundled.breaker, agent_messages_per_conversation_per_hour: 20, discount_total_per_day_idr: 300_000, refunds_per_day: 2, runs_per_day: 200 },
+      breaker: { ...bundled.breaker, agent_messages_per_conversation_per_hour: 20, discount_total_per_day_idr: 300_000, refunds_per_day: 2, bulk_recipients_per_day: 20, runs_per_day: 200 },
     });
     expect((await view()).history[0]?.changes).toEqual([
       "Kirim pesan: Otomatis jadi Perlu restu",
+      "Kirim pesan massal: Perlu restu jadi Dilarang",
       "Diskon tertinggi: 30% jadi 25%",
       "Tagihan otomatis: Rp2.000.000 jadi Rp1.500.000",
       "Selisih ongkir otomatis: Rp5.000 jadi Rp8.000",
@@ -94,6 +95,7 @@ describe("menyimpan", () => {
       "Sekring pesan per jam: 30 pesan jadi 20 pesan",
       "Sekring diskon per hari: Rp500.000 jadi Rp300.000",
       "Sekring refund per hari: 5 kali jadi 2 kali",
+      "Sekring pesan massal per hari: 100 pesan jadi 20 pesan",
       "Sekring kerja per hari: 500 kali jadi 200 kali",
     ]);
   });

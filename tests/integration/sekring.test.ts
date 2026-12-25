@@ -239,7 +239,7 @@ describe("pekerjaan sehari", () => {
 
 it("halaman Batas Kuasa menampilkan yang sudah terpakai", async () => {
   const usage = async () => (await inStore((tx) => readMandate(tx))).usage;
-  expect(await usage()).toEqual({ agent_messages_per_conversation_per_hour: 0, discount_total_per_day_idr: 0, refunds_per_day: 0, runs_per_day: 0 });
+  expect(await usage()).toEqual({ agent_messages_per_conversation_per_hour: 0, discount_total_per_day_idr: 0, refunds_per_day: 0, bulk_recipients_per_day: 0, runs_per_day: 0 });
 
   const run = await startRun("Halimun 1, minta diskon dong", "Dimas Aryo");
   const { conversationId } = await readRun(run);
@@ -247,5 +247,5 @@ it("halaman Batas Kuasa menampilkan yang sudah terpakai", async () => {
   await work(run, script({ calls: [call("apply_discount", { order_code: code, percent: 10 })] }, { calls: [send("Sudah, Kak.")] }, { calls: [send("Ada lagi?")] }));
   await work(await startRun("Halo"), script({ calls: [send("Halo, Kak.")] }));
   // Untuk pesan yang ditampilkan percakapan yang terbanyak, bukan jumlah seluruh toko.
-  expect(await usage()).toEqual({ agent_messages_per_conversation_per_hour: 2, discount_total_per_day_idr: 8_500, refunds_per_day: 0, runs_per_day: 2 });
+  expect(await usage()).toEqual({ agent_messages_per_conversation_per_hour: 2, discount_total_per_day_idr: 8_500, refunds_per_day: 0, bulk_recipients_per_day: 0, runs_per_day: 2 });
 });

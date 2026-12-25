@@ -12,7 +12,7 @@ const FUSES: Record<Fuse, { ruleId: string; reasonFor: (limit: number) => string
   },
   discount_total_per_day_idr: { ruleId: "BRK-DISC", reasonFor: (limit) => `Diskon otomatis hari ini akan melewati ${formatRupiah(limit)}.` },
   refunds_per_day: { ruleId: "BRK-RFND", reasonFor: (limit) => `Refund otomatis hari ini sudah ${limit} kali.` },
-  bulk_recipients_per_day: { ruleId: "BRK-BULK", reasonFor: (limit) => `Penerima pesan massal hari ini akan melewati ${limit} orang.` },
+  bulk_recipients_per_day: { ruleId: "BRK-BULK", reasonFor: (limit) => `Pesan massal hari ini akan melewati ${limit} pesan.` },
   runs_per_day: { ruleId: "BRK-RUN", reasonFor: (limit) => `Restu sudah bekerja ${limit} kali hari ini.` },
 };
 

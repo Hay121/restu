@@ -227,10 +227,12 @@ describe("mandat dari basis data", () => {
     expect(() => parseMandate(broken)).toThrow();
   });
 
-  it("versi lama yang belum punya matriks aksi tetap terbaca, dan semuanya otomatis", () => {
+  it("versi lama yang belum punya matriks aksi tetap terbaca, dan semuanya otomatis selain pesan massal", () => {
     const old: Record<string, unknown> = { ...DEFAULT_MANDATE };
     delete old.actions;
-    expect(new Set(Object.values(parseMandate(old).actions))).toEqual(new Set(["auto"]));
+    const { send_bulk_messages: bulk, ...others } = parseMandate(old).actions;
+    expect(bulk).toBe("ask");
+    expect(new Set(Object.values(others))).toEqual(new Set(["auto"]));
   });
 
   it("mengirim pesan tidak bisa dilarang, karena untuk itu ada Jeda", () => {

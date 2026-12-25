@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { listApprovals } from "@/agent/approvals/read";
 import type { LlmRequest } from "@/agent/llm/client";
-import { ALL_AUTO } from "@/agent/policy/mandate";
+import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import { readStage } from "@/agent/trace/stage";
 import { customers, orders, tenants } from "@/db/schema";
 import { call, freshStore, script, send, work } from "./agent-helpers";
@@ -127,7 +127,7 @@ it("kartu draf dan tagihan menyebut layanan kurir dan diskon yang ikut", async (
   const latest = async () => (await cards())[0]?.card.impact;
 
   await work(await startRun("Halimun 5, kirim instan ya, diskon 10%", "Dimas Aryo"), script(rates, complete, { calls: [discount(10)] }, reply));
-  await setMandate({ actions: { ...ALL_AUTO, upsert_draft_order: "ask", create_payment_link: "ask" } });
+  await setMandate({ actions: { ...DEFAULT_ACTIONS, upsert_draft_order: "ask", create_payment_link: "ask" } });
   const lines = [{ label: "Kurir", after: "simulasi instan" }, { label: "Diskon", after: "10% (Rp42.500)" }];
 
   const draftRun = await startRun("Jadi pesan ya", "Dimas Aryo");

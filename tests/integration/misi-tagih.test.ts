@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listApprovals } from "@/agent/approvals/read";
 import { takeOver } from "@/agent/runtime/control";
+import { DEFAULT_ACTIONS, parseMandate } from "@/agent/policy/mandate";
 import { startMission } from "@/agent/runtime/missions";
 import type { FoundOrders } from "@/agent/tools/query-orders";
 import { auditLog, conversations, customers, messages, payments, tenants, type BulkMessage } from "@/db/schema";
@@ -271,12 +272,20 @@ describe("mengirim banyak pesan", () => {
     await setMandate({ breaker: { ...DEFAULT_MANDATE.breaker, bulk_recipients_per_day: 1 } });
     await approveAndWork(await ask(RATNA));
     const { run, results } = await ask(FAJAR);
-    expect(results).toMatchObject([{ code: "POLICY_DENIED", message: "Penerima pesan massal hari ini akan melewati 1 orang." }]);
+    expect(results).toMatchObject([{ code: "POLICY_DENIED", message: "Pesan massal hari ini akan melewati 1 pesan." }]);
     expect(await readRun(run)).toMatchObject({ status: "cancelled" });
     expect((await readRun(run)).steps.find((step) => step.type === "policy")).toMatchObject({ payload: { kind: "DENY", ruleId: "BRK-BULK" } });
     const [store] = await inStore((tx) => tx.select().from(tenants));
     expect(store).toMatchObject({ agentPaused: true });
     expect((await readSent()).map(({ to }) => to)).toEqual(["Bu Ratna"]);
+  });
+
+  it("bisa dilarang di Batas Kuasa, tetapi tidak bisa dibuat otomatis", async () => {
+    await setMandate({ actions: { ...DEFAULT_ACTIONS, send_bulk_messages: "deny" } });
+    const { results } = await ask(RATNA);
+    expect(results).toMatchObject([{ code: "POLICY_DENIED" }]);
+    expect(await readApprovals()).toEqual([]);
+    expect(() => parseMandate({ ...DEFAULT_MANDATE, actions: { send_bulk_messages: "auto" } })).toThrow();
   });
 
   it("tidak tersedia saat melayani satu pelanggan (INV-08)", async () => {

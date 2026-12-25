@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { ALL_AUTO } from "@/agent/policy/mandate";
+import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import { release, replyAsOwner, takeOver } from "@/agent/runtime/control";
 import { listConversations } from "@/agent/runtime/conversations";
 import { handoverToHuman } from "@/agent/tools/handover-to-human";
@@ -118,7 +118,7 @@ describe("agen menyerahkan percakapan", () => {
   });
 
   it("bila pemilik ingin membaca setiap pesan dulu, percakapannya diserahkan tanpa mengirim apa pun", async () => {
-    await setMandate({ actions: { ...ALL_AUTO, send_customer_message: "ask" } });
+    await setMandate({ actions: { ...DEFAULT_ACTIONS, send_customer_message: "ask" } });
     const run = await startRun(REQUEST);
     await work(run, script({ calls: [handOver] }));
     expect(await readRun(run)).toMatchObject({ status: "completed" });
