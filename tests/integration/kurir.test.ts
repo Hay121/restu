@@ -452,6 +452,19 @@ describe("kabar dari kurir", () => {
     expect(await readChat()).toHaveLength(before);
   });
 
+  // Biteship punya beberapa keadaan untuk satu status toko, misalnya paket yang ditahan di jalan.
+  it("keterangan baru di status yang sama disimpan untuk pemilik sekali saja, dan pelanggan tidak dikabari", async () => {
+    await ship();
+    await hear("in_transit");
+    const before = (await readChat()).length;
+    vi.spyOn(mockShipping, "getStatus").mockResolvedValue({ status: "in_transit", waybill: null, note: "Paket sedang ditahan" });
+    await ask("ditahan");
+    await ask("ditahan-lagi");
+    expect((await parcels())[0]?.tracking.map(({ status, note }) => [status, note])).toEqual([["in_transit", "Sedang diantar kurir"], ["in_transit", "Paket sedang ditahan"]]);
+    expect(await readChat()).toHaveLength(before);
+    expect(await readOrder()).toMatchObject({ status: "shipped" });
+  });
+
   it("yang sudah sampai tidak bisa batal, dan yang sudah batal tidak hidup lagi", async () => {
     await ship();
     await hear("in_transit");
@@ -492,7 +505,7 @@ describe("kabar dari kurir", () => {
     expect((await lastText())?.body).toContain("Dikirim dengan simulasi reguler. Nomor resinya menyusul.");
     vi.spyOn(mockShipping, "getStatus").mockResolvedValue({ status: "booked", waybill: "JX-0011", note: "Menunggu dijemput" });
     await ask("resi");
-    expect(await parcels()).toMatchObject([{ status: "booked", waybill: "JX-0011", tracking: [] }]);
+    expect(await parcels()).toMatchObject([{ status: "booked", waybill: "JX-0011", tracking: [{ status: "booked", note: "Menunggu dijemput" }] }]);
     expect((await lastText())?.body).toBe(`Nomor resi untuk ${CODE} sudah ada, Kak. Dikirim dengan simulasi reguler. Nomor resi: JX-0011`);
     expect(await readOrder()).toMatchObject({ status: "processing" });
   });

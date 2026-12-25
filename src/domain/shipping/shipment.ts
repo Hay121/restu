@@ -138,8 +138,8 @@ const EVENT: Record<Exclude<Status, "booked">, { action: string; text: string }>
 
 type News = { status: Status; waybill: string | null; note: string };
 
-// Menyimpan keadaan terbaru menurut kurirnya, dan memajukan pesanannya. null berarti tidak ada yang baru: kabar yang terlambat
-// tidak memundurkan kiriman yang sudah lebih jauh.
+// Menyimpan keadaan terbaru menurut kurirnya, dan memajukan pesanannya. null berarti tidak ada yang baru untuk pelanggan: kabar
+// yang terlambat tidak memundurkan kiriman yang sudah lebih jauh.
 export async function moveShipment(tx: Tx, { tenantId, shipment: { id, orderId }, news, now }: { tenantId: string; shipment: Pick<Shipment, "id" | "orderId">; news: News; now: Date }) {
   const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for("no key update");
   const [before] = await tx.select().from(shipments).where(eq(shipments.id, id)); // Dibaca sesudah pesanannya dikunci.
@@ -148,18 +148,24 @@ export async function moveShipment(tx: Tx, { tenantId, shipment: { id, orderId }
   if (before.status === "cancelled" || (isCancelled && before.status === "delivered")) return null;
   const hasMoved = isCancelled || STEPS.indexOf(news.status) > STEPS.indexOf(before.status);
   const hasNewWaybill = news.waybill !== null && news.waybill !== before.waybill;
-  if (!hasMoved && !hasNewWaybill) return null;
+  // Satu status toko bisa berarti beberapa keadaan di kurirnya, misalnya paket yang ditahan. Keterangannya untuk pemilik.
+  const hasNewNote = news.status === before.status && news.note !== before.tracking.at(-1)?.note;
+  if (!hasMoved && !hasNewWaybill && !hasNewNote) return null;
 
   const entry: TrackingEntry = { status: news.status, note: news.note, at: now.toISOString() };
-  const change = { waybill: news.waybill ?? before.waybill, ...(hasMoved && { status: news.status, tracking: [...before.tracking, entry] }) };
+  const tracking = hasMoved || hasNewNote ? [...before.tracking, entry] : before.tracking;
+  const change = { waybill: news.waybill ?? before.waybill, status: hasMoved ? news.status : before.status, tracking };
   const [shipment = before] = await tx.update(shipments).set(change).where(eq(shipments.id, id)).returning();
+  if (hasNewNote) {
+    await recordAudit(tx, { tenantId, actorType: "system", action: "order.courier_note", entityType: "order", entityId: orderId, summary: `Kabar kurir ${order.code}: ${news.note}` });
+  }
   if (hasMoved && shipment.status !== "booked") {
     if (shipment.status === "cancelled") await reopenOrder(tx, orderId);
     else await moveOrder(tx, orderId, shipment.status === "delivered" ? "delivered" : "shipped");
     const { action, text } = EVENT[shipment.status];
     await recordAudit(tx, { tenantId, actorType: "system", action, entityType: "order", entityId: orderId, summary: `Kiriman ${order.code} ${text}` });
   }
-  return { order, shipment, hasMoved, hasNewWaybill };
+  return hasMoved || hasNewWaybill ? { order, shipment, hasMoved, hasNewWaybill } : null;
 }
 
 // Toko sendiri yang membatalkan kurirnya, sesudah penyedianya setuju. Pesanannya kembali menunggu diurus.
