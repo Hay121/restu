@@ -2,7 +2,7 @@
 
 Restu mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat chat, dan selalu minta restu pemilik untuk keputusan penting.
 
-![Status: belum dipasang](https://img.shields.io/badge/status-belum_dipasang-55606f) ![Lisensi: MIT](https://img.shields.io/badge/lisensi-MIT-0b7a5b) ![Versi: 0.1.0](https://img.shields.io/badge/versi-0.1.0-1b2433)
+![Status: uji coba](https://img.shields.io/badge/status-uji_coba-55606f) ![Lisensi: MIT](https://img.shields.io/badge/lisensi-MIT-0b7a5b) ![Versi: 0.1.0](https://img.shields.io/badge/versi-0.1.0-1b2433)
 
 ![Panggung Demo. Di kiri ponsel pelanggan yang meminta diskon 20%, di tengah Meja pemilik dengan Kartu Restu yang menunggu keputusan, di kanan Jejak berisi langkah agen](docs/gambar/panggung.webp)
 
@@ -214,7 +214,7 @@ Dijalankan 25 Desember 2026 di komputer pengembangan (Windows 11, basis data lok
 
 ## Batasan yang diketahui
 
-- **Xendit, Biteship, dan Telegram yang asli belum pernah dicoba**, dan Gemini asli baru dicoba di laptop. Penyambungnya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan.
+- **Xendit dan Biteship yang asli belum pernah dicoba.** Penyambungnya ditulis dari dokumentasi resmi dan diuji dengan jawaban tiruan. Telegram yang asli baru tersambung, dan restu lewat chat-nya belum dicoba.
 - Hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan desktop, belum di ponsel sungguhan, Safari, atau pembaca layar.
 - Tanpa AI, agen hanya mengenali pesan di Panduan. Pesan lain dijawab jujur bahwa demonya sedang tanpa AI.
 - Satu toko satu pemilik. Akun pengguna, banyak pegawai, dan chat WhatsApp sungguhan tidak dibuat.

@@ -47,7 +47,7 @@ Setelah proyek jadi, tekan **Connect** dan susun dua alamat:
 
 Peran `restu_app` belum ada; `pnpm db:migrate` yang membuatnya dengan kata sandi itu. Setelahnya semua anggota memakai kata sandi yang sama, dibagikan lewat pengelola kata sandi. Kalau berbeda, `pnpm db:migrate` berhenti dan kata sandi yang terpasang tidak diubah.
 
-Cocokkan juga sertifikatnya, sekali saja: unduh dari **Database Settings → SSL Configuration**, buka dengan Notepad, dan bandingkan dengan isi `src/db/supabase-ca.ts`. Keduanya harus sama. Dengan sertifikat itu aplikasi mengenali server Supabase yang asli dan menolak yang palsu.
+Cocokkan juga sertifikatnya, sekali saja: unduh dari **Database Settings → SSL Configuration**, buka dengan Notepad, dan bandingkan dengan isi `src/db/supabase-ca.ts`. Keduanya harus sama. Sambungan ke `restu-produksi` sudah berhasil dengan sertifikat ini (25 Desember 2026). Dengan sertifikat itu aplikasi mengenali server Supabase yang asli dan menolak yang palsu.
 
 **Proyek uji.** Tulis kedua alamat di `.env.local`, dan salin ke `TEST_DATABASE_URL` serta `TEST_DIRECT_DATABASE_URL`. Lalu:
 
@@ -95,6 +95,8 @@ Mulai setelah semua cabang `m0/…` masuk ke `main`, dan basis data produksi sud
 
 Region Singapura, versi pnpm, dan aturan "hanya `main` yang dipasang" sudah diatur di `vercel.json`.
 
+**Yang terjadi pada 25 Desember 2026.** Pemasangan pertama dikirim dari laptop dengan Vercel CLI (`vercel deploy --prod`), sebelum repositorinya tersambung. Cara itu berjalan, tetapi nomor versinya kosong. Sesudah **Settings → Git** disambungkan ke repositori `restu`, setiap unggahan ke `main` terpasang sendiri dan nomor versinya cocok.
+
 ## 4. Google AI Studio
 
 Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1 sampai 8.
@@ -121,7 +123,7 @@ Di tier gratis, Google memakai isi percakapan untuk memperbaiki produknya. Data 
 
 ## 5. Penyapu berkala
 
-Alamat `/api/internal/tick` menarik Kartu Restu yang kedaluwarsa, melepas stok draf yang ditinggal, melanjutkan pekerjaan yang terputus, dan menghapus toko demo lama. Yang memanggilnya tiap menit adalah Supabase Cron (PRD §6.5). Langkah ini disusun dari dokumentasi Supabase ([Cron](https://supabase.com/docs/guides/cron), [pg_net](https://supabase.com/docs/guides/database/extensions/pg_net), [Vault](https://supabase.com/docs/guides/database/vault)) dan **belum pernah dicoba** di proyek sungguhan.
+Alamat `/api/internal/tick` menarik Kartu Restu yang kedaluwarsa, melepas stok draf yang ditinggal, melanjutkan pekerjaan yang terputus, dan menghapus toko demo lama. Yang memanggilnya tiap menit adalah Supabase Cron (PRD §6.5). Langkah ini disusun dari dokumentasi Supabase ([Cron](https://supabase.com/docs/guides/cron), [pg_net](https://supabase.com/docs/guides/database/extensions/pg_net), [Vault](https://supabase.com/docs/guides/database/vault)) dan sudah berjalan di `restu-produksi` sejak 25 Desember 2026: situsnya menjawab 202 tiap menit.
 
 1. Di proyek `restu-produksi`, buka **Database → Extensions**, lalu nyalakan `pg_cron` dan `pg_net`.
 2. Di **SQL Editor**, simpan rahasianya. Nilainya sama dengan `INTERNAL_CRON_SECRET` di Vercel.
