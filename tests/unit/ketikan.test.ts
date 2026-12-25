@@ -1,11 +1,22 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { ChatFooter } from "@/ui/console/chat-actions";
+import { MissionDesk } from "@/ui/console/mission-desk";
 import { useOwnerAct } from "@/ui/console/use-owner-act";
+import type { CardApproval } from "@/ui/stage/card-frame";
+import { QuestionCard } from "@/ui/stage/question-card";
+import { RejectForm } from "@/ui/stage/reject-form";
 import { useDraft } from "@/ui/use-draft";
+import { markupOf } from "./stage-view";
 
 // Layarnya tidak pernah selesai dimuat ulang, seperti saat penyegarannya gagal.
 vi.mock("@/ui/console/use-refresh", () => ({ useRefresh: () => () => new Promise<void>(() => {}) }));
+vi.mock("@/ui/use-draft", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/ui/use-draft")>();
+  return { ...real, useDraft: vi.fn(real.useDraft) };
+});
 
 const stored = new Map<string, string>();
 const storage = { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, text: string) => void stored.set(key, text), removeItem: (key: string) => void stored.delete(key) };
@@ -45,6 +56,28 @@ describe("ketikan yang belum terkirim", () => {
       },
     });
     expect(() => writerOf("percakapan-1")("Halo")).not.toThrow();
+  });
+});
+
+// Kuncinya id yang ditulisi, supaya ketikan satu toko tidak muncul di toko lain.
+describe("tiap isian pemilik menyimpan ketikannya", () => {
+  const chat = { id: "percakapan-1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: true, unanswered: [], activity: "idle" as const };
+  const question: CardApproval = {
+    id: "kartu-1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: true, reason: null, ruleId: "TANYA", policyReason: "Hanya kamu yang tahu.",
+    minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
+    card: { title: "Bisa pakai pita merah?", button: "Kirim jawaban", risk: "sedang", undo: "", impact: [], evidence: [], quote: null, form: { field: "answer", options: [] } },
+  };
+  const never = async () => null;
+
+  it.each<[string, string, () => string]>([
+    ["balasan", "percakapan-1", () => markupOf(ChatFooter, { chat, isPaused: false })],
+    ["perintah misi", "toko-1", () => markupOf(MissionDesk, { customerId: "dimas", storeSlug: "toko-1", templates: MISSION_TEMPLATES, isBusy: false, children: null })],
+    ["jawaban kartu", "kartu-1", () => markupOf(QuestionCard, { approval: question, isFirst: true, onDecide: never, source: null })],
+    ["alasan menolak", "kartu-1", () => markupOf(RejectForm, { draftKey: "kartu-1", isAboutPrice: false, reader: "", isSending: false, onReject: never, onCancel: () => {} })],
+  ])("%s", (_name, key, render) => {
+    vi.mocked(useDraft).mockClear();
+    render();
+    expect(vi.mocked(useDraft).mock.calls).toEqual([[key]]);
   });
 });
 

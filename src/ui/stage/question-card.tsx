@@ -5,7 +5,7 @@ import type { OwnerDecision } from "@/agent/approvals/decide";
 import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardProps } from "./card-frame";
 import { QuickText } from "./quick-text";
 import { useAction } from "@/ui/use-action";
-import { useDraft } from "@/ui/use-draft";
+import { forgetDraft, useDraft } from "@/ui/use-draft";
 
 // Pertanyaan dari agen. Yang ditunggu jawabannya, jadi tidak ada yang disetujui atau ditolak.
 export function QuestionCard({ onDecide, ...frame }: CardProps) {
@@ -16,7 +16,7 @@ export function QuestionCard({ onDecide, ...frame }: CardProps) {
 
   // Kartunya selesai, jadi ketikannya tidak diperlukan lagi.
   async function decide(decision: OwnerDecision) {
-    if (await run(() => onDecide(decision))) setAnswer("");
+    if (await run(() => onDecide(decision))) forgetDraft(id);
   }
 
   function handleSubmit(event: SubmitEvent) {

@@ -2,26 +2,33 @@
 
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
+import type { OwnerDecision } from "@/agent/approvals/decide";
 import { discountImpact, formatField } from "@/lib/money";
 import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardApproval, type CardProps } from "./card-frame";
 import { EditField, isWithinLimit, type NumberForm } from "./edit-field";
 import { RejectForm } from "./reject-form";
 import { useAction } from "@/ui/use-action";
+import { forgetDraft } from "@/ui/use-draft";
 
 const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 
 // Kartu Restu untuk satu aksi (PRD §5.6): setujui, ubah lalu setujui, atau tolak.
 export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: NumberForm | null }) {
-  const { card, reason, policyReason, newMessages } = frame.approval;
+  const { id, card, reason, policyReason, newMessages } = frame.approval;
   const { isSending, problem, setProblem, run } = useAction();
   const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);
   const [isRejecting, setRejecting] = useState(false);
   const [hasTurnedBack, setTurnedBack] = useState(false);
 
+  // Kartunya selesai, jadi alasan yang sempat diketik tidak diperlukan lagi.
+  async function decide(decision: OwnerDecision) {
+    if (await run(() => onDecide(decision))) forgetDraft(id);
+  }
+
   function approve() {
     if (form && !isWithinLimit(form, value)) return setProblem(`Isi antara ${formatField(form.field, 1)} dan ${formatField(form.field, form.max)}.`);
-    run(() => onDecide({ kind: "approve", value: form ? value : undefined, messagesSeen: newMessages.length }));
+    void decide({ kind: "approve", value: form ? value : undefined, messagesSeen: newMessages.length });
   }
 
   function change(next: number) {
@@ -34,7 +41,8 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
       isAboutPrice={form?.field === "percent"}
       reader={readerOf(frame.approval)}
       isSending={isSending}
-      onReject={(note) => run(() => onDecide({ kind: "reject", note }))}
+      draftKey={id}
+      onReject={(note) => decide({ kind: "reject", note })}
       onCancel={() => {
         setRejecting(false);
         setTurnedBack(true);
