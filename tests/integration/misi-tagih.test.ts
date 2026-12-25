@@ -5,7 +5,7 @@ import { takeOver } from "@/agent/runtime/control";
 import { DEFAULT_ACTIONS, parseMandate } from "@/agent/policy/mandate";
 import { startMission } from "@/agent/runtime/missions";
 import type { FoundOrders } from "@/agent/tools/query-orders";
-import { auditLog, conversations, customers, messages, payments, tenants, type BulkMessage } from "@/db/schema";
+import { auditLog, conversations, customers, messages, ORDER_STATUSES, orders, payments, tenants, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { call, freshStore, readOrderByCode, script, work } from "./agent-helpers";
 
@@ -19,6 +19,7 @@ async function mission(...turns: Parameters<typeof script>) {
   await work(run, llm);
   return { run, llm, results: await outputsOf(run) };
 }
+const setOrder = (code: string, change: Partial<typeof orders.$inferInsert>) => inStore((tx) => tx.update(orders).set(change).where(eq(orders.code, code)));
 const outputsOf = async (run: Parameters<typeof readRun>[0]) =>
   (await readRun(run)).steps.flatMap((step) => (step.type === "tool_result" ? [step.payload.ok ? step.payload.data : step.payload.error] : []));
 
@@ -50,14 +51,21 @@ describe("mencari pesanan", () => {
     expect(await search({ customer_name: "%%" })).toEqual({ orders: [], matched: 0, remaining: 0 });
   });
 
-  it("dipotong sepuluh, dan sisanya bisa diambil", async () => {
-    const { results } = await mission({ calls: [call("query_orders", {})] }, { calls: [call("query_orders", { skip: 10 })] });
-    const [first, second] = results as FoundOrders[];
+  // Di antara dua halaman sebuah pesanan bisa berganti status, misalnya karena baru dibayar. Halamannya tidak boleh ikut bergeser.
+  it("dipotong sepuluh, dan sisanya bisa diambil tanpa ada yang terlewat", async () => {
+    const status = ORDER_STATUSES.filter((one) => one !== "refunded");
+    const first = await search({ status });
     expect(first).toMatchObject({ matched: 15, remaining: 5 });
-    expect(second).toMatchObject({ matched: 15, remaining: 0 });
-    const codes = [first, second].flatMap((page) => (page ? codesOf(page) : []));
-    expect(new Set(codes).size).toBe(15);
     expect(JSON.stringify(first).length).toBeLessThan(2_500);
+    const seen = codesOf(first);
+    await setOrder(seen[0] ?? "", { status: "refunded" });
+    const second = await search({ status, after: seen.at(-1) });
+    expect(second).toMatchObject({ matched: 14, remaining: 0 });
+    expect(new Set([...seen, ...codesOf(second)]).size).toBe(15);
+  });
+
+  it("batas halaman dari pesanan yang tidak ada disebut begitu, bukan dianggap habis", async () => {
+    expect(await search({ after: "KTH-9999" })).toMatchObject({ code: "UNKNOWN_ORDER" });
   });
 
   it("hanya untuk misi: saat melayani satu pelanggan ditolak", async () => {

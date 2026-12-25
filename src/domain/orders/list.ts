@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { customers, ORDER_STATUSES, orderItems, orders } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 
@@ -27,16 +27,21 @@ export async function listStoreOrders(tx: Tx, status: OrderStatus | null) {
   return rows.map(({ id, ...order }) => ({ ...order, goods: goodsOf(id) }));
 }
 
-type Search = { statuses?: OrderStatus[]; createdBefore?: Date; customerName?: string; skip: number; limit: number };
+type Search = { statuses?: OrderStatus[]; createdBefore?: Date; customerName?: string; after?: string; limit: number };
 
 // Pencarian untuk misi: menurut status, umur, dan nama pelanggan, dari yang paling lama. matched: jumlah semua yang cocok.
-export async function searchOrders(tx: Tx, { statuses, createdBefore, customerName, skip, limit }: Search) {
+// after: kode pesanan terakhir yang sudah dibaca. Hitungan "lewati sepuluh" bisa melewatkan pesanan, karena daftarnya
+// menyusut begitu ada yang dibayar.
+export async function searchOrders(tx: Tx, { statuses, createdBefore, customerName, after, limit }: Search) {
   const isWanted = and(
     statuses && inArray(orders.status, statuses),
     createdBefore && lte(orders.createdAt, createdBefore),
     customerName ? sql`position(lower(${customerName}) in lower(${customers.displayName})) > 0` : undefined,
   );
+  const isUnread = after ? sql`(${orders.createdAt}, ${orders.code}) > (select last.created_at, last.code from ${orders} as last where last.code = ${after})` : undefined;
   const ofCustomer = and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId));
+  const countOf = async (condition: SQL | undefined) =>
+    (await tx.select({ total: count() }).from(orders).innerJoin(customers, ofCustomer).where(condition))[0]?.total ?? 0;
   const rows = await tx
     .select({
       id: orders.id,
@@ -48,13 +53,15 @@ export async function searchOrders(tx: Tx, { statuses, createdBefore, customerNa
     })
     .from(orders)
     .innerJoin(customers, ofCustomer)
-    .where(isWanted)
+    .where(and(isWanted, isUnread))
     .orderBy(asc(orders.createdAt), asc(orders.code))
-    .limit(limit)
-    .offset(skip);
-  const [found] = await tx.select({ matched: count() }).from(orders).innerJoin(customers, ofCustomer).where(isWanted);
+    .limit(limit);
   const goodsOf = await readGoods(tx, rows.map(({ id }) => id));
-  return { matched: found?.matched ?? 0, orders: rows.map(({ id, ...order }) => ({ ...order, goods: goodsOf(id) })) };
+  return {
+    matched: await countOf(isWanted),
+    remaining: (await countOf(and(isWanted, isUnread))) - rows.length,
+    orders: rows.map(({ id, ...order }) => ({ ...order, goods: goodsOf(id) })),
+  };
 }
 
 // Isi tiap pesanan dalam satu baris, misalnya "2 Halimun 200 g, 1 Keripik Talas".
