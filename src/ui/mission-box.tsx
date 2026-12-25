@@ -35,11 +35,33 @@ export function MissionBox({ templates, isBusy, onSend }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className="rounded-m border border-garis-kuat bg-permukaan p-3 shadow-kartu sm:p-4">
       <label htmlFor={id} className="block font-semibold">
         Perintah untuk Restu
       </label>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <textarea
+        id={id}
+        ref={input}
+        rows={2}
+        maxLength={MAX_LETTERS}
+        value={text}
+        placeholder="Tulis perintahmu di sini"
+        readOnly={isSending}
+        onChange={(event) => write(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }}
+        className="mt-1 block field-sizing-content max-h-52 min-h-16 w-full resize-none rounded-s py-1 placeholder:text-tinta-2"
+      />
+      <Problem text={problem} />
+      {isBusy && (
+        <p id={`${id}-sebab`} className="mt-1 text-sm text-tinta-2">
+          Restu mengerjakan satu misi tiap kali. Kirim yang berikutnya sesudah misi ini selesai.
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         {templates.map(({ title, text: command }) => (
           <button
             key={title}
@@ -49,40 +71,19 @@ export function MissionBox({ templates, isBusy, onSend }: Props) {
               write(command);
               input.current?.focus();
             }}
-            className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-permukaan px-3 text-left text-sm hover:bg-manual-lembut"
+            className="min-h-11 cursor-pointer rounded-m border border-garis-kuat px-3 text-left text-sm hover:bg-manual-lembut"
           >
             {title}
           </button>
         ))}
+        <button
+          aria-disabled={isSending || isBusy}
+          aria-describedby={isBusy ? `${id}-sebab` : undefined}
+          className="ml-auto min-h-11 grow cursor-pointer rounded-m bg-tinta px-5 font-semibold text-kertas aria-disabled:cursor-default aria-disabled:opacity-60 sm:grow-0"
+        >
+          {isSending ? "Mengirim perintahmu…" : "Kirim perintah"}
+        </button>
       </div>
-      <textarea
-        id={id}
-        ref={input}
-        rows={2}
-        maxLength={MAX_LETTERS}
-        value={text}
-        readOnly={isSending}
-        onChange={(event) => write(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          event.currentTarget.form?.requestSubmit();
-        }}
-        className="mt-2 field-sizing-content max-h-52 min-h-17 w-full resize-none rounded-m border border-garis-kuat bg-permukaan px-3 py-2"
-      />
-      <Problem text={problem} />
-      {isBusy && (
-        <p id={`${id}-sebab`} className="my-1 text-sm text-tinta-2">
-          Restu mengerjakan satu misi tiap kali. Kirim yang berikutnya sesudah misi ini selesai.
-        </p>
-      )}
-      <button
-        aria-disabled={isSending || isBusy}
-        aria-describedby={isBusy ? `${id}-sebab` : undefined}
-        className="mt-1 min-h-11 w-full cursor-pointer rounded-m bg-tinta px-5 font-semibold text-kertas sm:w-auto aria-disabled:cursor-default aria-disabled:opacity-60"
-      >
-        {isSending ? "Mengirim perintahmu…" : "Kirim perintah"}
-      </button>
     </form>
   );
 }
