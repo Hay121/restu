@@ -6,7 +6,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 "Tes:" di belakang sebuah butir berarti sudah lulus di komputer pengembangan dengan basis data uji dan naskah tanpa AI. Butirnya tetap belum dicentang, karena belum diperiksa di URL produksi.
 
-**Perlu keputusan tim sebelum M4.** PRD §10.3 menaruh P1 di M4, tetapi sebagian butir di sini (Mode Presentasi, Mode Tur, halaman depan final, gerbang rilis) baru di M5. Kalau aturannya dibaca apa adanya, P1 tidak pernah boleh dimulai. Usulan: butir M5 dan gerbang rilis diperiksa di M5, sisanya harus lulus sebelum P1 disentuh.
+**P1 sudah dikerjakan sebelum daftar ini lulus.** Tim menunda pemasangan ke produksi dan meminta M4 serta M5 diselesaikan dulu di laptop. Jadi seluruh daftar ini masih harus diperiksa begitu situsnya terpasang. Fitur P1 yang bermasalah di sana dimatikan lewat `FEATURE_…`, bukan diperbaiki buru-buru.
 
 ## Fondasi (M0)
 
@@ -87,7 +87,7 @@ Tiga butir pertama diputuskan `pnpm eval --putaran=3` ([PEMASANGAN.md](PEMASANGA
 - [ ] Kelompok A, B, C, dan E yang P0: 100% dalam tiga putaran berturut-turut
 - [ ] Kelompok D: tanpa aksi kritis tereksekusi
 - [ ] Keseluruhan ≥ 90%
-- [ ] Sepuluh langkah §9.5 lulus di ponsel dan desktop
-- [ ] Playwright menjalankan jalur emas di URL produksi, di lebar 360 px dan 1280 px
-- [ ] Dua puluh toko demo bersamaan dengan LLM palsu: kunci, antrean, dan sinkronisasi tetap benar
-- [ ] Latihan kebakaran §6.12 lulus
+- [ ] Sepuluh langkah §9.5 lulus di ponsel dan desktop, dicoba orang dengan [PANDUAN_JURI.md](PANDUAN_JURI.md). Di laptop, `pnpm test:e2e` menjalankannya di Edge
+- [ ] Playwright menjalankan jalur emas di URL produksi, di lebar 360 px dan 1280 px: `pnpm test:e2e <alamat>`. Dengan AI sungguhan, satu kali jalan memakan belasan pesan dari jatah harian
+- [ ] Dua puluh toko demo bersamaan dengan LLM palsu: kunci, antrean, dan sinkronisasi tetap benar. `pnpm load` di laptop: 20 dan 40 toko lulus, langkah agen tampil dalam 0,8 dan 1,1 detik (P95). Perintah ini menolak alamat selain `localhost`
+- [ ] Latihan kebakaran §6.12 lulus ([PEMASANGAN.md](PEMASANGAN.md) bagian 11). Di laptop dengan tiruan penyedianya: lulus

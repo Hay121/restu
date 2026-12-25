@@ -4,7 +4,7 @@ Halaman ini mengikuti satu pesan pelanggan, dari layar sampai keputusan pemilik 
 
 Dua istilah dipakai di semua halaman:
 
-- **M0 sampai M6** adalah tahap pengerjaan (PRD §10.3). Halaman-halaman ini menggambarkan keadaan M3. Yang ditulis menyusul di M5 belum ada.
+- **M0 sampai M6** adalah tahap pengerjaan (PRD §10.3). Halaman-halaman ini menggambarkan keadaan sesudah M5.
 - **Satu *run*** adalah satu kali agen bekerja sampai pekerjaannya selesai. Yang memulainya pesan pelanggan, kejadian seperti pembayaran masuk, atau perintah pemilik.
 
 | Langkah | Berkas | Yang terjadi |
@@ -40,4 +40,4 @@ Dua istilah dipakai di semua halaman:
 | Layanan luar | [Xendit dan Biteship](integrasi.md), [Restu lewat Telegram](telegram.md) |
 | Layar | [Halaman depan](halaman-depan.md), [Panggung Demo](panggung-demo.md), [Konsol pemilik](konsol.md) |
 
-Alasan di balik keputusan besar ada di [docs/adr](../adr/README.md).
+Gambaran seluruh sistem dalam dua diagram ada di [ARSITEKTUR.md](../ARSITEKTUR.md). Alasan di balik keputusan besar ada di [docs/adr](../adr/README.md).

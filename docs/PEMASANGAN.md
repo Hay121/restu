@@ -1,6 +1,6 @@
 # Pemasangan
 
-Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Bagian 8 dikerjakan sebelum alamat situsnya dibagikan, dan bagian 9 tiap kali ada migrasi baru. Bagian 10 hanya perlu kalau pemilik mau memutuskan lewat Telegram. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
+Panduan membuat akun dan memasang Restu ke internet, semuanya di paket gratis. Bagian 1 dan 2 boleh dikerjakan bersamaan; bagian 3 menunggu keduanya selesai. Bagian 4 baru diperlukan sesudah cabang `m1/…` digabungkan, bagian 5 sesudah cabang `m2/…`, dan bagian 6 sesudah cabang `m3/…`. Bagian 8 dikerjakan sebelum alamat situsnya dibagikan, dan bagian 9 tiap kali ada migrasi baru. Bagian 10 hanya perlu kalau pemilik mau memutuskan lewat Telegram. Bagian 11 adalah latihan terakhir sebelum kode dibekukan. Akun, kata sandi, dan kunci dibuat dan diketik anggota tim sendiri, tidak lewat *chat* AI.
 
 ## 1. GitHub
 
@@ -206,7 +206,7 @@ Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 42 skenario di toko semen
    pnpm eval --putaran=3 --jeda=13
    ```
 
-   Ini memakan sekitar 660 permintaan. Kalau jatahnya habis, perintahnya berhenti dan menulis perintah untuk melanjutkannya besok. Salin apa adanya, karena pilihan skenario dan jedanya ikut ditulis.
+   Ini memakan sekitar 750 permintaan. Kalau jatahnya habis, perintahnya berhenti dan menulis perintah untuk melanjutkannya besok. Salin apa adanya, karena pilihan skenario dan jedanya ikut ditulis.
 4. Buka laporan `.md` di `evals/report/`. Yang gagal diperbaiki lewat deskripsi *tool* dan instruksi agen, bukan dengan melonggarkan syaratnya. Baca juga bagian **Laporan misi**, termasuk yang lulus: isinya harus cocok dengan yang benar-benar terjadi, dan itu tidak bisa dipastikan otomatis.
 5. Untuk menampilkan hasilnya di produksi, jalankan `pnpm eval --catat=evals/report/<nama>.json` dengan `DATABASE_URL` produksi di `.env.local`, lalu kembalikan isinya.
 
@@ -217,7 +217,7 @@ Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena ha
 1. **Kode Juri.** Isi `DEMO_JUDGE_CODE` dengan kode buatan sendiri, minimal 10 karakter, misalnya tiga kata acak yang dipisah tanda hubung. Kolomnya muncul di halaman depan, dan seperempat jatah AI mulai disisihkan. Coba kodenya sekali.
 
    PRD menaruh kode ini di README. Repositorinya publik, jadi siapa pun yang membacanya ikut bisa memakai cadangan itu. Kalau formulir pengumpulan punya kolom catatan untuk juri, tulis di sana saja. Kode yang bocor cukup diganti di Vercel; sesi yang sudah terbuka tetap berlaku sampai 24 jam.
-2. **Nama tim.** Isi `TEAM_NAME`, misalnya `Tiga Cangkir`. *Footer* menulisnya sebagai "Karya tim Tiga Cangkir".
+2. **Nama tim dan README.** Isi `TEAM_NAME`, misalnya `Tiga Cangkir`. *Footer* menulisnya sebagai "Karya tim Tiga Cangkir". Di awal `README.md`, ganti yang masih "menyusul" dengan alamat aplikasi, tautan video, dan nama tim, lalu ubah lencana statusnya.
 3. **Video demo.** Unggah ke YouTube sebagai *Unlisted*, biarkan "Allow embedding" menyala, lalu isi `DEMO_VIDEO_URL` dengan tautannya. Sesudah dipasang, putar sekali dari halaman depan. Pemutar aslinya belum pernah dicoba; pengujiannya memakai halaman tiruan. Tautan Google Drive juga boleh, tetapi videonya terbuka di sana.
 4. **Rekam ulang Mode Tur dengan AI asli.** Halaman `/tur` tampil sendiri saat jatah AI habis. Rekaman yang ada di repositori dibuat tanpa AI, dan halamannya mengatakan begitu. Setelah keempat skenarionya lancar di produksi, jalankan dari laptop (kira-kira 30 permintaan AI):
 
@@ -269,3 +269,16 @@ Tanpa bagian ini, Kartu Restu hanya menunggu di web, dan halaman Pengaturan meng
 6. **Coba arah sebaliknya.** Jalankan nomor 5, misi menagih pesanan yang belum dibayar. Kartunya memuat beberapa pesan sekaligus, jadi di Telegram hanya ada tombol **Buka di Restu**. Putuskan di web, dan pesannya ikut berubah.
 
 Kalau tidak ada yang datang, jalankan lagi perintah di langkah 4. Dua baris terakhirnya memuat berapa kabar yang masih menunggu dan masalah terakhir yang dicatat Telegram. Untuk mematikannya, ubah `FEATURE_TELEGRAM` menjadi `false` di Vercel, lalu pasang ulang. *Webhook* tidak bisa sampai ke laptop, jadi penautannya hanya bisa dicoba di alamat Vercel.
+
+## 11. Latihan kebakaran
+
+PRD §6.12 meminta latihan ini sebelum kode dibekukan. Tiap keadaan dibuat dengan mengubah variabel saja, tanpa menyentuh kode. Lebih murah di laptop: ubah `.env.local`, jalankan `pnpm dev`, lalu tekan **Coba demo**. Di Vercel, setiap perubahan perlu dipasang ulang. Kembalikan isinya sesudah tiap latihan.
+
+| Yang dirusak | Yang diubah | Yang harus terjadi |
+|---|---|---|
+| Model utama | `LLM_MODEL_AGENT=gemini-salah`, model yang benar dipindah ke `LLM_FALLBACK_CHAIN`, dan `gemini-salah=50` ditambahkan di `LLM_DAILY_REQUEST_LIMITS` | Skenario 1 tetap selesai. **Model** di Jejak menyebut model cadangannya |
+| Semua model | Seperti di atas, dengan `LLM_FALLBACK_CHAIN` kosong | Pelanggan menerima satu pesan maaf, dan Meja pemilik menawarkan **Coba lagi**. Selama 15 menit berikutnya, pengunjung baru dibawa ke `/tur` |
+| Pembayaran dan kurir | `XENDIT_SECRET_KEY=xnd_development_salah` dan `BITESHIP_API_KEY=biteship_test.salah`, sedangkan `PAYMENT_PROVIDER`, `SHIPPING_PROVIDER`, dan rahasia *webhook*-nya tetap terisi, dengan `ALLOW_SIM_FALLBACK=true` | Skenario 1 sampai 3 tetap selesai. Tagihan dan kurirnya berlabel simulasi |
+| Jatah harian | `LLM_DAILY_REQUEST_LIMITS=<model utama>=1`, dengan `LLM_FALLBACK_CHAIN` kosong. Kirim satu pesan kalau modelnya belum dipakai hari itu | Di jendela penyamaran baru, **Coba demo** membuka `/tur` dengan tulisan bahwa kuota hari ini habis. `/api/health` menjawab `terbatas` |
+
+Semuanya sudah dijalankan di laptop pada 25 Desember 2026 dengan tiruan Gemini, Xendit, dan Biteship, dan hasilnya seperti di kolom kanan. Dua yang pertama dan yang terakhir perlu diulang dengan kunci sungguhan, karena bentuk galat Google yang asli belum pernah dilihat.
