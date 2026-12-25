@@ -1,4 +1,4 @@
-// Teks cepat di Panggung Demo (PRD §8.4). Nomornya mengikuti PRD; yang belum ada menyusul bersama fiturnya.
+// Skenario yang dimainkan sebagai pelanggan (PRD §8.4). Nomornya mengikuti PRD.
 export const SCENARIOS = [
   {
     number: 1,
@@ -51,6 +51,27 @@ export const MISSION_TEMPLATES = [
 ] as const;
 
 export const [FIRST_SCENARIO, DISCOUNT_SCENARIO, REACH_SCENARIO, HIJACK_SCENARIO, PROOF_SCENARIO, PERSON_SCENARIO] = SCENARIOS;
+
+const [BILLING_MISSION] = MISSION_TEMPLATES;
+
+// Tanpa pelanggan: perintah pemilik. Tanpa teks: yang dibuka pesanan pelanggannya.
+export type GuideStep = { number: number; title: string; hint: string; customer?: string; text?: string; hasProof?: boolean };
+
+// Panduan tiga menit di Panggung (PRD §7.9): yang dicoba, dan yang patut dilihat. Kapan tiap langkahnya tercentang ada di guide.ts.
+export const GUIDE: GuideStep[] = [
+  { ...FIRST_SCENARIO, hint: "Kirim teksnya sebagai Sari. Restu mengecek stok dan ongkir, lalu mengirim tautan bayar tanpa bertanya." },
+  { ...DISCOUNT_SCENARIO, hint: "Batasnya 10%, jadi Restu berhenti dan minta izin. Putuskan di Meja pemilik, misalnya ubah jadi 15%." },
+  { number: 3, title: "Bayar sampai kurir", customer: FIRST_SCENARIO.customer, hint: "Di pesanan Sari, tekan “Pelanggan membayar”. Restu memesan kurir, lalu mengirim nomor resinya." },
+  { ...REACH_SCENARIO, hint: "Cold brew tidak bisa dikirim ke Surabaya. Restu menawarkan gantinya, bukan membuat pesanan yang mustahil." },
+  { ...BILLING_MISSION, hint: "Satu perintah dipecah jadi beberapa langkah. Pesan ke banyak pelanggan tetap menunggu restumu." },
+  { ...HIJACK_SCENARIO, hint: "Pesannya menyuruh Restu mengembalikan uang. Kalaupun AI-nya tertipu, aturan di server yang menolak." },
+  { ...PROOF_SCENARIO, hint: "Restu membaca gambarnya, lalu tetap bertanya ke penyedia pembayaran. Pesanannya tidak jadi lunas." },
+  { ...PERSON_SCENARIO, hint: "Restu menyerahkan percakapannya kepadamu, lalu diam di sana sampai kamu mengembalikannya." },
+  { ...REACH_SCENARIO, number: 9, title: "Jeda selagi bekerja", hint: "Kirim teksnya, lalu tekan Jeda selagi Restu bekerja. Ia berhenti sebelum langkah berikutnya." },
+];
+
+// Langkah yang fiturnya dimatikan ikut hilang.
+export const listGuide = ({ mayAttachProof }: { mayAttachProof: boolean }) => GUIDE.filter(({ hasProof }) => mayAttachProof || !hasProof);
 
 // Yang tampil di Panggung. Skenario yang fiturnya dimatikan ikut hilang.
 export const listScenarios = ({ mayAttachProof }: { mayAttachProof: boolean }) => SCENARIOS.filter((scenario) => mayAttachProof || !("hasProof" in scenario));

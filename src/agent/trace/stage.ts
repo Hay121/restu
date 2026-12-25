@@ -3,6 +3,7 @@ import { agentRuns, agentSteps, auditLog, mandates, payments, tenants } from "..
 import type { Tx } from "../../db/tenant.ts";
 import { listLatestMessages } from "../../domain/conversations/messages.ts";
 import { findCustomer } from "../../domain/customers/find.ts";
+import { listDoneSteps } from "../../domain/demo/guide.ts";
 import { readStoreContents } from "../../domain/demo/store.ts";
 import { listRecentOrders } from "../../domain/orders/find.ts";
 import { listWaitingFollowUps } from "../../domain/orders/followup.ts";
@@ -77,6 +78,7 @@ export async function readStage(tx: Tx, customerId: string) {
       orders,
       runs: await Promise.all(runs.map((run) => readTrace(tx, run, secrets))),
       stuckRun: opened ? await readStuckRun(tx, opened, secrets) : null, // Yang dikabarkan selama percakapannya macet.
+      guideDone: await listDoneSteps(tx), // Nomor langkah Panduan yang sudah terjadi.
       contents: await readStoreContents(tx),
     },
   };

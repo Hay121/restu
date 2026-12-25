@@ -20,6 +20,7 @@ export const calmStage: StageView = {
   orders: [],
   runs: [],
   stuckRun: null,
+  guideDone: [],
   contents: { orders: [], products: [], customers: [] },
 };
 
