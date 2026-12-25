@@ -8,7 +8,7 @@ import { TopBar } from "./top-bar";
 
 // Kerangka semua layar konsol (PRD §7.4): menu, bilah atas, lalu isi halamannya. --dasar-lekat adalah tempat bilah tombol
 // menempel di dasar layar: di ponsel tepat di atas navigasi bawah.
-export function ConsoleShell({ shell, children }: { shell: Shell; children: React.ReactNode }) {
+export function ConsoleShell({ shell, hidden, children }: { shell: Shell; hidden: string[]; children: React.ReactNode }) {
   const { mark, store, agent, pending, needsYou } = shell;
   const waiting = { decisions: pending.length, replies: needsYou.length };
   const validity = (
@@ -26,14 +26,14 @@ export function ConsoleShell({ shell, children }: { shell: Shell; children: Reac
         <div className="px-3">
           <Logo />
         </div>
-        <SideNav waiting={waiting} />
+        <SideNav waiting={waiting} hidden={hidden} />
         <div className="mt-auto px-3">{validity}</div>
       </div>
       <div className="flex min-h-dvh min-w-0 flex-col">
         {/* Menempel di atas, jadi dari layar mana pun agen bisa dihentikan dan sambungan yang putus ketahuan. */}
         <div className="sticky top-0 z-20">
           <TopBar storeName={store.name} customerId={store.customerId} agent={agent}>
-            <MoreMenu ownerName={store.ownerName}>
+            <MoreMenu ownerName={store.ownerName} hidden={hidden}>
               <div className="mt-2 border-t border-garis px-3 pt-3 pb-1">{validity}</div>
             </MoreMenu>
           </TopBar>

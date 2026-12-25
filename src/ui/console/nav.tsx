@@ -1,6 +1,6 @@
 "use client";
 
-import { Footprints, House, ListChecks, MessageCircle, MonitorPlay, Package, ReceiptText, SlidersHorizontal, Stamp, type LucideIcon } from "lucide-react";
+import { Footprints, House, ListChecks, MessageCircle, MonitorPlay, Package, ReceiptText, ShieldCheck, SlidersHorizontal, Stamp, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { ConsoleLink } from "./link";
 
@@ -18,20 +18,22 @@ const OTHER: Item[] = [
   { href: "/jejak", label: "Jejak", icon: Footprints },
   { href: "/batas-kuasa", label: "Batas Kuasa", icon: SlidersHorizontal },
   { href: "/katalog", label: "Katalog", icon: Package },
+  { href: "/uji-batas", label: "Uji Batas", icon: ShieldCheck },
   { href: "/demo", label: "Panggung Demo", icon: MonitorPlay },
 ];
 
 // Yang menunggu pemilik, menurut menunya.
 export type Waiting = { decisions: number; replies: number };
 
-export function SideNav({ waiting }: { waiting: Waiting }) {
+// hidden: alamat menu yang fiturnya dimatikan.
+export function SideNav({ waiting, hidden }: { waiting: Waiting; hidden: string[] }) {
   const currentOf = useCurrent();
   const link = "flex min-h-11 items-center gap-3 rounded-m px-3 hover:bg-manual-lembut aria-[current]:bg-permukaan aria-[current]:font-bold aria-[current]:shadow-kartu";
   return (
     <nav aria-label="Menu" className="grid gap-4">
       {[DAILY, OTHER].map((items, index) => (
         <ul key={index} className="grid gap-0.5 not-first:border-t not-first:border-garis not-first:pt-4">
-          {items.map(({ href, label, icon: Icon }) => (
+          {shown(items, hidden).map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <ConsoleLink href={href} aria-current={currentOf(href)} className={link}>
                 <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
@@ -74,7 +76,7 @@ export function BottomNav({ waiting }: { waiting: Waiting }) {
 
 // Menu profil di ponsel. Buka dan tutupnya dikerjakan peramban (popover); yang perlu ditutup sendiri hanya sesudah
 // tautannya ditekan, karena berpindah halaman tidak memuat ulang kerangkanya.
-export function MoreMenu({ ownerName, children }: { ownerName: string; children: React.ReactNode }) {
+export function MoreMenu({ ownerName, hidden, children }: { ownerName: string; hidden: string[]; children: React.ReactNode }) {
   const currentOf = useCurrent();
   return (
     <div className="lg:hidden">
@@ -88,7 +90,7 @@ export function MoreMenu({ ownerName, children }: { ownerName: string; children:
         className="fixed inset-auto top-16 right-3 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-m border border-garis bg-permukaan p-2 text-tinta shadow-kartu"
       >
         <ul>
-          {OTHER.map(({ href, label, icon: Icon }) => (
+          {shown(OTHER, hidden).map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <ConsoleLink
                 href={href}
@@ -106,6 +108,8 @@ export function MoreMenu({ ownerName, children }: { ownerName: string; children:
     </div>
   );
 }
+
+const shown = (items: Item[], hidden: string[]) => items.filter(({ href }) => !hidden.includes(href));
 
 // "page" untuk halaman yang terbuka, "true" untuk menu induk dari halaman rincian.
 function useCurrent() {

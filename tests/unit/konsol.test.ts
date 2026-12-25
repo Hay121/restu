@@ -18,7 +18,7 @@ const calm: Shell = {
   needsYou: [],
 };
 const held = { customerName: "Sari Wulandari", awaitsReply: true };
-const markup = (change: Partial<Shell> = {}) => markupOf(ConsoleShell, { shell: { ...calm, ...change }, children: "ISI HALAMAN" });
+const markup = (change: Partial<Shell> = {}, hidden: string[] = []) => markupOf(ConsoleShell, { shell: { ...calm, ...change }, hidden, children: "ISI HALAMAN" });
 const partOf = (html: string, start: string, end: string) => {
   const from = html.indexOf(start);
   return from < 0 ? "" : textOf(html.slice(from, html.indexOf(end, from))).replace(/^[^>]*>/, "").trim();
@@ -30,8 +30,14 @@ describe("navigasi konsol", () => {
   it("di ponsel lima menu, sisanya di menu profil; di desktop semuanya di samping", () => {
     const html = markup();
     expect(bottomNav(html)).toBe("Beranda Restu Chat Pesanan Misi");
+    expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Jejak Batas Kuasa Katalog Uji Batas Panggung Demo");
+    expect(sideNav(html)).toBe("Beranda Restu Percakapan Pesanan Misi Jejak Batas Kuasa Katalog Uji Batas Panggung Demo");
+  });
+
+  it("fitur yang dimatikan tidak punya menu", () => {
+    const html = markup({}, ["/uji-batas"]);
     expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Jejak Batas Kuasa Katalog Panggung Demo");
-    expect(sideNav(html)).toBe("Beranda Restu Percakapan Pesanan Misi Jejak Batas Kuasa Katalog Panggung Demo");
+    expect(sideNav(html)).not.toContain("Uji Batas");
   });
 
   it("menandai halaman yang terbuka, juga dari halaman rinciannya", () => {

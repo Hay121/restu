@@ -54,6 +54,8 @@ const variables = z.object({
   SIM_MESSAGES_PER_DAY: positiveInt.default(20),
   SIM_MESSAGES_PER_IP_PER_DAY: positiveInt.default(40),
   OWNER_ACTIONS_PER_HOUR: positiveInt.default(200),
+  BOUNDARY_RUNS_PER_MINUTE: positiveInt.default(20),
+  BOUNDARY_RUNS_PER_IP_PER_HOUR: positiveInt.default(120),
   INVOICE_TTL_HOURS: positiveInt.default(96),
   DRAFT_TTL_HOURS: positiveInt.default(2),
 
@@ -75,6 +77,8 @@ const variables = z.object({
   BITESHIP_WEBHOOK_SECRET: secret.optional(),
   BITESHIP_WEBHOOK_HEADER: text.regex(/^[A-Za-z0-9-]+$/, "hanya huruf, angka, dan tanda hubung").default("x-restu-biteship"),
   SHIPPING_COURIERS: courierList.default(["jne", "sicepat", "jnt", "anteraja"]),
+
+  FEATURE_BOUNDARY_LAB: trueOrFalse.default(true),
 });
 
 export type Env = z.output<typeof variables>;

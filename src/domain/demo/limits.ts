@@ -25,6 +25,19 @@ export async function requireMessageSlot(visitor: Visitor) {
 
 export const takeMissionSlot = (visitor: Visitor) => takeAiSlot(visitor, "misi", env().MISSIONS_PER_MINUTE);
 
+// Uji Batas tidak memakai AI, jadi jatahnya terpisah. Yang dijaga basis datanya, karena tiap uji membuat satu toko sementara.
+export async function takeBoundarySlot({ tenantId, visitorId }: Visitor): Promise<string | null> {
+  const { BOUNDARY_RUNS_PER_MINUTE: perMinute, BOUNDARY_RUNS_PER_IP_PER_HOUR: perHour } = env();
+  const now = new Date();
+  if (!(await takeSlot({ scope: `uji-batas:${tenantId}`, limit: perMinute, windowSeconds: MINUTE_SECONDS, now }))) {
+    return `Paling banyak ${perMinute} uji per menit. Tunggu sebentar, lalu jalankan lagi.`;
+  }
+  if (!(await takeSlot({ scope: `uji-batas-ip:${visitorId}`, limit: perHour, windowSeconds: HOUR_SECONDS, now }))) {
+    return `Jaringan internetmu sudah mencapai batas ${perHour} uji per jam. Coba lagi satu jam lagi.`;
+  }
+  return null;
+}
+
 // Mengambil jatah satu pekerjaan yang memakai AI. Hasilnya alasan penolakan, atau null bila boleh. Batas hariannya menjaga
 // jatah AI gratis, yang jumlahnya dipakai bersama oleh semua pengunjung, jadi pesan dan misi dihitung bersama. Karena
 // pengunjung bisa membuat beberapa toko, alamat IP-nya ikut dibatasi. Juri tidak, karena mereka sering berada di satu
