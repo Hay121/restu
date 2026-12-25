@@ -16,8 +16,8 @@ it("semua berjalan: kapan AI terakhir menjawab dan berapa jatah yang terpakai ik
   expect(shown).toContain("Semua layanan berjalan");
   expect(shown).toContain("Terakhir menjawab 25 Des 2026, 14.02 WIB");
   expect(shown).toContain("Jatah untuk pengunjung hari ini terpakai 12%");
-  expect(shown).toContain("Memakai Xendit");
-  expect(shown).toContain("Memakai Biteship");
+  expect(shown).toContain("Memakai Xendit dalam mode uji. Tidak ada uang sungguhan yang berpindah.");
+  expect(shown).toContain("Memakai Biteship dalam mode uji. Tidak ada kurir yang datang.");
   expect(shown).toContain("Diperiksa 25 Des 2026, 14.30 WIB");
 });
 

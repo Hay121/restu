@@ -30,8 +30,15 @@ const LLM: Record<Health["checks"]["llm"], Line> = {
   "tanpa AI": ["note", "Sedang tanpa AI. Agen memutar naskah untuk teks cepat di Panggung Demo."],
   "tidak diketahui": ["note", "Belum diketahui, karena basis datanya tidak menjawab."],
 };
-const PAYMENTS: Record<Health["checks"]["payments"], Line> = { nyata: ["ok", "Memakai Xendit."], simulasi: ["note", "Simulasi. Tidak ada uang yang berpindah."] };
-const SHIPPING: Record<Health["checks"]["shipping"], Line> = { nyata: ["ok", "Memakai Biteship."], simulasi: ["note", "Simulasi. Tidak ada kurir yang datang."] };
+// Yang nyata pun selalu mode uji: kunci mode asli ditolak saat aplikasinya dinyalakan (src/lib/env.ts).
+const PAYMENTS: Record<Health["checks"]["payments"], Line> = {
+  nyata: ["ok", "Memakai Xendit dalam mode uji. Tidak ada uang sungguhan yang berpindah."],
+  simulasi: ["note", "Simulasi. Tidak ada uang yang berpindah."],
+};
+const SHIPPING: Record<Health["checks"]["shipping"], Line> = {
+  nyata: ["ok", "Memakai Biteship dalam mode uji. Tidak ada kurir yang datang."],
+  simulasi: ["note", "Simulasi. Tidak ada kurir yang datang."],
+};
 
 const ICON: Record<Mark, React.ReactNode> = {
   ok: <CircleCheck size={20} strokeWidth={1.75} aria-hidden className="shrink-0" />,
@@ -39,26 +46,36 @@ const ICON: Record<Mark, React.ReactNode> = {
   note: <CircleDashed size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-tinta-2" />,
 };
 
-export function ServiceStatus({ health: { status, checks, llm }, checkedAt }: { health: Health; checkedAt: Date }) {
-  const isUsingAi = checks.llm !== "tanpa AI" && llm.quotaUsedPct !== null;
+export function ServiceStatus({ health, checkedAt }: { health: Health; checkedAt: Date }) {
+  const { status, checks } = health;
   return (
     <>
       <p className="mt-4 text-lg">{status === "ok" && checks.llm === "tanpa AI" ? "Aplikasinya berjalan, tetapi sedang tanpa AI" : HEADLINE[status]}.</p>
       <dl className="mt-8 divide-y divide-garis border-y border-garis">
         <Service name="Basis data" line={DATABASE[checks.database]} />
         <Service name="Pemisah antartoko" line={ISOLATION[checks.isolation]} />
-        <Service name="Model AI" line={LLM[checks.llm]}>
-          {llm.lastAnswerAt && <> Terakhir menjawab {formatWib(new Date(llm.lastAnswerAt))}.</>}
-          {isUsingAi && <> Jatah untuk pengunjung hari ini terpakai {llm.quotaUsedPct}%.</>}
-        </Service>
-        <Service name="Pembayaran" line={PAYMENTS[checks.payments]} />
-        <Service name="Kurir" line={SHIPPING[checks.shipping]} />
+        <OutsideServices health={health} />
       </dl>
       <p className="mt-4 text-sm text-tinta-2">
         Diperiksa {formatWib(checkedAt)}. Model AI dinilai dari panggilan terakhir agen, sedangkan pembayaran dan kurir dari pengaturannya. Halaman ini
         tidak memanggil ketiganya.
       </p>
       <VideoLink />
+    </>
+  );
+}
+
+// Layanan luar yang dipakai agen, sebagai baris-baris di dalam <dl>.
+export function OutsideServices({ health: { checks, llm } }: { health: Health }) {
+  const isUsingAi = checks.llm !== "tanpa AI" && llm.quotaUsedPct !== null;
+  return (
+    <>
+      <Service name="Model AI" line={LLM[checks.llm]}>
+        {llm.lastAnswerAt && <> Terakhir menjawab {formatWib(new Date(llm.lastAnswerAt))}.</>}
+        {isUsingAi && <> Jatah untuk pengunjung hari ini terpakai {llm.quotaUsedPct}%.</>}
+      </Service>
+      <Service name="Pembayaran" line={PAYMENTS[checks.payments]} />
+      <Service name="Kurir" line={SHIPPING[checks.shipping]} />
     </>
   );
 }
