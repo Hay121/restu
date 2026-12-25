@@ -40,6 +40,7 @@ const CONSOLE_PAGES: [path: string, text: string][] = [
   ["/jejak", FIRST_SCENARIO.customer],
   ["/batas-kuasa", "Diskon"],
   ["/katalog", "Kopi Arabika Halimun 200 g"],
+  ["/audit", "Toko demo dibuat"],
   ["/uji-batas", "Jalankan semua"],
 ];
 

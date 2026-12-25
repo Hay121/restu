@@ -1,6 +1,6 @@
 "use client";
 
-import { Footprints, House, ListChecks, MessageCircle, MonitorPlay, Package, ReceiptText, ShieldCheck, SlidersHorizontal, Stamp, type LucideIcon } from "lucide-react";
+import { Footprints, House, ListChecks, MessageCircle, MonitorPlay, Package, ReceiptText, ScrollText, ShieldCheck, SlidersHorizontal, Stamp, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { ConsoleLink } from "./link";
 
@@ -18,6 +18,7 @@ const OTHER: Item[] = [
   { href: "/jejak", label: "Jejak", icon: Footprints },
   { href: "/batas-kuasa", label: "Batas Kuasa", icon: SlidersHorizontal },
   { href: "/katalog", label: "Katalog", icon: Package },
+  { href: "/audit", label: "Audit", icon: ScrollText },
   { href: "/uji-batas", label: "Uji Batas", icon: ShieldCheck },
   { href: "/demo", label: "Panggung Demo", icon: MonitorPlay },
 ];

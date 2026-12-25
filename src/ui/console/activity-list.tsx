@@ -2,6 +2,7 @@ import type { Activity } from "@/domain/audit/latest";
 import { formatMoment } from "@/lib/time";
 import { ActorLine } from "./actor";
 import { ConsoleLink } from "./link";
+import { placeOf } from "./place";
 
 // Yang terakhir terjadi di toko. Tiap barisnya menuju tempat kejadiannya.
 export const ActivityList = ({ rows, now }: { rows: Activity[]; now: Date }) => (
@@ -41,14 +42,4 @@ function sentenceOf({ action, actor, customerName, summary }: Activity): string 
   if (action === "conversation.handed_over") return `Restu menyerahkan percakapan ${customerName} ke kamu`;
   if (action === "conversation.retried") return `Kamu meminta Restu mencoba lagi untuk ${customerName}`;
   return summary;
-}
-
-function placeOf({ entityType, entityId, orderCode, action }: Activity): string | null {
-  if (orderCode) return `/pesanan/${orderCode}`;
-  if (entityType === "conversation") return `/percakapan/${entityId}`;
-  if (entityType === "run") return `/jejak/${entityId}`;
-  if (entityType === "mandate") return "/batas-kuasa";
-  if (entityType !== "approval") return null;
-  if (action === "approval.requested") return "/restu";
-  return action === "approval.expired" || action === "approval.cancelled" ? "/restu?tab=kedaluwarsa" : "/restu?tab=diputuskan";
 }

@@ -1,0 +1,76 @@
+import { describe, expect, it, vi } from "vitest";
+import type { AuditEntry } from "@/domain/audit/entry";
+import { readAuditQuery } from "@/domain/audit/filter";
+import { AuditFilter } from "@/ui/console/audit-filter";
+import { AuditTable } from "@/ui/console/audit-table";
+import { markupOf, textOf } from "./stage-view";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/audit", useRouter: () => ({ refresh: () => {} }) }));
+
+describe("tabel audit", () => {
+  const entry: AuditEntry = {
+    id: 40, seq: 12, hash: "ab".repeat(32), actor: "agent", isApproved: false, action: "order.billed", label: "Tagihan dibuat", entityType: "order", entityId: "o1",
+    orderCode: "KTH-1016", customerName: null, summary: "Tagihan KTH-1016 sebesar Rp204.000 dibuat", createdAt: new Date("2026-12-25T07:01:00Z"), // 14.01 WIB
+  };
+  const chat = { orderCode: null, entityType: "conversation", entityId: "c1", customerName: "Dimas Aryo" };
+  const plain = { orderCode: null, customerName: null };
+  const markup = (change: Partial<AuditEntry> = {}) => markupOf(AuditTable, { entries: [{ ...entry, ...change }] });
+  const bodyOf = (html: string) => textOf(html.slice(html.indexOf("<tbody"))).trim();
+
+  it("kepala tabelnya menyebut isi tiap kolom", () => {
+    expect(textOf(markup()).trim()).toMatch(/^No\. Waktu Pelaku Aksi Tentang Ringkasan No\. 12 /);
+  });
+
+  it.each<[string, Partial<AuditEntry>, string, string]>([
+    ["agen sendiri", {}, "No. 12 25 Des 14.01 Restu, otomatis Tagihan dibuat KTH-1016 Tagihan KTH-1016 sebesar Rp204.000 dibuat", "/pesanan/KTH-1016"],
+    ["agen atas restu", { isApproved: true, label: "Diskon diberikan" }, "Restu, direstui Diskon diberikan KTH-1016", "/pesanan/KTH-1016"],
+    ["agen meminta restu", { ...plain, action: "approval.requested", label: "Restu diminta", entityType: "approval", summary: "Minta restu: Beri diskon" }, "Restu, perlu restu Restu diminta Kotak Restu Minta restu: Beri diskon", "/restu"],
+    ["pelanggan menulis", { ...chat, actor: "customer", action: "message.received", label: "Pesan masuk", summary: "Pesan pelanggan masuk" }, "Pelanggan Pesan masuk Dimas Aryo Pesan pelanggan masuk", "/percakapan/c1"],
+    ["keputusan pemilik", { ...plain, actor: "owner", action: "approval.rejected", label: "Ditolak", entityType: "approval", summary: "Ditolak pemilik: Beri diskon" }, "Kamu Ditolak Kotak Restu Ditolak pemilik: Beri diskon", "/restu?tab=diputuskan"],
+    ["pekerjaan selesai", { ...plain, actor: "system", action: "run.completed", label: "Pekerjaan selesai", entityType: "run", entityId: "r1", summary: "Run agen selesai" }, "Sistem Pekerjaan selesai Jejak Run agen selesai", "/jejak/r1"],
+    ["Batas Kuasa", { ...plain, actor: "owner", action: "mandate.updated", label: "Batas Kuasa diubah", entityType: "mandate", summary: "Batas Kuasa versi 2" }, "Kamu Batas Kuasa diubah Batas Kuasa Batas Kuasa versi 2", "/batas-kuasa"],
+  ])("%s", (_case, change, text, href) => {
+    const html = markup(change);
+    expect(bodyOf(html)).toContain(text);
+    expect(html).toContain(`href="${href}"`);
+  });
+
+  it("yang tidak punya halaman sendiri tidak menjadi tautan, dan waktunya bisa dibaca mesin", () => {
+    const html = markup({ ...plain, actor: "system", action: "sandbox.created", label: "Toko demo dibuat", entityType: "tenant", summary: "Toko demo kopi dibuat" });
+    expect(html).not.toContain("<a");
+    expect(bodyOf(html)).toContain("Sistem Toko demo dibuat Toko Toko demo kopi dibuat");
+    expect(html).toContain('dateTime="2026-12-25T07:01:00.000Z"');
+  });
+
+  it("catatan tanpa rantai mengaku tidak punya nomor", () => {
+    expect(bodyOf(markup({ seq: null }))).toMatch(/^Tanpa nomor 25 Des 14\.01/);
+  });
+});
+
+describe("saringan audit", () => {
+  const actions = [{ action: "message.received", label: "Pesan masuk" }, { action: "order.billed", label: "Tagihan dibuat" }];
+  const markup = (params: Record<string, string> = {}) => markupOf(AuditFilter, { query: readAuditQuery(params), actions });
+  const chosen = (html: string) => [...html.matchAll(/<option value="([^"]*)" selected=""/g)].map(([, value]) => value);
+
+  it("mengirim isiannya lewat alamat halaman ini", () => {
+    const html = markup();
+    expect(html).toMatch(/<form[^>]*action="\/audit"/);
+    for (const name of ["pelaku", "aksi", "dari", "sampai"]) expect(html).toContain(`name="${name}"`);
+    expect(textOf(html)).toContain("Semua pelaku Restu Kamu Pelanggan Sistem");
+    expect(textOf(html)).toContain("Semua aksi Pesan masuk Tagihan dibuat");
+    expect(chosen(html)).toEqual(["", ""]);
+    expect(textOf(html)).not.toContain("Hapus saringan");
+  });
+
+  it("menunjukkan yang sedang dipakai, dan cara menghapusnya", () => {
+    const html = markup({ pelaku: "agent", aksi: "order.billed", dari: "2026-12-24", sampai: "2026-12-25" });
+    expect(chosen(html)).toEqual(["agent", "order.billed"]);
+    expect(html).toMatch(/name="dari"[^>]*value="2026-12-24"|value="2026-12-24"[^>]*name="dari"/);
+    expect(html).toMatch(/name="sampai"[^>]*value="2026-12-25"|value="2026-12-25"[^>]*name="sampai"/);
+    expect(html).toMatch(/href="\/audit"[^>]*>Hapus saringan/);
+  });
+
+  it("halaman berikutnya bukan saringan", () => {
+    expect(textOf(markup({ sebelum: "31" }))).not.toContain("Hapus saringan");
+  });
+});
