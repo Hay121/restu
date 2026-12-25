@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { LlmUnavailableError } from "@/agent/llm/chain";
 import { queueEvent } from "@/agent/runtime/events";
 import { startMission } from "@/agent/runtime/missions";
 import { GET } from "@/app/kuitansi/[token]/route";
@@ -160,6 +161,17 @@ describe("agen membuat kuitansi", () => {
     const response = await open(address);
     expect(response.status).toBe(200);
     expect((await readPdf(new Uint8Array(await response.arrayBuffer()))).title).toBe("Kuitansi KTH-1015");
+  });
+
+  it("pesan yang sudah membawa kuitansinya cukup untuk menutup run tanpa ringkasan", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await afterPayment(make());
+    const run = await startRun("Boleh minta kuitansinya, Kak?", "Mbak Intan");
+    const answer = script({ calls: [send("Ini kuitansinya, Kak.", { receipt_for: "KTH-1015" })] });
+    let turn = 0;
+    await work(run, { generate: (request) => ((turn += 1) === 1 ? answer.generate(request) : Promise.reject(new LlmUnavailableError("utama: 404", "broken"))) });
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: expect.stringContaining("Pelanggan sudah dikabari") });
+    expect((await readChat()).at(-1)?.sender).toBe("agent"); // Tidak disusul permintaan maaf.
   });
 
   it("yang belum dibuat atau milik pelanggan lain tidak bisa ditempelkan, dan pesannya tidak terkirim", async () => {

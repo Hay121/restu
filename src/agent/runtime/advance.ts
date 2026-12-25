@@ -76,10 +76,10 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
     return false;
   }
 
-  // 4. Batas pengaman, lalu satu giliran model. Pelanggan yang sudah memegang tautan bayar atau nomor resinya tidak perlu
+  // 4. Batas pengaman, lalu satu giliran model. Pelanggan yang sudah memegang tautan bayar, nomor resi, atau kuitansinya tidak perlu
   //    tahu bahwa ringkasan untuk pemiliknya gagal ditulis, jadi kegagalan sesudah itu bukan run yang gagal.
   const reply = closingReply(steps);
-  const isServed = reply?.payment_link_attached === true || reply?.tracking_attached === true;
+  const isServed = [reply?.payment_link_attached, reply?.tracking_attached, reply?.receipt_attached].includes(true);
   const withoutSummary = { status: "completed", note: NO_SUMMARY } as const;
   const reason = overBudget(steps, state.run.scope);
   if (reason) return finish(lock, isServed ? withoutSummary : { status: "failed", note: reason });
