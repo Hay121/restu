@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const row: ChatRow = {
-  id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle", isAbandoned: false, needsYou: false,
+  id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isTakenOver: false, unanswered: [], activity: "idle", stuckRunId: null, isAbandoned: false, needsYou: false,
   latest: { conversationId: "c1", sender: "agent", text: "Siap, Kak.", at: new Date("2026-12-25T07:01:00Z") },
 };
 

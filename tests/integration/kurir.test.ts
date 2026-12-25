@@ -5,7 +5,7 @@ import { LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
 import type { RunRef } from "@/agent/runtime/history";
 import { listConversations } from "@/agent/runtime/conversations";
-import { release, takeOver } from "@/agent/runtime/control";
+import { release, retry, takeOver } from "@/agent/runtime/control";
 import { queueEvent } from "@/agent/runtime/events";
 import { receiveEvent } from "@/agent/runtime/inbox";
 import { agentRuns, auditLog, messages, orderItems, orders, payments, products, shipments, shippingQuotes } from "@/db/schema";
@@ -61,6 +61,7 @@ async function ship(llm: LlmClient = script(book(), tell())) {
   await work(run, llm);
   return run;
 }
+const situation = async () => (await inStore((tx) => listConversations(tx))).find(({ id }) => id === conversationId);
 const outputOf = async (run: RunRef, tool: string) => {
   const step = (await readRun(run)).steps.findLast((one) => one.type === "tool_result" && one.toolName === tool);
   return step?.type === "tool_result" ? step.payload : undefined;
@@ -272,6 +273,27 @@ describe("ongkir yang berubah sejak pelanggan membayar", () => {
   });
 });
 
+// Hanya run peristiwa yang bisa memesan kurir. Tanpa "Coba lagi", pesanan lunas ini tidak bisa dikirim lewat jalan mana pun.
+describe("agennya selesai, tetapi kurirnya belum dipesan", () => {
+  it("tetap tampak belum selesai, dan Coba lagi memesan kurirnya", async () => {
+    const run = await ship(script({ calls: [send("Pembayarannya sudah kami terima, Kak.")] }));
+    expect(await readRun(run)).toMatchObject({ status: "completed" });
+    expect(await situation()).toMatchObject({ activity: "stuck", stuckRunId: run.runId, isAbandoned: false });
+
+    await retry({ tenantId: storeId(), conversationId });
+    expect(await situation()).toMatchObject({ activity: "working" });
+    await work(await start(), script(book(), tell()));
+    expect(await parcels()).toMatchObject([{ status: "booked" }]);
+    expect(await situation()).toMatchObject({ activity: "idle", stuckRunId: null });
+  });
+
+  it("begitu dananya dikembalikan, tidak ada lagi yang perlu diurus", async () => {
+    await ship(script({ calls: [send("Pembayarannya sudah kami terima, Kak.")] }));
+    await setOrder({ status: "refunded" });
+    expect(await situation()).toMatchObject({ activity: "idle" });
+  });
+});
+
 describe("kabar untuk pelanggan", () => {
   it("nomor resi untuk pesanan yang kurirnya belum dipesan ditolak", async () => {
     const run = await ship(script(tell(), { calls: [send("Pembayarannya sudah kami terima, Kak.")] }));
@@ -309,7 +331,7 @@ describe("kabar untuk pelanggan", () => {
     expect((await lastText())?.body).toContain("Nomor resi: SIM-");
     expect((await parcels())[0]?.announcedAt).toBeInstanceOf(Date);
     // Barangnya diurus dan pelanggannya tahu, jadi tidak ada yang tertinggal untuk pemilik.
-    expect((await inStore((tx) => listConversations(tx))).find(({ id }) => id === conversationId)?.activity).toBe("idle");
+    expect(await situation()).toMatchObject({ activity: "idle" });
   });
 
   it("yang belum sempat dikabarkan tetap tampak belum selesai", async () => {
@@ -320,7 +342,7 @@ describe("kabar untuk pelanggan", () => {
     await work(await start(), script(book(), tell()));
     expect(await parcels()).toMatchObject([{ status: "booked", announcedAt: null }]);
     await withdrawApprovals(storeId(), addHours(new Date(), 2));
-    expect((await inStore((tx) => listConversations(tx))).find(({ id }) => id === conversationId)?.activity).toBe("stuck");
+    expect(await situation()).toMatchObject({ activity: "stuck" });
   });
 
   it("pesan yang sudah menyebut resinya cukup untuk menutup run tanpa ringkasan", async () => {

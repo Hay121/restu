@@ -44,8 +44,9 @@ export async function listConversations(tx: Tx, now = Date.now()) {
     const here = runs.filter(({ conversationId }) => conversationId === id);
     const run = here.find((one) => one.status !== "queued") ?? here[0];
     const unanswered = messages.filter(({ conversationId }) => conversationId === id);
-    const isEventStuck = stuckEvents.some(({ conversationId }) => conversationId === id);
-    const { activity, heldUntil } = situationOf(run, unanswered, { isStopped: isTakenOver || store?.isPaused === true, isBlocked, isEventStuck });
+    const stuckEvent = stuckEvents.find(({ conversationId }) => conversationId === id);
+    const service = { isStopped: isTakenOver || store?.isPaused === true, isBlocked, isEventStuck: stuckEvent !== undefined };
+    const { activity, heldUntil } = situationOf(run, unanswered, service);
     return {
       id,
       customerId,
@@ -53,6 +54,7 @@ export async function listConversations(tx: Tx, now = Date.now()) {
       isTakenOver,
       unanswered: unanswered.map(({ body }) => body),
       activity,
+      stuckRunId: stuckEvent?.id ?? null, // Pembayaran atau kiriman yang belum selesai diurus.
       isAbandoned: heldUntil !== undefined && heldUntil < now,
     };
   });

@@ -57,7 +57,8 @@ export async function requeueEvent(tx: Tx, { tenantId, orderId, triggerType }: E
   await queueEvent(tx, { tenantId, orderId, trigger: triggerType as EventTrigger });
 }
 
-// Peristiwa yang gagal atau waktu restunya habis, selama toko memang masih berutang sesuatu ke pelanggannya.
+// Peristiwa yang tidak akan dikerjakan agen sendiri lagi, padahal toko masih berutang sesuatu ke pelanggannya: run-nya gagal,
+// waktu restunya habis, atau agennya selesai tanpa memesan kurir. Yang terakhir ini misalnya karena pemilik menunda kurirnya.
 export async function listStuckEvents(tx: Tx) {
   const latest = await tx
     .selectDistinctOn([agentRuns.orderId], { run: agentRuns, status: orders.status, payment: payments, shipment: shipments })
@@ -67,5 +68,7 @@ export async function listStuckEvents(tx: Tx) {
     .leftJoin(shipments, and(eq(shipments.tenantId, orders.tenantId), eq(shipments.orderId, orders.id), ne(shipments.status, "cancelled")))
     .where(eq(agentRuns.scope, "event"))
     .orderBy(agentRuns.orderId, desc(agentRuns.createdAt));
-  return latest.filter(({ run, ...order }) => (run.status === "failed" || run.status === "cancelled") && isOwed(order)).map(({ run }) => run);
+  const isStuck = ({ run, ...order }: (typeof latest)[number]) =>
+    run.status === "completed" ? order.status === "paid" : (run.status === "failed" || run.status === "cancelled") && isOwed(order);
+  return latest.filter(isStuck).map(({ run }) => run);
 }

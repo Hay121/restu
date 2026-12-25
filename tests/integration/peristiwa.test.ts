@@ -287,7 +287,7 @@ describe("yang dihentikan atau gagal", () => {
 
     await retry({ tenantId: storeId(), conversationId });
     expect(await activity()).toMatchObject({ activity: "working" });
-    await work(await start(), script({ calls: [send("Sudah kami terima, Kak.")] }));
+    await work(await start(), script({ calls: [call("book_courier", { order_code: "KTH-1016" })] }, { calls: [send("Sudah kami terima, Kak.")] }));
     expect(await activity()).toMatchObject({ activity: "idle" });
   });
 
