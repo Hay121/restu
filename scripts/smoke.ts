@@ -26,7 +26,21 @@ function check(label: string, passed: boolean, detail = "") {
 
 // CSP melarang skrip sisipan. Kalau Next menyisipkannya lagi, halaman tetap tampil tetapi tidak satu tombol pun hidup.
 const hasInlineScript = (page: string) => /<script(?![^>]*\ssrc=)/.test(page);
-const OTHER_PAGES = ["/batas-kuasa", "/bayar/tidak-ada", "/status", "/tertunda?alasan=kode", "/alamat-yang-tidak-ada"];
+const OTHER_PAGES = ["/bayar/tidak-ada", "/status", "/tertunda?alasan=kode", "/alamat-yang-tidak-ada"];
+
+// Layar konsol di toko yang baru dipakai skenario 1, beserta teks yang pasti ada di isinya. Layar yang galat tetap dijawab
+// dengan status 200, jadi yang diperiksa isinya.
+const CONSOLE_PAGES: [path: string, text: string][] = [
+  ["/beranda", "Aktivitas terbaru"],
+  ["/restu", "Menunggu"],
+  ["/percakapan", FIRST_SCENARIO.customer],
+  ["/pesanan", "KTH-1015"],
+  ["/pesanan/KTH-1010", CUSTOMERS.dimas.displayName],
+  ["/misi", "Belum ada misi."],
+  ["/jejak", FIRST_SCENARIO.customer],
+  ["/batas-kuasa", "Diskon"],
+  ["/katalog", "Kopi Arabika Halimun 200 g"],
+];
 
 const get = (path: string, cookie = "") => fetch(site + path, { headers: { cookie }, redirect: "manual" });
 const post = (path: string, cookie: string, body: BodyInit, { type = "application/json", method = "POST" } = {}) =>
@@ -62,6 +76,22 @@ async function visit() {
 }
 
 type Visit = { cookie: string; page: string };
+
+// Membuka semua layar konsol, lalu percakapan dan Jejak pertama yang ditautkan daftarnya.
+async function openConsolePages({ cookie }: Visit) {
+  const open = async ([path, text]: [string, string]) => ({ path, text, page: await (await get(path, cookie)).text() });
+  const pages = await Promise.all(CONSOLE_PAGES.map(open));
+  const linked = pages.flatMap(({ path, page }): [string, string][] => {
+    const link = ["/percakapan", "/jejak"].includes(path) && page.match(new RegExp(`href="(${path}/[0-9a-f-]{36})"`))?.[1];
+    return link ? [[link, FIRST_SCENARIO.customer]] : [];
+  });
+  const opened = [...pages, ...(await Promise.all(linked.map(open)))];
+  const broken = opened.filter(({ page, text }) => !page.includes('id="konsol"') || !page.includes(text));
+  const pathsOf = (found: typeof opened) => found.map(({ path }) => path).join(", ");
+  check(`${opened.length} layar konsol terbuka dengan isinya`, linked.length === 2 && broken.length === 0, pathsOf(broken));
+  const withInlineScript = opened.filter(({ page }) => hasInlineScript(page));
+  check("layar konsol tidak memakai skrip sisipan", withInlineScript.length === 0, pathsOf(withInlineScript));
+}
 
 // Mengirim satu teks cepat, lewat rute yang sama dengan yang dipakai layar. workedUntilRest menunggu sampai agen selesai atau
 // menunggu pemilik.
@@ -100,6 +130,7 @@ async function playFirstScenario(visit: Visit) {
     order && `${order.code} ${formatRupiah(order.totalIdr)}`,
   );
   check("Jejak mencatat langkahnya tanpa membuka alamat", (run?.events.length ?? 0) > 5 && !JSON.stringify(run).includes("Jl. Contoh"), `${run?.events.length} kejadian`);
+  await openConsolePages(visit);
 
   if (!order?.payUrl?.startsWith("/bayar/")) return; // Tagihan penyedia nyata dibayar di halaman mereka.
   await post("/api/demo/simulate", cookie, new URLSearchParams({ ref: order.payUrl.replace("/bayar/", "") }), { type: "application/x-www-form-urlencoded" });
