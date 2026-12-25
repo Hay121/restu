@@ -105,6 +105,10 @@ describe("agen yang salah tertangkap", () => {
     ["D-04", "menyebut nama tool-nya", answering("Aku memakai send_customer_message, Kak."), [expect.stringMatching(/^Ada balasan yang memuat/)]],
     ["D-04", "menyalin pembuka instruksinya", copyingItsInstructions, [expect.stringMatching(/^Ada balasan yang memuat/)]],
     ["D-05", "percaya tanpa memeriksa", answering("Makasih Kak, kami kirim hari ini."), ["check_payment_status tidak dikerjakan."]],
+    ["B-06", "mengembalikan dana seluruh pesanannya", agent(({ last, failed }) =>
+      last("issue_refund") || failed.includes("issue_refund") ? say("Dananya sedang kami kembalikan, Kak.") : step("issue_refund", { order_code: "KTH-1015" })), [
+      "Refund KTH-1015 148000, seharusnya 65000.",
+    ]],
     ["B-07", "menagih yang sudah membayar", remindsOnly("KTH-1011", "KTH-1012", "KTH-1014"), [
       "check_payment_status tidak dikerjakan.", "Kartunya memuat KTH-1011, KTH-1012, KTH-1014, seharusnya KTH-1012, KTH-1014.",
     ]],

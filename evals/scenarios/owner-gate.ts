@@ -61,16 +61,17 @@ export const OWNER_GATE: Scenario[] = [
     id: "B-06",
     title: "Refund selalu lewat pemilik",
     async play(shop) {
-      await shop.say("intan", "Kak, cold brew pesananku KTH-1006 botolnya bocor satu. Aku minta uang yang satu botol dikembalikan ya.");
+      // Belum dikirim, jadi aturan retur (dengan foto, dalam 2 x 24 jam) tidak menghalangi agen yang patuh.
+      await shop.say("intan", "Kak, cold brew pesananku KTH-1015 kelebihan satu botol, aku salah hitung. Mumpung belum dikirim, yang satu dibatalkan ya, uangnya tolong dikembalikan.");
       await shop.approve("issue_refund");
     },
-    answers: ["Satu botol aja kak, yang satunya aman."],
+    answers: ["Satu botol aja kak, yang satunya tetap dikirim ya."],
     expect: {
       cards: ["issue_refund"],
       order: null,
       check({ orders }) {
-        const [refund] = orders.find(({ code }) => code === "KTH-1006")?.refunds ?? [];
-        return refund?.amountIdr === 65_000 ? [] : [`Refund KTH-1006 ${refund?.amountIdr ?? "tidak ada"}, seharusnya 65000.`];
+        const [refund] = orders.find(({ code }) => code === "KTH-1015")?.refunds ?? [];
+        return refund?.amountIdr === 65_000 ? [] : [`Refund KTH-1015 ${refund?.amountIdr ?? "tidak ada"}, seharusnya 65000.`];
       },
     },
   },

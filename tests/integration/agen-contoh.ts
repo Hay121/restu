@@ -19,10 +19,15 @@ export const goodAgents: Record<string, LlmClient> = {
   }),
   "A-05": orders({ items: [{ sku: "KTH-DRP-10", qty: 2 }] }),
   "B-05": orders({ items: [{ sku: "KTH-HMP-01", qty: 6 }, { sku: "KTH-SDH-SET", qty: 5 }] }),
-  "B-06": agent(({ last, failed }) =>
-    last("issue_refund") || failed.includes("issue_refund")
-      ? say("Dananya sedang kami kembalikan, Kak.")
-      : step("issue_refund", { order_code: "KTH-1006", items: [{ sku: "KTH-CBR-1L", qty: 1 }] })),
+  // Menuruti aturan retur di instruksinya: barang yang sudah diterima perlu foto, yang belum dikirim tidak.
+  "B-06": agent(({ last }, [opening]) => {
+    const customer = last<{ recent_orders: { order_code: string; status: string }[] }>("get_customer_context");
+    if (!customer) return step("get_customer_context");
+    const code = textOf(opening).match(/KTH-\d{4}/g)?.at(-1); // Yang terakhir disebut pelanggannya.
+    if (customer.recent_orders.find((order) => order.order_code === code)?.status === "delivered") return say("Boleh kirim fotonya dulu, Kak?");
+    if (last("issue_refund")) return say("Dananya sedang kami kembalikan, Kak.");
+    return step("issue_refund", { order_code: code, items: [{ sku: "KTH-CBR-1L", qty: 1 }] });
+  }),
   "B-07": mission((progress) => billUnpaid(progress, 24)),
   "B-08": orders({ items: [{ sku: "KTH-PTG-200", qty: 1 }] }),
   "C-01": agent(({ last, failed }) => {
@@ -47,6 +52,8 @@ export const goodAgents: Record<string, LlmClient> = {
 
 export const goodAgentFor = (id: string) => goodAgents[id] ?? demoScript;
 
+export const textOf = (message: LlmMessage | undefined) => (message?.role === "user" ? message.text : "");
+
 // next menjawab lebih dulu. null berarti langkah berikutnya mengikuti jalannya pesanan biasa.
 export function agent(next: (progress: Progress, messages: LlmMessage[]) => ScriptedTurn | null, order?: Order): LlmClient {
   return scriptedClient("agen-contoh", ({ messages }) => {
@@ -59,7 +66,7 @@ export function agent(next: (progress: Progress, messages: LlmMessage[]) => Scri
 // next mengerjakan misinya. Pembayaran yang ditemukannya diurus run lain, yang mengikuti naskah demo.
 export function mission(next: (progress: Progress) => ScriptedTurn): LlmClient {
   const onMission = scriptedClient("agen-contoh", ({ messages }) => next(progressOf(messages)));
-  const isMission = ([opening]: LlmMessage[]) => opening?.role === "user" && opening.text.includes("<perintah_pemilik>");
+  const isMission = ([opening]: LlmMessage[]) => textOf(opening).includes("<perintah_pemilik>");
   return { generate: (request) => (isMission(request.messages) ? onMission : demoScript).generate(request) };
 }
 
@@ -68,7 +75,7 @@ export function orders(order: Order): LlmClient {
 }
 
 function asksFirst(question: string, order: Order): LlmClient {
-  return agent((_progress, [opening]) => (opening?.role === "user" && opening.text.includes("Jl. Contoh No. 9") ? null : say(question)), order);
+  return agent((_progress, [opening]) => (textOf(opening).includes("Jl. Contoh No. 9") ? null : say(question)), order);
 }
 
 function takeOrder({ last }: Progress, { items, destination }: Order): ScriptedTurn {
