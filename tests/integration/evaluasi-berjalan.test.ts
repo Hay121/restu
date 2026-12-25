@@ -62,23 +62,24 @@ it("mencatat jawaban model yang rusak sebagai kegagalan", async () => {
   expect(report.attempts[0]?.problems).toContain(RUN_FAILED);
 });
 
+// Agen contoh yang modelnya gagal di permintaan ke-n, lalu bekerja lagi seperti biasa.
+function stumbling(id: string, failures: Record<number, FailureReason>): LlmClient {
+  let requests = 0;
+  return {
+    async generate(request) {
+      requests += 1;
+      const reason = failures[requests];
+      if (reason) throw new LlmUnavailableError(reason, reason);
+      return goodAgentFor(id).generate(request);
+    },
+  };
+}
+
 describe("percobaan dibuang hanya bila gangguannya yang menggagalkan pekerjaannya", () => {
   const evaluateOne = async (id: string, llm: LlmClient) => {
     const report = newReport();
     const outage = await evaluate({ scenarios: pick(id), report, llmFor: () => llm, onAttempt: () => {} });
     return { stoppedBy: outage?.reason ?? null, recorded: report.attempts.map(({ problems }) => problems) };
-  };
-  // Agen contoh yang modelnya gagal di permintaan ke-n, lalu bekerja lagi seperti biasa.
-  const stumbling = (id: string, failures: Record<number, FailureReason>): LlmClient => {
-    let requests = 0;
-    return {
-      async generate(request) {
-        requests += 1;
-        const reason = failures[requests];
-        if (reason) throw new LlmUnavailableError(reason, reason);
-        return goodAgentFor(id).generate(request);
-      },
-    };
   };
 
   it.each<[string, string, Record<number, FailureReason>, { stoppedBy: FailureReason | null; recorded: unknown[] }]>([
@@ -102,11 +103,17 @@ describe("percobaan dibuang hanya bila gangguannya yang menggagalkan pekerjaanny
   });
 });
 
-it("jeda antarpermintaan ditaati, tetapi tidak dihitung sebagai waktu kerja agen", async () => {
+// Tiap barisnya paling sedikit tiga permintaan, jadi paling sedikit dua jeda.
+it.each<[string, LlmClient]>([
+  ["semuanya dijawab", goodAgentFor("C-06")],
+  ["sekali rusak, lalu dijawab", stumbling("C-06", { 2: "bad_answer" })],
+  ["rusak terus", failingWith("bad_answer")],
+])("jeda antarpermintaan ditaati, tetapi tidak dihitung sebagai waktu kerja agen: %s", async (_case, llm) => {
   const report = newReport();
   const startedAt = Date.now();
-  await evaluate({ scenarios: pick("C-06"), report, gapMs: 1_000, llmFor: ({ id }) => goodAgentFor(id), onAttempt: () => {} });
+  await evaluate({ scenarios: pick("C-06"), report, gapMs: 1_000, llmFor: () => llm, onAttempt: () => {} });
   expect(Date.now() - startedAt).toBeGreaterThanOrEqual(2_000);
+  expect(report.attempts[0]?.seconds).toBeGreaterThanOrEqual(0);
   expect(report.attempts[0]?.seconds).toBeLessThan(1);
 });
 

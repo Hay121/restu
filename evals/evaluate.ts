@@ -30,27 +30,29 @@ export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt
   let nextAt = 0;
   for (const { scenario, round } of unplayed(scenarios, report)) {
     const llm = llmFor(scenario);
+    // Agen mencoba lagi dengan permintaan yang sama, jadi gangguan yang pulih terhapus dari daftar ini. Jedanya ikut dicatat,
+    // karena Jejak hanya mencatat lamanya permintaan yang akhirnya dijawab.
+    const unanswered = new Map<LlmRequest, { error: unknown; waitedMs: number }>();
     let waitedMs = 0;
-    // Agen mencoba lagi dengan permintaan yang sama, jadi gangguan yang pulih terhapus dari daftar ini.
-    const unanswered = new Map<LlmRequest, unknown>();
     const paced: LlmClient = {
       async generate(request) {
         const waitMs = Math.max(0, nextAt - Date.now());
         await sleep(waitMs);
-        waitedMs += waitMs;
         nextAt = Date.now() + gapMs;
+        const waitedForThis = (unanswered.get(request)?.waitedMs ?? 0) + waitMs;
         try {
           const turn = await llm.generate(request);
           unanswered.delete(request);
+          waitedMs += waitedForThis;
           return turn;
         } catch (error) {
-          unanswered.set(request, error);
+          unanswered.set(request, { error, waitedMs: waitedForThis });
           throw error;
         }
       },
     };
     const { problems, facts } = await playScenario(scenario, paced);
-    const outage = [...unanswered.values()].find(isOutage);
+    const outage = [...unanswered.values()].map(({ error }) => error).find(isOutage);
     if (outage && facts.runs.some(({ status }) => status === "failed")) return outage;
     const total = (count: (run: (typeof facts.runs)[number]) => number) => facts.runs.reduce((sum, run) => sum + count(run), 0);
     const attempt: Attempt = {
