@@ -32,6 +32,12 @@ it("memainkan tiap skenario di tiap putaran, dan mencatat pemakaiannya", async (
   expect(report.attempts).toEqual(saved);
 });
 
+it("menyimpan laporan misinya untuk dibaca orang", async () => {
+  const report = newReport();
+  await evaluate({ scenarios: pick("C-06", "F-02"), report, llmFor: ({ id }) => goodAgentFor(id), onAttempt: () => {} });
+  expect(report.attempts.map(({ missionReport }) => missionReport)).toEqual([undefined, "Tidak ada yang perlu ditagih. Tidak ada pesanan yang belum dibayar lebih dari 72 jam."]);
+});
+
 it("tidak mengulang percobaan yang sudah tercatat", async () => {
   const report = newReport();
   const done: Attempt = { scenario: "C-06", round: 1, problems: ["dari kemarin"], seconds: 1, requests: 1, inputTokens: 0, outputTokens: 0 };

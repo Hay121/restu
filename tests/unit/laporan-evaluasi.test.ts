@@ -67,3 +67,11 @@ it("menulis laporan yang bisa dibaca tanpa membuka datanya", () => {
   }
   expect(writeMarkdown(reportOf(allPassed), TITLES)).not.toContain("Yang gagal");
 });
+
+it("memuat laporan misi, satu baris tiap percobaan", () => {
+  const attempts = [attempt("F-01", 1, { missionReport: "Terkirim ke dua orang.\n\n- Lia sudah membayar." }), attempt("A-01", 1)];
+  const lines = writeMarkdown(reportOf(attempts), TITLES).split("\n");
+  expect(lines).toContain("## Laporan misi");
+  expect(lines).toContain("- F-01 putaran 1: Terkirim ke dua orang. - Lia sudah membayar.");
+  expect(writeMarkdown(reportOf(allPassed), TITLES)).not.toContain("Laporan misi");
+});

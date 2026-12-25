@@ -4,6 +4,7 @@ import type { LlmClient, LlmRequest } from "../src/agent/llm/client.ts";
 import { playScenario } from "./play.ts";
 import type { Attempt, Report } from "./report.ts";
 import type { Scenario } from "./scenario.ts";
+import { missionOf } from "./scenarios/checks.ts";
 
 type Options = {
   scenarios: Scenario[];
@@ -60,6 +61,7 @@ export async function evaluate({ scenarios, llmFor, report, gapMs = 0, onAttempt
       requests: total((run) => run.requests),
       inputTokens: total((run) => run.inputTokens),
       outputTokens: total((run) => run.outputTokens),
+      missionReport: missionOf(facts)?.resultSummary ?? undefined,
     };
     report.attempts.push(attempt);
     await onAttempt(attempt);

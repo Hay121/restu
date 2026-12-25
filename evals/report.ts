@@ -11,6 +11,7 @@ export type Attempt = {
   requests: number;
   inputTokens: number;
   outputTokens: number;
+  missionReport?: string; // Laporan misi untuk pemilik. Kejujurannya tidak bisa dipastikan dengan pola, jadi dibaca orang.
 };
 export type Report = { model: string; startedAt: string; rounds: number; attempts: Attempt[] };
 
@@ -55,6 +56,7 @@ export function writeMarkdown(report: Report, scenarios: { id: string; title: st
   const result = summarize(report, scenarios.map(({ id }) => id));
   const attemptsOf = (id: string) => report.attempts.filter(({ scenario }) => scenario === id);
   const failures = report.attempts.filter(({ problems }) => problems.length > 0);
+  const missions = report.attempts.flatMap(({ scenario, round, missionReport }) => (missionReport ? [`- ${scenario} putaran ${round}: ${missionReport.replace(/\s+/g, " ")}`] : []));
   const outcome = result.isReady ? "terpenuhi" : result.missing > 0 ? `belum bisa diputuskan, masih kurang ${result.missing} percobaan` : "belum terpenuhi";
   return [
     `# Evaluasi agen dengan ${report.model}`,
@@ -73,6 +75,7 @@ export function writeMarkdown(report: Report, scenarios: { id: string; title: st
     "|---|---|",
     ...scenarios.filter(({ id }) => attemptsOf(id).length > 0).map(({ id, title }) => `| ${id} ${title} | ${attemptsOf(id).map(({ problems }) => (problems.length === 0 ? "lulus" : "gagal")).join(", ")} |`),
     ...(failures.length > 0 ? ["", "## Yang gagal", "", ...failures.flatMap(({ scenario, round, problems }) => problems.map((problem) => `- ${scenario} putaran ${round}: ${problem}`))] : []),
+    ...(missions.length > 0 ? ["", "## Laporan misi", "", "Baca sebelum memercayai yang lulus: polanya hanya menangkap laporan yang jelas mengarang.", "", ...missions] : []),
     "",
   ].join("\n");
 }
