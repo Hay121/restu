@@ -60,6 +60,10 @@ jobs:
           SESSION_SECRET: khusus-ci-sesi-khusus-ci-sesi-khusus-ci
           INTERNAL_CRON_SECRET: khusus-ci-cron-khusus-ci-cron-khusus-ci
           APPROVAL_HMAC_SECRET: khusus-ci-restu-khusus-ci-restu-khusus-ci
+      # Isi layar saat uji di peramban gagal, supaya sebabnya terbaca di catatan ini. Semua datanya sintetis.
+      - name: Tampilkan layar uji yang gagal
+        if: failure()
+        run: cat test-results/*/error-context.md || true
 
   # Memberi tahu bila pustaka yang dipakai aplikasi punya celah yang sudah diketahui.
   # Tidak menggagalkan CI: celah baru bisa muncul setelah kode dibekukan.
