@@ -75,7 +75,7 @@ export const issueRefund = defineTool({
     const send = async () => {
       const sent = await provider.refund(request);
       if (sent.status === "failed") throw new ProviderError(provider.name, "rejected", "REFUND_FAILED");
-      return sent;
+      return { ...sent, amountIdr: request.amountIdr };
     };
     if (plan.isWhole) await stopCourier(plan, ctx);
     try {
@@ -84,12 +84,16 @@ export const issueRefund = defineTool({
       throw withStoppedCourier(plan, error);
     }
   },
-  async run(tx, { input, facts, external: { refundRef, status }, ctx: { approvalId } }) {
+  async run(tx, { input, facts, external: { refundRef, status, amountIdr }, ctx: { approvalId } }) {
     const { order, payment, goods, isWhole, courier, ...plan } = allowed(facts);
-    const amountIdr = input.amount_idr ?? plan.amountIdr;
+    const askedIdr = input.amount_idr ?? plan.amountIdr;
     const record = { paymentId: payment.id, amountIdr, goods, isWhole, reason: input.reason, providerRef: refundRef, status, approvalId };
     const { isCourierUnplanned } = await recordRefund(tx, { ...record, plannedCourierId: courier?.id });
     const notes = [
+      // Terkirim oleh percobaan sebelumnya yang terputus, dengan nominal dari kartu yang lama.
+      ...(amountIdr === askedIdr
+        ? []
+        : [`Dana ${formatRupiah(amountIdr)} ternyata sudah terkirim dari percobaan sebelumnya, bukan ${formatRupiah(askedIdr)}. Beri tahu pemilik dengan ask_owner.`]),
       ...(status === "pending" ? ["Penyedianya masih memproses, jadi katakan dananya sedang dikembalikan, bukan sudah sampai."] : []),
       ...(isCourierUnplanned
         ? [`Selagi dananya dikirim, kurir untuk ${order.code} ternyata baru dipesan, jadi stoknya belum ditambah. Beri tahu pemilik dengan ask_owner supaya barangnya tidak ikut berangkat.`]

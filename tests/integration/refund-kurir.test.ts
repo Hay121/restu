@@ -11,6 +11,7 @@ import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
 import { mockShipping } from "@/integrations/shipping/mock";
 import { call, freshStore, readOrderByCode, script, send, work } from "./agent-helpers";
+import { owner } from "./helpers";
 
 // Pelanggan meminta uangnya kembali saat kurirnya sudah dipesan. KTH-1015 milik Mbak Intan: 2 cold brew, lunas Rp148.000.
 const { inStore, storeId, startRun, tryToStart, readRun, readChat, readApprovals, decide } = freshStore();
@@ -235,6 +236,24 @@ describe("penyedia yang tidak mengenali refund kembar", () => {
     const [{ key = "" } = {}] = await keys();
     expect(key).toBe(`refund:${paymentId}`);
     expect(refund).toHaveBeenCalledTimes(1);
+  });
+
+  it("kartu kedua dengan nominal lain mencatat nominal yang benar-benar sudah terkirim", async () => {
+    const refund = vi.spyOn(mockPayments, "refund");
+    await (await askForRefund()).approve();
+    const { paymentId = "" } = await readMoney();
+    await owner`delete from refunds where payment_id = ${paymentId}`;
+    await inStore(async (tx) => {
+      await tx.update(payments).set({ status: "paid", refundedIdr: 0 }).where(eq(payments.id, paymentId));
+      await tx.update(orders).set({ status: "paid" }).where(eq(orders.code, CODE));
+    });
+
+    const { run, llm } = await askForRefund();
+    await decide({ kind: "approve", value: 100_000 });
+    await work(run, llm);
+    expect(refund).toHaveBeenCalledTimes(1);
+    expect(await readMoney()).toMatchObject({ refundedIdr: 148_000, refunds: [{ amountIdr: 148_000 }] });
+    expect(await outputOf(run)).toMatchObject({ ok: true, data: { refunded_idr: 148_000, note: expect.stringMatching(/Rp148\.000 .*bukan Rp100\.000.*ask_owner/) } });
   });
 
   it("yang tidak pasti dikerjakan tidak diulang sendiri; pemilik yang memeriksanya", async () => {
