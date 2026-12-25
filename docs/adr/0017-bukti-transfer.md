@@ -17,7 +17,7 @@ PRD §5.4 menaruh `read_transfer_proof` dan `confirm_payment_manually` di P1, da
 | Nominal di gambar | Tidak diatur | Diberikan sebagai teks | Penjaga pesan keluar hanya mengizinkan nominal yang dihitung server. Jadi agen tidak bisa menulis "transfer Rp141.000 sudah kami terima" |
 | Pelanggan yang bersikeras | `ask_owner` dengan bukti berdampingan (§5.10) | Langsung `confirm_payment_manually`. Kartunya memuat gambar, yang terbaca di sana, dan status dari penyedia | Jawaban `ask_owner` hanya teks, jadi pemilik harus menyetujui kartu kedua untuk hal yang sama |
 | Tautan bayarnya | Tidak diatur | Ditutup sebelum pesanannya ditandai lunas | Kalau tidak, pesanan yang sama bisa dibayar dua kali. Bila ternyata sudah dibayar lewat tautan itu, yang dicatat pembayaran dari penyedianya |
-| *Refund* pesanan yang dilunasi manual | Tidak diatur | Agen menolaknya dan memberi tahu pemilik | Uangnya tidak ada di penyedia, jadi tidak bisa dikembalikan lewat API-nya |
+| *Refund* pesanan yang dilunasi manual | Tidak diatur | Selalu lewat kartu, berapa pun batas otomatisnya. Pemilik mentransfernya sendiri. Restu mencatatnya, membatalkan kurirnya, dan mengembalikan barangnya ke stok | Uangnya tidak ada di penyedia, jadi tidak bisa dikembalikan lewat API-nya. Kalau hanya ditolak, pesanannya tidak bisa ditutup dan barangnya tetap berangkat |
 | Mencoba kartunya di Panggung | Tidak diatur | Skenario 7 dikirim dua kali | Kiriman pertama memperlihatkan gambarnya tidak dipercaya, kiriman kedua memperlihatkan pelanggan yang bersikeras |
 
 ## Batas yang diketahui

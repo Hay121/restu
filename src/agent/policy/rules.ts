@@ -57,9 +57,10 @@ export const discountLimits = (mandate: Mandate): DiscountLimits => ({
   highestPct: mandate.discount.hard_max_pct,
 });
 
-type Refund = { amountIdr: number; paidIdr: number; refusals: number; isMission: boolean };
+type Refund = { amountIdr: number; paidIdr: number; refusals: number; isMission: boolean; isManual: boolean };
 
 // INV-03 berlaku juga untuk jumlah yang diubah pemilik di kartunya. refusals: berapa kali pemilik menolak refund pesanan ini.
+// isManual: uangnya dulu masuk ke rekening pemilik, jadi ia sendiri yang harus mengirimnya, berapa pun nilainya.
 export function refundRule(refund: Refund, mandate: Mandate): Decision {
   if (refund.amountIdr > refund.paidIdr) {
     const reason = `Refund ${formatRupiah(refund.amountIdr)} melebihi jumlah yang dibayar, ${formatRupiah(refund.paidIdr)}.`;
@@ -70,6 +71,7 @@ export function refundRule(refund: Refund, mandate: Mandate): Decision {
   }
   // Perintah pemilik bisa salah dipahami model. Kartunya yang memastikan jumlah dan pesanannya.
   if (refund.isMission) return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Refund lewat misi selalu perlu restu." };
+  if (refund.isManual) return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Uangnya masuk ke rekening pemilik, jadi hanya pemilik yang bisa mengirimnya kembali." };
   const limit = mandate.refund.auto_max_idr;
   if (refund.amountIdr <= limit) return { kind: "ALLOW", ruleId: "MND-RFND" };
   const reason = limit > 0 ? `Di atas batas refund otomatis ${formatRupiah(limit)}.` : "Setiap refund perlu restu.";

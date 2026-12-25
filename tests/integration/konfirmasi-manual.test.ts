@@ -4,13 +4,14 @@ import { DEFAULT_ACTIONS } from "@/agent/policy/mandate";
 import { startMission } from "@/agent/runtime/missions";
 import { confirmPaymentManually } from "@/agent/tools/confirm-payment-manually";
 import type { RunContext } from "@/agent/tools/tool";
-import { agentRuns, customers, files, payments, products, type TransferProof } from "@/db/schema";
+import { agentRuns, customers, files, payments, products, refunds, type TransferProof } from "@/db/schema";
 import { cancelOrder } from "@/domain/orders/cancel";
 import { readOrder } from "@/domain/orders/detail";
 import { paySimulatedBill } from "@/domain/payments/simulate";
 import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
 import { xenditPayments } from "@/integrations/payments/xendit";
+import { mockShipping } from "@/integrations/shipping/mock";
 import { call, freshStore, openingOf, readOrderByCode, script, send, work } from "./agent-helpers";
 
 const { storeId, inStore, startRun, tryToStart, readRun, readApprovals, resultsOf, decide, setMandate } = freshStore();
@@ -219,14 +220,60 @@ it("restu hanya bisa menempel di tagihan yang lunas", async () => {
   await expect(attempt).rejects.toMatchObject({ cause: { constraint_name: "payments_approval_needs_paid" } });
 });
 
-it("uang yang tidak lewat penyedia tidak bisa dikembalikan lewat penyedia", async () => {
-  await insistAndApprove();
-  const refund = vi.spyOn(mockPayments, "refund");
-  await inStore((tx) => tx.update(agentRuns).set({ status: "completed" }).where(eq(agentRuns.status, "queued"))); // Kurirnya tidak ikut dites.
-  const run = await startRun("Uangku balikin aja deh kak", FAJAR);
-  await work(run, script({ calls: [call("issue_refund", { order_code: CODE })] }));
-  expect(await outcomeOf(run)).toMatchObject({ ok: false, error: { code: "POLICY_DENIED", message: expect.stringContaining("ask_owner") } });
-  expect(refund).not.toHaveBeenCalled();
+// Uangnya tidak pernah ada di penyedia pembayaran. Pemilik yang mengirimnya kembali, dan Restu mengurus sisanya.
+describe("mengembalikan uang yang dulu masuk ke rekening pemilik", () => {
+  const readRefunds = () => inStore((tx) => tx.select().from(refunds));
+  async function askForMoney(args: object = {}) {
+    const run = await startRun("Uangku balikin aja deh kak", FAJAR);
+    const llm = script({ calls: [call("issue_refund", { order_code: CODE, ...args })] }, { calls: [send("Dananya dikirim pemilik lewat transfer ya, Kak.")] });
+    await work(run, llm);
+    return { run, approve: async () => (await decide({ kind: "approve" }), await work(run, llm)) };
+  }
+  // Pembayarannya menunggu diurus agen sebelum pesan pelanggan yang berikutnya.
+  async function shipIt(book: boolean) {
+    const next = await tryToStart((await readRun(await insistAndApprove())).conversationId ?? "");
+    if (!next) throw new Error("Pembayarannya tidak menjadi tugas agen.");
+    await work(next, script(...(book ? [{ calls: [call("book_courier", { order_code: CODE })] }] : []), { calls: [send("Pesanannya sedang disiapkan, Kak.", book ? { tracking_for: CODE } : {})] }));
+  }
+
+  it("selalu lewat kartu, berapa pun batas otomatisnya, dan kartunya menyebut siapa yang mengirim uangnya", async () => {
+    await setMandate({ refund: { auto_max_idr: 500_000 } });
+    await shipIt(false);
+    await askForMoney();
+    const [card] = await readApprovals();
+    expect(card).toMatchObject({ status: "pending", toolName: "issue_refund", ruleId: "MND-RFND", policyReason: expect.stringContaining("rekening pemilik") });
+    expect(card?.card).toMatchObject({ title: "Kembalikan Rp141.000 untuk pesanan KTH-1014", button: "Catat refund" });
+    expect(card?.card.impact).toContainEqual({ label: "Cara mengirimnya", after: "Kamu transfer sendiri dari rekeningmu. Restu hanya mencatatnya" });
+  });
+
+  it("sesudah direstui: penyedianya tidak dipanggil, kurirnya batal, barangnya kembali ke stok, dan pesanannya ditutup", async () => {
+    const before = await readState();
+    await shipIt(true);
+    expect((await readState()).order).toBe("processing");
+    const refund = vi.spyOn(mockPayments, "refund"), cancel = vi.spyOn(mockShipping, "cancel");
+    const { run, approve } = await askForMoney();
+    await approve();
+
+    expect(refund).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    const after = await readState();
+    expect(after).toMatchObject({ order: "refunded", bill: { refundedIdr: 141_000 }, stock: before.stock, spentIdr: before.spentIdr });
+    const [card] = await readApprovals();
+    expect(await readRefunds()).toMatchObject([{ amountIdr: 141_000, status: "succeeded", approvalId: card?.id, providerRef: `manual:${after.bill?.id}` }]);
+    expect(await outcomeOf(run)).toEqual({ ok: true, data: { order_code: CODE, refunded_idr: 141_000, note: expect.stringMatching(/pemilik .*transfer/) } });
+  });
+
+  it("sebagian barangnya: kurirnya tetap menjemput, dan nominalnya yang dipilih pemilik", async () => {
+    await shipIt(true);
+    const cancel = vi.spyOn(mockShipping, "cancel");
+    const run = await startRun("Keripiknya satu aja kak", FAJAR);
+    const llm = script({ calls: [call("issue_refund", { order_code: CODE, items: [{ sku: "KTH-KTL-150", qty: 1 }] })] }, { calls: [send("Dananya dikirim pemilik lewat transfer ya, Kak.")] });
+    await work(run, llm);
+    await decide({ kind: "approve", value: 20_000 });
+    await work(run, llm);
+    expect(cancel).not.toHaveBeenCalled();
+    expect(await readState()).toMatchObject({ order: "processing", bill: { refundedIdr: 20_000 } });
+  });
 });
 
 describe("diperintahkan pemilik sendiri", () => {

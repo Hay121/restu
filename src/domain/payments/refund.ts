@@ -29,6 +29,7 @@ export type RefundPlan = {
   payment: Payment;
   goods: Goods[];
   amountIdr: number;
+  isManual: boolean; // Uangnya dulu masuk ke rekening pemilik, jadi bukan penyedianya yang mengembalikan.
   isWhole: boolean; // Seluruh barangnya, jadi pesanannya ditutup.
   courier: Shipment | null; // Sudah dipesan, tetapi paketnya belum dijemput.
   isCourierStopped: boolean; // Sudah dibatalkan toko, jadi tinggal dananya yang belum kembali.
@@ -51,9 +52,6 @@ export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: st
   if (!bill) return { problem: `Tidak ada pembayaran ${isWholeStore ? "di toko ini" : "pelanggan ini"}${code ? ` untuk ${code}` : ""} yang bisa dikembalikan.` };
   const { order, payment } = bill;
   if (payment.refundedIdr > 0) return { problem: await describePastRefund(tx, order, payment) };
-  if (payment.approvalId) {
-    return { problem: `Uang ${order.code} masuk langsung ke rekening pemilik, bukan lewat penyedia pembayaran, jadi hanya pemilik yang bisa mengembalikannya. Beri tahu ia dengan ask_owner.` };
-  }
 
   const ordered = mergeBySku(await listOrderItems(tx, order.id));
   const goods = items ? pickGoods(order, ordered, items) : ordered;
@@ -64,6 +62,7 @@ export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: st
     payment,
     goods,
     isWhole,
+    isManual: payment.approvalId !== null,
     amountIdr: isWhole ? payment.amountIdr : priceOf(goods, order),
     courier: order.status === "processing" ? await findActiveShipment(tx, order.id) : null,
     isCourierStopped: order.status === "paid" && (await findCancelledShipment(tx, order.id))?.isByStore === true,
@@ -148,12 +147,12 @@ type RefundRecord = {
   isWhole: boolean;
   reason: string;
   providerRef: string;
-  status: RefundStatus; // Menurut penyedianya.
+  status: RefundStatus; // Menurut penyedianya, atau pemilik yang mengirimnya sendiri.
   approvalId: string | null;
   plannedCourierId?: string | null; // Kurir yang sudah diketahui saat refund-nya direncanakan.
 };
 
-// Mencatat dana yang sudah dikembalikan penyedia. Nasib pesanan dan stoknya mengikuti barangnya, bukan nominalnya:
+// Mencatat dana yang sudah dikembalikan. Nasib pesanan dan stoknya mengikuti barangnya, bukan nominalnya:
 // pemilik yang mengembalikan sebagian dana untuk seluruh barang tetap menutup pesanannya.
 // isCourierUnplanned: run lain memesan kurirnya selagi dananya dikirim, jadi barangnya bisa saja telanjur berangkat.
 export async function recordRefund(tx: Tx, record: RefundRecord): Promise<{ isCourierUnplanned: boolean }> {

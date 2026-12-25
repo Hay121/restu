@@ -49,7 +49,7 @@ describe("pola aksi", () => {
 describe("batas yang dilewati ditulis di keputusannya", () => {
   const overOf = (decision: object): Overrun | undefined => (decision as { over?: Overrun }).over;
   const noRulings = { problem: null, approvedPct: null, refusedPct: null };
-  const refund = { paidIdr: 300_000, refusals: 0, isMission: false };
+  const refund = { paidIdr: 300_000, refusals: 0, isMission: false, isManual: false };
   const parcel = { costIdr: 30_000, paidIdr: 22_000, cancelledTimes: 0, hasLeftStore: false, isStoppedByStore: false };
 
   it.each<[string, object, Overrun]>([
@@ -66,6 +66,7 @@ describe("batas yang dilewati ditulis di keputusannya", () => {
     ["diskon lebih besar dari yang ditetapkan pemilik", discountRule({ percent: 9, ...noRulings, approvedPct: 5 }, mandate)],
     ["refund yang pernah ditolak", refundRule({ ...refund, amountIdr: 48_000, refusals: 1 }, mandate)],
     ["refund lewat misi", refundRule({ ...refund, amountIdr: 48_000, isMission: true }, mandate)],
+    ["refund yang ditransfer pemilik sendiri", refundRule({ ...refund, amountIdr: 48_000, isManual: true }, mandate)],
     ["kurir sesudah barangnya pernah dibawa", courierRule({ ...parcel, costIdr: 22_000, hasLeftStore: true }, mandate)],
   ])("%s bukan soal ambang", (_case, decision) => {
     expect(decision).toMatchObject({ kind: "REQUIRE_APPROVAL" });

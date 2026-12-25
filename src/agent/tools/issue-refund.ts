@@ -37,23 +37,24 @@ export const issueRefund = defineTool({
   load: (tx, { order_code: code, items }, ctx) => planRefund(tx, { reach: reachOf(ctx), code, items }),
   rule({ input, facts, ctx }) {
     if ("problem" in facts) return { kind: "DENY", ruleId: "INV-03", reason: facts.problem };
-    const { payment, history } = facts;
+    const { payment, history, isManual } = facts;
     const amountIdr = input.amount_idr ?? facts.amountIdr;
-    return refundRule({ amountIdr, paidIdr: payment.amountIdr, refusals: history.refusals, isMission: ctx.serving === null }, ctx.mandate);
+    return refundRule({ amountIdr, paidIdr: payment.amountIdr, refusals: history.refusals, isMission: ctx.serving === null, isManual }, ctx.mandate);
   },
   usage: async (tx, { ctx }) => ({ fuse: "refunds_per_day", total: (await countRefunds(tx, ctx.now)) + 1 }),
   card({ facts, ctx }) {
     const plan = allowed(facts);
-    const { order, payment, goods, amountIdr, isWhole, history, customerName } = plan;
+    const { order, payment, goods, amountIdr, isWhole, isManual, history, customerName } = plan;
     return {
       title: `Kembalikan ${formatRupiah(amountIdr)} untuk pesanan ${order.code}`,
-      button: "Kembalikan",
+      button: isManual ? "Catat refund" : "Kembalikan",
       risk: "tinggi",
       undo: "Tidak bisa dibatalkan.",
       impact: [
         ...(ctx.serving ? [] : [{ label: "Pelanggan", after: customerName }]), // Selain di misi, kartunya sudah menyebutnya.
         goodsLine(goods.map(({ qty, name }) => ({ qty, name, note: null }))),
         { label: "Dibayar pelanggan", after: formatRupiah(payment.amountIdr) },
+        ...(isManual ? [{ label: "Cara mengirimnya", after: "Kamu transfer sendiri dari rekeningmu. Restu hanya mencatatnya" }] : []),
         { label: "Stok", after: describeStock(plan) },
         ...courierLines(plan),
         ...(isWhole && order.status !== "cancelled" ? [{ label: "Pesanan", after: "Ditutup" }] : []),
@@ -78,6 +79,7 @@ export const issueRefund = defineTool({
       return { ...sent, amountIdr: request.amountIdr };
     };
     if (plan.isWhole) await stopCourier(plan, ctx);
+    if (plan.isManual) return { refundRef: `manual:${payment.id}`, status: "succeeded" as const, amountIdr: request.amountIdr };
     try {
       return await (provider.recognizesRepeatedRefund ? send() : once(ctx.tenantId, request.idemKey, send));
     } catch (error) {
@@ -85,7 +87,7 @@ export const issueRefund = defineTool({
     }
   },
   async run(tx, { input, facts, external: { refundRef, status, amountIdr }, ctx: { approvalId } }) {
-    const { order, payment, goods, isWhole, courier, ...plan } = allowed(facts);
+    const { order, payment, goods, isWhole, isManual, courier, ...plan } = allowed(facts);
     const askedIdr = input.amount_idr ?? plan.amountIdr;
     const record = { paymentId: payment.id, amountIdr, goods, isWhole, reason: input.reason, providerRef: refundRef, status, approvalId };
     const { isCourierUnplanned } = await recordRefund(tx, { ...record, plannedCourierId: courier?.id });
@@ -94,13 +96,14 @@ export const issueRefund = defineTool({
       ...(amountIdr === askedIdr
         ? []
         : [`Dana ${formatRupiah(amountIdr)} ternyata sudah terkirim dari percobaan sebelumnya, bukan ${formatRupiah(askedIdr)}. Beri tahu pemilik dengan ask_owner.`]),
+      ...(isManual ? ["Dulu dibayar langsung ke rekening pemilik, jadi pemilik yang mengirimnya kembali lewat transfer. Katakan itu, bukan bahwa dananya sudah sampai."] : []),
       ...(status === "pending" ? ["Penyedianya masih memproses, jadi katakan dananya sedang dikembalikan, bukan sudah sampai."] : []),
       ...(isCourierUnplanned
         ? [`Selagi dananya dikirim, kurir untuk ${order.code} ternyata baru dipesan, jadi stoknya belum ditambah. Beri tahu pemilik dengan ask_owner supaya barangnya tidak ikut berangkat.`]
         : []),
     ];
     return {
-      ...(payment.provider === "mock" && { simulated: true }),
+      ...(payment.provider === "mock" && !isManual && { simulated: true }),
       order_code: order.code,
       refunded_idr: amountIdr,
       ...(notes.length > 0 && { note: notes.join(" ") }),
