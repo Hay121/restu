@@ -1,4 +1,4 @@
-/** Header keamanan untuk semua halaman dan rute, dipasang oleh `next.config.ts`. Alasan tiap pilihan ada di docs/adr/0009. */
+// Header keamanan untuk semua halaman dan rute, dipasang next.config.ts. Alasan tiap pilihan ada di docs/adr/0009.
 export function securityHeaders({ isDevelopment }: { isDevelopment: boolean }) {
   const policy = {
     "default-src": ["'none'"],

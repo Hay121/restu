@@ -10,10 +10,11 @@ type PaymentRow = typeof table.payments.$inferInsert;
 type ShipmentRow = typeof table.shipments.$inferInsert;
 type MovementRow = typeof table.stockMovements.$inferInsert;
 
-export type SeedOptions = { tenantId: string; now: Date; expiresAt: Date; invoiceTtlHours: number };
+// expiresAt kosong berarti tokonya tidak dihapus sendiri. Hanya toko juri yang boleh begitu.
+export type SeedOptions = { tenantId: string; now: Date; kind?: (typeof table.TENANT_KINDS)[number]; expiresAt: Date | null; invoiceTtlHours: number };
 
 // Menyusun semua baris satu toko demo tanpa menyentuh basis data.
-export function buildDemoStore({ tenantId, now, expiresAt, invoiceTtlHours }: SeedOptions) {
+export function buildDemoStore({ tenantId, now, kind = "sandbox", expiresAt, invoiceTtlHours }: SeedOptions) {
   const products = new Map(
     PRODUCTS.map((product) => [product.sku, { ...product, tenantId, id: randomUUID(), reserved: 0 }]),
   );
@@ -122,7 +123,7 @@ export function buildDemoStore({ tenantId, now, expiresAt, invoiceTtlHours }: Se
       id: tenantId,
       name: STORE.name,
       slug: `${STORE.slugPrefix}-${tenantId.slice(0, 8)}`,
-      kind: "sandbox" as const,
+      kind,
       ownerName: STORE.ownerName,
       originPostalCode: STORE.originPostalCode,
       originAddress: STORE.originAddress,

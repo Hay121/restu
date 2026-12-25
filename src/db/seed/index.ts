@@ -2,6 +2,8 @@ import * as table from "../schema.ts";
 import type { Tx } from "../tenant.ts";
 import { buildDemoStore, type SeedOptions } from "./build.ts";
 
+export type { SeedOptions };
+
 // Mengisi satu toko demo. Dipanggil di dalam withTenant(options.tenantId, ...).
 export async function seedDemoStore(tx: Tx, options: SeedOptions) {
   const store = buildDemoStore(options);
