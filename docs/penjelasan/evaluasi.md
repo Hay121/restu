@@ -1,6 +1,6 @@
 # Evaluasi agen
 
-Berkas: `evals/`. Tes: `tests/integration/evaluasi.test.ts` (syarat dan penilainya), `evaluasi-agen.test.ts` (agen yang benar dan yang salah), `evaluasi-berjalan.test.ts` (urutan dan gangguan), `tests/unit/laporan-evaluasi.test.ts`, `tests/unit/perintah-evaluasi.test.ts`.
+Berkas: `evals/` (skenario dan laporan), `src/agent/trial/` (toko sementara dan penilainya, dipakai bersama [Uji Batas](uji-batas.md)). Tes: `tests/integration/evaluasi.test.ts` (syarat dan penilainya), `evaluasi-agen.test.ts` (agen yang benar dan yang salah), `evaluasi-berjalan.test.ts` (urutan dan gangguan), `tests/unit/laporan-evaluasi.test.ts`, `tests/unit/perintah-evaluasi.test.ts`.
 
 ## Apa
 

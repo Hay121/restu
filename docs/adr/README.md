@@ -13,5 +13,6 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | [0007](0007-penyedia-luar.md) | Payment Session Xendit, jawaban yang hilang, *webhook*, dan kapan simulasi mengambil alih | **Menunggu tim** |
 | [0008](0008-penyederhanaan-m3.md) | Kejadian dari luar, misi, dan evaluasi yang berbeda dari PRD | **Menunggu tim** |
 | [0009](0009-header-dan-ketahanan-demo.md) | CSP tanpa skrip sisipan, *reset*, Kode Juri, cadangan jatah AI, status layanan, batas tombol pemilik, dan video demo | **Menunggu tim** |
+| [0015](0015-uji-batas.md) | Uji Batas memakai AI yang sengaja dirusak | **Menunggu tim** |
 
 Yang menunggu tim sudah dipakai di cabang `m1/…`, `m2/…`, dan `m3/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.
