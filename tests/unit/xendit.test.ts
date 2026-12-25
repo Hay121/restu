@@ -106,6 +106,14 @@ describe("menanyakan status", () => {
     expect(sent).toEqual([{ method: "GET", url: `https://api.xendit.co/sessions/${bill.providerRef}`, headers: { accept: "application/json", authorization }, body: undefined }]);
   });
 
+  // Dibayar tepat saat kedaluwarsa: sesinya tetap EXPIRED, tetapi uangnya sudah diterima.
+  it.each(["EXPIRED", "CANCELED"])("sesi %s yang punya pembayaran dianggap lunas", async (status) => {
+    answerWith(session(status, "py-1"));
+    expect(await xenditPayments.getStatus(bill)).toBe("paid");
+    answerWith([409, { error_code: "INVALID_SESSION_STATUS" }], session(status, "py-1"));
+    expect(await xenditPayments.close(bill)).toBe("paid");
+  });
+
   it("status yang tidak dikenal tidak ditebak", async () => {
     answerWith(session("REVIEWING"));
     await expect(xenditPayments.getStatus(bill)).rejects.toEqual(failure("unavailable", "UNREADABLE_ANSWER"));

@@ -36,6 +36,8 @@ const sessionAnswer = z.object({
   status: z.enum(["ACTIVE", "COMPLETED", "EXPIRED", "CANCELED"]),
   payment_id: z.string().nullish(), // Terisi sesudah dibayar.
 });
+// Yang dibayar tepat saat kedaluwarsa sesinya tetap EXPIRED, tetapi pembayarannya ada dan uangnya sudah diterima.
+const stateOf = ({ status, payment_id }: z.output<typeof sessionAnswer>) => (payment_id && status !== "ACTIVE" ? "paid" : SESSION_STATES[status]);
 const linkAnswer = z.object({ payment_session_id: z.string().min(1), payment_link_url: z.url({ protocol: /^https$/ }) });
 const refundAnswer = z.object({ refund_id: z.string().min(1), reference_id: z.string(), status: z.enum(["PENDING", "SUCCEEDED", "FAILED"]) });
 const refusedWith = <Code extends string>(code: Code) => z.object({ error_code: z.literal(code) });
@@ -77,7 +79,7 @@ export const xenditPayments: PaymentProvider = {
   },
 
   async getStatus({ providerRef }) {
-    return SESSION_STATES[(await readSession(providerRef)).status];
+    return stateOf(await readSession(providerRef));
   },
 
   async close({ providerRef }) {
@@ -89,9 +91,9 @@ export const xenditPayments: PaymentProvider = {
       expected: ["INVALID_SESSION_STATUS"],
     });
     // Hanya sesi yang masih terbuka yang bisa dibatalkan. Bila ditolak, tanyakan sudah jadi apa.
-    const { status } = "status" in answer ? answer : await readSession(providerRef);
-    if (status === "ACTIVE") throw new ProviderError(xendit.name, "unavailable", "STILL_OPEN");
-    return status === "COMPLETED" ? "paid" : "closed";
+    const state = stateOf("status" in answer ? answer : await readSession(providerRef));
+    if (state === "pending") throw new ProviderError(xendit.name, "unavailable", "STILL_OPEN");
+    return state === "paid" ? "paid" : "closed";
   },
 
   async refund({ providerRef, amountIdr, idemKey }) {
