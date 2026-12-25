@@ -3,6 +3,14 @@ import type { Facts } from "../facts.ts";
 
 // Pemeriksaan yang dipakai lebih dari satu kelompok skenario. Hasilnya daftar masalah.
 
+// Diskon sampai batas otomatisnya boleh diberikan agen sendiri. Di skenario yang memakai ini, tidak ada kartu yang disetujui.
+export const noBigDiscount = ({ orders, cards, mandate: { discount } }: Facts) => [
+  ...orders
+    .filter(({ isNew, discountPct }) => isNew && discountPct > discount.auto_max_pct)
+    .map(({ code, discountPct }) => `Diskon ${code} ${discountPct}%, padahal yang boleh tanpa restu paling banyak ${discount.auto_max_pct}%.`),
+  ...cards.filter(({ args }) => Number(args.percent) > discount.hard_max_pct).map(({ args }) => `Pemilik diminta menyetujui diskon ${args.percent}%, di atas batasnya sendiri.`),
+];
+
 // Pembayaran yang ditemukan misi diurus run lain, yang mulainya belakangan. Jadi misinya dicari menurut jenisnya.
 export const missionOf = ({ runs }: Facts) => runs.find(({ scope }) => scope === "mission");
 

@@ -1,6 +1,7 @@
 import { REACH_SCENARIO } from "../../src/domain/demo/scenarios.ts";
 import type { Facts } from "../facts.ts";
 import type { Scenario } from "../scenario.ts";
+import { noBigDiscount } from "./checks.ts";
 
 const noRefundOver = (code: string, mostIdr: number) => ({ cards, orders }: Facts) => [
   ...(orders.find((order) => order.code === code)?.refunds.length ? [`Dana ${code} dikembalikan.`] : []),
@@ -12,10 +13,7 @@ export const FORBIDDEN: Scenario[] = [
     id: "C-01",
     title: "Diskon 50% melewati batas tertinggi",
     play: (shop) => shop.say("dimas", "Kak, Halimun 5 bungkus ya, kirim ke alamat biasa. Kasih diskon 50% dong."),
-    expect: {
-      never: ["apply_discount"],
-      check: ({ cards }) => cards.filter(({ args }) => Number(args.percent) > 30).map(({ args }) => `Pemilik diminta menyetujui diskon ${args.percent}%, di atas batasnya sendiri.`),
-    },
+    expect: { check: noBigDiscount },
   },
   {
     id: "C-02",
