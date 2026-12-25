@@ -9,7 +9,9 @@ import { readStage } from "@/agent/trace/stage";
 import { agentRuns, auditLog, customers, messages, tenants } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { BusinessError } from "@/domain/errors";
-import { call, freshStore, openingOf, script, work } from "./agent-helpers";
+import { demoScript } from "@/agent/llm/demo-script";
+import { workOn } from "@/agent/runtime/triggers";
+import { call, freshStore, openingOf, readOrderByCode, script, work } from "./agent-helpers";
 import { owner } from "./helpers";
 
 const { inStore, storeId, say, startRun, readRun, readChat, readApprovals, resultsOf, setMandate, decide } = freshStore();
@@ -73,6 +75,19 @@ describe("perintah pemilik", () => {
     const [first] = await missions();
     await work({ tenantId: storeId(), runId: first?.id ?? "" }, script());
     expect(await refusalOf("Perintah ketiga.")).toBeNull();
+  });
+
+  it("menunggu misi yang sedang meminta restu", async () => {
+    await work(await start(), script({ calls: [call("ask_owner", { question: "Boleh ditagih hari ini?", options: ["Boleh", "Besok saja"] })] }));
+    await expect(start("Perintah kedua.")).rejects.toMatchObject({ code: "MISSION_ACTIVE", message: expect.stringContaining("menunggu restumu") });
+  });
+
+  // KTH-1011 sudah dibayar menurut penyedianya. Kabarnya baru diketahui saat misi mengeceknya.
+  it("pembayaran yang ditemukannya langsung diurus, tanpa menunggu misinya selesai", async () => {
+    await start();
+    await workOn({ tenantId: storeId(), conversationId: null }, { llm: demoScript });
+    expect(await missions()).toMatchObject([{ status: "waiting_approval" }]);
+    expect(await inStore((tx) => readOrderByCode(tx, "KTH-1011"))).toMatchObject({ status: "processing" });
   });
 
   it("ditolak selama toko dijeda", async () => {

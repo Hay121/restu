@@ -148,6 +148,11 @@ describe("mengirim banyak pesan", () => {
     expect(card).toMatchObject({ status: "approved", change: null, outcome: { isDone: true, text: "Pesan terkirim ke Bu Ratna dan Fajar Nugroho" } });
   });
 
+  it("tautan bayar hanya ditempelkan bila diminta", async () => {
+    await approveAndWork(await ask({ ...RATNA, payment_link: false }));
+    expect(await readSent()).toEqual([{ to: "Bu Ratna", body: RATNA.text }]);
+  });
+
   it("pemilik bisa membuang satu penerima dan menyunting pesannya", async () => {
     const asked = await ask(RATNA, FAJAR);
     const mine = { ...RATNA, text: "Bu Ratna, ini Rina. Mau diantar kapan?" };
@@ -233,6 +238,20 @@ describe("mengirim banyak pesan", () => {
       const { message } = await refusalFor(RATNA, FAJAR);
       expect(message).toContain("KTH-1012: percakapannya sedang ditangani pemilik");
       expect(message).toContain("KTH-1014: pelanggannya diblokir");
+    });
+
+    // Yang ditutup ada sebelum maupun sesudah yang sekarang, karena urutan bacanya tidak dijamin basis data.
+    it("percakapan yang sudah ditutup tidak menutupi yang sedang ditangani pemilik", async () => {
+      const addClosed = (name: string) =>
+        inStore(async (tx) => {
+          const [customer] = await tx.select().from(customers).where(eq(customers.displayName, name));
+          if (customer) await tx.insert(conversations).values({ tenantId: storeId(), customerId: customer.id, channel: "sim", status: "closed" });
+        });
+      await addClosed("Fajar Nugroho");
+      for (const name of ["Fajar Nugroho", "Bu Ratna"]) await takeOver({ tenantId: storeId(), conversationId: (await say("Halo", name)).conversationId });
+      await addClosed("Bu Ratna");
+      const { message } = await refusalFor(RATNA, FAJAR);
+      for (const code of ["KTH-1012", "KTH-1014"]) expect(message).toContain(`${code}: percakapannya sedang ditangani pemilik`);
     });
 
     it("nominal milik pesanan lain, dan tautan yang ditulis sendiri", async () => {

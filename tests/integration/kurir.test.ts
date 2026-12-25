@@ -5,10 +5,10 @@ import { LlmUnavailableError } from "@/agent/llm/chain";
 import type { LlmClient } from "@/agent/llm/client";
 import type { RunRef } from "@/agent/runtime/history";
 import { listConversations } from "@/agent/runtime/conversations";
-import { takeOver } from "@/agent/runtime/control";
+import { release, takeOver } from "@/agent/runtime/control";
 import { queueEvent } from "@/agent/runtime/events";
 import { receiveEvent } from "@/agent/runtime/inbox";
-import { agentRuns, auditLog, messages, orders, payments, products, shipments, shippingQuotes } from "@/db/schema";
+import { agentRuns, auditLog, messages, orderItems, orders, payments, products, shipments, shippingQuotes } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { createBill } from "@/domain/payments/bill";
 import { recordRefund } from "@/domain/payments/refund";
@@ -32,6 +32,7 @@ const readOrder = (code = CODE) => inStore((tx) => readOrderByCode(tx, code));
 const parcels = () => inStore(async (tx) => tx.select().from(shipments).where(eq(shipments.orderId, (await readOrderByCode(tx, CODE)).id)).orderBy(asc(shipments.createdAt)));
 const lastText = async () => (await readChat()).at(-1);
 const actions = async () => (await inStore((tx) => tx.select({ action: auditLog.action }).from(auditLog).orderBy(desc(auditLog.createdAt)))).map(({ action }) => action);
+const setOrder = (change: Partial<typeof orders.$inferInsert>) => inStore((tx) => tx.update(orders).set(change).where(eq(orders.code, CODE)));
 const plan = async (code: string) => inStore(async (tx) => planShipment(tx, await readOrderByCode(tx, code), new Date()));
 const priceIs = (costIdr: number) => vi.spyOn(mockShipping, "getRates").mockResolvedValue([{ courier: "simulasi", service: "reguler", costIdr, eta: "2-4 hari" }]);
 
@@ -85,18 +86,41 @@ describe("rencana pengiriman", () => {
     });
   });
 
-  it("barang yang dananya sudah kembali tidak ikut dikirim", async () => {
-    await inStore(async (tx) => {
+  // Satu dari dua cold brew di KTH-1015.
+  const refundOne = () =>
+    inStore(async (tx) => {
       const [payment] = await tx.select().from(payments).where(eq(payments.orderId, (await readOrderByCode(tx, "KTH-1015")).id));
-      const goods = [{ sku: "KTH-CBR-1L", name: "Cold Brew 1 liter", qty: 1 }];
       const [line] = await tx.select().from(products).where(eq(products.sku, "KTH-CBR-1L"));
-      await recordRefund(tx, {
-        paymentId: payment?.id ?? "", amountIdr: 65_000, isWhole: false, reason: "Tes", providerRef: "r", status: "succeeded", approvalId: null,
-        goods: goods.map((item) => ({ ...item, productId: line?.id ?? "", unitPriceIdr: 65_000, note: null })) as never,
-      });
+      const goods = [{ sku: "KTH-CBR-1L", name: "Cold Brew 1 liter", qty: 1, productId: line?.id ?? "", unitPriceIdr: 65_000, note: null }];
+      await recordRefund(tx, { paymentId: payment?.id ?? "", amountIdr: 65_000, isWhole: false, reason: "Tes", providerRef: "r", status: "succeeded", approvalId: null, goods: goods as never });
     });
+
+  it("barang yang dananya sudah kembali tidak ikut dikirim", async () => {
+    await refundOne();
+    expect(await plan("KTH-1015")).toMatchObject({ goods: [{ qty: 1 }], parcel: { valueIdr: 65_000 } });
+  });
+
+  it("refund satu barang hanya mengurangi satu, walau barangnya tertulis di dua baris", async () => {
+    await inStore(async (tx) => {
+      const [line] = await tx.select().from(orderItems).where(eq(orderItems.orderId, (await readOrderByCode(tx, "KTH-1015")).id));
+      if (line) await tx.insert(orderItems).values({ ...line, id: undefined, note: "untuk kado" });
+    });
+    await refundOne();
     const found = await plan("KTH-1015");
-    expect(found).toMatchObject({ goods: [{ qty: 1 }], parcel: { valueIdr: 65_000 } });
+    expect("goods" in found && found.goods.map(({ qty }) => qty).toSorted()).toEqual([1, 2]);
+  });
+
+  it("yang uangnya masuk sesudah pesanannya dibatalkan tidak dikirim", async () => {
+    await orderAndPay();
+    await setOrder({ status: "cancelled" });
+    expect(await plan(CODE)).toMatchObject({ problem: { ruleId: "MND-SHIP", reason: expect.stringContaining("sudah dibatalkan") } });
+  });
+
+  it("kutipan ongkir hanya berlaku untuk paket yang persis sama", async () => {
+    await orderAndPay();
+    expect(await plan(CODE)).toMatchObject({ quotedIdr: 22_000 });
+    await inStore(async (tx) => tx.update(orderItems).set({ qty: 2 }).where(eq(orderItems.orderId, (await readOrderByCode(tx, CODE)).id)));
+    expect(await plan(CODE)).toMatchObject({ quotedIdr: null });
   });
 
   it("yang kurirnya sudah dipesan diarahkan ke langkah berikutnya", async () => {
@@ -347,6 +371,33 @@ describe("kabar dari kurir", () => {
     expect(await readChat()).toHaveLength(before);
   });
 
+  it("yang sudah sampai tidak bisa batal, dan yang sudah batal tidak hidup lagi", async () => {
+    await ship();
+    await hear("in_transit");
+    await hear("delivered");
+    await claim({ mock_status: "cancelled" });
+    expect(await ask("batal")).toEqual([]);
+    expect(await parcels()).toMatchObject([{ status: "delivered" }]);
+
+    await inStore((tx) => tx.update(shipments).set({ status: "cancelled" }));
+    await setOrder({ status: "paid" });
+    await claim({ mock_status: "in_transit" });
+    expect(await ask("hidup")).toEqual([]);
+    expect(await parcels()).toMatchObject([{ status: "cancelled" }]);
+    expect(await readOrder()).toMatchObject({ status: "paid" });
+  });
+
+  it("resinya dianggap sudah dikabarkan hanya bila pesannya memang terkirim", async () => {
+    await ship();
+    await inStore((tx) => tx.update(shipments).set({ announcedAt: null }));
+    await takeOver({ tenantId: storeId(), conversationId });
+    await hear("in_transit");
+    expect(await parcels()).toMatchObject([{ status: "in_transit", announcedAt: null }]);
+    await release({ tenantId: storeId(), conversationId });
+    await hear("delivered");
+    expect(await parcels()).toMatchObject([{ status: "delivered", announcedAt: expect.any(Date) }]);
+  });
+
   it("langsung sampai tanpa kabar dijemput: tetap tercatat sampai", async () => {
     await ship();
     await claim({ mock_status: "delivered" });
@@ -414,7 +465,7 @@ describe("kabar dari kurir", () => {
 
   it("batal untuk pesanan yang dananya sudah kembali tidak memanggil agen", async () => {
     await ship();
-    await inStore((tx) => tx.update(orders).set({ status: "refunded" }).where(eq(orders.code, CODE)));
+    await setOrder({ status: "refunded" });
     expect(await hear("cancelled")).toEqual([]);
     expect(await readOrder()).toMatchObject({ status: "refunded" });
     expect(await runs()).toBe(1);

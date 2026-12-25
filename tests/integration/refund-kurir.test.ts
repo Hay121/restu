@@ -164,9 +164,11 @@ describe("refund yang masih diproses penyedianya", () => {
 
   it("yang belum juga pasti tidak mengubah apa pun, dan kabar kedua tidak mengulang", async () => {
     await refundLater();
+    const before = (await readChat()).length;
     const state = vi.spyOn(mockPayments, "getRefund").mockResolvedValue("pending");
     await hear();
     expect(await readMoney()).toMatchObject({ refunds: [{ status: "pending" }] });
+    expect(await readChat()).toHaveLength(before);
     state.mockResolvedValue("succeeded");
     const next = (id: string) => receiveEvent(storeId(), { provider: "mock", eventId: `${id}:${storeId()}`, kind: "refund", providerRef: `rfd-${storeId()}` });
     await next("dua");

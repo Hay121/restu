@@ -8,6 +8,7 @@ import { pauseAgent, release, resumeAgent, retry, takeOver } from "@/agent/runti
 import { listConversations } from "@/agent/runtime/conversations";
 import { settlePayment } from "@/agent/runtime/events";
 import { findStoreOf, processInbox, receiveEvent } from "@/agent/runtime/inbox";
+import { sendNotice } from "@/agent/runtime/notice";
 import { agentRuns, auditLog, conversations, customers, messages, orders, payments, refunds, tenants, webhookEvents } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { cancelOrder } from "@/domain/orders/cancel";
@@ -50,6 +51,7 @@ const start = async () => {
   if (!run) throw new Error("Run tidak dibuat.");
   return run;
 };
+const payUnheard = () => inStore((tx) => tx.update(payments).set({ raw: { mock_status: "paid" } }).where(eq(payments.providerRef, REF))); // Sudah dibayar, tetapi kabarnya belum sampai.
 const cancelIt = () => inStore((tx) => cancelOrder(tx, { tenantId: storeId(), orderId, actor: "system", why: "uji" }));
 const lastText = async () => (await readChat()).at(-1);
 
@@ -62,7 +64,7 @@ describe("kabar pembayaran", () => {
   });
 
   it("yang datang berkali-kali dan bersamaan hanya dikerjakan sekali (E-04)", async () => {
-    await inStore((tx) => tx.update(payments).set({ raw: { mock_status: "paid" } }).where(eq(payments.providerRef, REF)));
+    await payUnheard();
     const event = (id: string) => hear(id);
     const answers = await Promise.all([event("a"), event("a"), event("a"), event("b"), event("c")]);
     expect(answers.flat()).toEqual([conversationId]);
@@ -71,6 +73,19 @@ describe("kabar pembayaran", () => {
     expect(await events()).toHaveLength(1);
     expect((await inbox()).map(({ eventId }) => eventId).toSorted()).toEqual(["a", "b", "c"].map((id) => `${id}:${REF}`));
     expect(await inStore((tx) => tx.$count(auditLog, eq(auditLog.action, "order.paid")))).toBe(1);
+  });
+
+  it("pelunasan yang dicatat dua kali hanya memberi agen satu tugas", async () => {
+    const settle = () => inStore((tx) => settlePayment(tx, { tenantId: storeId(), orderId, now: new Date() }));
+    expect(await settle()).toBe(conversationId);
+    expect(await settle()).toBeNull();
+    expect(await events()).toHaveLength(1);
+  });
+
+  it("atas nama penyedia lain tidak menyentuh tagihan ini", async () => {
+    await payUnheard();
+    expect(await receiveEvent(storeId(), { provider: "xendit", eventId: `lain:${REF}`, kind: "payment", providerRef: REF })).toEqual([]);
+    expect(await readOrder()).toMatchObject({ status: "awaiting_payment" });
   });
 
   it("tidak dipercaya begitu saja: yang belum dibayar menurut penyedianya tetap belum lunas", async () => {
@@ -194,7 +209,7 @@ describe("run peristiwa", () => {
 
 describe("uang yang masuk sesudah pesanannya batal", () => {
   it("diceritakan ke agen apa adanya", async () => {
-    await inStore((tx) => tx.update(payments).set({ raw: { mock_status: "paid" } }).where(eq(payments.providerRef, REF)));
+    await payUnheard();
     await cancelIt();
     expect(await hear("telat")).toEqual([conversationId]);
     expect(await readOrder()).toMatchObject({ status: "cancelled" });
@@ -205,7 +220,7 @@ describe("uang yang masuk sesudah pesanannya batal", () => {
 
   it("yang diketahui saat agen mengecek juga diurus sesudahnya", async () => {
     const run = await startRun("Aku sudah transfer lho", SARI);
-    await inStore((tx) => tx.update(payments).set({ raw: { mock_status: "paid" } }).where(eq(payments.providerRef, REF)));
+    await payUnheard();
     await cancelIt();
     await work(run, script({ calls: [call("check_payment_status", { order_code: "KTH-1016" })] }, { calls: [send("Sudah masuk, Kak.")] }));
     const result = (await readRun(run)).steps.find((step) => step.type === "tool_result")?.payload;
@@ -256,6 +271,9 @@ describe("yang dihentikan atau gagal", () => {
     }
     expect((await events()).map(({ status }) => status)).toEqual(["cancelled", "cancelled", "cancelled"]);
     expect(await activity()).toMatchObject({ activity: "stuck" });
+
+    await retry({ tenantId: storeId(), conversationId }); // Diminta pemilik, jadi hitungannya tidak berlaku.
+    expect((await events()).map(({ status }) => status)).toEqual(["cancelled", "cancelled", "cancelled", "queued"]);
   });
 
   it("kegagalan AI tidak menghapus pelunasannya, pelanggan tetap dikabari, dan pemilik bisa mencoba lagi", async () => {
@@ -302,6 +320,12 @@ describe("yang dihentikan atau gagal", () => {
     await work(await start(), broken);
     expect((await lastText())?.body).toContain("tetapi pesanannya sudah dibatalkan");
   });
+});
+
+it("kalimat sistem yang sama tidak dikirim dua kali berturut-turut", async () => {
+  const notice = { tenantId: storeId(), conversationId, runId: null, text: "Sebentar ya, Kak." };
+  for (let time = 0; time < 2; time += 1) expect(await inStore((tx) => sendNotice(tx, notice))).toBe(true);
+  expect((await readChat()).filter(({ sender }) => sender === "system")).toHaveLength(1);
 });
 
 it("pesanan yang belum punya percakapan dibukakan satu", async () => {
