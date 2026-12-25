@@ -177,6 +177,9 @@ describe("susunan basis data", () => {
       { name: "expired_sandboxes", ...returnsIds },
       { name: "link_audit_on_commit", ...locked, result: "trigger", app: false }, // Mengisi rantai audit (ADR 0014).
       { name: "store_of_provider_ref", ...returnsIds },
+      { name: "store_of_telegram_code", ...returnsIds },
+      { name: "store_of_telegram_message", ...returnsIds },
+      { name: "stores_behind_on_telegram", ...returnsIds },
       { name: "unfinished_stores", ...returnsIds },
     ]);
   });
@@ -208,7 +211,7 @@ describe("susunan basis data", () => {
       await expect(run(`update approvals set ${column} = ${column}`)).rejects.toMatchObject({ cause: { code: "42501" } });
     }
     await expect(run("delete from approvals")).rejects.toMatchObject({ cause: { code: "42501" } });
-    await run("update approvals set status = status, final_args = final_args, seal = seal, decided_at = decided_at");
+    await run("update approvals set status = status, final_args = final_args, seal = seal, decided_at = decided_at, decided_via = decided_via");
   });
 
   it("refund dan kabar penyedia yang sudah tercatat hanya bisa diperbarui keadaannya", async () => {

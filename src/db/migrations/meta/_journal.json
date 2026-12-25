@@ -120,6 +120,13 @@
       "when": 1798178960320,
       "tag": "0016_audit_berantai",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798182911629,
+      "tag": "0017_telegram",
+      "breakpoints": true
     }
   ]
 }

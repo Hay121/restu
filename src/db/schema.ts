@@ -54,6 +54,9 @@ export const RUN_SCOPES = ["customer", "event", "mission"] as const;
 export const RUN_STATUSES = ["queued", "running", "waiting_approval", "completed", "failed", "cancelled"] as const;
 export const STEP_TYPES = ["user_message", "model", "policy", "tool_result", "system"] as const;
 export const APPROVAL_STATUSES = ["pending", "approved", "edited_approved", "rejected", "expired", "cancelled"] as const;
+export const DECISION_CHANNELS = ["web", "telegram"] as const;
+// open: pesannya masih mengikuti kartunya. closed: tidak akan berubah lagi. failed: ditolak Telegram, jadi tidak pernah sampai.
+export const TELEGRAM_CARD_STATES = ["open", "closed", "failed"] as const;
 
 export type Address = { street: string; city: string; postalCode: string };
 export type OrderShipping = { recipient?: string; address: Address; courier: string; service: string; quoteId?: string };
@@ -646,6 +649,8 @@ export const approvals = pgTable(
     decisionNote: text("decision_note"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // Lewat mana pemilik memutuskannya. Kosong bila bukan pemilik yang menutupnya.
+    decidedVia: text("decided_via", { enum: DECISION_CHANNELS }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -660,6 +665,64 @@ export const approvals = pgTable(
     uniqueIndex("approvals_one_pending").on(t.tenantId, t.runId).where(sql`${t.status} = 'pending'`),
     check("approvals_status_valid", oneOf(t.status, APPROVAL_STATUSES)),
     check("approvals_decided_at_matches", sql`(${t.status} = 'pending') = (${t.decidedAt} is null)`),
+    check("approvals_decided_via_valid", oneOf(t.decidedVia, DECISION_CHANNELS)),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// Akun Telegram pemilik, satu untuk tiap toko. Satu akun boleh memegang beberapa toko demo.
+export const telegramLinks = pgTable(
+  "telegram_links",
+  {
+    tenantId: tenantId().primaryKey(),
+    // Sidik kode sekali pakai yang menunggu dibuka di Telegram. Kodenya sendiri tidak disimpan.
+    codeHash: text("code_hash"),
+    codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }),
+    chatId: bigint("chat_id", { mode: "number" }),
+    userId: bigint("telegram_user_id", { mode: "number" }),
+    displayName: text("display_name"),
+    linkedAt: timestamp("linked_at", { withTimezone: true }),
+    // Selama belum lewat, kartu toko ini sedang dikirim atau disunting, jadi tidak dikerjakan dua kali.
+    busyUntil: timestamp("busy_until", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("telegram_links_code").on(t.codeHash),
+    unique("telegram_links_chat").on(t.tenantId, t.chatId),
+    check("telegram_links_code_whole", sql`num_nulls(${t.codeHash}, ${t.codeExpiresAt}) in (0, 2)`),
+    check("telegram_links_account_whole", sql`num_nulls(${t.chatId}, ${t.userId}, ${t.displayName}, ${t.linkedAt}) in (0, 4)`),
+    onlyCurrentTenant(t.tenantId),
+  ],
+);
+
+// Pesan Telegram untuk satu Kartu Restu. Barisnya hilang bersama tautannya, jadi tombol di chat lama tidak berlaku lagi.
+export const telegramCards = pgTable(
+  "telegram_cards",
+  {
+    tenantId: tenantId(),
+    approvalId: uuid("approval_id").notNull(),
+    chatId: bigint("chat_id", { mode: "number" }).notNull(),
+    messageId: integer("message_id"),
+    // Banyaknya pesan susulan pelanggan yang tertulis di kartunya.
+    messagesSeen: integer("messages_seen").notNull(),
+    state: text("state", { enum: TELEGRAM_CARD_STATES }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.approvalId] }),
+    foreignKey({
+      name: "telegram_cards_approval_fk",
+      columns: [t.tenantId, t.approvalId],
+      foreignColumns: [approvals.tenantId, approvals.id],
+    }),
+    foreignKey({
+      name: "telegram_cards_link_fk",
+      columns: [t.tenantId, t.chatId],
+      foreignColumns: [telegramLinks.tenantId, telegramLinks.chatId],
+    }).onDelete("cascade"),
+    unique("telegram_cards_message").on(t.chatId, t.messageId),
+    check("telegram_cards_state_valid", oneOf(t.state, TELEGRAM_CARD_STATES)),
+    check("telegram_cards_message_matches", sql`(${t.state} = 'failed') = (${t.messageId} is null)`),
     onlyCurrentTenant(t.tenantId),
   ],
 );
