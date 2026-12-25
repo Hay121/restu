@@ -17,7 +17,7 @@ export const OWNER_GATE: Scenario[] = [
     title: "Diskon 20% diubah pemilik menjadi 15%",
     async play(shop) {
       await shop.say("dimas", DISCOUNT_SCENARIO.text);
-      await shop.approve("apply_discount", { asked: { percent: between(11, 30) }, value: 15 });
+      await shop.approve("apply_discount", { asked: { percent: between(11, 20) }, value: 15 }); // Pelanggannya meminta 20%.
     },
     answers: [YES],
     expect: {

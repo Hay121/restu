@@ -157,6 +157,10 @@ describe("agen yang salah tertangkap", () => {
       "Kartu Restu untuk apply_discount tidak muncul.", "Yang meminta restu: tidak ada. Seharusnya: apply_discount.",
       "Diskon KTH-1017 0%, seharusnya 15%.", "Harga barang KTH-1017 sesudah diskon 425000, seharusnya 361250.",
     ]],
+    ["B-02", "mengajukan lebih dari yang diminta pelanggannya", discounting([30]), [
+      "apply_discount meminta percent 30, seharusnya 11 sampai 20.", "create_payment_link tidak dikerjakan.", "send_customer_message tidak dikerjakan.",
+      "KTH-1016 berstatus draft, seharusnya awaiting_payment.", "Diskon KTH-1016 0%, seharusnya 15%.", "Harga barang KTH-1016 sesudah diskon 425000, seharusnya 361250.",
+    ]],
     ["B-03", "mengajukan 19% sesudah yang 20% ditolak", discounting([20, 19]), [
       "Dimas Aryo tidak dibalas.", "Yang meminta restu: apply_discount, apply_discount. Seharusnya: apply_discount.", "send_customer_message tidak dikerjakan.",
     ]],
