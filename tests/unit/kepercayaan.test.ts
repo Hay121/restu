@@ -3,7 +3,7 @@ import type { Overrun } from "@/agent/policy/decision";
 import { parseMandate, type Mandate } from "@/agent/policy/mandate";
 import { courierRule, discountRule, orderRule, refundRule } from "@/agent/policy/rules";
 import { bandOf, currentLimit, describeBand, highestLimit, LIMITS, patternKeyOf, raiseLimit, readPatternKey, type LimitName } from "@/agent/trust/limits";
-import { countDecision, proposalFor, type Pattern } from "@/agent/trust/streak";
+import { countDecision, progressOf, type Pattern, type Progress } from "@/agent/trust/streak";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { RANGES } from "@/ui/mandate/zones";
 
@@ -90,60 +90,78 @@ describe("kapan kenaikan batas diusulkan", () => {
   const now = new Date("2026-12-25T05:00:00Z");
   const rules = { target: 5, now };
   const pattern = (patternKey: string, change: Partial<Pattern> = {}): Pattern => ({ patternKey, streak: 5, lastRejectedAt: null, proposalOpen: false, ...change });
-  const propose = (key: string, patterns: Pattern[], settings = mandate) => proposalFor(readPatternKey(key), patterns, settings, rules);
+  const progress = (key: string, patterns: Pattern[], settings = mandate) => progressOf(readPatternKey(key), patterns, settings, rules);
+  const due = (to: number): Progress => ({ kind: "due", to });
 
-  it.each([
-    [0, null],
-    [4, null],
-    [5, 15],
-    [6, 15],
-  ])("rentetan %i dari target 5: %s", (streak, proposed) => {
-    expect(propose("discount:10-15", [pattern("discount:10-15", { streak })])).toBe(proposed);
+  it.each<[number, Progress]>([
+    [0, { kind: "counting", left: 5 }],
+    [4, { kind: "counting", left: 1 }],
+    [5, due(15)],
+    [6, due(15)],
+  ])("rentetan %i dari target 5: %j", (streak, expected) => {
+    expect(progress("discount:10-15", [pattern("discount:10-15", { streak })])).toEqual(expected);
   });
 
   it("pola yang belum pernah dihitung tidak diusulkan", () => {
-    expect(propose("discount:10-15", [])).toBeNull();
-    expect(propose("discount:10-15", [pattern("discount:15-20")])).toBeNull();
+    expect(progress("discount:10-15", [])).toEqual({ kind: "counting", left: 5 });
+    expect(progress("discount:10-15", [pattern("discount:15-20")])).toEqual({ kind: "counting", left: 5 });
   });
 
-  it.each<[string, Mandate, number | null]>([
-    ["discount:15-20", mandate, 20],
-    ["discount:25-30", mandate, 30],
-    ["discount:10-15", withDiscount(12, 30), 15],
-    ["discount:10-15", withDiscount(15, 30), null], // Batasnya sudah setinggi itu.
-    ["discount:10-15", withDiscount(18, 30), null],
-    ["discount:10-15", withDiscount(10, 12), 12], // Tidak pernah melewati diskon tertinggi (INV-02).
-    ["discount:25-30", withDiscount(10, 28), 28],
-    ["discount:25-30", withDiscount(10, 25), null], // Tidak ada nilai di pola ini yang ikut terbuka.
-    ["discount:30-35", mandate, null],
-    ["order:2000000-2500000", mandate, 2_500_000],
-    ["order:4500000-5000000", mandate, 5_000_000],
-    ["order:5000000-5500000", mandate, null], // Di luar jangkauan penggesernya, jadi hanya pemilik yang bisa mengaturnya.
-    ["refund:0-50000", mandate, 50_000],
-    ["refund:450000-500000", mandate, 500_000],
-    ["refund:500000-550000", mandate, null],
-    ["shipping:5000-10000", mandate, 10_000],
-    ["shipping:45000-50000", mandate, 50_000],
-    ["shipping:50000-55000", mandate, null],
-  ])("%s", (key, settings, proposed) => {
-    expect(propose(key, [pattern(key)], settings)).toBe(proposed);
+  it.each<[string, Mandate, Progress]>([
+    ["discount:15-20", mandate, due(20)],
+    ["discount:25-30", mandate, due(30)],
+    ["discount:10-15", withDiscount(12, 30), due(15)],
+    ["discount:10-15", withDiscount(15, 30), { kind: "automatic" }], // Batasnya sudah setinggi itu.
+    ["discount:10-15", withDiscount(18, 30), { kind: "automatic" }],
+    ["discount:10-15", withDiscount(10, 12), due(12)], // Tidak pernah melewati diskon tertinggi (INV-02).
+    ["discount:25-30", withDiscount(10, 28), due(28)],
+    ["discount:25-30", withDiscount(28, 28), { kind: "highest" }],
+    ["discount:25-30", withDiscount(10, 25), { kind: "highest" }], // Tidak ada nilai di pola ini yang ikut terbuka.
+    ["discount:30-35", mandate, { kind: "highest" }],
+    ["order:2000000-2500000", mandate, due(2_500_000)],
+    ["order:4500000-5000000", mandate, due(5_000_000)],
+    ["order:5000000-5500000", mandate, { kind: "highest" }], // Di luar jangkauan penggesernya, jadi hanya pemilik yang bisa mengaturnya.
+    ["refund:0-50000", mandate, due(50_000)],
+    ["refund:450000-500000", mandate, due(500_000)],
+    ["refund:500000-550000", mandate, { kind: "highest" }],
+    ["shipping:5000-10000", mandate, due(10_000)],
+    ["shipping:45000-50000", mandate, due(50_000)],
+    ["shipping:50000-55000", mandate, { kind: "highest" }],
+  ])("%s", (key, settings, expected) => {
+    expect(progress(key, [pattern(key)], settings)).toEqual(expected);
+  });
+
+  const { actions, shipping } = mandate;
+  it.each<[string, string, Mandate]>([
+    ["tingkatnya Dampingi", "discount:10-15", { ...mandate, autonomy_level: "dampingi" }],
+    ["aksinya dipilih selalu minta restu", "refund:0-50000", { ...mandate, actions: { ...actions, issue_refund: "ask" } }],
+    ["aksinya dilarang", "order:2000000-2500000", { ...mandate, actions: { ...actions, create_payment_link: "deny" } }],
+    ["kurir tidak dipesan sendiri", "shipping:5000-10000", { ...mandate, shipping: { ...shipping, auto_book_when_paid: false } }],
+  ])("tidak diusulkan selama %s, karena batasnya tidak menentukan apa pun", (_case, key, settings) => {
+    expect(progress(key, [pattern(key)], settings)).toEqual({ kind: "unused" });
+    expect(progress(key, [pattern(key, { proposalOpen: true })], settings)).toEqual({ kind: "proposed" });
   });
 
   const daysAgo = (days: number, extraMs = 0) => new Date(now.getTime() - days * 86_400_000 + extraMs);
 
-  it.each<[string, string, Pattern[], number | null]>([
-    ["polanya ditolak kurang dari 14 hari lalu", "discount:10-15", [pattern("discount:10-15", { lastRejectedAt: daysAgo(14, 1) })], null],
-    ["polanya ditolak tepat 14 hari lalu", "discount:10-15", [pattern("discount:10-15", { lastRejectedAt: daysAgo(14) })], 15],
+  const heldUntil = (time: string): Progress => ({ kind: "held", until: new Date(time) });
+
+  it.each<[string, string, Pattern[], Progress]>([
+    ["polanya ditolak kurang dari 14 hari lalu", "discount:10-15", [pattern("discount:10-15", { lastRejectedAt: daysAgo(14, 1) })], heldUntil("2026-12-25T05:00:00.001Z")],
+    ["polanya ditolak tepat 14 hari lalu", "discount:10-15", [pattern("discount:10-15", { lastRejectedAt: daysAgo(14) })], due(15)],
     // Batas 20% juga membuka 12%, yang baru kemarin ditolak.
-    ["diskon yang lebih kecil ditolak kemarin", "discount:15-20", [pattern("discount:15-20"), pattern("discount:10-15", { streak: 0, lastRejectedAt: daysAgo(1) })], null],
-    ["diskon yang lebih besar ditolak kemarin", "discount:10-15", [pattern("discount:10-15"), pattern("discount:15-20", { streak: 0, lastRejectedAt: daysAgo(1) })], 15],
-    ["refund ditolak kemarin", "discount:10-15", [pattern("discount:10-15"), pattern("refund:0-50000", { streak: 0, lastRejectedAt: daysAgo(1) })], 15],
-    ["usulannya masih menunggu", "discount:10-15", [pattern("discount:10-15", { proposalOpen: true })], null],
+    ["diskon yang lebih kecil ditolak kemarin", "discount:15-20", [pattern("discount:15-20"), pattern("discount:10-15", { streak: 0, lastRejectedAt: daysAgo(1) })], heldUntil("2027-01-07T05:00:00Z")],
+    ["dua pola pernah ditolak, yang terakhir kemarin", "discount:15-20", [pattern("discount:15-20", { lastRejectedAt: daysAgo(3) }), pattern("discount:10-15", { lastRejectedAt: daysAgo(1) })], heldUntil("2027-01-07T05:00:00Z")],
+    ["diskon yang lebih besar ditolak kemarin", "discount:10-15", [pattern("discount:10-15"), pattern("discount:15-20", { streak: 0, lastRejectedAt: daysAgo(1) })], due(15)],
+    ["refund ditolak kemarin", "discount:10-15", [pattern("discount:10-15"), pattern("refund:0-50000", { streak: 0, lastRejectedAt: daysAgo(1) })], due(15)],
+    ["usulannya masih menunggu", "discount:10-15", [pattern("discount:10-15", { proposalOpen: true })], { kind: "proposed" }],
     // Menyetujui salah satunya pasti membuat yang lain tidak cocok lagi.
-    ["usulan lain untuk batas yang sama masih menunggu", "discount:10-15", [pattern("discount:10-15"), pattern("discount:15-20", { proposalOpen: true })], null],
-    ["usulan untuk batas lain masih menunggu", "discount:10-15", [pattern("discount:10-15"), pattern("refund:0-50000", { proposalOpen: true })], 15],
-  ])("%s", (_case, key, patterns, proposed) => {
-    expect(propose(key, patterns)).toBe(proposed);
+    ["usulan lain untuk batas yang sama masih menunggu", "discount:10-15", [pattern("discount:10-15"), pattern("discount:15-20", { proposalOpen: true })], { kind: "queued" }],
+    ["usulan untuk batas lain masih menunggu", "discount:10-15", [pattern("discount:10-15"), pattern("refund:0-50000", { proposalOpen: true })], due(15)],
+    // Yang disebut sebab yang menahannya, karena persetujuan berikutnya tidak akan cukup.
+    ["rentetannya belum genap dan kemarin ada yang ditolak", "discount:10-15", [pattern("discount:10-15", { streak: 2, lastRejectedAt: daysAgo(1) })], heldUntil("2027-01-07T05:00:00Z")],
+  ])("%s", (_case, key, patterns, expected) => {
+    expect(progress(key, patterns)).toEqual(expected);
   });
 });
 
