@@ -92,7 +92,7 @@ describe("pelanggan yakin sudah transfer, padahal penyedianya belum mencatat", (
     const run = await startRun("Beneran udah kak", FAJAR, pictureOf(READING));
     await owner`update files set created_at = now() - interval '2 days' where tenant_id = ${storeId()}`;
     await work(run, script({ calls: [call("read_transfer_proof", { order_code: CODE })] }, { calls: [confirm()] }));
-    expect(await outcomeOf(run)).toMatchObject({ ok: true, data: { note: expect.stringMatching(/^Gambar ini dikirim sebelum KTH-1014 ditagih/) } });
+    expect(await outcomeOf(run)).toMatchObject({ ok: true, data: { matches_total: false, note: expect.stringMatching(/^Gambar ini dikirim sebelum KTH-1014 ditagih/) } });
     expect((await readApprovals())[0]?.card.picture?.caption).toMatch(/^Dikirim sebelum pesanan ini ditagih, .*Tertulis Rp141\.000/);
   });
 
@@ -105,6 +105,28 @@ describe("pelanggan yakin sudah transfer, padahal penyedianya belum mencatat", (
     await work(run, INSIST);
     await closeOldBills(storeId());
     expect((await readState()).order).toBe("cancelled");
+  });
+
+  it("tagihannya lewat waktu sesudah direstui, sebelum agennya sempat mencatat: tetap menjadi lunas", async () => {
+    const run = await insist();
+    await inStore((tx) => tx.update(orders).set({ expiresAt: new Date(Date.now() - 1_000) }).where(eq(orders.code, CODE)));
+    await decide({ kind: "approve" });
+    await closeOldBills(storeId());
+    await work(run, INSIST);
+    expect((await readState()).order).toBe("paid");
+  });
+
+  // Satu perintah bisa memuat beberapa pesanan, dan kartu misi tidak menahan urusan pembayarannya.
+  it("di misi, pesanan yang telanjur dibayar tidak menghentikan sisa pekerjaannya", async () => {
+    const run = await startMission(storeId(), "KTH-1014 dan KTH-1012 sudah masuk ke rekeningku, tandai lunas.");
+    const llm = script({ calls: [confirm()] }, { calls: [confirm("KTH-1012")] }, { text: "Selesai." });
+    await work(run, llm);
+    await simulateStep(storeId(), { orderCode: CODE, step: "pay" });
+    await withdrawApprovals(storeId());
+    expect(await readApprovals()).toMatchObject([{ status: "pending" }]);
+    await decide({ kind: "approve" });
+    await work(run, llm);
+    expect((await readApprovals())[0]).toMatchObject({ status: "pending", args: { order_code: "KTH-1012" } });
   });
 
   it("dibayar lewat tautannya selagi kartunya menunggu: kartunya ditarik, dan pesanannya langsung diurus", async () => {
@@ -297,6 +319,14 @@ describe("mengembalikan uang yang dulu masuk ke rekening pemilik", () => {
     const [card] = await readApprovals();
     expect(await readRefunds()).toMatchObject([{ amountIdr: 141_000, status: "succeeded", approvalId: card?.id, providerRef: `manual:${after.bill?.id}` }]);
     expect(await outcomeOf(run)).toEqual({ ok: true, data: { order_code: CODE, refunded_idr: 141_000, note: expect.stringMatching(/pemilik .*transfer/) } });
+
+    // Restu hanya mencatatnya, jadi percakapan berikutnya pun tidak boleh menyebutnya sudah kembali.
+    const later = await startRun("Refund-nya mana kak, belum masuk", FAJAR);
+    const llm = script({ calls: [call("get_customer_context"), call("check_payment_status", { order_code: CODE })] }, { calls: [call("issue_refund", { order_code: CODE })] }, { calls: [send("Aku tanyakan dulu ya, Kak.")] });
+    await work(later, llm);
+    const answers = JSON.stringify((await readRun(later)).steps.filter(({ type }) => type === "tool_result"));
+    expect(answers.match(/pemilik yang mengirimnya sendiri lewat transfer/g)).toHaveLength(3);
+    expect(answers).not.toMatch(/sudah (pernah )?dikembalikan/);
   });
 
   it("sebagian barangnya: kurirnya tetap menjemput, dan nominalnya yang dipilih pemilik", async () => {

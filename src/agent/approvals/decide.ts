@@ -192,7 +192,8 @@ async function whyWithdrawn(tx: Tx, { run, expiresAt, toolName, args }: Pending,
   if (stopReason) return { status: "cancelled", note: stopReason };
   // Pesanannya telanjur dibayar, atau paketnya sampai. Kartunya tidak boleh menahan urusan yang datang sesudahnya.
   if (run.triggerType === "schedule" && !(await findStartedFollowUp(tx, run.orderId ?? ""))) return { status: "cancelled", note: "yang ditunggu sudah terjadi" };
-  if (toolName === CONFIRM && (await findOrder(tx, String(args.order_code), "whole_store")).status !== "awaiting_payment") {
+  // Di misi, kartunya tidak menahan siapa pun, dan pekerjaan lainnya masih menunggu di belakangnya.
+  if (toolName === CONFIRM && run.scope !== "mission" && (await findOrder(tx, String(args.order_code), "whole_store")).status !== "awaiting_payment") {
     return { status: "cancelled", note: "tagihannya sudah tidak menunggu dibayar" };
   }
   return expiresAt <= now ? { status: "expired", note: "waktu restu habis" } : null;

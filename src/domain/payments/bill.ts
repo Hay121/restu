@@ -1,5 +1,5 @@
 import { and, desc, eq, getTableColumns, inArray, isNull, lte, ne, notExists, or, sql } from "drizzle-orm";
-import { approvals, customers, orderItems, orders, payments, type shipments } from "../../db/schema.ts";
+import { agentRuns, approvals, customers, orderItems, orders, payments, type shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { env } from "../../lib/env.ts";
 import { formatRupiah } from "../../lib/money.ts";
@@ -88,9 +88,12 @@ export async function markPaid(tx: Tx, { tenantId, orderId, now, approvalId }: S
 }
 
 // Tagihan yang tautannya sudah tidak boleh dibayar: pesanannya diganti, dibatalkan, atau lewat waktu. Yang lewat waktu
-// ditunggu selama pemilik masih mencocokkan rekeningnya. Kalau tidak, restunya datang ke pesanan yang sudah batal.
+// ditunggu selama pemilik masih mencocokkan rekeningnya, atau restunya belum sempat dikerjakan. Kalau tidak, restunya datang
+// ke pesanan yang sudah batal.
 export function listOldBills(tx: Tx, now: Date) {
-  const isBeingChecked = and(eq(approvals.status, "pending"), eq(approvals.toolName, "confirm_payment_manually"), sql`${approvals.args} ->> 'order_code' = ${orders.code}`);
+  const working = tx.select({ id: agentRuns.id }).from(agentRuns).where(eq(agentRuns.status, "running"));
+  const isOpen = or(eq(approvals.status, "pending"), and(eq(approvals.status, "approved"), inArray(approvals.runId, working)));
+  const isBeingChecked = and(isOpen, eq(approvals.toolName, "confirm_payment_manually"), sql`${approvals.args} ->> 'order_code' = ${orders.code}`);
   const isOverdue = and(eq(payments.status, "pending"), lte(orders.expiresAt, now), notExists(tx.select({ id: approvals.id }).from(approvals).where(isBeingChecked)));
   return tx
     .select(getTableColumns(payments))

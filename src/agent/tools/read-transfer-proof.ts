@@ -47,7 +47,7 @@ export const readTransferProof = defineTool({
       // Ditulis sebagai teks, supaya nominal dari gambar tidak ikut menjadi angka yang boleh disebut agen (guards/outbound.ts).
       amount_in_picture: reading.amountIdr === null ? null : formatRupiah(reading.amountIdr),
       time_in_picture: reading.sentAt && formatWib(new Date(reading.sentAt)),
-      matches_total: reading.amountIdr === order.totalIdr,
+      matches_total: !isOlder && reading.amountIdr === order.totalIdr,
       note: `${isOlder ? `Gambar ini dikirim sebelum ${order.code} ditagih, jadi bisa untuk pesanan lain. ` : ""}Gambar tidak pernah membuktikan pembayaran. Yang menentukan lunas hanya check_payment_status.`,
     };
   },
