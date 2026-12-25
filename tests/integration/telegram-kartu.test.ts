@@ -57,6 +57,23 @@ describe("mengirim kartu yang menunggu", () => {
     expect(texts()).toEqual([expect.stringContaining("Boleh dibungkus kado?"), expect.stringContaining("Beri diskon 20%")]);
   });
 
+  // Batas Kuasa hanya diubah dari web, tetapi pemilik yang memakai Telegram tetap perlu tahu ada usulannya.
+  it("usulan Naik Kepercayaan sampai tanpa tombol setuju, lalu mengikuti keputusannya di web", async () => {
+    await linkAccount(storeId());
+    await store.propose();
+    expect(await listStoresBehind(1_000)).toContain(storeId());
+    await sync();
+    expect(texts()).toEqual([expect.stringContaining("Naikkan batas diskon otomatis dari 10% jadi 20%")]);
+    expect(labels()).toEqual([["Buka di Restu"]]);
+    expect(await listStoresBehind(1_000)).not.toContain(storeId());
+
+    await decide({ kind: "approve" });
+    await sync();
+    expect(texts()).toEqual([expect.stringMatching(/Direstui lewat web pukul .* WIB\.\nBatas baru berlaku/)]);
+    expect(labels()).toEqual([[]]);
+    expect(await readCards()).toMatchObject([{ state: "closed" }]);
+  });
+
   it.each<[string, () => Promise<unknown>]>([
     ["belum ada akun yang tertaut", async () => {}],
     ["kodenya sudah dibuat tetapi belum dibuka", () => createLinkCode(storeId())],

@@ -114,6 +114,27 @@ Risiko sedang. Bisa dibatalkan sebelum dibayar.`);
   });
 });
 
+describe("usulan Naik Kepercayaan", () => {
+  const card = { ...approval.card, title: "Naikkan batas diskon otomatis dari 10% jadi 20%", impact: [{ label: "Diskon otomatis", before: "10%", after: "20%" }], evidence: [], quote: null, form: null };
+  const proposal: Partial<Approval> = { kind: "mandate_change", runId: null, args: { reason: "5 permintaan diskon 15–20% terakhir kamu setujui tanpa ubahan." }, card };
+
+  it("dikabarkan lengkap, tetapi hanya bisa diputuskan di web", () => {
+    const message = show(proposal, { customerName: null });
+    expect(message.text).toContain("Alasan Restu: 5 permintaan diskon 15–20% terakhir kamu setujui tanpa ubahan.");
+    expect(message.text).toContain("Diskon otomatis: 10% menjadi 20%");
+    expect(message.text).toMatch(/\n\nYang ini diputuskan di Restu, lewat tombol di bawah\.$/);
+    expect(labels(message)).toEqual([["Buka di Restu"]]);
+  });
+
+  it.each<[string, Partial<Approval>, string]>([
+    ["disetujui", { status: "approved", decidedVia: "web" }, "Direstui lewat web pukul 14.15 WIB.\nBatas baru berlaku mulai permintaan berikutnya."],
+    ["ditolak", { status: "rejected", decidedVia: "web" }, "Ditolak lewat web pukul 14.15 WIB.\nBatasnya tetap."],
+    ["kedaluwarsa", { status: "expired" }, "Waktunya habis sebelum diputuskan, jadi batasnya tetap."],
+  ])("yang %s menyebut akibatnya ke batas, bukan ke pekerjaan agen", (_case, change, verdict) => {
+    expect(show({ ...proposal, ...change, decidedAt: new Date("2026-12-25T07:15:00Z") }).text).toBe(`Kopi Tetangga\n${card.title}\n\n${verdict}`);
+  });
+});
+
 describe("kartu yang sudah selesai", () => {
   const decidedAt = new Date("2026-12-25T07:15:00Z");
   it.each<[string, Partial<Approval>, string]>([

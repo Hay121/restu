@@ -55,7 +55,7 @@ async function findWork(tx: Tx, now: Date) {
     .select({ approval: approvals, sent: telegramCards, conversationId: conversations.id, customerName: customers.displayName, storeName: tenants.name })
     .from(approvals)
     .innerJoin(tenants, eq(tenants.id, approvals.tenantId))
-    .innerJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId)))
+    .leftJoin(agentRuns, and(eq(agentRuns.tenantId, approvals.tenantId), eq(agentRuns.id, approvals.runId))) // Usulan batas tidak punya run.
     .leftJoin(conversations, and(eq(conversations.tenantId, agentRuns.tenantId), eq(conversations.id, agentRuns.conversationId)))
     .leftJoin(customers, and(eq(customers.tenantId, conversations.tenantId), eq(customers.id, conversations.customerId)))
     .leftJoin(telegramCards, and(eq(telegramCards.tenantId, approvals.tenantId), eq(telegramCards.approvalId, approvals.id)))

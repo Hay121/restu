@@ -9,7 +9,7 @@ import { changeOf } from "./read.ts";
 import { canonical, isQuestion, type Approval } from "./seal.ts";
 
 export type PressedCard = { tenantId: string; approvalId: string; messagesSeen: number };
-type Shown = { approval: Approval; storeName: string; customerName: string | null; newMessages: string[] }; // Misi tidak punya pelanggan.
+type Shown = { approval: Approval; storeName: string; customerName: string | null; newMessages: string[] }; // Misi dan usulan batas tidak punya pelanggan.
 
 const ACTIONS = ["approve", "reject"] as const;
 // Bagian kartu yang sudah terwakili di pesannya. Kartu dengan bagian lain, misalnya gambar, hanya bisa diputuskan di web.
@@ -38,8 +38,8 @@ export function cardMessage({ approval, storeName, customerName, newMessages }: 
   const open = { text: "Buka di Restu", url: `${env().APP_URL}/restu` };
   const hasLongForm = card.form?.field === "answer" || card.form?.field === "messages";
   const isShownWhole = text.length <= MAX_MESSAGE_LENGTH && Object.keys(card).every((part) => SHOWN_PARTS.includes(part));
-  // Yang tidak terbaca seluruhnya di sini juga tidak bisa disetujui di sini.
-  if (hasLongForm || !isShownWhole) {
+  // Yang tidak terbaca seluruhnya di sini juga tidak bisa disetujui di sini, dan Batas Kuasa hanya diubah dari web.
+  if (isProposal(approval) || hasLongForm || !isShownWhole) {
     const where = card.picture ? `${HAS_PICTURE} ${ELSEWHERE}` : ELSEWHERE;
     return { text: paragraphs([cut(text, MAX_MESSAGE_LENGTH - where.length - 2), where]), buttons: [[open]] };
   }
@@ -57,18 +57,22 @@ const signed = ({ tenantId, approvalId, messagesSeen }: PressedCard, action: (ty
   return `${action}:${createHmac("sha256", env().APPROVAL_HMAC_SECRET).update(content).digest("base64url")}`;
 };
 
+const isProposal = ({ kind }: Approval) => kind === "mandate_change"; // Naik Kepercayaan: tidak ada agen yang menunggunya.
+
 function verdictOf(approval: Approval): string {
   const { status, decidedAt, decidedVia } = approval;
-  if (status === "expired") return "Waktunya habis sebelum diputuskan, jadi tidak ada yang dikerjakan.";
+  if (status === "expired") return `Waktunya habis sebelum diputuskan, jadi ${isProposal(approval) ? "batasnya tetap" : "tidak ada yang dikerjakan"}.`;
   if (!decidedAt || status === "cancelled") return "Dibatalkan, karena Restu dihentikan lebih dulu.";
 
   const isAnswer = isQuestion(approval), isRejected = status === "rejected";
   const verb = isAnswer ? (isRejected ? "Dilewati" : "Dijawab") : isRejected ? "Ditolak" : "Direstui";
   const change = changeOf(approval);
+  const next = `Restu melanjutkan${isRejected ? ` tanpa ${isAnswer ? "jawabanmu" : "aksi ini"}` : ""}.`;
+  const nextLimit = isRejected ? "Batasnya tetap." : "Batas baru berlaku mulai permintaan berikutnya.";
   return lines([
     `${verb} lewat ${decidedVia === "telegram" ? "Telegram" : "web"} pukul ${formatClock(decidedAt)} WIB.`,
     change && (isAnswer ? `Jawabanmu: ${change}` : `Kamu mengubahnya jadi ${change}.`),
-    `Restu melanjutkan${isRejected ? ` tanpa ${isAnswer ? "jawabanmu" : "aksi ini"}` : ""}.`,
+    isProposal(approval) ? nextLimit : next,
   ]);
 }
 
