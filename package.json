@@ -19,6 +19,7 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "node scripts/e2e.ts",
     "smoke": "node scripts/smoke.ts",
+    "load": "node scripts/load.ts",
     "env:check": "node scripts/check-env.ts",
     "providers:try": "node scripts/try-providers.ts",
     "telegram:webhook": "node scripts/telegram-webhook.ts",
