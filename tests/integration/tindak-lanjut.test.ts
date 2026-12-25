@@ -222,15 +222,15 @@ describe("saat waktunya tiba", () => {
       expect(await tryToStart(conversationId)).not.toBeNull();
     });
 
-    // Yang dihitung hanya penghentian berturut-turut, bukan pengingat lama yang sudah selesai.
+    // Satu pesanan bisa punya tiga jadwal. Yang dihitung hanya percobaan sejak jadwal ini tiba.
     it.each([
-      ["dua pengingat sebelumnya selesai: antre lagi", "completed", 1],
-      ["sudah tiga kali berturut-turut dihentikan: menunggu pemiliknya", "cancelled", 0],
-    ] as const)("%s", async (_case, status, queued) => {
+      ["kartu dua pengingat sebelumnya habis waktu: antre lagi", -48, 1],
+      ["pengingat ini sudah tiga kali dihentikan: menunggu pemiliknya", 0, 0],
+    ])("%s", async (_case, hours, queued) => {
       await inStore(async (tx) => {
         const [run] = await tx.select().from(agentRuns).where(eq(agentRuns.id, reminder.runId));
         if (!run) throw new Error("Run tidak ditemukan.");
-        const earlier = { ...run, status, createdAt: addHours(run.createdAt, -48) };
+        const earlier = { ...run, status: "cancelled" as const, createdAt: addHours(run.createdAt, hours) };
         await tx.insert(agentRuns).values([{ ...earlier, id: randomUUID() }, { ...earlier, id: randomUUID() }]);
       });
       await pauseAgent(storeId());

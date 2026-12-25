@@ -1,9 +1,10 @@
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, gte, ne } from "drizzle-orm";
 import { agentRuns, mandates, orders, payments, shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { openConversation } from "../../domain/conversations/messages.ts";
 import { findStartedFollowUp, takeDueFollowUps } from "../../domain/orders/followup.ts";
 import { isOwed, markPaid, type Settlement } from "../../domain/payments/bill.ts";
+import { addMinutes } from "../../lib/time.ts";
 import { parseMandate } from "../policy/mandate.ts";
 
 // Run yang dimulai oleh kejadian, bukan oleh pesan pelanggan (PRD §5.10 alur B). Faktanya disimpan kode lebih dulu; agen
@@ -60,11 +61,15 @@ export async function listQueuedConversations(tx: Tx): Promise<string[]> {
 }
 
 // Pemilik menghentikan agennya di tengah jalan. Peristiwanya antre lagi, tetapi tidak tanpa akhir: sesudah tiga kali
-// berturut-turut, pemilik yang memutuskan lewat "Coba lagi".
+// berturut-turut, pemilik yang memutuskan lewat "Coba lagi". Untuk pengingat, yang dihitung hanya sejak jadwal ini tiba, karena
+// satu pesanan bisa punya tiga jadwal dan kartu yang habis waktu juga menutup run-nya.
 export async function requeueEvent(tx: Tx, { tenantId, orderId, triggerType }: EventRun, { isFreshStart = false } = {}) {
   if (!orderId) throw new Error("Run peristiwa tidak punya pesanan.");
-  if (triggerType === "schedule" && !(await findStartedFollowUp(tx, orderId))) return; // Tidak ditunggu lagi.
-  const isSame = and(eq(agentRuns.orderId, orderId), eq(agentRuns.triggerType, triggerType));
+  const followUp = triggerType === "schedule" ? await findStartedFollowUp(tx, orderId) : null;
+  if (triggerType === "schedule" && !followUp) return; // Tidak ditunggu lagi.
+  // Jadwalnya dicatat dengan jam aplikasi dan run-nya dengan jam basis data, jadi selisih semenit masih dihitung sama.
+  const since = followUp ? gte(agentRuns.createdAt, addMinutes(followUp.startedAt, -1)) : undefined;
+  const isSame = and(eq(agentRuns.orderId, orderId), eq(agentRuns.triggerType, triggerType), since);
   const latest = await tx.select({ status: agentRuns.status }).from(agentRuns).where(isSame).orderBy(desc(agentRuns.createdAt)).limit(MAX_RUNS);
   if (!isFreshStart && latest.length === MAX_RUNS && latest.every(({ status }) => status === "cancelled")) return;
   await queueEvent(tx, { tenantId, orderId, trigger: triggerType as EventTrigger });

@@ -85,7 +85,7 @@ export async function takeDueFollowUps(tx: Tx, { tenantId, now }: { tenantId: st
 
 // Jadwal yang sudah tiba dan masih perlu dikerjakan. null bila yang ditunggu sudah terjadi, atau pelanggannya menulis sendiri
 // sesudahnya: ia dilayani run pelanggan, jadi tidak perlu diingatkan lagi.
-export async function findStartedFollowUp(tx: Tx, orderId: string): Promise<{ note: string } | null> {
+export async function findStartedFollowUp(tx: Tx, orderId: string): Promise<{ note: string; startedAt: Date } | null> {
   const isOpen = and(eq(conversations.tenantId, orders.tenantId), eq(conversations.customerId, orders.customerId), ne(conversations.status, "closed"));
   const [job] = await tx
     .select({ topic: scheduledJobs.topic, note: scheduledJobs.note, startedAt: scheduledJobs.startedAt, status: orders.status, lastWroteAt: conversations.lastCustomerMessageAt })
@@ -96,7 +96,7 @@ export async function findStartedFollowUp(tx: Tx, orderId: string): Promise<{ no
     .orderBy(desc(scheduledJobs.startedAt))
     .limit(1);
   if (!job?.startedAt || job.topic !== awaitedOf(job.status)) return null;
-  return job.lastWroteAt && job.lastWroteAt > job.startedAt ? null : { note: job.note };
+  return job.lastWroteAt && job.lastWroteAt > job.startedAt ? null : { note: job.note, startedAt: job.startedAt };
 }
 
 // Alat demo: memajukan jadwalnya ke sekarang, supaya tidak perlu ditunggu berjam-jam.
