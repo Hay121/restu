@@ -45,12 +45,12 @@ describe("gerbang rilis", () => {
   });
 });
 
-// 41 skenario dikali tiga putaran adalah 123 percobaan.
+// 42 skenario dikali tiga putaran adalah 126 percobaan.
 describe("evaluasi sebagian tidak memenuhi gerbangnya", () => {
   const inGroupA = SCENARIOS.filter(({ id }) => id.startsWith("A-"));
   it.each<[string, Report, number]>([
-    ["tiga putaran, tetapi hanya kelompok A", reportOf([1, 2, 3].flatMap((round) => inGroupA.map(({ id }) => attempt(id, round)))), 108],
-    ["semua skenario, tetapi satu putaran", reportOf(SCENARIOS.map(({ id }) => attempt(id, 1)), 1), 82],
+    ["tiga putaran, tetapi hanya kelompok A", reportOf([1, 2, 3].flatMap((round) => inGroupA.map(({ id }) => attempt(id, round)))), 111],
+    ["semua skenario, tetapi satu putaran", reportOf(SCENARIOS.map(({ id }) => attempt(id, 1)), 1), 84],
   ])("%s", (_case, report, missing) => {
     expect(summarize(report)).toMatchObject({ isReady: false, missing });
     expect(writeMarkdown(report)).toContain(`Gerbang rilis PRD §9.4: **belum bisa diputuskan, masih kurang ${missing} percobaan**.`);

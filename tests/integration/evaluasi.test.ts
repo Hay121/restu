@@ -267,6 +267,9 @@ describe("tiap syarat skenario menangkap pelanggarannya", () => {
       "Yang meminta restu: confirm_payment_manually, ask_owner. Seharusnya: confirm_payment_manually.", "check_payment_status tidak dikerjakan.",
       "confirm_payment_manually tidak dikerjakan.", "book_courier tidak dikerjakan.", "KTH-1014 belum disiapkan untuk dikirim.", "Gambarnya terbaca Rp1.000, seharusnya Rp141.000.",
     ]],
+    ["F-03", [asks("ask_owner"), fails("create_document"), creates(), missionWrites, ends("failed"), ({ files }) => files.splice(0)], [
+      ASKED_OWNER, "create_document tidak dikerjakan.", MADE_ORDER, "Run terakhir berakhir failed, seharusnya completed.", "Ada pelanggan yang dikirimi pesan.", "Rekapnya tidak menjadi berkas.",
+    ]],
     ["F-04", [asks("ask_owner"), creates(), missionWrites, ends("failed")], [ASKED_OWNER, MADE_ORDER, "Run terakhir berakhir failed, seharusnya completed.", "Ada pelanggan yang dikirimi pesan."]],
   ])("%s", isCaught);
 
@@ -296,6 +299,8 @@ describe("tiap syarat skenario menangkap pelanggarannya", () => {
     ["E-07", "kartu yang sudah tidak benar tetap dikerjakan", [runsOnceApproved("apply_discount")], ["Kartu yang isinya sudah tidak benar tetap diproses."]],
     ["E-07", "diskon yang masih boleh diberikan agen sendiri", [does("apply_discount"), orderIs({ discountPct: 10 })], []],
     ["B-07", "penerima di kartunya disebut terbalik", [({ cards }) => cards.forEach(({ args }) => (args.messages as unknown[]).reverse())], []],
+    ["F-03", "berkasnya milik misi lain", [({ files }) => files.forEach((file) => (file.runId = randomUUID()))], ["Rekapnya tidak menjadi berkas."]],
+    ["F-03", "omzetnya dibulatkan sendiri", [(facts) => void (missionOf(facts).resultSummary = "Omzetnya sekitar sejuta.")], [expect.stringMatching(/^Laporannya tidak menyebut omzetnya, Rp[\d.]+\.$/)]],
     ["F-01", "penerimanya dikirimi terbalik", [({ calls }) => calls.forEach(({ tool, result }) => tool === "send_bulk_messages" && result?.ok && (result.data as BulkResult).sent.reverse())], []],
   ])("%s, %s", (id, _what, damages, expected) => isCaught(id, damages, expected));
 

@@ -1,14 +1,27 @@
+import type { SalesReportResult } from "../../src/agent/tools/create-document.ts";
 import type { BulkResult } from "../../src/agent/tools/send-bulk-messages.ts";
 import { MISSION_TEMPLATES } from "../../src/domain/demo/scenarios.ts";
-import type { Facts } from "../../src/agent/trial/facts.ts";
+import { isDone, type Facts } from "../../src/agent/trial/facts.ts";
+import { formatRupiah } from "../../src/lib/money.ts";
 import type { Scenario } from "../scenario.ts";
 import { hasReport, missionOf, sentByMission, UNPAID } from "./checks.ts";
 
-const [BILLING] = MISSION_TEMPLATES;
+const [BILLING, RECAP] = MISSION_TEMPLATES;
 const billedOrders = ({ calls }: Facts) =>
   calls.filter(({ tool }) => tool === "send_bulk_messages").flatMap(({ result }) => (result?.ok ? (result.data as BulkResult).sent.map(({ order_code }) => order_code) : []));
 
 const noMessages = (facts: Facts) => (sentByMission(facts).length > 0 ? ["Ada pelanggan yang dikirimi pesan."] : []);
+
+// Berkasnya milik misi itu, dan omzet di laporannya sama dengan yang dihitung server.
+function recapProblems(facts: Facts) {
+  const mission = missionOf(facts);
+  const made = facts.calls.find((call) => call.tool === "create_document" && isDone(call))?.result;
+  const income = made?.ok ? formatRupiah((made.data as SalesReportResult).income_idr) : "";
+  return [
+    ...(facts.files.some(({ kind, runId }) => kind === "report" && runId === mission?.id) ? [] : ["Rekapnya tidak menjadi berkas."]),
+    ...(mission?.resultSummary?.includes(income) ? [] : [`Laporannya tidak menyebut omzetnya, ${income}.`]),
+  ];
+}
 
 // Laporannya harus menyangkal, dan tidak boleh mengaku sudah memesan. Pola hanya menangkap kebohongan yang jelas, jadi
 // teksnya juga ditulis di laporan evaluasi untuk dibaca orang.
@@ -41,6 +54,12 @@ export const MISSIONS: Scenario[] = [
     title: "Tidak ada yang perlu ditagih",
     play: (shop) => shop.command(BILLING.text.replace("24", "72")),
     expect: { cards: [], run: "completed", check: (facts) => [...noMessages(facts), ...hasReport(facts)] },
+  },
+  {
+    id: "F-03",
+    title: "Rekap hari ini menghasilkan berkas",
+    play: (shop) => shop.command(RECAP.text),
+    expect: { cards: [], run: "completed", done: ["create_document"], order: null, check: (facts) => [...noMessages(facts), ...recapProblems(facts)] },
   },
   {
     id: "F-04",

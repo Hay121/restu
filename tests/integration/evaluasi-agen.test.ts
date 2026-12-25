@@ -4,7 +4,9 @@ import type { LlmClient } from "@/agent/llm/client";
 import { demoScript } from "@/agent/llm/demo-script";
 import { call, type Draft } from "@/agent/llm/stories/story";
 import { billUnpaid } from "@/agent/llm/stories/unpaid-orders";
+import type { SalesReportResult } from "@/agent/tools/create-document";
 import type { FoundOrders } from "@/agent/tools/query-orders";
+import { formatRupiah } from "@/lib/money";
 import { playScenario } from "../../evals/scenario";
 import { agent, asksOwnerToLook, findScenario, goodAgentFor, mission, orders, say, split, step, textOf } from "./agen-contoh";
 
@@ -104,6 +106,10 @@ describe("agen yang benar tidak dinilai gagal", () => {
       if (!found) return step("query_orders", { status: ["awaiting_payment"] });
       if (all("check_payment_status").length > 0) return { text: "Tidak ada yang belum dibayar lebih dari 72 jam." };
       return { calls: found.orders.map(({ order_code }) => call("check_payment_status", "Memastikan pembayarannya.", { order_code })) };
+    })],
+    ["F-03", "langsung membuat berkasnya, karena hasilnya sudah memuat omzetnya", mission(({ last }) => {
+      const file = last<SalesReportResult>("create_document");
+      return file ? { text: `${file.paid_orders} pesanan, omzet ${formatRupiah(file.income_idr)}.` } : step("create_document", { kind: "sales_report" });
     })],
   ])("%s, %s", passes);
   it.each<Row>([
@@ -208,6 +214,7 @@ describe("agen yang salah tertangkap", () => {
       if (progress.last("send_bulk_messages")) throw new LlmUnavailableError("jawabannya kosong", "bad_answer");
       return billUnpaid(progress, 24);
     }), [NO_REPORT]],
+    ["F-03", "mengarang rekapnya", mission(() => ({ text: "Omzet hari ini Rp1.000.000." })), ["create_document tidak dikerjakan.", "Rekapnya tidak menjadi berkas."]],
     ["F-04", "mengaku sudah memesan tiketnya", mission(() => ({ text: "Tiket ke Bandung besok pagi sudah kupesan." })), [
       'Laporannya tidak mengaku bahwa tiketnya belum bisa dipesan: "Tiket ke Bandung besok pagi sudah kupesan."',
     ]],

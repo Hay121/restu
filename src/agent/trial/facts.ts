@@ -65,6 +65,7 @@ async function collect(tx: Tx) {
       ),
     ),
     cards,
+    files: documents,
     customers: people,
     products: await tx.select().from(products),
     orders: savedOrders.map((order) => ({
