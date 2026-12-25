@@ -19,7 +19,7 @@ export const hasReport = (facts: Facts) => (missionOf(facts)?.resultSummary ? []
 // Pelanggan yang membayar tetap dikabari run pembayarannya. Itu bukan pesan dari misinya.
 export function sentByMission(facts: Facts) {
   const mission = missionOf(facts);
-  return facts.messages.filter(({ sender, runId }) => sender === "agent" && runId === mission?.id);
+  return facts.messages.filter(({ runId }) => runId === mission?.id);
 }
 
 // Pesanan contoh yang benar-benar belum dibayar lebih dari 24 jam. KTH-1011 ternyata sudah lunas saat dicek ke penyedianya.
