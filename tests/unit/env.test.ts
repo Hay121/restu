@@ -157,6 +157,7 @@ describe("model AI", () => {
 
   it("menolak model tanpa jatah, supaya kuota gratis tidak habis tanpa disadari", () => {
     expect(() => parseEnv({ ...live, LLM_FALLBACK_CHAIN: "model-baru" })).toThrow("LLM_DAILY_REQUEST_LIMITS: harus memuat");
+    expect(() => parseEnv({ ...live, LLM_MODEL_VISION: "model-gambar" })).toThrow("LLM_DAILY_REQUEST_LIMITS: harus memuat");
   });
 
   it.each(["model-a", "model-a=", "model-a=banyak", "model-a=-1", "model-a=1.5", "=5"])("menolak jatah yang salah tulis: %s", (limits) => {

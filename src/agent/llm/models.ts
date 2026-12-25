@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { createGoogle } from "@ai-sdk/google";
-import { agentModels, env, type Env } from "../../lib/env.ts";
+import { agentModels, env, visionModels, type Env } from "../../lib/env.ts";
 import { returnSlot, takeSlot } from "../../lib/ratelimit.ts";
 import { callModel, isUnserved } from "./ai-sdk.ts";
 import { chain, type ChainModel } from "./chain.ts";
@@ -11,10 +11,15 @@ import { recorded } from "./status.ts";
 
 // Model yang dipakai agen di satu toko. Semuanya dari environment variable, jadi bisa diganti setelah kode dibekukan.
 export function agentLlm(tenantId: string, config: Env = env()): LlmClient {
-  if (config.LLM_MODE === "fake") return paced(demoScript, config.LLM_FAKE_TURN_MS);
+  return config.LLM_MODE === "fake" ? paced(demoScript, config.LLM_FAKE_TURN_MS) : liveLlm(agentModels(config), tenantId, config);
+}
 
+// Untuk membaca gambar (vision.ts). Model khususnya dulu, lalu model agennya.
+export const visionLlm = (tenantId: string, config: Env = env()) => liveLlm(visionModels(config), tenantId, config);
+
+function liveLlm(ids: string[], tenantId: string, config: Env): LlmClient {
   const google = createGoogle({ apiKey: config.GOOGLE_GENERATIVE_AI_API_KEY });
-  const models = agentModels(config).map(
+  const models = ids.map(
     (id): ChainModel => ({
       id,
       takeQuota: () => takeSlot({ ...quotaSlot(id), limit: dailyLimit(id, config, tenantId) }),

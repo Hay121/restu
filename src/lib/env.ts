@@ -65,6 +65,7 @@ const variables = z.object({
   GOOGLE_GENERATIVE_AI_API_KEY: text.optional(),
   LLM_MODEL_AGENT: text.optional(),
   LLM_FALLBACK_CHAIN: commaList.default([]),
+  LLM_MODEL_VISION: text.optional(),
   LLM_DAILY_REQUEST_LIMITS: requestLimits.default({}),
   LLM_JUDGE_RESERVE_PCT: wholeNumber.min(0, "antara 0 dan 100").max(100, "antara 0 dan 100").default(25),
   LLM_THINKING_LEVEL: z.enum(["low", "medium", "high"], { error: "pilih low, medium, atau high" }).default("low"),
@@ -88,8 +89,12 @@ export type Env = z.output<typeof variables>;
 export const agentModels = (config: Pick<Env, "LLM_MODEL_AGENT" | "LLM_FALLBACK_CHAIN">) =>
   config.LLM_MODEL_AGENT ? [config.LLM_MODEL_AGENT, ...config.LLM_FALLBACK_CHAIN] : [];
 
+// Model yang membaca gambar. Tanpa LLM_MODEL_VISION, model agennya yang membacanya.
+export const visionModels = (config: Pick<Env, "LLM_MODEL_AGENT" | "LLM_FALLBACK_CHAIN" | "LLM_MODEL_VISION">) =>
+  [...new Set([config.LLM_MODEL_VISION ?? [], agentModels(config)].flat())];
+
 const schema = variables.refine(
-  (config) => config.LLM_MODE === "fake" || agentModels(config).every((id) => id in config.LLM_DAILY_REQUEST_LIMITS),
+  (config) => config.LLM_MODE === "fake" || visionModels(config).every((id) => id in config.LLM_DAILY_REQUEST_LIMITS),
   { path: ["LLM_DAILY_REQUEST_LIMITS"], error: "harus memuat jatah untuk setiap model yang dipakai" },
 );
 

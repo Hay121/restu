@@ -18,7 +18,7 @@ const MAX_OUTPUT_TOKENS = 8_192; // Pagar untuk jawaban yang tidak berhenti. Sat
 // Satu-satunya berkas yang mengenal bentuk pesan AI SDK.
 export async function callModel(
   model: Exclude<LanguageModel, string>,
-  { instructions, messages, tools }: LlmRequest,
+  { instructions, messages, tools, mustCallTool }: LlmRequest,
   { reasoning, signal }: Options = {},
 ): Promise<LlmTurn> {
   const result = await generateText({
@@ -26,6 +26,7 @@ export async function callModel(
     instructions,
     messages: toModelMessages(messages, model.modelId),
     tools: toToolSet(tools),
+    toolChoice: mustCallTool ? "required" : "auto",
     reasoning,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 0, // Setiap percobaan memakai jatah harian. Yang mengatur percobaan berikutnya chain.ts.
@@ -95,7 +96,8 @@ function toModelMessages(messages: LlmMessage[], modelId: string): ModelMessage[
 function toModelMessage(message: LlmMessage, modelId: string): ModelMessage {
   switch (message.role) {
     case "user":
-      return { role: "user", content: message.text };
+      if (!message.picture) return { role: "user", content: message.text };
+      return { role: "user", content: [{ type: "text", text: message.text }, { type: "file", mediaType: message.picture.mime, data: message.picture.content }] };
     case "tool":
       return {
         role: "tool",
