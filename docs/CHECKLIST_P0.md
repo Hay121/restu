@@ -78,7 +78,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 - [ ] Punya keadaan kosong, memuat, dan galat
 - [ ] Layak di lebar 360 px
-- [ ] Halaman depan tampil < 2,5 detik di 4G, dan toko demo jadi < 5 detik (M5)
+- [ ] Halaman depan tampil < 2,5 detik di 4G, dan toko demo jadi < 5 detik (M5). Di komputer pengembangan dengan 4G tiruan: 0,7 detik (9 Mbps) dan 1,7 detik (1,6 Mbps). Ukur lagi di URL produksi
 
 ## Gerbang rilis (PRD §9.1 dan §9.4)
 

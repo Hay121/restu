@@ -20,13 +20,15 @@ Dipakai yang ketiga. Pilihan itu membuat Next menaruh datanya di elemen `<templa
 
 Ada satu skrip Next yang tidak ikut pilihan itu, yaitu pemindah ikon. Skrip itu muncul bila metadata halaman datang sesudah kerangkanya terkirim. Pada halaman percobaan dengan `generateMetadata` yang menunggu 400 ms, skripnya memang muncul, diblokir CSP, dan ikonnya tertinggal di `<body>`. [`htmlLimitedBots: /.*/`](https://nextjs.org/docs/app/api-reference/config/next-config-js/htmlLimitedBots) menutupnya: Next menunggu metadata dulu, baru mengirim halaman. Semua metadata Restu ditulis tetap di kode, jadi tidak ada yang benar-benar ditunggu.
 
-Diukur di komputer pengembangan dengan 4G lambat tiruan (1,6 Mbps) dan prosesor yang diperlambat empat kali: isi halaman depan tampil dalam 1,64 detik, sebelumnya 1,66 detik. Unduhannya naik dari 228 KB menjadi 244 KB.
+Diukur di komputer pengembangan dengan 4G lambat tiruan (1,6 Mbps) dan prosesor yang diperlambat empat kali: isi halaman depan tampil dalam 1,64 detik, sebelumnya 1,66 detik. Unduhannya naik dari 228 KB menjadi 244 KB. Halaman depan yang sudah lengkap, dengan sampul video dan kolom Kode Juri, tampil dalam 1,72 detik dan mengunduh 251 KB. Di 4G biasa (9 Mbps) 0,66 detik.
 
 **Risikonya.** Pilihan itu masih percobaan, dan membuat Next memakai React saluran *experimental*. Yang menahannya:
 
 - Versi Next dikunci. React dari kedua saluran di dalamnya dibangun dari *commit* yang sama (`89d7b2b4`); yang berbeda fitur yang dinyalakan.
 - Kalau berkas skripnya hilang, `next build` gagal. Next sengaja tidak kembali diam-diam ke skrip sisipan.
 - `pnpm smoke` gagal bila ada skrip sisipan di salah satu halaman. Halaman baru perlu ditambahkan ke daftarnya.
+
+**Sisa yang diketahui.** Halaman 500 statis bawaan Next berbahasa Inggris dan memuat satu elemen `<style>` yang diblokir, jadi tampilnya polos. Dokumentasi Next tidak menyebut cara menggantinya. *Layout* yang sengaja digagalkan tidak memunculkannya: yang tampil `global-error.tsx` kita.
 
 **Kalau harus mundur:** hapus baris `experimental` di `next.config.ts` dan tambahkan `'unsafe-inline'` ke `script-src` di `src/lib/security-headers.ts`. Aplikasinya sama, tetapi skrip sisipan tidak lagi diblokir. React tetap menulis isi dari pelanggan sebagai teks, bukan HTML.
 
