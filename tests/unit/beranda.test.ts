@@ -74,13 +74,13 @@ describe("aktivitas terbaru", () => {
 });
 
 describe("yang sedang berjalan", () => {
-  const run = { id: "r1", goal: "Menjawab pesan Sari Wulandari", status: "running" as const, lastStep: "Mengecek ongkir ke Tebet" };
+  const run = { id: "r1", goal: "Menjawab pesan Sari Wulandari", startedAt: new Date("2026-12-25T07:01:00Z"), lastStep: "Mengecek ongkir ke Tebet" };
 
-  it("menyebut tujuan, keadaan, dan langkah terakhirnya, menuju Jejak", () => {
-    const html = markupOf(WorkingList, { runs: [run, { ...run, id: "r2", status: "queued", lastStep: null }] });
-    expect(textOf(html)).toMatch(/Menjawab pesan Sari Wulandari Berjalan Mengecek ongkir ke Tebet .*Menunggu giliran Belum ada langkah/);
+  it("menyebut tujuan, sejak kapan, dan langkah terakhirnya, menuju Jejak", () => {
+    const html = markupOf(WorkingList, { runs: [run, { ...run, id: "r2", lastStep: null }], now });
+    expect(textOf(html)).toMatch(/Menjawab pesan Sari Wulandari sejak 14\.01 Mengecek ongkir ke Tebet .*sejak 14\.01 Belum ada langkah/);
     expect(html).toContain('href="/jejak/r1"');
-    expect(textOf(markupOf(WorkingList, { runs: [] }))).toContain("Tidak ada yang sedang dikerjakan.");
+    expect(textOf(markupOf(WorkingList, { runs: [], now }))).toContain("Tidak ada yang sedang dikerjakan.");
   });
 
   it("percakapan di tanganmu menyebut siapa yang masih menunggu, dan pesan terakhirnya", () => {

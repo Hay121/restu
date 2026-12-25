@@ -14,7 +14,7 @@ export const RunList = ({ runs, now }: { runs: RunRow[]; now: Date }) => (
           <span className="min-w-0 grow basis-72">
             <span className="block font-semibold underline-offset-4 group-hover:underline">{run.goal}</span>
             <span className="text-sm text-tinta-2">
-              {TRIGGER[run.trigger]}, {formatMoment(run.createdAt, now)}. <span className={run.status === "failed" ? "font-semibold text-tinta" : ""}>{endingOf(run)}</span>
+              {TRIGGER[run.trigger]}, {formatMoment(run.startedAt, now)}. <span className={run.status === "failed" ? "font-semibold text-tinta" : ""}>{endingOf(run)}</span>
             </span>
           </span>
           {looksOf(run).map((look) => (
@@ -27,9 +27,9 @@ export const RunList = ({ runs, now }: { runs: RunRow[]; now: Date }) => (
 );
 
 // Akhir run dalam satu kalimat, misalnya "Selesai dalam 4,0 detik."
-function endingOf({ status, error, createdAt, finishedAt }: RunRow): string {
+function endingOf({ status, error, startedAt, finishedAt }: RunRow): string {
   if (!finishedAt) return `${RUN_STATUS[status]}.`;
-  const span = formatSpan(finishedAt.getTime() - createdAt.getTime());
+  const span = formatSpan(finishedAt.getTime() - startedAt.getTime());
   return `${RUN_STATUS[status]} ${status === "completed" ? "dalam" : "setelah"} ${span}${error ? ` karena ${error}` : ""}.`;
 }
 

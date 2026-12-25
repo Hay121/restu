@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { listChats, readChat } from "@/agent/console/chats";
 import { LlmUnavailableError } from "@/agent/llm/chain";
 import { release, replyAsOwner, takeOver } from "@/agent/runtime/control";
+import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import { withTenant } from "@/db/tenant";
 import { createSandbox } from "@/domain/demo/sandbox";
@@ -80,6 +81,14 @@ describe("isi satu percakapan", () => {
     const [chat] = await chats();
     expect(chat).toMatchObject({ activity: "stuck", needsYou: true });
     expect(await open(chat?.id ?? "")).toMatchObject({ activity: "stuck", latestRun: { status: "failed", error: expect.any(String) } });
+  });
+
+  it("kabar pembayaran yang masih antre belum dianggap pekerjaan terakhir", async () => {
+    const conversation = await answer(FIRST_SCENARIO.text);
+    await simulateStep(storeId(), { orderCode: "KTH-1016", step: "pay" });
+    expect(await open(conversation.conversationId)).toMatchObject({ activity: "working", latestRun: { trigger: "customer_message", status: "completed" } });
+    await workOn(conversation);
+    expect(await open(conversation.conversationId)).toMatchObject({ activity: "idle", latestRun: { trigger: "payment_event", status: "completed" } });
   });
 
   it("percakapan yang dikembalikan tidak lagi dipegang pemilik", async () => {

@@ -8,7 +8,7 @@ import { markupOf, textOf } from "./stage-view";
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const row: RunRow = {
   id: "r1", goal: "Menjawab pesan Dimas Aryo", trigger: "customer_message", status: "completed", error: null,
-  createdAt: new Date("2026-12-25T07:00:00Z"), finishedAt: new Date("2026-12-25T07:00:04Z"), approvals: [], isDenied: false,
+  startedAt: new Date("2026-12-25T07:00:00Z"), finishedAt: new Date("2026-12-25T07:00:04Z"), approvals: [], isDenied: false,
 };
 
 describe("daftar Jejak", () => {
@@ -17,7 +17,7 @@ describe("daftar Jejak", () => {
   it("menyebut tujuan, pemicu, jam, akhirnya, dan lamanya", () => {
     expect(textOf(list())).toContain("Menjawab pesan Dimas Aryo Pesan pelanggan, 14.00. Selesai dalam 4,0 detik.");
     expect(list()).toContain('href="/jejak/r1"');
-    const mission = textOf(list({ trigger: "owner_mission", status: "running", finishedAt: null, createdAt: new Date("2026-12-24T07:00:00Z") }));
+    const mission = textOf(list({ trigger: "owner_mission", status: "running", finishedAt: null, startedAt: new Date("2026-12-24T07:00:00Z") }));
     expect(mission).toContain("Perintahmu, 24 Des. Berjalan.");
   });
 

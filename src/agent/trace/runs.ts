@@ -11,32 +11,33 @@ export type ActiveRun = Awaited<ReturnType<typeof listActiveRuns>>[number];
 export type RunRow = Awaited<ReturnType<typeof listRuns>>[number];
 export type OpenedTrace = NonNullable<Awaited<ReturnType<typeof openTrace>>>;
 
-// Run yang sedang dikerjakan agen, dengan langkah terakhirnya. Yang menunggu restu tidak ikut, karena sudah tampil sebagai kartu.
+// Run yang sedang dikerjakan agen, dengan langkah terakhirnya. Yang menunggu restu sudah tampil sebagai kartu, dan peristiwa
+// yang antre belum dikerjakan siapa pun.
 export async function listActiveRuns(tx: Tx) {
-  const runs = await tx.select().from(agentRuns).where(inArray(agentRuns.status, ["queued", "running"])).orderBy(asc(agentRuns.createdAt));
+  const runs = await tx.select().from(agentRuns).where(eq(agentRuns.status, "running")).orderBy(asc(agentRuns.startedAt));
   return Promise.all(
     runs.map(async (run) => {
-      const { id, goal, status, events } = await readTrace(tx, run, []);
-      return { id, goal, status, lastStep: events.filter((event) => event.kind === "tool").at(-1)?.sentence ?? null };
+      const { id, goal, events } = await readTrace(tx, run, []);
+      return { id, goal, startedAt: run.startedAt, lastStep: events.filter((event) => event.kind === "tool").at(-1)?.sentence ?? null };
     }),
   );
 }
 
 // Semua yang pernah dikerjakan agen, terbaru di atas, dengan restu yang diminta dan larangan yang ditemuinya.
 export async function listRuns(tx: Tx) {
-  const runs = await tx.select().from(agentRuns).orderBy(desc(agentRuns.createdAt)).limit(RUNS_SHOWN);
+  const runs = await tx.select().from(agentRuns).orderBy(desc(agentRuns.startedAt)).limit(RUNS_SHOWN);
   const ids = runs.map(({ id }) => id);
   const cards = await tx.select({ runId: approvals.runId, status: approvals.status, card: approvals.card }).from(approvals).where(inArray(approvals.runId, ids));
   const denials = await tx
     .selectDistinct({ runId: agentSteps.runId })
     .from(agentSteps)
     .where(and(inArray(agentSteps.runId, ids), eq(agentSteps.type, "policy"), sql`${agentSteps.payload} ->> 'kind' = 'DENY'`));
-  return runs.map(({ id, goal, error, triggerType, status, createdAt, finishedAt }) => ({
+  return runs.map(({ id, goal, error, triggerType, status, startedAt, finishedAt }) => ({
     id,
     ...maskPrivate({ goal, error }, []),
     trigger: triggerType,
     status,
-    createdAt,
+    startedAt,
     finishedAt,
     approvals: cards.filter(({ runId }) => runId === id).map((card) => ({ status: card.status, isQuestion: isQuestion(card) })),
     isDenied: denials.some(({ runId }) => runId === id),

@@ -1,17 +1,17 @@
 import type { ActiveRun } from "@/agent/trace/runs";
-import { RUN_STATUS } from "@/ui/trace/run";
+import { formatMoment } from "@/lib/time";
 import { ConsoleLink } from "./link";
 
 type Row = { key: string; href: string; title: string; state: string; needsYou?: boolean; text?: string };
 
-export const WorkingList = ({ runs }: { runs: ActiveRun[] }) =>
+export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) =>
   runs.length > 0 ? (
     <Rows
-      rows={runs.map(({ id, goal, status, lastStep }) => ({
+      rows={runs.map(({ id, goal, startedAt, lastStep }) => ({
         key: id,
         href: `/jejak/${id}`,
         title: goal,
-        state: RUN_STATUS[status],
+        state: `sejak ${formatMoment(startedAt, now)}`,
         text: lastStep ?? "Belum ada langkah yang selesai.",
       }))}
     />

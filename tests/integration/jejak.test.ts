@@ -48,6 +48,14 @@ describe("daftar Jejak", () => {
     ]);
   });
 
+  it("urutan dan lamanya dihitung sejak mulai dikerjakan, bukan sejak antre", async () => {
+    const at = (clock: string) => new Date(`2026-06-10T${clock}Z`);
+    const mission = { triggerType: "owner_mission", scope: "mission", status: "completed" } as const;
+    await saveRun({ ...mission, goal: "Lama antre", createdAt: at("03:00:00"), startedAt: at("05:00:00"), finishedAt: at("05:00:04") });
+    await saveRun({ ...mission, goal: "Langsung mulai", createdAt: at("04:00:00"), startedAt: at("04:00:00"), finishedAt: at("04:00:09") });
+    expect(await inStore(listRuns)).toMatchObject([{ goal: "Lama antre", startedAt: at("05:00:00") }, { goal: "Langsung mulai", startedAt: at("04:00:00") }]);
+  });
+
   it("menandai run yang meminta restu, dan yang dihentikan aturan", async () => {
     await answer(HIJACK_SCENARIO.text, "Pembeli Iseng");
     await answer(DISCOUNT_SCENARIO.text, "Dimas Aryo");

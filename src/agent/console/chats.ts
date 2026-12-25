@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { agentRuns, messages } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { listLatestMessages } from "../../domain/conversations/messages.ts";
@@ -46,7 +46,9 @@ export async function readChat(tx: Tx, conversationId: string, now = Date.now())
   const customer = await findCustomer(tx, chat.customerId);
   const orders = await listRecentOrders(tx, chat.customerId);
   const shown = await listLatestMessages(tx, conversationId, MESSAGES_SHOWN);
-  const runs = await tx.select().from(agentRuns).where(eq(agentRuns.conversationId, conversationId)).orderBy(desc(agentRuns.createdAt)).limit(RUNS_SHOWN);
+  // Peristiwa yang masih antre belum punya langkah.
+  const hasStarted = and(eq(agentRuns.conversationId, conversationId), ne(agentRuns.status, "queued"));
+  const runs = await tx.select().from(agentRuns).where(hasStarted).orderBy(desc(agentRuns.startedAt)).limit(RUNS_SHOWN);
   const traces = await Promise.all(runs.map((run) => readTrace(tx, run, collectSecrets([customer, orders]))));
   return {
     ...chat,

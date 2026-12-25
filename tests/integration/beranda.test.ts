@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { appendStep } from "@/agent/runtime/history";
+import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
-import { listActiveRuns } from "@/agent/trace/runs";
+import { listActiveRuns, listRuns } from "@/agent/trace/runs";
 import { conversations } from "@/db/schema";
 import { listActivity } from "@/domain/audit/latest";
 import { transferConversation } from "@/domain/conversations/transfer";
@@ -61,13 +62,20 @@ describe("yang sedang dikerjakan", () => {
   it("menyebut tujuan dan langkah terakhirnya, tanpa run yang menunggu restu atau sudah selesai", async () => {
     expect(await inStore(listActiveRuns)).toEqual([]);
     const run = await startRun("Halimun ada?");
-    expect(await inStore(listActiveRuns)).toEqual([{ id: run.runId, goal: "Menjawab pesan Sari Wulandari", status: "running", lastStep: null }]);
+    expect(await inStore(listActiveRuns)).toEqual([{ id: run.runId, goal: "Menjawab pesan Sari Wulandari", startedAt: expect.any(Date), lastStep: null }]);
     const payload = { text: "", toolCalls: [{ id: "p1", ...call("search_products", { query: "halimun" }) }], usage: { inputTokens: 0, outputTokens: 0 }, model: "uji" };
     await inStore((tx) => appendStep(tx, run, { type: "model", payload, providerRaw: null, durationMs: 0 }));
     expect(await inStore(listActiveRuns)).toMatchObject([{ lastStep: expect.stringContaining("halimun") }]);
 
     await workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
     expect((await inStore(listActiveRuns)).map(({ id }) => id)).toEqual([run.runId]);
+  });
+
+  it("pembayaran yang baru masuk belum ikut selama masih antre", async () => {
+    await workOn({ tenantId: storeId(), ...(await say(FIRST_SCENARIO.text)) });
+    await simulateStep(storeId(), { orderCode: "KTH-1016", step: "pay" });
+    expect((await inStore(listRuns))[0]).toMatchObject({ goal: "Mengurus pembayaran KTH-1016", status: "queued" });
+    expect(await inStore(listActiveRuns)).toEqual([]);
   });
 });
 
