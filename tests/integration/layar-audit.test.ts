@@ -1,13 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
 import { workOn } from "@/agent/runtime/triggers";
+import { GET as download } from "@/app/api/audit/export/route";
 import type { AuditAction } from "@/domain/audit/actions";
+import { exportAudit } from "@/domain/audit/export";
 import { readAuditQuery } from "@/domain/audit/filter";
 import { listAudit, listAuditActions } from "@/domain/audit/list";
 import { recordAudit } from "@/domain/audit/record";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
+import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore } from "./agent-helpers";
 import { owner, unguarded } from "./helpers";
+
+vi.mock("@/domain/audit/export", { spy: true });
 
 const { storeId, inStore, say, decide } = freshStore();
 const list = (params: Record<string, string> = {}) => inStore((tx) => listAudit(tx, readAuditQuery(params)));
@@ -98,5 +104,64 @@ describe("daftar audit", () => {
     await say("Halo");
     await unguarded((tx) => tx`insert into audit_log (tenant_id, actor_type, action, entity_type, entity_id, summary) values (${storeId()}, 'owner', 'order.paid', 'order', ${randomUUID()}, 'selipan')`);
     expect((await list()).entries.map(({ seq, summary }) => [seq, summary])).toEqual([[null, "selipan"], [2, "Pesan pelanggan masuk"], [1, expect.stringContaining("Toko demo")]]);
+  });
+});
+
+const site = "http://localhost:3000";
+async function request(path: string, { method = "GET", tenantId = storeId(), origin = site }: { method?: string; tenantId?: string | null; origin?: string } = {}) {
+  const session = tenantId && (await createSessionToken({ tenantId, expiresAt: new Date(Date.now() + 60_000) }));
+  return new NextRequest(`${site}${path}`, { method, headers: { host: "localhost:3000", origin, ...(session && { cookie: `${SESSION_COOKIE}=${session}` }) } });
+}
+
+describe("GET /api/audit/export", () => {
+  const ask = async (query = "", options = {}) => download(await request(`/api/audit/export${query}`, options));
+
+  it("memuat semua yang cocok dengan saringannya, dalam waktu WIB, dan aman dari rumus", async () => {
+    await write('=HYPERLINK("https://jahat.example","klik")', new Date("2026-06-09T17:00:05Z"));
+    const [row] = await owner`select hash from audit_log where tenant_id = ${storeId()} and chain_seq = 2`;
+    const response = await ask("?dari=2026-06-10&sampai=2026-06-10");
+    expect(response.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(response.headers.get("content-disposition")).toMatch(/^attachment; filename="audit-\d{4}-\d{2}-\d{2}\.csv"$/);
+    expect(new TextDecoder("utf-8", { ignoreBOM: true }).decode(await response.arrayBuffer())).toBe(
+      '\uFEFF"Nomor","Waktu (WIB)","Pelaku","Direstui","Aksi","Tentang","Ringkasan","Kode catatan"\r\n' +
+        `"2","2026-06-10 00:00:05","Sistem","","Kabar kurir","","'=HYPERLINK(""https://jahat.example"",""klik"")","${row?.hash}"\r\n`,
+    );
+  });
+
+  it("menyebut pesanan atau pelanggannya, dan mana yang direstui", async () => {
+    const conversation = await answer(DISCOUNT_SCENARIO.text, "Dimas Aryo");
+    await decide({ kind: "approve" });
+    await workOn(conversation);
+    const csv = await (await ask()).text();
+    expect(csv).toMatch(/"Restu","ya","Diskon diberikan","KTH-1016","Diskon 20% \(Rp85\.000\) untuk KTH-1016"/);
+    expect(csv).toMatch(/"Pelanggan","","Pesan masuk","Dimas Aryo","Pesan pelanggan masuk"/);
+    expect(csv).toMatch(/"Pemilik","","Disetujui",""/);
+  });
+
+  it("tidak dibatasi satu halaman, tetapi ada batas atasnya", async () => {
+    await inStore(async (tx) => {
+      for (let count = 0; count < 40; count += 1) await recordAudit(tx, { tenantId: storeId(), actorType: "customer", action: "message.received", entityType: "conversation", entityId: randomUUID(), summary: "Pesan pelanggan masuk" });
+    });
+    const rowsOf = (csv: string) => csv.trimEnd().split("\r\n").length - 1;
+    expect(rowsOf(await (await ask()).text())).toBe(41);
+    const capped = await inStore((tx) => exportAudit(tx, readAuditQuery({}), 5));
+    expect(rowsOf(capped)).toBe(5);
+    expect(capped).toContain('"41"');
+    expect(capped).not.toContain('"36"');
+  });
+
+  it("yang tanpa sesi dibawa kembali ke halamannya, yang menjelaskan sebabnya", async () => {
+    const response = await ask("", { tenantId: null });
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/audit");
+  });
+
+  it("gangguan dijawab dengan kalimat, bukan rincian galatnya", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(exportAudit).mockRejectedValueOnce(new Error("gangguan buatan tes"));
+    const response = await ask();
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe("Berkasnya belum bisa dibuat karena ada gangguan. Kembali, lalu coba sekali lagi.");
+    expect(log).toHaveBeenCalledOnce();
   });
 });
