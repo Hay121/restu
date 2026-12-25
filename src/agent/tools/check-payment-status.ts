@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { findOrder } from "../../domain/orders/find.ts";
 import { findLatestPayment } from "../../domain/payments/bill.ts";
+import { findRefund, REFUND_STATE } from "../../domain/payments/refund.ts";
 import { paymentProvider } from "../../integrations/payments/index.ts";
 import { settlePayment } from "../runtime/events.ts";
 import { orderCode, reason } from "./inputs.ts";
@@ -19,6 +20,7 @@ export type PaymentStatus = {
   payment: keyof typeof STATE;
   total_idr: number;
   refunded_idr?: number;
+  refund_status?: string;
   note?: string;
 };
 
@@ -44,7 +46,8 @@ export const checkPaymentStatus = defineTool({
   source: "pembayaran",
   async load(tx, { order_code: code }, ctx) {
     const order = await findOrder(tx, code, reachOf(ctx));
-    return { order, payment: await findLatestPayment(tx, order.id) };
+    const payment = await findLatestPayment(tx, order.id);
+    return { order, payment, refund: payment && (await findRefund(tx, payment.id)) };
   },
   async callOut({ facts: { order, payment } }): Promise<PaymentStatus["payment"]> {
     if (!payment) return order.status === "cancelled" ? "cancelled" : "unbilled";
@@ -53,7 +56,7 @@ export const checkPaymentStatus = defineTool({
     // Tagihan yang ditutup bersama pesanannya bisa saja masih disebut "pending" oleh penyedianya.
     return state === "pending" && payment.status === "expired" ? "expired" : state;
   },
-  async run(tx, { facts: { order, payment }, external: state, ctx }): Promise<PaymentStatus> {
+  async run(tx, { facts: { order, payment, refund }, external: state, ctx }): Promise<PaymentStatus> {
     // Lanjutannya, misalnya memesan kurir, dikerjakan run peristiwa sesudah run ini.
     const isNews = state === "paid" && (await settlePayment(tx, { tenantId: ctx.tenantId, orderId: order.id, now: ctx.now })) !== null;
     return {
@@ -61,7 +64,7 @@ export const checkPaymentStatus = defineTool({
       order_code: order.code,
       payment: state,
       total_idr: order.totalIdr,
-      ...(payment?.refundedIdr && { refunded_idr: payment.refundedIdr }),
+      ...(refund && { refunded_idr: refund.amountIdr, refund_status: REFUND_STATE[refund.status] }),
       ...noteFor(order.status === "cancelled", state === "paid", isNews, ctx.serving === null),
     };
   },

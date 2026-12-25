@@ -288,6 +288,19 @@ describe("yang tidak pernah boleh dikembalikan (INV-03)", () => {
     expect(await readApprovals()).toHaveLength(1);
   });
 
+  it.each([
+    ["pending", "Refund Rp76.500 untuk KTH-1008 masih diproses penyedianya, jadi belum sampai ke pelanggan. Tidak perlu diajukan lagi."],
+    ["failed", "Refund Rp76.500 untuk KTH-1008 gagal di penyedianya, jadi uangnya masih di toko. Pemilik yang harus mengurusnya di penyedia pembayarannya; beri tahu ia dengan ask_owner."],
+  ] as const)("yang refund-nya %s, dan alasannya menyebut keadaannya", async (status, reason) => {
+    const args = { order_code: "KTH-1008", items: [{ sku: HALIMUN, qty: 1 }] };
+    const first = await askForRefund("Dimas Aryo", args);
+    await decide({ kind: "approve" });
+    await first.resume();
+    await inStore((tx) => tx.update(refunds).set({ status }));
+    const { run } = await askForRefund("Dimas Aryo", args);
+    expect((await readRun(run)).steps.find((step) => step.type === "policy")?.payload).toMatchObject({ ruleId: "INV-03", reason });
+  });
+
   it("riwayat refund di kartu hanya milik pelanggan itu", async () => {
     const first = await askForRefund("Dimas Aryo", { order_code: "KTH-1008", items: [{ sku: HALIMUN, qty: 1 }] });
     await decide({ kind: "approve" });
@@ -354,20 +367,26 @@ describe("batas otomatis yang dinaikkan pemilik", () => {
   });
 });
 
-it("refund yang sudah terjadi terbaca model: di pesanan aktif, riwayat, dan cek pembayaran", async () => {
+// Refund Xendit bisa berhari-hari diproses, dan bisa berakhir gagal. Pelanggan yang bertanya tidak boleh dijawab "sudah".
+it.each([
+  ["succeeded", "sudah dikembalikan"],
+  ["pending", "masih diproses penyedianya, jadi belum sampai ke pelanggan"],
+  ["failed", "gagal di penyedianya, jadi uangnya masih di toko"],
+] as const)("refund berstatus %s terbaca model apa adanya: di pesanan aktif, riwayat, dan cek pembayaran", async (status, refund_status) => {
   const first = await askForRefund("Mbak Intan", { order_code: "KTH-1015", items: [{ sku: COLD_BREW, qty: 1 }] });
   await decide({ kind: "approve" });
   await first.resume();
+  await inStore((tx) => tx.update(refunds).set({ status }));
 
   const run = await startRun("Uangku sudah balik?", "Mbak Intan");
   const llm = script({ calls: [call("get_customer_context"), call("check_payment_status", { order_code: "KTH-1015" })] }, reply);
   await work(run, llm);
-  const returned = { refunded_idr: 65_000, refunded_items: [{ sku: COLD_BREW, name: "Cold Brew 1 liter", qty: 1 }] };
-  expect(llm.seen[0]?.messages[0]).toMatchObject({ text: expect.stringMatching(/"refunded_idr":65000,"refunded_items":\[\{[^\]]*"KTH-CBR-1L"/) });
+  const returned = { refunded_idr: 65_000, refund_status, refunded_items: [{ sku: COLD_BREW, name: "Cold Brew 1 liter", qty: 1 }] };
+  expect(llm.seen[0]?.messages[0]).toMatchObject({ text: expect.stringMatching(new RegExp(`"refunded_idr":65000,"refund_status":"${refund_status}","refunded_items":\\[\\{[^\\]]*"KTH-CBR-1L"`)) });
   const results = (await readRun(run)).steps.flatMap((step) => (step.type === "tool_result" && step.payload.ok ? [step.payload.data] : []));
   expect(results).toMatchObject([
     { recent_orders: expect.arrayContaining([expect.objectContaining({ order_code: "KTH-1015", ...returned, items: ["2x Cold Brew 1 liter (KTH-CBR-1L)"] })]) },
-    { order_code: "KTH-1015", payment: "paid", refunded_idr: 65_000 },
+    { order_code: "KTH-1015", payment: "paid", refunded_idr: 65_000, refund_status },
     expect.anything(),
   ]);
   expect(JSON.stringify(results[0]).match(/refunded_idr/g), "pesanannya yang lain tidak ikut disebut dikembalikan").toHaveLength(1);

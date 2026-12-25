@@ -17,6 +17,13 @@ type RefundStatus = (typeof REFUND_STATUSES)[number];
 type Goods = { productId: string; sku: string; name: string; qty: number; unitPriceIdr: number };
 type Wanted = { sku: string; qty: number };
 
+// Keadaan dananya dalam kalimat untuk agen, supaya yang masih diproses atau gagal tidak disebut sudah kembali.
+export const REFUND_STATE: Record<RefundStatus, string> = {
+  pending: "masih diproses penyedianya, jadi belum sampai ke pelanggan",
+  succeeded: "sudah dikembalikan",
+  failed: "gagal di penyedianya, jadi uangnya masih di toko",
+};
+
 export type RefundPlan = {
   order: Order;
   payment: Payment;
@@ -42,10 +49,7 @@ export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: st
   const bill = paid.find(({ order }) => order.code === code);
   if (!bill) return { problem: `Tidak ada pembayaran ${isWholeStore ? "di toko ini" : "pelanggan ini"}${code ? ` untuk ${code}` : ""} yang bisa dikembalikan.` };
   const { order, payment } = bill;
-  if (payment.refundedIdr > 0) {
-    const problem = `Dana ${order.code} sudah pernah dikembalikan ${formatRupiah(payment.refundedIdr)}. Satu pembayaran hanya bisa dikembalikan satu kali.`;
-    return { problem };
-  }
+  if (payment.refundedIdr > 0) return { problem: await describePastRefund(tx, order, payment) };
 
   const ordered = mergeBySku(await listOrderItems(tx, order.id));
   const goods = items ? pickGoods(order, ordered, items) : ordered;
@@ -62,6 +66,20 @@ export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: st
     history: await readRefundHistory(tx, order),
     customerName: (await findCustomer(tx, order.customerId)).displayName,
   };
+}
+
+// Satu pembayaran punya paling banyak satu refund.
+export async function findRefund(tx: Tx, paymentId: string) {
+  const [refund] = await tx.select().from(refunds).where(eq(refunds.paymentId, paymentId));
+  return refund ?? null;
+}
+
+async function describePastRefund(tx: Tx, { code }: Order, { id, refundedIdr }: Payment): Promise<string> {
+  const { status = "succeeded" } = (await findRefund(tx, id)) ?? {};
+  const amount = formatRupiah(refundedIdr);
+  if (status === "succeeded") return `Dana ${code} sudah pernah dikembalikan ${amount}. Satu pembayaran hanya bisa dikembalikan satu kali.`;
+  const next = status === "pending" ? "Tidak perlu diajukan lagi." : "Pemilik yang harus mengurusnya di penyedia pembayarannya; beri tahu ia dengan ask_owner.";
+  return `Refund ${amount} untuk ${code} ${REFUND_STATE[status]}. ${next}`;
 }
 
 const listPaid = (tx: Tx, reach: OrderReach) =>

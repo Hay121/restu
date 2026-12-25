@@ -27,9 +27,15 @@ export async function sendNotice(tx: Tx, notice: Notice): Promise<boolean> {
   return true;
 }
 
+const REFUND_NEWS: Record<string, string> = {
+  pending: "Dananya sedang kami kembalikan.",
+  succeeded: "Dananya sudah kami kembalikan.",
+  failed: "Dananya belum berhasil kami kembalikan. Pemilik toko akan mengurusnya dan mengabari Kakak di sini.",
+};
+
 // Yang dibaca pelanggan bila agennya gagal atau harus menunggu di tengah jalan. Hanya berisi yang sudah pasti.
 export function eventNotice(trigger: string, { code, status, refund }: Order, shipment: Shipment | null): string {
-  if (status === "cancelled" && refund) return `Pembayaran untuk ${code} masuk sesudah pesanannya dibatalkan, Kak. ${refund.status === "succeeded" ? "Dananya sudah kami kembalikan." : "Dananya sedang kami kembalikan."}`;
+  if (status === "cancelled" && refund) return `Pembayaran untuk ${code} masuk sesudah pesanannya dibatalkan, Kak. ${REFUND_NEWS[refund.status]}`;
   if (status === "cancelled") return `Pembayaran untuk ${code} sudah kami terima, Kak, tetapi pesanannya sudah dibatalkan. Pemilik toko akan mengabari kelanjutannya di sini.`;
   if (trigger === "shipment_event") return shipment ? `Kurir untuk ${code} sudah kami ganti, Kak. ${trackingLine(shipment)}` : `Pengiriman ${code} sedang kami atur ulang, Kak. Nanti kami kabari lagi di sini.`;
   return `Pembayaran untuk ${code} sudah kami terima, Kak. ${shipment ? trackingLine(shipment) : "Pesanannya sedang disiapkan."}`;

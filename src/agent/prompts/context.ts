@@ -1,4 +1,5 @@
 import type { Address, RefundItem } from "../../db/schema.ts";
+import { REFUND_STATE } from "../../domain/payments/refund.ts";
 import { collectFigures } from "../guards/outbound.ts";
 import { wrapUntrusted } from "../guards/untrusted.ts";
 
@@ -10,7 +11,7 @@ type Order = {
   code: string;
   status: string;
   totalIdr: number;
-  refund: { amountIdr: number; items: RefundItem[] } | null;
+  refund: { amountIdr: number; items: RefundItem[]; status: keyof typeof REFUND_STATE } | null;
   discountPct: number;
   discountIdr: number;
   shippingCostIdr: number;
@@ -94,7 +95,7 @@ const describeOrder = (order: Order) => ({
   ...(order.discountPct > 0 && { discount_pct: order.discountPct, discount_idr: order.discountIdr }),
   shipping_cost_idr: order.shippingCostIdr,
   total_idr: order.totalIdr,
-  ...(order.refund && { refunded_idr: order.refund.amountIdr, refunded_items: order.refund.items }),
+  ...(order.refund && { refunded_idr: order.refund.amountIdr, refund_status: REFUND_STATE[order.refund.status], refunded_items: order.refund.items }),
   destination: order.shipping?.address ?? null,
   // Nomor resinya sendiri tidak diberikan: sistem yang menempelkannya di pesan.
   ...(order.shipment && {
