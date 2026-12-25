@@ -5,10 +5,11 @@ import type { LlmClient, LlmRequest } from "@/agent/llm/client";
 import { scriptedClient, type ScriptedTurn } from "@/agent/llm/fake";
 import { advance } from "@/agent/runtime/advance";
 import { listSteps, type RunRef } from "@/agent/runtime/history";
-import type { Mandate } from "@/agent/policy/mandate";
+import { parseMandate, type Mandate } from "@/agent/policy/mandate";
 import { receiveEvent } from "@/agent/runtime/inbox";
 import { startNextRun } from "@/agent/runtime/triggers";
-import { agentRuns, approvals, customers, mandates, messages, orders } from "@/db/schema";
+import { openProposal } from "@/agent/trust/proposals";
+import { agentRuns, approvals, customers, mandates, messages, orders, trustStats } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { withTenant, type Tx } from "@/db/tenant";
 import { receiveCustomerMessage } from "@/domain/conversations/messages";
@@ -54,6 +55,13 @@ export function freshStore() {
       const [latest] = await readApprovals();
       return decideApproval({ tenantId, approvalId: latest?.id ?? "" }, decision.kind === "approve" ? { messagesSeen: 99, ...decision } : decision, now);
     },
+    // Usulan Naik Kepercayaan yang langsung diajukan, tanpa lima permintaan yang mendahuluinya.
+    propose: (patternKey = "discount:15-20", to = 20) =>
+      inStore(async (tx) => {
+        const [current] = await tx.select().from(mandates);
+        await tx.insert(trustStats).values({ tenantId, patternKey, streak: 5, approved: 5 });
+        await openProposal(tx, { tenantId, patternKey, to, streak: 5, mandate: parseMandate(current?.settings ?? {}) });
+      }),
     async startRun(text: string, name?: string, picture?: Picture): Promise<RunRef> {
       const run = await startNextRun(tenantId, (await say(text, name, picture)).conversationId);
       if (!run) throw new Error("Run tidak dibuat.");

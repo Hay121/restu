@@ -1,8 +1,12 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { decideApproval, withdrawApprovals } from "@/agent/approvals/decide";
+import { readMandate } from "@/agent/mandate/view";
+import { ownerSettingsOf, parseMandate } from "@/agent/policy/mandate";
 import type { RunRef } from "@/agent/runtime/history";
-import { orders, tenants, trustStats } from "@/db/schema";
+import { updateTrust } from "@/agent/trust/record";
+import { auditLog, orders, tenants, trustStats } from "@/db/schema";
+import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { env } from "@/lib/env";
 import { call, freshStore, saveDraft, script, send, work } from "./agent-helpers";
 import { owner } from "./helpers";
@@ -32,8 +36,8 @@ async function openDraft(run: RunRef, name: string) {
 }
 
 // Permintaan yang diputuskan pemilik, lalu diselesaikan agen.
-async function settle(percent: number, decision: Decision = { kind: "approve" }) {
-  const { finish } = await ask(percent);
+async function settle(percent: number, decision: Decision = { kind: "approve" }, name?: string) {
+  const { finish } = await ask(percent, name);
   await decide(decision);
   await finish();
 }
@@ -104,6 +108,86 @@ describe("rentetan persetujuan", () => {
     await settle(20);
     expect((await readApprovals())[0]?.status).toBe("approved");
     expect(await readStats()).toEqual([]);
+  });
+});
+
+describe("usulan kenaikan batas", () => {
+  const bundled = ownerSettingsOf(parseMandate(DEFAULT_MANDATE));
+  const limits = async () => {
+    const { version, settings } = await inStore((tx) => readMandate(tx));
+    return { version, discount: settings.discount };
+  };
+  const proposals = async () => (await readApprovals()).filter(({ kind }) => kind === "mandate_change");
+  const auditOf = async (entityId = "") =>
+    (await inStore((tx) => tx.select().from(auditLog).where(and(eq(auditLog.entityType, "approval"), eq(auditLog.entityId, entityId))))).map(({ action, actorType }) => [action, actorType]);
+  // Pelanggannya berbeda-beda, karena diskon yang sudah disetujui untuk satu pesanan tidak ditanyakan lagi.
+  const [sixth, ...firstFive] = ["Lia Kusuma", "Dimas Aryo", "Sari Wulandari", "Mbak Intan", "Bu Ratna", "Yoga Pratama"];
+  const approve = async (...names: string[]) => {
+    for (const name of names) await settle(20, { kind: "approve" }, name);
+  };
+  const approveFive = () => approve(...firstFive);
+  const before = { version: 1, discount: { auto_max_pct: 10, hard_max_pct: 30 } };
+
+  it("muncul sesudah lima persetujuan berturut-turut, dan sebelum disetujui tidak ada yang berubah", async () => {
+    await approve(...firstFive.slice(0, 4));
+    expect(await proposals()).toEqual([]);
+
+    await approve(...firstFive.slice(4));
+    const [proposal, ...others] = await proposals();
+    expect(others).toEqual([]);
+    expect(proposal).toMatchObject({
+      status: "pending",
+      runId: null,
+      patternKey: "discount:15-20",
+      args: { limit: "discount", from: 10, to: 20, reason: "5 permintaan diskon 15–20% terakhir kamu setujui tanpa ubahan." },
+      card: {
+        title: "Naikkan batas diskon otomatis dari 10% jadi 20%",
+        button: "Naikkan batasnya",
+        risk: "sedang",
+        impact: [{ label: "Diskon otomatis", before: "10%", after: "20%" }],
+        evidence: [1020, 1019, 1018, 1017, 1016].map((number) => expect.stringMatching(new RegExp(`^\\d+ \\S+ \\d\\d\\.\\d\\d disetujui: Beri diskon 20% untuk pesanan KTH-${number}$`))),
+        quote: null,
+        form: null,
+      },
+    });
+    expect(await auditOf(proposal?.id)).toEqual([["approval.requested", "system"]]);
+    expect(await readStats()).toMatchObject([{ streak: 5, proposalOpen: true }]);
+
+    await approve(sixth); // Batasnya belum naik, jadi pemilik masih ditanya, dan usulannya tidak ditulis dua kali.
+    expect(await limits()).toEqual(before);
+    expect(await proposals()).toHaveLength(1);
+  });
+
+  it("hanya satu untuk tiap batas, walau dua polanya genap di saat yang sama", async () => {
+    await inStore((tx) => tx.insert(trustStats).values(["discount:10-15", "discount:15-20"].map((patternKey) => ({ tenantId: storeId(), patternKey, streak: 4, approved: 4 }))));
+    await ask(12);
+    await ask(20, sixth);
+    const [larger, smaller] = await readApprovals();
+    if (!larger || !smaller) throw new Error("Kartunya tidak lengkap.");
+    // Keputusan pertama belum tersimpan saat yang kedua datang.
+    let save = () => {};
+    const isSaved = new Promise<void>((resolve) => (save = resolve));
+    const first = inStore((tx) => updateTrust(tx, larger, "approved").then(() => isSaved));
+    const second = decideApproval({ tenantId: storeId(), approvalId: smaller.id }, { kind: "approve", messagesSeen: 0 });
+    await Promise.race([second, new Promise((resolve) => setTimeout(resolve, 500))]);
+    save();
+    await Promise.all([first, second]);
+    expect((await readStats()).map(({ streak }) => streak)).toEqual([5, 5]);
+    expect(await proposals()).toHaveLength(1);
+  });
+
+  it.each([
+    ["dampingi", { autonomy_level: "dampingi" }],
+    ["mandat dengan diskon yang selalu perlu restu", { actions: { ...bundled.actions, apply_discount: "ask" } }],
+  ] as const)("tidak dibuat selama batasnya tidak dipakai (tingkat %s), lalu dibuat begitu dipakai lagi", async (_case, change) => {
+    await setMandate(change);
+    await approveFive();
+    expect(await readStats()).toMatchObject([{ streak: 5, proposalOpen: false }]);
+    expect(await proposals()).toEqual([]);
+
+    await setMandate({});
+    await approve(sixth);
+    expect(await proposals()).toMatchObject([{ status: "pending", args: { from: 10, to: 20 } }]);
   });
 });
 

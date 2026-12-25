@@ -1,3 +1,4 @@
+import type { ApprovalCard } from "../../db/schema.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import type { LimitName, Overrun } from "../policy/decision.ts";
 import type { Action, Mandate } from "../policy/mandate.ts";
@@ -6,13 +7,13 @@ export type { LimitName };
 type Limits = Pick<Mandate, "discount" | "order" | "refund" | "shipping">;
 
 // Batas angka yang bisa diusulkan naik (PRD §5.7). label: namanya di riwayat Batas Kuasa. noun: yang diukur batasnya.
-// step: lebar satu pola. Dibuat kelipatan langkah penggesernya, supaya angkanya bisa digeser lagi oleh pemilik.
+// risk: sama dengan kartu tool-nya. step: lebar satu pola, kelipatan langkah penggesernya, supaya bisa digeser lagi oleh pemilik.
 export const LIMITS = {
-  discount: { tool: "apply_discount", label: "Diskon otomatis", noun: "diskon", step: 5, format: (value: number) => `${value}%` },
-  order: { tool: "create_payment_link", label: "Tagihan otomatis", noun: "tagihan", step: 500_000, format: formatRupiah },
-  refund: { tool: "issue_refund", label: "Refund otomatis", noun: "refund", step: 50_000, format: formatRupiah },
-  shipping: { tool: "book_courier", label: "Selisih ongkir otomatis", noun: "kenaikan ongkir", step: 5_000, format: formatRupiah },
-} satisfies Record<LimitName, { tool: Action; label: string; noun: string; step: number; format: (value: number) => string }>;
+  discount: { tool: "apply_discount", label: "Diskon otomatis", noun: "diskon", risk: "sedang", step: 5, format: (value: number) => `${value}%` },
+  order: { tool: "create_payment_link", label: "Tagihan otomatis", noun: "tagihan", risk: "sedang", step: 500_000, format: formatRupiah },
+  refund: { tool: "issue_refund", label: "Refund otomatis", noun: "refund", risk: "tinggi", step: 50_000, format: formatRupiah },
+  shipping: { tool: "book_courier", label: "Selisih ongkir otomatis", noun: "kenaikan ongkir", risk: "sedang", step: 5_000, format: formatRupiah },
+} satisfies Record<LimitName, { tool: Action; label: string; noun: string; risk: ApprovalCard["risk"]; step: number; format: (value: number) => string }>;
 
 export const currentLimit = (limit: LimitName, { discount, order, refund, shipping }: Limits): number =>
   ({ discount: discount.auto_max_pct, order: order.auto_max_idr, refund: refund.auto_max_idr, shipping: shipping.cost_tolerance_idr })[limit];
