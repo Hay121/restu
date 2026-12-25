@@ -36,9 +36,15 @@ describe("misi yang dibuka", () => {
   });
 
   it("sebelum rencananya jadi, tidak ada rencana kosong", () => {
-    const text = textOf(sheet({ status: "queued", plan: [], lastStep: null }));
+    const text = textOf(sheet({ plan: [], lastStep: null }));
     expect(text).toContain("Restu sedang membaca perintahmu dan menyusun rencananya.");
     expect(text).not.toContain("0 dari 0");
+  });
+
+  it("yang masih menunggu giliran tidak disebut sedang dikerjakan", () => {
+    const text = textOf(sheet({ status: "queued", plan: [], lastStep: null }));
+    expect(text).toMatch(/Menunggu giliran\. Segera dikerjakan Restu akan membaca perintahmu, lalu menyusun rencananya\./);
+    expect(text).not.toMatch(/[Ss]edang/);
   });
 
   it("yang menunggu restu menampilkan kartunya, tanpa jalan ke halaman ini sendiri", () => {

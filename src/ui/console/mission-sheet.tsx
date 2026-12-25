@@ -49,12 +49,16 @@ export function MissionSheet({ mission, cards, decisions, now, ownerName, custom
 function Progress({ status, report, lastStep }: Mission) {
   if (status === "waiting_approval") return null;
   if (status === "queued" || status === "running") {
+    const [title, text] =
+      status === "queued"
+        ? ["Segera dikerjakan", "Restu akan membaca perintahmu, lalu menyusun rencananya."]
+        : ["Sedang dikerjakan", lastStep ?? "Restu sedang membaca perintahmu dan menyusun rencananya."];
     return (
       <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
         <h3 className="flex items-center gap-2 font-semibold text-agen">
-          <LoaderCircle size={20} strokeWidth={1.75} className="shrink-0 motion-safe:animate-spin" aria-hidden /> Sedang dikerjakan
+          <LoaderCircle size={20} strokeWidth={1.75} className="shrink-0 motion-safe:animate-spin" aria-hidden /> {title}
         </h3>
-        <p className="mt-1">{lastStep ?? "Restu sedang membaca perintahmu dan menyusun rencananya."}</p>
+        <p className="mt-1">{text}</p>
       </div>
     );
   }
