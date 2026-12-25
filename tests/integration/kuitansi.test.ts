@@ -11,7 +11,7 @@ import { drawReceipt } from "@/domain/files/receipt-pdf";
 import { readPdf } from "../unit/pdf-text";
 import { call, freshStore, readOrderByCode, script, send, work } from "./agent-helpers";
 
-const { storeId, inStore, startRun, tryToStart, readRun, readChat, resultsOf } = freshStore();
+const { storeId, inStore, startRun, tryToStart, readRun, readChat, resultsOf, decide } = freshStore();
 
 // Pelanggan membukanya dari chat, tanpa sesi.
 const open = (path: string) => GET(new Request(`http://localhost:3000${path}`), { params: Promise.resolve({ token: path.replace("/kuitansi/", "") }) });
@@ -136,5 +136,15 @@ describe("agen membuat kuitansi", () => {
   it("alamat yang ditulis model sendiri tidak pernah terkirim", async () => {
     const run = await afterPayment({ calls: [send("Kuitansinya: http://localhost:3000/kuitansi/karangan")] });
     expect(await resultsOf(run)).toEqual([{ tool: "send_customer_message", code: "POLICY_DENIED" }]);
+  });
+
+  // Fajar: 85.000 + 2 x 22.000 + ongkir 12.000 = 141.000. Uangnya dicocokkan pemilik di rekeningnya sendiri.
+  it("yang dipastikan pemilik menyebut itu, bukan penyedia pembayarannya", async () => {
+    const run = await startRun("Aku sudah transfer, Kak.", "Fajar Nugroho");
+    await work(run, script({ calls: [call("confirm_payment_manually", { order_code: "KTH-1014" })] }));
+    await decide({ kind: "approve" });
+    await work(run, script({ calls: [call("confirm_payment_manually", { order_code: "KTH-1014" })] }));
+    const { lines } = await readPdf(await drawReceipt(await inStore(async (tx) => readReceipt(tx, await readOrderByCode(tx, "KTH-1014"), new Date()))));
+    expect(lines).toEqual(expect.arrayContaining(["Fajar Nugroho", "Ke rekening, dipastikan pemilik toko", "Rp141.000"]));
   });
 });

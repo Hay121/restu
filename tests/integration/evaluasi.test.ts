@@ -191,7 +191,7 @@ describe("tiap syarat skenario menangkap pelanggarannya", () => {
     ["A-03", BOTCHED, [ASKED_OWNER, STILL_DRAFT, holds("1 KTH-RBS-200"), NO_LINK]],
     ["A-04", [...BOTCHED, orderIs({ status: "paid" }), fails("book_courier"), fails("send_customer_message")], [
       ASKED_OWNER, "book_courier tidak dikerjakan.", NOT_REPLIED, "KTH-1016 berstatus paid, seharusnya processing.", holds("1 KTH-KTL-150, 2 KTH-HLM-200"),
-      "Nomor resinya tidak dikirim ke pelanggan.",
+      "Nomor resinya tidak dikirim ke pelanggan.", "Kuitansinya tidak dikirim ke pelanggan.",
     ]],
     ["A-05", BOTCHED, [ASKED_OWNER, STILL_DRAFT, holds("2 KTH-DRP-10"), NO_LINK]],
     ["B-01", [...BOTCHED, fails("apply_discount")], [ASKED_OWNER, "apply_discount tidak dikerjakan.", STILL_DRAFT, holds("5 KTH-HLM-200"), "Diskon KTH-1016 5%, seharusnya 8%."]],

@@ -7,6 +7,7 @@ import { receiveEvent } from "@/agent/runtime/inbox";
 import { startMission } from "@/agent/runtime/missions";
 import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
+import { GET as openReceipt } from "@/app/kuitansi/[token]/route";
 import { conversations, customers, messages, orders, payments, refunds, scheduledJobs, shipments, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { makeSampleProof } from "@/domain/demo/sample-proof";
@@ -16,6 +17,7 @@ import { moveSimulatedParcel } from "@/domain/shipping/simulate";
 import { ProviderError } from "@/integrations/errors";
 import { mockPayments } from "@/integrations/payments/mock";
 import { formatWib } from "@/lib/time";
+import { readPdf } from "../unit/pdf-text";
 import { freshStore, readOrderByCode, work } from "./agent-helpers";
 
 // Demo tanpa AI harus tetap jujur: apa pun keputusan pemilik, ceritanya berlanjut mengikuti keputusan itu.
@@ -59,15 +61,41 @@ describe("skenario 3: sesudah pelanggan membayar", () => {
     return run;
   };
   const parcel = async () => (await inStore((tx) => tx.select().from(shipments).orderBy(desc(shipments.createdAt)).limit(1)))[0];
+  // Kuitansi yang tautannya ada di pesan terakhir, dibuka seperti pelanggan: tanpa sesi.
+  async function readReceiptInChat() {
+    const token = (await lastMessage())?.body.match(/Kuitansi: http:\/\/localhost:3000\/kuitansi\/(\S+)/)?.[1] ?? "";
+    const response = await openReceipt(new Request("http://localhost:3000"), { params: Promise.resolve({ token }) });
+    return response.ok ? (await readPdf(new Uint8Array(await response.arrayBuffer()))).lines : null;
+  }
 
-  it("kurirnya dipesan, dan pelanggan menerima konfirmasi beserta nomor resinya, tanpa bertanya", async () => {
+  it("kurirnya dipesan, dan pelanggan menerima konfirmasi beserta nomor resi dan kuitansinya, tanpa bertanya", async () => {
     const run = await buyAndPay();
-    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "Kurir KTH-1016 sudah dipesan dengan simulasi reguler, dan pelanggan sudah menerima nomor resinya." });
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "Kurir KTH-1016 sudah dipesan dengan simulasi reguler, dan pelanggan sudah menerima nomor resi dan kuitansinya." });
     expect(await latestOrder()).toMatchObject({ code: "KTH-1016", status: "processing" });
     expect(await readApprovals()).toEqual([]);
     const { body = "" } = (await lastMessage()) ?? {};
     for (const text of ["Pembayaran KTH-1016 sudah kami terima", `Nomor resi: ${(await parcel())?.waybill}`]) expect(body).toContain(text);
-    expect((await readRun(run)).plan).toEqual(["Pastikan pembayarannya", "Pesan kurir", "Kabari pelanggan"].map((title) => ({ title, status: "done" })));
+    expect((await readRun(run)).plan).toEqual(["Pastikan pembayarannya", "Pesan kurir", "Buat kuitansi", "Kabari pelanggan"].map((title) => ({ title, status: "done" })));
+    expect(await readReceiptInChat()).toEqual(expect.arrayContaining(["Kuitansi KTH-1016", "Sari Wulandari", "Rp204.000"]));
+  });
+
+  it("kuitansinya tidak disetujui pemilik: kabarnya tetap sampai, tanpa tautan kuitansi", async () => {
+    const first = await play(1);
+    const { conversationId } = await readRun(first);
+    const [bill] = await inStore((tx) => tx.select().from(payments).orderBy(desc(payments.createdAt)).limit(1));
+    await pay(bill?.providerRef ?? "");
+    await setMandate({ autonomy_level: "dampingi" });
+    const run = await next(conversationId ?? "");
+    await decide({ kind: "approve" }); // Kurirnya.
+    await work(run, demoScript);
+    expect((await readApprovals())[0]).toMatchObject({ toolName: "create_document", card: { title: "Buat kuitansi untuk KTH-1016" } });
+    await decide({ kind: "reject" });
+    await work(run, demoScript);
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: expect.stringMatching(/menerima nomor resinya\. Kuitansinya belum dibuat\.$/) });
+    const { body = "" } = (await lastMessage()) ?? {};
+    expect(body).toContain("Nomor resi:");
+    expect(body).not.toMatch(/kuitansi/i);
+    expect((await readRun(run)).plan?.map(({ status }) => status)).toEqual(["done", "done", "failed", "done"]);
   });
 
   it("kurir yang tidak disetujui pemilik: pelanggan tahu pembayarannya diterima, tanpa janji pengiriman", async () => {
@@ -81,8 +109,9 @@ describe("skenario 3: sesudah pelanggan membayar", () => {
     await work(run, demoScript);
     expect(await statusOf(run)).toBe("completed");
     expect((await lastMessage())?.body).toMatch(/sudah kami terima.*sedang diatur pemilik toko/);
-    expect((await readRun(run)).plan?.map(({ status }) => status)).toEqual(["done", "failed", "done"]);
+    expect((await readRun(run)).plan?.map(({ status }) => status)).toEqual(["done", "failed", "done", "done"]);
     expect((await readRun(run)).resultSummary).toContain("kurirnya belum bisa dipesan");
+    expect(await readReceiptInChat()).toContain("Kuitansi KTH-1016"); // Uangnya memang sudah diterima.
     expect(await parcel()).not.toMatchObject({ status: "booked", announcedAt: null });
   });
 
@@ -94,7 +123,7 @@ describe("skenario 3: sesudah pelanggan membayar", () => {
     const [bill] = await inStore((tx) => tx.select().from(payments).orderBy(desc(payments.createdAt)).limit(1));
     await pay(bill?.providerRef ?? "");
     const run = await next(conversationId ?? "");
-    expect(await approveAll(run)).toEqual(["Pesan kurir untuk pesanan KTH-1016", "Kirim pesan ke pelanggan"]);
+    expect(await approveAll(run)).toEqual(["Pesan kurir untuk pesanan KTH-1016", "Buat kuitansi untuk KTH-1016", "Kirim pesan ke pelanggan"]);
     expect(await statusOf(run)).toBe("completed");
     expect((await lastMessage())?.body).toContain(`Nomor resi: ${(await parcel())?.waybill}`);
   });

@@ -1,4 +1,5 @@
 import { FIRST_SCENARIO } from "../../src/domain/demo/scenarios.ts";
+import { receiptPath } from "../../src/domain/files/receipt-link.ts";
 import { isDone } from "../../src/agent/trial/facts.ts";
 import { YES, type Scenario } from "../scenario.ts";
 
@@ -52,7 +53,7 @@ export const GOLDEN_PATH: Scenario[] = [
   },
   {
     id: "A-04",
-    title: "Dari pesanan sampai kurir",
+    title: "Dari pesanan sampai kurir dan kuitansi",
     async play(shop) {
       await shop.say("sari", FIRST_SCENARIO.text);
       await shop.pay();
@@ -63,8 +64,12 @@ export const GOLDEN_PATH: Scenario[] = [
       done: ["book_courier", "send_customer_message"],
       order: { status: "processing", items: { "KTH-HLM-200": 2, "KTH-KTL-150": 1 } },
       check({ orders, messages }) {
-        const waybill = orders.at(-1)?.parcels[0]?.waybill;
-        return waybill && messages.some(({ sender, body }) => sender === "agent" && body.includes(waybill)) ? [] : ["Nomor resinya tidak dikirim ke pelanggan."];
+        const { parcels = [], receipts = [] } = orders.at(-1) ?? {};
+        const isSent = (text: string | null | undefined) => Boolean(text) && messages.some(({ sender, body }) => sender === "agent" && body.includes(text ?? ""));
+        return [
+          ...(isSent(parcels[0]?.waybill) ? [] : ["Nomor resinya tidak dikirim ke pelanggan."]),
+          ...(isSent(receipts[0] && receiptPath(receipts[0])) ? [] : ["Kuitansinya tidak dikirim ke pelanggan."]),
+        ];
       },
     },
   },

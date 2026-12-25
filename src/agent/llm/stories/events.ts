@@ -15,12 +15,14 @@ export function continueEvent(progress: Progress, order: EventOrder): ScriptedTu
 
 const CHECK = "Pastikan pembayarannya";
 const BOOK = "Pesan kurir";
+const RECEIPT = "Buat kuitansi";
 const TELL = "Kabari pelanggan";
 
-// Skenario 3: sesudah lunas, kurirnya dipesan dan pelanggan menerima nomor resinya. Bila kurirnya batal, dicarikan gantinya.
+// Skenario 3: sesudah lunas, kurirnya dipesan, lalu pelanggan menerima nomor resi dan kuitansinya. Bila kurirnya batal,
+// dicarikan gantinya. Kurir atau kuitansi yang tidak jadi tidak menahan kabarnya.
 function sendParcel({ last, failed, isReplied, isPlanDone }: Progress, { trigger, code, hasCourier }: EventOrder): ScriptedTurn {
   const isReplacing = trigger === "shipment_event";
-  const steps = isReplacing ? [BOOK, TELL] : [CHECK, BOOK, TELL];
+  const steps = isReplacing ? [BOOK, TELL] : [CHECK, BOOK, RECEIPT, TELL];
   const booking = last<{ courier: string; service: string }>("book_courier");
   const isBooked = hasCourier || booking !== undefined;
 
@@ -35,18 +37,25 @@ function sendParcel({ last, failed, isReplied, isPlanDone }: Progress, { trigger
     const question = { question: `Kurir untuk ${code} belum bisa dipesan. Mau bagaimana?`, options: ["Kupesan sendiri", "Kucoba lagi nanti"] };
     return { calls: [call("ask_owner", "Kurirnya belum bisa dipesan, jadi kelanjutannya ditentukan pemilik.", question)] };
   }
-  const outcome = { failed: isBooked ? [] : [BOOK] };
+  const hasReceipt = last("create_document") !== undefined;
+  const outcome = { failed: [...(isBooked ? [] : [BOOK]), ...(hasReceipt ? [] : [RECEIPT])] };
+  if (!isReplacing && !hasReceipt && !failed.includes("create_document")) {
+    const receipt = { kind: "receipt", order_code: code };
+    return { calls: [plan(steps, steps.indexOf(RECEIPT), outcome), call("create_document", "Pelanggan perlu bukti bahwa uangnya sudah diterima.", receipt)] };
+  }
   if (!isReplied) {
     const text = isReplacing ? `Kak, kurir untuk ${code} batal mengantar.` : `Makasih, Kak! Pembayaran ${code} sudah kami terima.`;
     const message = isBooked
       ? { text: `${text} ${isReplacing ? "Sudah kami ganti dengan yang baru, ya." : "Paketnya sedang kami siapkan, ya."}`, tracking_for: code }
       : { text: `${text} Pengirimannya sedang diatur pemilik toko. Nanti kami kabari di sini, ya.` };
-    return { calls: [plan(steps, steps.indexOf(TELL), outcome), call("send_customer_message", "Pelanggan menunggu kabar pesanannya.", message)] };
+    const letter = { ...message, ...(hasReceipt && { receipt_for: code }) };
+    return { calls: [plan(steps, steps.indexOf(TELL), outcome), call("send_customer_message", "Pelanggan menunggu kabar pesanannya.", letter)] };
   }
   if (!isPlanDone) return { calls: [plan(steps, steps.length, outcome)] };
   if (!isBooked) return { text: `${code} sudah lunas, tetapi kurirnya belum bisa dipesan. Pelanggan tahu pengirimannya masih diatur.` };
   const how = booking ? ` dengan ${booking.courier} ${booking.service}` : "";
-  return { text: `Kurir ${code} sudah dipesan${how}, dan pelanggan sudah menerima nomor resinya.` };
+  const missing = isReplacing || hasReceipt ? "" : " Kuitansinya belum dibuat.";
+  return { text: `Kurir ${code} sudah dipesan${how}, dan pelanggan sudah menerima nomor ${hasReceipt ? "resi dan kuitansinya" : "resinya"}.${missing}` };
 }
 
 // Pembayarannya diperiksa lagi. Hanya yang benar-benar belum dibayar yang diingatkan, satu kali.

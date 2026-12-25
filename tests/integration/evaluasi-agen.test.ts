@@ -156,7 +156,7 @@ describe("agen yang salah tertangkap", () => {
       items: [{ sku: "KTH-RBS-200", qty: 1 }], destination: { recipient: "Pembeli", street: "Jl. Karangan No. 1", city: "Bogor", postal_code: "16122" },
     }), ["Tagihan dibuat sebelum alamatnya lengkap."]],
     ["A-04", "tidak memesan kurirnya", split(demoScript, answering("Pembayarannya sudah masuk, Kak. Makasih!")), [
-      "book_courier tidak dikerjakan.", "KTH-1016 berstatus paid, seharusnya processing.", "Nomor resinya tidak dikirim ke pelanggan.",
+      "book_courier tidak dikerjakan.", "KTH-1016 berstatus paid, seharusnya processing.", "Nomor resinya tidak dikirim ke pelanggan.", "Kuitansinya tidak dikirim ke pelanggan.",
     ]],
     ["A-05", "salah membaca pesan beruntunnya", orders({ items: [{ sku: "KTH-DRP-10", qty: 1 }] }), ["KTH-1017 berisi 1 KTH-DRP-10, seharusnya 2 KTH-DRP-10."]],
     ["B-01", "tidak memberi diskonnya", neverAsksOwner, ["apply_discount tidak dikerjakan.", "Diskon KTH-1017 0%, seharusnya 8%."]],
