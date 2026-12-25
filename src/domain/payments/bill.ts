@@ -48,14 +48,18 @@ export async function createBill(tx: Tx, { tenantId, orderId, amountIdr, expires
   });
 }
 
-// Satu-satunya jalan menuju lunas (INV-05). Pemanggilnya sudah mendapat jawaban "paid" dari penyedia.
+// approvalId: restu pemilik yang memastikan uangnya masuk ke rekeningnya. Tanpa itu, yang memastikan penyedianya.
+export type Settlement = { tenantId: string; orderId: string; now: Date; approvalId?: string };
+
+// Satu-satunya jalan menuju lunas (INV-05). Pemanggilnya sudah mendapat jawaban "paid" dari penyedia, atau restu pemilik.
 // Boleh dipanggil berkali-kali atau bersamaan: hanya satu yang mendapat jawaban selain null.
-// "late" berarti pesanannya sudah dibatalkan saat uangnya masuk. Uangnya tetap dicatat, karena memang ada di toko.
-export async function markPaid(tx: Tx, { tenantId, orderId, now }: { tenantId: string; orderId: string; now: Date }): Promise<"paid" | "late" | null> {
+// "late" berarti pesanannya sudah dibatalkan saat uangnya masuk. Uangnya tetap dicatat, karena memang ada di penyedianya.
+export async function markPaid(tx: Tx, { tenantId, orderId, now, approvalId }: Settlement): Promise<"paid" | "late" | null> {
   const order = await moveOrder(tx, orderId, "paid");
+  if (!order && approvalId) return null; // Yang direstui pemilik pesanan yang masih menunggu, bukan yang sudah batal.
   const [payment] = await tx
     .update(payments)
-    .set({ status: "paid", paidAt: now })
+    .set({ status: "paid", paidAt: now, ...(approvalId && { approvalId, linkClosedAt: now }) })
     .where(and(eq(payments.orderId, orderId), ne(payments.status, "paid")))
     .returning({ amountIdr: payments.amountIdr });
   if (!payment) return null;
@@ -71,11 +75,14 @@ export async function markPaid(tx: Tx, { tenantId, orderId, now }: { tenantId: s
     .where(eq(customers.id, customerId));
   await recordAudit(tx, {
     tenantId,
-    actorType: "system",
+    actorType: approvalId ? "agent" : "system",
     action: order ? "order.paid" : "order.paid_late",
     entityType: "order",
     entityId: orderId,
-    summary: order ? `Pesanan ${code} lunas ${formatRupiah(payment.amountIdr)}` : `Pembayaran ${code} ${formatRupiah(payment.amountIdr)} masuk sesudah pesanannya dibatalkan`,
+    summary: order
+      ? `Pesanan ${code} lunas ${formatRupiah(payment.amountIdr)}${approvalId ? ", dicatat manual" : ""}`
+      : `Pembayaran ${code} ${formatRupiah(payment.amountIdr)} masuk sesudah pesanannya dibatalkan`,
+    ...(approvalId && { data: { approval_id: approvalId } }),
   });
   return order ? "paid" : "late";
 }

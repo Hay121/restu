@@ -1,5 +1,5 @@
 import { and, count, desc, eq, getTableColumns, sql, sum } from "drizzle-orm";
-import { approvals, customers, orders, payments, refunds } from "../../db/schema.ts";
+import { customers, orders, payments, refunds } from "../../db/schema.ts";
 import type { REFUND_STATUSES } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { applyDiscount, formatRupiah } from "../../lib/money.ts";
@@ -7,7 +7,7 @@ import { recordAudit } from "../audit/record.ts";
 import { returnToStock } from "../catalog/stock.ts";
 import { findCustomer } from "../customers/find.ts";
 import { BusinessError } from "../errors.ts";
-import { isWithin, listOrderItems, type OrderReach } from "../orders/find.ts";
+import { countRefusals, isWithin, listOrderItems, type OrderReach } from "../orders/find.ts";
 import { moveOrder } from "../orders/status.ts";
 import { findActiveShipment, findCancelledShipment, isInStore, type Shipment } from "../shipping/shipment.ts";
 
@@ -51,6 +51,9 @@ export async function planRefund(tx: Tx, request: { reach: OrderReach; code?: st
   if (!bill) return { problem: `Tidak ada pembayaran ${isWholeStore ? "di toko ini" : "pelanggan ini"}${code ? ` untuk ${code}` : ""} yang bisa dikembalikan.` };
   const { order, payment } = bill;
   if (payment.refundedIdr > 0) return { problem: await describePastRefund(tx, order, payment) };
+  if (payment.approvalId) {
+    return { problem: `Uang ${order.code} masuk langsung ke rekening pemilik, bukan lewat penyedia pembayaran, jadi hanya pemilik yang bisa mengembalikannya. Beri tahu ia dengan ask_owner.` };
+  }
 
   const ordered = mergeBySku(await listOrderItems(tx, order.id));
   const goods = items ? pickGoods(order, ordered, items) : ordered;
@@ -135,8 +138,7 @@ async function readRefundHistory(tx: Tx, { customerId, code }: Order) {
     .innerJoin(payments, and(eq(payments.tenantId, refunds.tenantId), eq(payments.id, refunds.paymentId)))
     .innerJoin(orders, and(eq(orders.tenantId, payments.tenantId), eq(orders.id, payments.orderId)))
     .where(eq(orders.customerId, customerId));
-  const isRefusal = and(eq(approvals.toolName, "issue_refund"), eq(approvals.status, "rejected"), sql`${approvals.args} ->> 'order_code' = ${code}`);
-  return { times: past?.times ?? 0, totalIdr: past?.totalIdr ?? 0, refusals: await tx.$count(approvals, isRefusal) };
+  return { times: past?.times ?? 0, totalIdr: past?.totalIdr ?? 0, refusals: await countRefusals(tx, "issue_refund", code) };
 }
 
 type RefundRecord = {

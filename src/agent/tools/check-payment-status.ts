@@ -24,14 +24,20 @@ export type PaymentStatus = {
   note?: string;
 };
 
+// Untuk pesanan yang baru saja lunas. Kurirnya dipesan run peristiwa sesudah run ini, bukan oleh agen yang membacanya.
+export const paidNote = (isMission: boolean) =>
+  isMission
+    ? "Baru saja tercatat lunas. Kurir dan kabar ke pelanggannya diurus terpisah, jadi lewati pesanan ini dan sebut di laporanmu."
+    : "Baru saja tercatat lunas. Kurir dan kabar resinya diurus sesudah ini secara terpisah, jadi cukup beri tahu pelanggan bahwa pembayarannya sudah diterima.";
+
 function noteFor(isCancelled: boolean, isPaid: boolean, isNews: boolean, isMission: boolean): { note?: string } {
   if (isMission) {
-    if (isNews) return { note: "Baru saja tercatat lunas. Kurir dan kabar ke pelanggannya diurus terpisah, jadi lewati pesanan ini dan sebut di laporanmu." };
+    if (isNews) return { note: paidNote(true) };
     return isPaid || isCancelled ? { note: "Tidak perlu ditagih. Lewati pesanan ini dan sebut di laporanmu." } : {};
   }
   if (isCancelled && isPaid) return { note: "Uangnya masuk, tetapi pesanan ini sudah dibatalkan. Ajukan issue_refund, atau tanya pemilik bila pelanggan masih mau barangnya." };
   if (isCancelled) return { note: "Pesanan ini sudah dibatalkan. Kalau pelanggan masih mau, simpan draf baru." };
-  return isNews ? { note: "Baru saja tercatat lunas. Kurir dan kabar resinya diurus sesudah ini secara terpisah, jadi cukup beri tahu pelanggan bahwa pembayarannya sudah diterima." } : {};
+  return isNews ? { note: paidNote(false) } : {};
 }
 
 export const checkPaymentStatus = defineTool({

@@ -25,7 +25,7 @@ function sendParcel({ last, failed, isReplied, isPlanDone }: Progress, { trigger
   const isBooked = hasCourier || booking !== undefined;
 
   if (!isReplacing && !last("check_payment_status") && !failed.includes("check_payment_status")) {
-    return { calls: [plan(steps, 0), call("check_payment_status", "Pembayarannya dipastikan dulu ke penyedianya.", { order_code: code })] };
+    return { calls: [plan(steps, 0), call("check_payment_status", "Pembayarannya dipastikan dulu sebelum kurirnya dipesan.", { order_code: code })] };
   }
   if (!isBooked && !failed.includes("book_courier")) {
     const why = isReplacing ? "Kurir sebelumnya batal, jadi dicarikan gantinya." : "Pesanannya sudah lunas, jadi kurirnya bisa dipesan.";

@@ -20,12 +20,13 @@ const order: OrderView = {
   shippingCostIdr: 10_000,
   totalIdr: 350_000,
   shipping: { recipient: "Dimas Aryo", address: { street: "Jl. Contoh No. 2", city: "Bogor", postalCode: "16122" }, courier: "simulasi", service: "reguler" },
-  payment: { status: "pending", amountIdr: 350_000, paidAt: null, url: "/bayar/mock-1", isSimulated: true },
+  payment: { status: "pending", amountIdr: 350_000, paidAt: null, url: "/bayar/mock-1", isSimulated: true, isManual: false },
   refund: null,
   shipment: null,
   followUp: null,
   timeline: [],
 };
+const PAID = { status: "paid" as const, amountIdr: 350_000, paidAt: at, url: "/bayar/mock-1", isSimulated: false };
 const note = (change: Partial<OrderView> = {}) => markupOf(OrderNote, { order: { ...order, ...change } });
 
 describe("nota pesanan", () => {
@@ -43,10 +44,16 @@ describe("nota pesanan", () => {
   });
 
   it("yang sudah dibayar menyebut kapan, dan dana yang kembali beserta barangnya", () => {
-    const html = note({ status: "paid", payment: { status: "paid", amountIdr: 350_000, paidAt: at, url: "/bayar/mock-1", isSimulated: false }, refund: { amountIdr: 65_000, goods: "1 Kopi Halimun 200 gr", reason: "Bungkusnya sobek", status: "succeeded", createdAt: at } });
+    const html = note({ status: "paid", payment: { ...PAID, isManual: false }, refund: { amountIdr: 65_000, goods: "1 Kopi Halimun 200 gr", reason: "Bungkusnya sobek", status: "succeeded", createdAt: at } });
     expect(textOf(html)).toMatch(/Dibayar Rp350\.000 25 Des 2026, 14\.02 WIB .*Dikembalikan -Rp65\.000 Barang: 1 Kopi Halimun 200 gr Alasan: Bungkusnya sobek Dananya sudah dikirim\./);
     expect(html).not.toContain("/bayar/mock-1");
     expect(textOf(html)).not.toContain("simulasi. Tidak ada uang");
+  });
+
+  it("pembayaran yang dicatat manual menyebut siapa yang memastikannya", () => {
+    const paid = (isManual: boolean) => textOf(note({ status: "paid", payment: { ...PAID, isManual } }));
+    expect(paid(true)).toContain("25 Des 2026, 14.02 WIB, dicatat manual atas konfirmasimu");
+    expect(paid(false)).not.toContain("manual");
   });
 
   it("draf belum punya tagihan", () => {

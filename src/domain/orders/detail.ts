@@ -47,7 +47,7 @@ export async function readOrder(tx: Tx, code: string) {
     totalIdr,
     shipping: shipping && { recipient: shipping.recipient, address: shipping.address, courier: shipping.courier, service: shipping.service },
     payment: payment
-      ? { status: payment.status, amountIdr: payment.amountIdr, paidAt: payment.paidAt, url: payment.url, isSimulated: payment.provider === "mock" }
+      ? { status: payment.status, amountIdr: payment.amountIdr, paidAt: payment.paidAt, url: payment.url, isSimulated: payment.provider === "mock", isManual: payment.approvalId !== null }
       : null,
     refund: refund
       ? { amountIdr: refund.amountIdr, goods: refund.items.map(({ qty, name }) => `${qty} ${name}`).join(", "), reason: refund.reason, status: refund.status, createdAt: refund.createdAt }

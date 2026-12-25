@@ -3,7 +3,7 @@ import { agentRuns, mandates, orders, payments, shipments } from "../../db/schem
 import type { Tx } from "../../db/tenant.ts";
 import { openConversation } from "../../domain/conversations/messages.ts";
 import { findStartedFollowUp, takeDueFollowUps } from "../../domain/orders/followup.ts";
-import { isOwed, markPaid } from "../../domain/payments/bill.ts";
+import { isOwed, markPaid, type Settlement } from "../../domain/payments/bill.ts";
 import { parseMandate } from "../policy/mandate.ts";
 
 // Run yang dimulai oleh kejadian, bukan oleh pesan pelanggan (PRD §5.10 alur B). Faktanya disimpan kode lebih dulu; agen
@@ -16,11 +16,12 @@ export type EventTrigger = "payment_event" | "shipment_event" | "schedule";
 const MAX_RUNS = 3;
 const GOAL: Record<EventTrigger, string> = { payment_event: "Mengurus pembayaran", shipment_event: "Mengurus kiriman", schedule: "Menindaklanjuti" };
 
-// Penyedia sudah memastikan tagihannya dibayar. Pelunasan dan tugas untuk agennya satu transaksi, jadi tidak ada pembayaran
+// Penyedianya, atau pemiliknya sendiri, sudah memastikan tagihannya dibayar. Pelunasan dan tugas untuk agennya satu transaksi, jadi tidak ada pembayaran
 // yang tidak diurus, dan tidak ada yang diurus dua kali. Hasilnya percakapan yang harus dikerjakan agen, atau null bila
 // pembayarannya memang sudah tercatat.
-export async function settlePayment(tx: Tx, { tenantId, orderId, now }: { tenantId: string; orderId: string; now: Date }): Promise<string | null> {
-  const outcome = await markPaid(tx, { tenantId, orderId, now });
+export async function settlePayment(tx: Tx, settlement: Settlement): Promise<string | null> {
+  const outcome = await markPaid(tx, settlement);
+  const { tenantId, orderId } = settlement;
   return outcome && queueEvent(tx, { tenantId, orderId, trigger: "payment_event" });
 }
 

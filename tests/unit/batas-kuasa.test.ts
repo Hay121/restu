@@ -65,7 +65,7 @@ describe("yang tampil di halaman sama dengan yang ditegakkan", () => {
 it("tiap aksi yang mengubah data atau uang bisa diatur, kecuali yang memang selalu bertanya atau menyerahkan ke pemilik", () => {
   const adjustable = new Set<string>(ACTIONS);
   const others = TOOLS.filter(({ name, risk }) => !["read", "meta"].includes(risk) && !adjustable.has(name));
-  expect(others.map(({ name }) => name)).toEqual(["ask_owner", "handover_to_human"]);
+  expect(others.map(({ name }) => name)).toEqual(["confirm_payment_manually", "ask_owner", "handover_to_human"]);
 });
 
 describe("kalimat ambangnya", () => {

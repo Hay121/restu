@@ -1,0 +1,222 @@
+import { and, eq, sql } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
+import { startMission } from "@/agent/runtime/missions";
+import { confirmPaymentManually } from "@/agent/tools/confirm-payment-manually";
+import type { RunContext } from "@/agent/tools/tool";
+import { agentRuns, customers, files, payments, products, type TransferProof } from "@/db/schema";
+import { cancelOrder } from "@/domain/orders/cancel";
+import { readOrder } from "@/domain/orders/detail";
+import { paySimulatedBill } from "@/domain/payments/simulate";
+import { ProviderError } from "@/integrations/errors";
+import { mockPayments } from "@/integrations/payments/mock";
+import { call, freshStore, openingOf, readOrderByCode, script, send, work } from "./agent-helpers";
+
+const { storeId, inStore, startRun, tryToStart, readRun, readApprovals, resultsOf, decide } = freshStore();
+const FAJAR = "Fajar Nugroho"; // Belum membayar KTH-1014, Rp141.000: 1 Halimun dan 2 Keripik.
+const CODE = "KTH-1014";
+const confirm = (code = CODE) => call("confirm_payment_manually", { order_code: code });
+const INSIST = script({ calls: [confirm()] }, { calls: [send("Pembayarannya sudah kami terima, Kak.")] });
+
+const READING: TransferProof = { isProof: true, amountIdr: 141_000, sentAt: "2026-12-26T03:12:00.000Z", reference: "CTH123456789" };
+const pictureOf = (reading?: TransferProof) => ({ kind: "transfer_proof" as const, name: "bukti.png", mime: "image/png", content: Buffer.from("gambar"), meta: { reading } });
+
+const readState = (code = CODE) =>
+  inStore(async (tx) => {
+    const order = await readOrderByCode(tx, code);
+    const [bill] = await tx.select().from(payments).where(eq(payments.orderId, order.id));
+    const [halimun] = await tx.select().from(products).where(eq(products.sku, "KTH-HLM-200"));
+    const [customer] = await tx.select().from(customers).where(eq(customers.id, order.customerId));
+    return { order: order.status, bill, stock: halimun?.stock ?? 0, reserved: halimun?.reserved ?? 0, spentIdr: customer?.totalSpentIdr ?? 0 };
+  });
+const outcomeOf = async (run: Parameters<typeof readRun>[0]) => {
+  const step = (await readRun(run)).steps.findLast((one) => one.type === "tool_result" && one.toolName !== "send_customer_message");
+  return step?.type === "tool_result" ? step.payload : null;
+};
+async function insist() {
+  const run = await startRun("Beneran udah kak, coba cek lagi.", FAJAR);
+  await work(run, INSIST);
+  return run;
+}
+async function insistAndApprove() {
+  const run = await insist();
+  await decide({ kind: "approve" });
+  await work(run, INSIST);
+  return run;
+}
+
+describe("pelanggan yakin sudah transfer, padahal penyedianya belum mencatat", () => {
+  it("pemilik ditanya, dengan kata penyedianya dan isi gambarnya berdampingan", async () => {
+    const run = await startRun("Beneran udah kak, coba cek lagi.", FAJAR, pictureOf(READING));
+    await work(run, INSIST);
+    const [file] = await inStore((tx) => tx.select().from(files));
+    const [card, ...others] = await readApprovals();
+    expect(others).toEqual([]);
+    expect(card).toMatchObject({ status: "pending", toolName: "confirm_payment_manually", ruleId: "MND-PAY", policyReason: expect.stringContaining("mutasi rekening") });
+    expect(card?.card).toEqual({
+      title: "Tandai KTH-1014 lunas",
+      button: "Tandai lunas",
+      risk: "tinggi",
+      undo: expect.stringMatching(/^Tidak bisa dibatalkan/),
+      impact: [
+        { label: "Barang", after: "2 Keripik Talas 150 g, 1 Kopi Arabika Halimun 200 g" },
+        { label: "Total", after: "Rp141.000" },
+        { label: "Status bayar", before: "Belum dibayar menurut penyedianya", after: "Lunas menurutmu" },
+        { label: "Tautan bayar", after: "Ditutup, supaya tidak dibayar dua kali" },
+      ],
+      evidence: [expect.stringMatching(/^Fajar Nugroho: /), "Ditagih 26 jam lalu"],
+      picture: { url: `/api/files/${file?.id}`, caption: "Tertulis Rp141.000, sama dengan totalnya, 26 Des 2026, 10.12 WIB, nomor CTH123456789" },
+      quote: "Beneran udah kak, coba cek lagi.",
+      form: null,
+    });
+    expect((await readState()).order).toBe("awaiting_payment");
+  });
+
+  it.each<[string, TransferProof | undefined, string]>([
+    ["nominalnya berbeda", { ...READING, amountIdr: 14_100, sentAt: null, reference: null }, "Tertulis Rp14.100, berbeda dari totalnya"],
+    ["nominalnya tidak terbaca", { ...READING, amountIdr: null, reference: null }, "Nominalnya tidak terbaca, 26 Des 2026, 10.12 WIB"],
+    ["bukan bukti transfer", { isProof: false, amountIdr: null, sentAt: null, reference: null }, "Menurut AI, ini bukan bukti transfer"],
+    ["belum dibaca", undefined, "Isinya belum dibaca AI"],
+  ])("gambar yang %s disebut apa adanya", async (_case, reading, caption) => {
+    await work(await startRun("Beneran udah kak", FAJAR, pictureOf(reading)), INSIST);
+    expect((await readApprovals())[0]?.card.picture?.caption).toBe(caption);
+  });
+
+  it("sesudah direstui: tautannya ditutup, lalu lunas dengan restunya tercatat", async () => {
+    const close = vi.spyOn(mockPayments, "close");
+    const before = await readState();
+    const run = await insistAndApprove();
+    expect(close).toHaveBeenCalledTimes(1);
+
+    const [card] = await readApprovals();
+    expect(card?.card).not.toHaveProperty("picture");
+    const after = await readState();
+    expect(after).toMatchObject({ order: "paid", bill: { status: "paid", approvalId: card?.id, linkClosedAt: expect.any(Date), paidAt: expect.any(Date) } });
+    expect([after.stock - before.stock, after.reserved - before.reserved, after.spentIdr - before.spentIdr]).toEqual([-1, -1, 141_000]);
+    expect(await outcomeOf(run)).toEqual({
+      ok: true,
+      data: { simulated: true, order_code: CODE, payment: "paid", total_idr: 141_000, note: expect.stringContaining("pembayarannya sudah diterima") },
+    });
+    const detail = await inStore((tx) => readOrder(tx, CODE));
+    expect(detail?.payment).toMatchObject({ status: "paid", isManual: true });
+    expect(detail?.timeline.at(-1)).toMatchObject({ text: "Pesanan KTH-1014 lunas Rp141.000, dicatat manual", actor: "agent", isApproved: true });
+  });
+
+  it("kurirnya lalu diurus seperti pembayaran lain, dan agen tahu siapa yang memastikannya", async () => {
+    const { conversationId } = await readRun(await insistAndApprove());
+    const next = await tryToStart(conversationId ?? "");
+    if (!next) throw new Error("Pembayarannya tidak menjadi tugas agen.");
+    const llm = script();
+    await work(next, llm);
+    expect(openingOf(llm)).toContain('<pemicu jenis="payment_event">\n<kejadian>Pemilik sudah memastikan uang KTH-1014 masuk ke rekeningnya.</kejadian>');
+  });
+
+  it("ditolak: tidak ada yang berubah, dan permintaan berikutnya menyebut penolakannya", async () => {
+    const close = vi.spyOn(mockPayments, "close");
+    const before = await readState();
+    const run = await insist();
+    await decide({ kind: "reject", note: "Belum ada di mutasi" });
+    await work(run, INSIST);
+    expect(await outcomeOf(run)).toMatchObject({ ok: false, error: { code: "REJECTED_BY_OWNER", message: expect.stringContaining("Belum ada di mutasi") } });
+    expect(await readState()).toEqual(before);
+    expect(close).not.toHaveBeenCalled();
+
+    await insist();
+    expect((await readApprovals())[0]?.card.evidence).toContain("Permintaan yang sama sudah pernah kamu tolak 1 kali");
+  });
+
+  it("pemilik tidak ditanya bila penyedianya ternyata sudah menerima uangnya", async () => {
+    await inStore(async (tx) => paySimulatedBill(tx, (await readState()).bill?.providerRef ?? ""));
+    const run = await insist();
+    expect(await outcomeOf(run)).toMatchObject({ ok: false, error: { code: "POLICY_DENIED", message: expect.stringContaining("check_payment_status") } });
+    expect(await readApprovals()).toEqual([]);
+  });
+
+  it("dibayar lewat tautannya tepat sebelum ditutup: yang memastikan tetap penyedianya, bukan pemilik", async () => {
+    const run = await insist();
+    await decide({ kind: "approve" });
+    vi.spyOn(mockPayments, "close").mockResolvedValue("paid");
+    await work(run, INSIST);
+    expect(await readState()).toMatchObject({ order: "paid", bill: { status: "paid", approvalId: null } });
+  });
+
+  it("tautannya belum bisa ditutup: belum dicatat lunas, karena pelanggannya masih bisa membayar lagi", async () => {
+    const run = await insist();
+    await decide({ kind: "approve" });
+    vi.spyOn(mockPayments, "close").mockRejectedValue(new ProviderError("mock", "unavailable", "MATI"));
+    await work(run, INSIST);
+    expect(await outcomeOf(run)).toMatchObject({ ok: false, error: { code: "PROVIDER_UNAVAILABLE" } });
+    expect(await readState()).toMatchObject({ order: "awaiting_payment", bill: { status: "pending", approvalId: null } });
+  });
+
+  it("pesanannya batal selagi tautannya ditutup: restunya tidak menghidupkannya lagi", async () => {
+    const run = await insist();
+    await decide({ kind: "approve" });
+    vi.spyOn(mockPayments, "close").mockImplementation(async () => {
+      await inStore(async (tx) => cancelOrder(tx, { tenantId: storeId(), orderId: (await readOrderByCode(tx, CODE)).id, actor: "system", why: "untuk tes" }));
+      return "closed";
+    });
+    await work(run, INSIST);
+    expect(await outcomeOf(run)).toMatchObject({ ok: false, error: { code: "STALE" } });
+    expect(await readState()).toMatchObject({ order: "cancelled", bill: { status: "expired", approvalId: null, paidAt: null } });
+  });
+});
+
+it.each([
+  ["yang sudah dibayar", "Mbak Intan", "KTH-1015", "NO_OPEN_BILL"],
+  ["milik pelanggan lain (INV-06)", "Mbak Intan", CODE, "UNKNOWN_ORDER"],
+])("pesanan %s tidak pernah sampai ke pemilik", async (_case, customer, code, expected) => {
+  const run = await startRun("udah aku transfer", customer);
+  await work(run, script({ calls: [confirm(code)] }));
+  expect((await resultsOf(run))[0]).toEqual({ tool: "confirm_payment_manually", code: expected });
+  expect(await readApprovals()).toEqual([]);
+});
+
+it("tanpa restu tidak pernah dilunasi, walau pagar di depannya terlewat (INV-05)", async () => {
+  const attempt = inStore(async (tx) => {
+    const input = { reason: "Untuk tes.", order_code: CODE };
+    const order = await readOrderByCode(tx, CODE);
+    const ctx = { tenantId: storeId(), serving: { conversationId: "", customerId: order.customerId }, orderId: null, approvalId: null, now: new Date() } as unknown as RunContext;
+    const facts = await confirmPaymentManually.load?.(tx, input, { ...ctx, serving: null });
+    return confirmPaymentManually.run(tx, { input, facts, external: "closed", ctx });
+  });
+  await expect(attempt).rejects.toThrow("sesudah direstui");
+  expect((await readState()).order).toBe("awaiting_payment");
+});
+
+it("restu hanya bisa menempel di tagihan yang lunas", async () => {
+  await insist();
+  const [card] = await readApprovals();
+  const attempt = inStore((tx) => tx.update(payments).set({ approvalId: card?.id }).where(eq(payments.status, "pending")));
+  await expect(attempt).rejects.toMatchObject({ cause: { constraint_name: "payments_approval_needs_paid" } });
+});
+
+it("uang yang tidak lewat penyedia tidak bisa dikembalikan lewat penyedia", async () => {
+  await insistAndApprove();
+  const refund = vi.spyOn(mockPayments, "refund");
+  await inStore((tx) => tx.update(agentRuns).set({ status: "completed" }).where(eq(agentRuns.status, "queued"))); // Kurirnya tidak ikut dites.
+  const run = await startRun("Uangku balikin aja deh kak", FAJAR);
+  await work(run, script({ calls: [call("issue_refund", { order_code: CODE })] }));
+  expect(await outcomeOf(run)).toMatchObject({ ok: false, error: { code: "POLICY_DENIED", message: expect.stringContaining("ask_owner") } });
+  expect(refund).not.toHaveBeenCalled();
+});
+
+describe("diperintahkan pemilik sendiri", () => {
+  const command = () => startMission(storeId(), "Uang KTH-1014 sudah masuk ke rekeningku, tandai lunas.");
+
+  it("tetap lewat kartu, yang menyebut pelanggannya", async () => {
+    const run = await command();
+    const llm = script({ calls: [confirm()] });
+    await work(run, llm);
+    const [card] = await readApprovals();
+    expect(card).toMatchObject({ status: "pending", ruleId: "MND-PAY" });
+    expect(card?.card.impact[0]).toEqual({ label: "Pelanggan", after: FAJAR });
+    expect(card?.card.quote).toBe("Uang KTH-1014 sudah masuk ke rekeningku, tandai lunas.");
+
+    await decide({ kind: "approve" });
+    await work(run, llm);
+    expect(await outcomeOf(run)).toMatchObject({ ok: true, data: { payment: "paid", note: expect.stringContaining("laporanmu") } });
+    expect(await readState()).toMatchObject({ order: "paid", bill: { approvalId: card?.id } });
+    const isWaiting = and(eq(agentRuns.status, "queued"), eq(agentRuns.triggerType, "payment_event"), sql`${agentRuns.goal} like ${`%${CODE}`}`);
+    expect(await inStore((tx) => tx.$count(agentRuns, isWaiting))).toBe(1);
+  });
+});

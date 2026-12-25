@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decide, type Situation } from "@/agent/policy/engine";
 import { parseMandate, type Mandate } from "@/agent/policy/mandate";
-import { cancelRule, courierRule, discountRule, messageRule, orderRule, refundRule } from "@/agent/policy/rules";
+import { cancelRule, courierRule, discountRule, manualPaymentRule, messageRule, orderRule, refundRule } from "@/agent/policy/rules";
 import { ORDER_STATUSES } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 
@@ -238,6 +238,19 @@ describe("membatalkan pesanan", () => {
   it("yang sudah dibayar diarahkan ke refund, supaya uangnya hanya keluar lewat satu jalan", () => {
     for (const status of ["paid", "processing"] as const) expect(cancelRule({ code: "KTH-1016", status })).toMatchObject({ reason: expect.stringContaining("issue_refund") });
     for (const status of ["shipped", "delivered", "cancelled", "refunded"] as const) expect(cancelRule({ code: "KTH-1016", status })).not.toMatchObject({ reason: expect.stringContaining("issue_refund") });
+  });
+});
+
+describe("MND-PAY", () => {
+  const paymentRule = (isPaidAtProvider: boolean) => manualPaymentRule({ code: "KTH-1014", isPaidAtProvider });
+
+  it("menandai lunas tidak pernah otomatis, walau semua aksi boleh dikerjakan sendiri", () => {
+    const tool = { name: "confirm_payment_manually", risk: "money_in" as const, scopes: ["customer" as const] };
+    expect(decide(tool, at("mandat"), () => paymentRule(false))).toMatchObject({ kind: "REQUIRE_APPROVAL", ruleId: "MND-PAY" });
+  });
+
+  it("pemilik tidak perlu ditanya bila penyedianya sudah mencatat uangnya", () => {
+    expect(paymentRule(true)).toMatchObject({ kind: "DENY", ruleId: "MND-PAY", reason: expect.stringContaining("check_payment_status") });
   });
 });
 

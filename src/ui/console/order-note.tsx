@@ -32,7 +32,7 @@ export function OrderNote({ order }: { order: OrderView }) {
           {formatRupiah(totalIdr)}
         </NoteLine>
         {payment?.paidAt && (
-          <NoteLine label="Dibayar" detail={formatWib(payment.paidAt)}>
+          <NoteLine label="Dibayar" detail={`${formatWib(payment.paidAt)}${payment.isManual ? ", dicatat manual atas konfirmasimu" : ""}`}>
             {formatRupiah(payment.amountIdr)}
           </NoteLine>
         )}

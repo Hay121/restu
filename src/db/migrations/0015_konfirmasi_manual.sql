@@ -1,0 +1,3 @@
+ALTER TABLE "payments" ADD COLUMN "approval_id" uuid;--> statement-breakpoint
+ALTER TABLE "payments" ADD CONSTRAINT "payments_approval_fk" FOREIGN KEY ("tenant_id","approval_id") REFERENCES "public"."approvals"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "payments" ADD CONSTRAINT "payments_approval_needs_paid" CHECK ("payments"."approval_id" is null or "payments"."status" = 'paid');

@@ -141,13 +141,20 @@ describe("yang dibaca agen saat sebuah kejadian memulainya", () => {
   const [order] = situation.activeOrders;
   if (!order) throw new Error("Contoh pesanannya tidak ada.");
   const booked = { courier: "jne", service: "reg", status: "booked", waybill: "JN-0099887766", announcedAt: null };
-  const read = (change: Partial<Parameters<typeof eventPrompt>[0]> = {}) => eventPrompt({ customer: situation.customer, order: { ...order, status: "paid" }, chat: [], cancelled: null, followUp: null, ...change });
+  const read = (change: Partial<Parameters<typeof eventPrompt>[0]> = {}) => eventPrompt({ customer: situation.customer, order: { ...order, status: "paid" }, chat: [], isManual: false, cancelled: null, followUp: null, ...change });
 
   it("pembayaran, dengan isi pesanannya", () => {
     const { prompt, summary } = read();
     expect(prompt).toContain('<pemicu jenis="payment_event">\n<kejadian>Penyedia pembayaran memastikan KTH-1016 sudah lunas.</kejadian>');
     expect(prompt).not.toContain('"shipment"');
     expect(summary).toBe("Pembayaran KTH-1016 masuk");
+  });
+
+  it("pembayaran yang dipastikan pemilik, bukan penyedianya", () => {
+    const { prompt, summary } = read({ isManual: true });
+    expect(prompt).toContain('<pemicu jenis="payment_event">\n<kejadian>Pemilik sudah memastikan uang KTH-1016 masuk ke rekeningnya.</kejadian>');
+    expect(prompt).not.toContain("Penyedia pembayaran");
+    expect(summary).toBe("Pembayaran KTH-1016 dipastikan pemilik");
   });
 
   it("kurir yang batal, dengan keterangannya dan di mana barangnya", () => {

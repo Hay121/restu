@@ -76,6 +76,7 @@ export type ApprovalCard = {
   evidence: string[];
   quote: string | null; // Pesan pelanggan yang memicunya.
   form: ApprovalForm | null; // Yang boleh diubah pemilik sebelum menyetujui.
+  picture?: { url: string; caption: string }; // Gambar yang perlu dilihat pemilik sendiri.
 };
 // Satu pesan di kiriman massal. Namanya sama dengan isian tool-nya, karena dari sanalah asalnya.
 export type BulkMessage = { order_code: string; text: string; payment_link: boolean };
@@ -439,6 +440,8 @@ export const payments = pgTable(
     paidAt: timestamp("paid_at", { withTimezone: true }),
     // Kapan tautannya ditutup di penyedia. Kosong pada tagihan yang batal berarti tautan lamanya masih bisa dibayar.
     linkClosedAt: timestamp("link_closed_at", { withTimezone: true }),
+    // Restu pemilik yang memastikan uangnya sudah masuk. Kosong bila yang memastikan penyedia pembayarannya (INV-05).
+    approvalId: uuid("approval_id"),
     raw: jsonb("raw").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
   },
@@ -451,6 +454,12 @@ export const payments = pgTable(
       columns: [t.tenantId, t.orderId],
       foreignColumns: [orders.tenantId, orders.id],
     }),
+    foreignKey({
+      name: "payments_approval_fk",
+      columns: [t.tenantId, t.approvalId],
+      foreignColumns: [approvals.tenantId, approvals.id],
+    }),
+    check("payments_approval_needs_paid", sql`${t.approvalId} is null or ${t.status} = 'paid'`),
     check("payments_provider_valid", oneOf(t.provider, PAYMENT_PROVIDERS)),
     check("payments_status_valid", oneOf(t.status, PAYMENT_STATUSES)),
     check("payments_amount_valid", sql`${t.amountIdr} > 0`),

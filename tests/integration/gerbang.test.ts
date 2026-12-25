@@ -24,6 +24,7 @@ const SAMPLE_ARGS: Record<string, object> = {
   book_courier: { order_code: "KTH-1015" },
   check_payment_status: { order_code: "KTH-1016" },
   read_transfer_proof: { order_code: "KTH-1016" },
+  confirm_payment_manually: { order_code: "KTH-1014" },
   track_shipment: { order_code: "KTH-1013" },
   schedule_followup: { order_code: "KTH-1013", hours: 24, note: "Pastikan paketnya sudah sampai." },
   issue_refund: { order_code: "KTH-1015", items: [{ sku: "KTH-CBR-1L", qty: 1 }] },
@@ -36,7 +37,8 @@ const SAMPLE_ARGS: Record<string, object> = {
 };
 const PICTURE = { kind: "transfer_proof" as const, name: "bukti.png", mime: "image/png", content: Buffer.from("gambar"), meta: {} };
 const ANSWERS: Record<string, string> = { ask_owner: "Boleh" }; // Yang wajib diisi pemilik sebelum menyetujui.
-const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK", send_bulk_messages: "MND-BULK" }; // Yang perlu restu di tingkat mana pun.
+const OWN_RULES: Record<string, string> = { ask_owner: "TANYA-PEMILIK", send_bulk_messages: "MND-BULK", confirm_payment_manually: "MND-PAY" }; // Yang perlu restu di tingkat mana pun.
+const DEBTOR = "Fajar Nugroho"; // Satu-satunya yang diperlukan di sini punya tagihan yang belum dibayar, yaitu KTH-1014.
 
 const { inStore, storeId, startRun, tryToStart, readRun, readApprovals, setMandate, decide } = freshStore();
 const isAutomatic = ({ name, risk }: Tool, level: string) => !OWN_RULES[name] && (["read", "meta"].includes(risk) || (level === "dampingi" && risk === "external_comm"));
@@ -55,8 +57,9 @@ async function startEvent() {
   return run;
 }
 
-const start = ({ scopes }: Tool) => {
-  if (scopes.includes("customer")) return startRun("Halo", "Mbak Intan", PICTURE);
+const needsDebtor = (tool: string) => tool === "confirm_payment_manually";
+const start = ({ name, scopes }: Tool) => {
+  if (scopes.includes("customer")) return startRun("Halo", needsDebtor(name) ? DEBTOR : "Mbak Intan", PICTURE);
   return scopes.includes("event") ? startEvent() : startMission(storeId(), "Tagih yang belum bayar.");
 };
 
@@ -69,7 +72,7 @@ async function runWith(tool: Tool, level: Mandate["autonomy_level"], limits: Par
   await setMandate({ autonomy_level: level, refund: { ...DEFAULT_MANDATE.refund, auto_max_idr: 1_000_000 }, ...limits });
   const run = await start(tool);
   const { conversationId } = await readRun(run);
-  if (conversationId) await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId, name: "Mbak Intan" }));
+  if (conversationId && !needsDebtor(tool.name)) await inStore((tx) => saveDraft(tx, { tenantId: run.tenantId, conversationId, name: "Mbak Intan" }));
 
   const llm = script({ calls: [call(tool.name, SAMPLE_ARGS[tool.name])] });
   await work(run, llm);

@@ -112,20 +112,21 @@ async function nextEvent(tx: Tx, tenantId: string, conversationId: string) {
   const isWaiting = and(eq(agentRuns.conversationId, conversationId), eq(agentRuns.status, "queued"));
   for (const run of await tx.select().from(agentRuns).where(isWaiting).orderBy(asc(agentRuns.createdAt))) {
     const order = await readOrder(tx, run.orderId ?? "");
-    if (await isEventNeeded(tx, run, { ...order, payment: await findLatestPayment(tx, order.id) })) return { run, order };
+    const payment = await findLatestPayment(tx, order.id);
+    if (await isEventNeeded(tx, run, { ...order, payment })) return { run, order, isManual: payment?.approvalId != null };
     await closeRun(tx, { tenantId, runId: run.id }, { status: "completed", note: "Sudah beres sebelum sempat dikerjakan." });
   }
   return null;
 }
 
 async function startEventRun(tx: Tx, { tenantId, conversationId }: ConversationRef, event: NonNullable<Awaited<ReturnType<typeof nextEvent>>>, customer: Customer, start: Start) {
-  const { run, order } = event;
+  const { run, order, isManual } = event;
   await tx.update(agentRuns).set(start).where(eq(agentRuns.id, run.id));
   const ref = { tenantId, runId: run.id };
   const chat = await listLatestMessages(tx, conversationId, CHAT_LIMIT);
   const cancelled = run.triggerType === "shipment_event" ? await findCancelledShipment(tx, order.id) : null;
   const followUp = run.triggerType === "schedule" ? await findStartedFollowUp(tx, order.id) : null;
-  await appendStep(tx, ref, { type: "user_message", payload: eventPrompt({ customer, order, chat, cancelled, followUp }) });
+  await appendStep(tx, ref, { type: "user_message", payload: eventPrompt({ customer, order, chat, isManual, cancelled, followUp }) });
   return ref;
 }
 

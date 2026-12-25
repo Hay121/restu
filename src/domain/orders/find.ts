@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, inArray, ne, notInArray, type SQL } from "drizzle-orm";
-import { orderItems, orders, payments, refunds, shipments } from "../../db/schema.ts";
+import { and, asc, desc, eq, inArray, ne, notInArray, sql, type SQL } from "drizzle-orm";
+import { approvals, orderItems, orders, payments, refunds, shipments } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { BusinessError } from "../errors.ts";
 
@@ -27,6 +27,10 @@ export const listRecentOrders = (tx: Tx, customerId: string) => listOrders(tx, e
 
 export const listActiveOrders = (tx: Tx, customerId: string) =>
   listOrders(tx, and(eq(orders.customerId, customerId), notInArray(orders.status, ["delivered", "cancelled", "refunded"])));
+
+// Berapa kali pemilik sudah menolak permintaan yang sama untuk satu pesanan.
+export const countRefusals = (tx: Tx, toolName: string, code: string) =>
+  tx.$count(approvals, and(eq(approvals.toolName, toolName), eq(approvals.status, "rejected"), sql`${approvals.args} ->> 'order_code' = ${code}`));
 
 export async function readOrder(tx: Tx, orderId: string) {
   const [order] = await listOrders(tx, eq(orders.id, orderId));

@@ -47,20 +47,22 @@ export function openingPrompt({ customer, activeOrders, chat, newMessages }: Sit
   };
 }
 
-// cancelled: kiriman yang batal, bila itulah kejadiannya. followUp: jadwal yang tiba. Tanpa keduanya, kejadiannya pembayaran.
+// cancelled: kiriman yang batal, bila itulah kejadiannya. followUp: jadwal yang tiba. Tanpa keduanya, kejadiannya pembayaran,
+// dan isManual berarti yang memastikannya pemilik, bukan penyedia pembayarannya.
 type Event = {
   customer: Customer;
   order: Order;
   chat: ChatMessage[];
+  isManual: boolean;
   cancelled: { note: string; hasLeftStore: boolean } | null;
   followUp: { note: string } | null;
 };
 
 // Giliran pertama run peristiwa. Kejadiannya ditulis sistem sesudah penyedianya memastikan, jadi tidak dibungkus.
-export function eventPrompt({ customer, order, chat, cancelled, followUp }: Event) {
+export function eventPrompt({ customer, order, chat, isManual, cancelled, followUp }: Event) {
   const about = describeCustomer(customer);
   const facts = describeOrder(order);
-  const { trigger, event, summary } = describeEvent(order, cancelled, followUp !== null);
+  const { trigger, event, summary } = followUp ? describeFollowUp(order) : cancelled ? describeCancelled(order, cancelled) : describePayment(order, isManual);
   const isUntold = order.shipment !== null && order.shipment.announcedAt === null;
   return {
     prompt: [
@@ -77,17 +79,20 @@ export function eventPrompt({ customer, order, chat, cancelled, followUp }: Even
   };
 }
 
-function describeEvent({ code, status }: Order, cancelled: Event["cancelled"], isFollowUp: boolean) {
-  if (isFollowUp) {
-    const awaited = status === "awaiting_payment" ? "Pesanannya masih menunggu dibayar." : "Paketnya belum tercatat sampai.";
-    return { trigger: "schedule", event: `Waktu tindak lanjut ${code} sudah tiba. ${awaited}`, summary: `Waktu tindak lanjut ${code} tiba` };
-  }
-  if (cancelled) {
-    const whereabouts = cancelled.hasLeftStore ? "Paketnya sempat dibawa kurir." : "Barangnya masih di toko.";
-    return { trigger: "shipment_event", event: `Kurir batal mengantar ${code}. Keterangan kurirnya: ${cancelled.note}. ${whereabouts}`, summary: `Kurir batal mengantar ${code}` };
-  }
+function describeFollowUp({ code, status }: Order) {
+  const awaited = status === "awaiting_payment" ? "Pesanannya masih menunggu dibayar." : "Paketnya belum tercatat sampai.";
+  return { trigger: "schedule", event: `Waktu tindak lanjut ${code} sudah tiba. ${awaited}`, summary: `Waktu tindak lanjut ${code} tiba` };
+}
+
+function describeCancelled({ code }: Order, { note, hasLeftStore }: NonNullable<Event["cancelled"]>) {
+  const whereabouts = hasLeftStore ? "Paketnya sempat dibawa kurir." : "Barangnya masih di toko.";
+  return { trigger: "shipment_event", event: `Kurir batal mengantar ${code}. Keterangan kurirnya: ${note}. ${whereabouts}`, summary: `Kurir batal mengantar ${code}` };
+}
+
+function describePayment({ code, status }: Order, isManual: boolean) {
   const trigger = "payment_event";
   if (status === "cancelled") return { trigger, event: `Pembayaran ${code} baru masuk, padahal pesanannya sudah dibatalkan. Uangnya masih di toko.`, summary: `Pembayaran ${code} masuk sesudah pesanannya dibatalkan` };
+  if (isManual) return { trigger, event: `Pemilik sudah memastikan uang ${code} masuk ke rekeningnya.`, summary: `Pembayaran ${code} dipastikan pemilik` };
   return { trigger, event: `Penyedia pembayaran memastikan ${code} sudah lunas.`, summary: `Pembayaran ${code} masuk` };
 }
 

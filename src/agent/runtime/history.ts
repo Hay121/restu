@@ -77,7 +77,7 @@ export function unpaidOrders(steps: Step[]): string[] {
     if (step.type === "user_message") step.payload.unpaidOrders?.forEach((code) => codes.add(code));
     if (step.type !== "tool_result" || !step.payload.ok) continue;
     if (step.toolName === "create_payment_link") codes.add((step.payload.data as { order_code: string }).order_code);
-    if (step.toolName === "check_payment_status") {
+    if (step.toolName === "check_payment_status" || step.toolName === "confirm_payment_manually") {
       const { order_code: code, payment } = step.payload.data as PaymentStatus;
       if (payment === "paid") codes.delete(code);
     }

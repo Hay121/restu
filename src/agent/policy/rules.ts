@@ -75,6 +75,13 @@ export function refundRule(refund: Refund, mandate: Mandate): Decision {
   return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason };
 }
 
+// INV-05: selain penyedia pembayarannya, hanya pemilik yang bisa memastikan uangnya sudah masuk. Jadi tidak pernah otomatis,
+// berapa pun nilainya dan di tingkat mana pun.
+export const manualPaymentRule = ({ code, isPaidAtProvider }: { code: string; isPaidAtProvider: boolean }): Decision =>
+  isPaidAtProvider
+    ? { kind: "DENY", ruleId: "MND-PAY", reason: `Penyedia pembayaran sudah menerima uang ${code}, jadi pemilik tidak perlu ditanya. Panggil check_payment_status supaya pesanannya tercatat lunas.` }
+    : { kind: "REQUIRE_APPROVAL", ruleId: "MND-PAY", reason: "Penyedianya belum mencatat uang masuk, dan gambar bisa dipalsukan. Cocokkan dulu dengan mutasi rekening toko." };
+
 // Membatalkan pesanan yang sudah dibayar berarti mengeluarkan uang. Jalannya hanya satu, yaitu refund, supaya batas dan
 // kartunya tidak bisa dilewati lewat pintu lain.
 const NOT_CANCELLABLE: Record<Exclude<OrderStatus, "draft" | "awaiting_payment">, (code: string) => string> = {
