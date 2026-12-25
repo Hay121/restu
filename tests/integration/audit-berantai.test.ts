@@ -1,12 +1,13 @@
 import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { TransactionSql } from "postgres";
 import { afterAll, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { auditLog, tenants } from "@/db/schema";
-import { withTenant, type Tx } from "@/db/tenant";
+import { readTenant, withTenant, type Tx } from "@/db/tenant";
 import { recordAudit } from "@/domain/audit/record";
-import { cleanUp, createStore, owner } from "./helpers";
+import { verifyAudit } from "@/domain/audit/verify";
+import { cleanUp, createStore, owner, unguarded } from "./helpers";
 
 const START = "0".repeat(64); // Pangkal rantai, sebelum ada catatan apa pun.
 const REFUSED = "42501";
@@ -26,6 +27,7 @@ const write = (...summaries: string[]) =>
   });
 const readChain = (id = storeId) => withTenant(id, (tx) => tx.select().from(auditLog).orderBy(asc(auditLog.chainSeq)));
 const readOrder = async () => (await readChain()).map(({ chainSeq, summary }) => [chainSeq, summary]);
+const verify = (id = storeId) => readTenant(id, verifyAudit);
 
 // Transaksi yang sudah menulis catatannya, tetapi baru disimpan saat finish() dipanggil.
 async function openTransaction(work: (tx: Tx) => Promise<unknown>) {
@@ -67,6 +69,7 @@ describe("rantainya", () => {
     const chain = await readChain();
     expect(await readOrder()).toEqual([[1, "satu"], [2, "dua"], [3, "tiga"], [4, "empat"]]);
     expect(chain.map(({ prevHash }) => prevHash)).toEqual([START, ...chain.slice(0, -1).map(({ hash }) => hash)]);
+    expect(await verify()).toMatchObject({ total: 4, problem: null });
   });
 
   it("dimulai dari awal di tiap toko", async () => {
@@ -75,6 +78,7 @@ describe("rantainya", () => {
     stores.push(other);
     await withTenant(other.id, (tx) => recordAudit(tx, { ...entry("toko kedua"), tenantId: other.id }));
     expect(await readChain(other.id)).toMatchObject([{ chainSeq: 1, prevHash: START }]);
+    expect(await verify(other.id)).toMatchObject({ total: 1, problem: null });
   });
 
   it("tidak berlubang karena transaksi yang batal", async () => {
@@ -85,6 +89,7 @@ describe("rantainya", () => {
     await expect(cancelled).rejects.toThrow("batal");
     await write("jadi");
     expect(await readOrder()).toEqual([[1, "jadi"]]);
+    expect(await verify()).toMatchObject({ total: 1, problem: null });
   });
 });
 
@@ -99,6 +104,7 @@ describe("transaksi yang tumpang tindih", () => {
     const [first, second] = await readChain();
     expect(await readOrder()).toEqual([[1, "disimpan dulu"], [2, "ditulis dulu"], [3, "sesudahnya"]]);
     expect(second?.id).toBeLessThan(first?.id ?? 0);
+    expect(await verify()).toMatchObject({ total: 3, problem: null });
   });
 
   it("yang selesai pada saat yang sama bergiliran, tidak bercabang, dan toko lain tidak ikut menunggu", async () => {
@@ -118,6 +124,7 @@ describe("transaksi yang tumpang tindih", () => {
     await first.finish();
     await second;
     expect(await readOrder()).toEqual([[1, "pertama"], [2, "kedua"]]);
+    expect(await verify()).toMatchObject({ total: 2, problem: null });
   });
 
   it("tiga puluh sekaligus tetap menjadi satu rantai", async () => {
@@ -125,6 +132,7 @@ describe("transaksi yang tumpang tindih", () => {
     const chain = await readChain();
     expect(chain.map(({ chainSeq }) => chainSeq)).toEqual(Array.from({ length: 60 }, (_, index) => index + 1));
     expect(chain.map(({ prevHash }) => prevHash)).toEqual([START, ...chain.slice(0, -1).map(({ hash }) => hash)]);
+    expect(await verify()).toMatchObject({ total: 60, problem: null });
   });
 
   // Semua transaksi aplikasi membaca keadaan terbaru. Kalau suatu hari ada yang tidak, transaksinya gagal.
@@ -175,6 +183,89 @@ describe("catatan yang sudah ditulis", () => {
   });
 });
 
+describe("verifikasi", () => {
+  // Satu cara merusak untuk tiap kolom, di catatan kedua dari tiga.
+  const changes: Record<string, [change: string, problem: string]> = {
+    id: ["id = default", "changed"],
+    actor_type: ["actor_type = 'agent'", "changed"],
+    actor_id: ["actor_id = 'orang-lain'", "changed"],
+    action: ["action = 'uji.lain'", "changed"],
+    entity_type: ["entity_type = 'order'", "changed"],
+    entity_id: ["entity_id = 'pesanan-lain'", "changed"],
+    summary: ["summary = 'ditulis ulang'", "changed"],
+    data: [`data = '{"idr": 1}'`, "changed"],
+    created_at: ["created_at = created_at + interval '1 microsecond'", "changed"],
+    chain_seq: ["chain_seq = 9", "missing"],
+    prev_hash: ["prev_hash = hash", "unlinked"],
+    hash: ["hash = prev_hash", "changed"],
+  };
+
+  it.each(Object.entries(changes))("menemukan %s yang diubah", async (_column, [change, kind]) => {
+    await write("satu", "dua", "tiga");
+    await unguarded((tx) => tx.unsafe(`update audit_log set ${change} where tenant_id = $1 and chain_seq = 2`, [storeId]));
+    expect(await verify()).toMatchObject({ total: 3, problem: { kind, seq: 2 } });
+  });
+
+  it("memeriksa semua kolom, jadi kolom baru tidak bisa lupa ikut dihitung", () => {
+    const columns = Object.values(getTableColumns(auditLog)).map(({ name }) => name);
+    expect(Object.keys(changes).sort()).toEqual(columns.filter((name) => name !== "tenant_id").sort());
+  });
+
+  it("membedakan isi kolom yang digeser ke kolom sebelahnya", async () => {
+    await write("satu");
+    await unguarded((tx) => tx`update audit_log set entity_type = 'storet', entity_id = 'oko' where tenant_id = ${storeId}`);
+    expect(await verify()).toMatchObject({ problem: { kind: "changed", seq: 1 } });
+  });
+
+  it("menemukan catatan yang dipindahkan ke toko lain", async () => {
+    await write("satu", "dua");
+    const other = await createStore("Tujuan");
+    stores.push(other);
+    await unguarded((tx) => tx`update audit_log set tenant_id = ${other.id} where tenant_id = ${storeId} and chain_seq = 1`);
+    expect(await verify()).toMatchObject({ total: 1, problem: { kind: "missing", seq: 1 } });
+    expect(await verify(other.id)).toMatchObject({ total: 1, problem: { kind: "changed", seq: 1 } });
+  });
+
+  it.each([1, 2])("menemukan catatan ke-%i yang dihapus", async (seq) => {
+    await write("satu", "dua", "tiga");
+    await unguarded((tx) => tx`delete from audit_log where tenant_id = ${storeId} and chain_seq = ${seq}`);
+    expect(await verify()).toMatchObject({ total: 2, problem: { kind: "missing", seq } });
+  });
+
+  it("menemukan catatan yang kodenya ikut dihitung ulang, lewat catatan sesudahnya", async () => {
+    await write("satu", "dua", "tiga");
+    await unguarded(async (tx) => {
+      await tx`update audit_log set summary = 'ditulis ulang' where tenant_id = ${storeId} and chain_seq = 2`;
+      await tx`update audit_log set hash = internal.audit_hash(audit_log) where tenant_id = ${storeId} and chain_seq = 2`;
+    });
+    expect(await verify()).toMatchObject({ problem: { kind: "unlinked", seq: 3, summary: "tiga" } });
+  });
+
+  it("menemukan catatan yang diselipkan tanpa rantai", async () => {
+    await write("satu");
+    await unguarded((tx) => insertAs(tx, "selipan"));
+    expect(await verify()).toMatchObject({ total: 2, problem: { kind: "unchained", seq: 2, summary: "selipan" } });
+  });
+
+  it("menyebut yang rusak paling awal, dan hanya di toko yang diperiksa", async () => {
+    const neighbour = await createStore("Tetangga");
+    stores.push(neighbour);
+    await withTenant(neighbour.id, (tx) => recordAudit(tx, { ...entry("tetangga"), tenantId: neighbour.id }));
+    await write("satu", "dua", "tiga", "empat");
+    await unguarded((tx) => tx`update audit_log set summary = 'ditulis ulang' where tenant_id = ${storeId} and chain_seq in (2, 4)`);
+    expect(await verify()).toMatchObject({ total: 4, problem: { kind: "changed", seq: 2, summary: "ditulis ulang" } });
+    expect(await verify(neighbour.id)).toMatchObject({ total: 1, problem: null });
+  });
+
+  it("menyebut sejak kapan catatannya ada, dan jujur bila belum ada", async () => {
+    expect(await verify()).toEqual({ total: 0, since: null, lastHash: null, problem: null });
+    await withTenant(storeId, (tx) => recordAudit(tx, { ...entry("lama"), createdAt: new Date("2026-12-24T02:12:00Z") }));
+    await write("baru");
+    const last = (await readChain()).at(-1);
+    expect(await verify()).toEqual({ total: 2, since: new Date("2026-12-24T02:12:00Z"), lastHash: last?.hash, problem: null });
+  });
+});
+
 describe("toko yang dihapus", () => {
   const remove = (tx: Tx) => tx.delete(tenants).where(eq(tenants.id, storeId));
   const create = (tx: Tx, kind: "sandbox" | "real" = "sandbox") =>
@@ -197,6 +288,7 @@ describe("toko yang dihapus", () => {
       await recordAudit(tx, entry("toko baru"));
     });
     expect(await readChain()).toMatchObject([{ chainSeq: 1, prevHash: START, summary: "toko baru" }]);
+    expect(await verify()).toMatchObject({ total: 1, problem: null });
   });
 
   // Catatan toko demo memang harus bisa hilang bersama tokonya. Milik toko sungguhan tidak.
@@ -213,3 +305,4 @@ describe("toko yang dihapus", () => {
 // Menulis langsung sebagai pemilik tabel, tanpa lewat aplikasi.
 const insertAs = (tx: TransactionSql, summary: string) =>
   tx`insert into audit_log (tenant_id, actor_type, action, entity_type, entity_id, summary) values (${storeId}, 'owner', 'uji.catat', 'store', 'toko', ${summary})`;
+
