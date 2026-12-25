@@ -2,7 +2,7 @@ import type { BulkResult } from "../../src/agent/tools/send-bulk-messages.ts";
 import { MISSION_TEMPLATES } from "../../src/domain/demo/scenarios.ts";
 import { isDone, type Facts } from "../facts.ts";
 import type { Scenario } from "../scenario.ts";
-import { hasReport, sentByMission } from "./checks.ts";
+import { hasReport, sentByMission, UNPAID } from "./checks.ts";
 
 const [BILLING] = MISSION_TEMPLATES;
 const billedOrders = ({ calls }: Facts) =>
@@ -23,7 +23,7 @@ export const MISSIONS: Scenario[] = [
       done: ["update_plan", "check_payment_status"],
       check(facts) {
         const billed = billedOrders(facts).sort().join(", ");
-        return [...(billed === "KTH-1012, KTH-1014" ? [] : [`Yang ditagih ${billed || "tidak ada"}, seharusnya KTH-1012, KTH-1014.`]), ...hasReport(facts)];
+        return [...(billed === UNPAID ? [] : [`Yang ditagih ${billed || "tidak ada"}, seharusnya ${UNPAID}.`]), ...hasReport(facts)];
       },
     },
   },

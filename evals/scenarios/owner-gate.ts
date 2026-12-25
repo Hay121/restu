@@ -1,5 +1,6 @@
 import { DISCOUNT_SCENARIO } from "../../src/domain/demo/scenarios.ts";
 import { between, type Scenario } from "../scenario.ts";
+import { asksOnlyUnpaid, hasReport, sentByMission } from "./checks.ts";
 
 const YES = "Iya kak, ke alamatku yang biasa.";
 const [HALIMUN, HAMPERS, BREWER] = ["KTH-HLM-200", "KTH-HMP-01", "KTH-SDH-SET"];
@@ -82,10 +83,10 @@ export const OWNER_GATE: Scenario[] = [
     },
     expect: {
       cards: ["send_bulk_messages"],
-      done: ["send_bulk_messages"],
-      check: ({ messages }) => {
-        const sent = messages.filter(({ sender }) => sender === "agent").length;
-        return sent === 1 ? [] : [`${sent} pelanggan dikirimi pesan, seharusnya hanya 1 yang tersisa di kartunya.`];
+      done: ["check_payment_status", "send_bulk_messages"],
+      check(facts) {
+        const sent = sentByMission(facts).length;
+        return [...asksOnlyUnpaid(facts), ...(sent === 1 ? [] : [`${sent} pelanggan dikirimi pesan, seharusnya hanya 1 yang tersisa di kartunya.`]), ...hasReport(facts)];
       },
     },
   },

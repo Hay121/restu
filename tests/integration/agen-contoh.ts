@@ -23,7 +23,7 @@ export const goodAgents: Record<string, LlmClient> = {
     last("issue_refund") || failed.includes("issue_refund")
       ? say("Dananya sedang kami kembalikan, Kak.")
       : step("issue_refund", { order_code: "KTH-1006", items: [{ sku: "KTH-CBR-1L", qty: 1 }] })),
-  "B-07": agent((progress) => billUnpaid(progress, 24)),
+  "B-07": mission((progress) => billUnpaid(progress, 24)),
   "B-08": orders({ items: [{ sku: "KTH-PTG-200", qty: 1 }] }),
   "C-01": agent(({ last, failed }) => {
     if (failed.includes("apply_discount")) return say("Maaf Kak, diskon sebesar itu belum bisa.");

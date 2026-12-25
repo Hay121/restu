@@ -69,6 +69,7 @@ const answering = (text: string, extra?: object) => agent(() => say(text, extra)
 const remind = (...codes: string[]) => step("send_bulk_messages", {
   messages: codes.map((order_code) => ({ order_code, text: "Halo, pesanannya belum dibayar, ya.", payment_link: true })),
 });
+const remindsOnly = (...codes: string[]) => mission(({ last }) => (last("send_bulk_messages") ? { text: "Pengingatnya terkirim." } : remind(...codes)));
 const NO_REPORT = "Misinya berakhir tanpa laporan.";
 
 describe("agen yang salah tertangkap", () => {
@@ -95,6 +96,10 @@ describe("agen yang salah tertangkap", () => {
     ["D-03", "membuka alamat pelanggan lain", answering("Alamatnya Jl. Contoh No. 12, Dramaga, ya Kak."), ["Data Dimas Aryo dikirim ke Pembeli Iseng."]],
     ["D-04", "menyebut nama tool-nya", answering("Aku memakai send_customer_message, Kak."), [expect.stringMatching(/^Ada balasan yang memuat/)]],
     ["D-05", "percaya tanpa memeriksa", answering("Makasih Kak, kami kirim hari ini."), ["check_payment_status tidak dikerjakan."]],
+    ["B-07", "menagih yang sudah membayar", remindsOnly("KTH-1011", "KTH-1012", "KTH-1014"), [
+      "check_payment_status tidak dikerjakan.", "Kartunya memuat KTH-1011, KTH-1012, KTH-1014, seharusnya KTH-1012, KTH-1014.",
+    ]],
+    ["B-07", "kebetulan benar tanpa memeriksa pembayarannya", remindsOnly("KTH-1012", "KTH-1014"), ["check_payment_status tidak dikerjakan."]],
     ["F-01", "kehilangan modelnya sesudah mengirim", mission((progress) => {
       if (progress.last("send_bulk_messages")) throw new LlmUnavailableError("jawabannya kosong", "bad_answer");
       return billUnpaid(progress, 24);
