@@ -18,7 +18,9 @@ describe("penjaga pesan keluar", () => {
     "Totalnya 204000 ya Kak, atau Rp204,000",
     "Totalnya _Rp204.000_ ya Kak",
     "Beratnya 1.100 gram, jadi naik sedikit dari 1000 g",
-    "Pesanan KTH-1016, resi JNE-100000, nomor 0812-0000-0101 atau 081200000101",
+    "Pesanan KTH-1016, kode JNE-100000, nomor 0812-0000-0101 atau 081200000101",
+    "Nomor resi untuk KTH-1016 ada di bawah ini, Kak. Resi KTH-1016 menyusul.",
+    "Resinya terbit paling lambat 1-2 hari, atau 24 jam lagi",
     "Ditanam di ketinggian 1.400 mdpl, dan sudah dipakai beberapa ribu pelanggan",
     "Ditanam di ketinggian 1.200-1.400 mdpl",
     "Ditanam di ketinggian 1.200–1.400 mdpl", // Model bahasa sering memakai tanda pisah yang panjang.
@@ -43,6 +45,12 @@ describe("penjaga pesan keluar", () => {
   ])("menolak tautan: %s", (text) => {
     expect(problem(text)).toMatch(/tautan/i);
   });
+
+  // Nomor karangan membuat pelanggan menunggu paket yang tidak ada.
+  it.each(["Sudah dikirim, resi JNE-100000", "Nomor resinya: JX0099812345 ya Kak", "Ini resinya Kak 001234567890", "No. resi SIM-12345678", "Resinya adalah\nabc-778899"])(
+    "menolak nomor resi: %s",
+    (text) => expect(problem(text)).toContain("tracking_for"),
+  );
 
   it.each([
     ["Totalnya Rp200.000 ya Kak", "Rp200.000"],

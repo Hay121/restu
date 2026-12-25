@@ -24,12 +24,16 @@ const AMOUNT = new RegExp(
 // "15%", "15 persen", "dua puluh persen"
 const PERCENT = new RegExp(String.raw`(\d+(?:[.,]\d+)?|\b(?:${COUNT_WORDS}))\s*(?:%|persen\b)`, "gi");
 
+// "resi JX-0011223344", "nomor resinya adalah 0012345678". Kode pesanan seperti KTH-1016 boleh mengikuti kata itu.
+const WAYBILL = /\bresi\w*(?:\W+[a-z]+){0,2}\W+(?![a-z]{2,4}-\d{4,5}\b)(?=[a-z0-9-]*\d)[a-z0-9-]{6,}/i;
+
 // Pemeriksaan terakhir sebelum pesan sampai ke pelanggan. Mengembalikan alasan penolakan, atau null bila aman.
-// Tautan ditempelkan server. Setiap nominal dan persen harus pernah diberikan server ke model (INV-01), jadi diskon
+// Tautan dan nomor resi ditempelkan server. Setiap nominal dan persen harus pernah diberikan server ke model (INV-01), jadi diskon
 // yang belum disetujui tidak bisa dijanjikan, dan margin di catatan pemilik tidak bisa bocor.
 // linkField: isian tool yang meminta tautan bayarnya ditempelkan.
 export function outboundProblem(text: string, known: Figures, linkField = "payment_link_for"): string | null {
   if (LINK.test(text)) return `Jangan menulis tautan. Isi ${linkField} supaya sistem menempelkan tautan bayarnya.`;
+  if (WAYBILL.test(text)) return "Jangan menulis nomor resi. Isi tracking_for di send_customer_message supaya sistem menempelkannya dari catatan kurir.";
   const amount = [...text.matchAll(AMOUNT)].find((match) => !known.idr.includes(readAmount(match)));
   if (amount) {
     return (
