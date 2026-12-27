@@ -29,10 +29,10 @@ type Props = {
 // <input type="range"> yang tidak terlihat di atas gambarnya, jadi papan ketik dan pembaca layar bekerja seperti biasa.
 export function Ruler({ zones, max, step, scale, upper, lower, className = "" }: Props) {
   return (
-    <div className={`relative touch-pan-y select-none [--lebar-jari:3.25rem] ${upper ? "pt-9" : ""} ${lower ? "pb-9" : ""} ${className}`}>
+    <div className={`relative touch-pan-y select-none [--lebar-bingkai:1.75rem] [--lebar-jari:3.25rem] ${upper ? "pt-9" : ""} ${lower ? "pb-9" : ""} ${className}`}>
       <div aria-hidden className="relative h-14 rounded-s bg-[#fff] bayang-kertas">
         <Zones zones={zones} max={max} isCentred={lower !== undefined} />
-        <Scale max={max} step={step} scale={scale} />
+        <Scale max={max} step={step} scale={scale} markers={[upper, lower].flatMap((marker) => marker?.value ?? [])} />
       </div>
       {upper && <Marker {...upper} max={max} step={step} isShared={lower !== undefined} side="upper" />}
       {lower && <Marker {...lower} max={max} step={step} isShared={upper !== undefined} side="lower" />}
@@ -60,8 +60,8 @@ function Zones({ zones, max, isCentred }: Pick<Props, "zones" | "max"> & { isCen
           >
             {/* Labelnya hanya tampil bila muat utuh. */}
             <p className={`hidden h-full items-center gap-1.5 px-3 whitespace-nowrap @min-[1.75rem]:flex ${isCentred ? "justify-center" : control === "auto" ? "" : "justify-end"}`}>
-              <Icon size={15} strokeWidth={2} className={isCentred ? "@max-[3.75rem]:hidden @min-[6.5rem]:@max-[9.5rem]:hidden" : ""} />
-              <span className="hidden @min-[6.5rem]:inline">{label}</span>
+              <Icon size={15} strokeWidth={2} className={isCentred ? "@max-[3rem]:hidden @min-[6rem]:@max-[7.75rem]:hidden" : ""} />
+              <span className="hidden @min-[6rem]:inline">{label}</span>
             </p>
           </div>
         );
@@ -70,7 +70,9 @@ function Zones({ zones, max, isCentred }: Pick<Props, "zones" | "max"> & { isCen
   );
 }
 
-function Scale({ max, step, scale }: Pick<Props, "max" | "step" | "scale">) {
+// markers: nilai di bawah tiap penanda. Angka yang akan tercoret bingkainya disembunyikan; nilainya sendiri sudah ada di label
+// penandanya. Caranya, tempat angka itu hanya selebar jarak ke bingkainya, dan yang tidak muat turun ke baris yang terpotong.
+function Scale({ max, step, scale, markers }: Pick<Props, "max" | "step" | "scale"> & { markers: number[] }) {
   const count = Math.round(max / step);
   const every = count <= 12 ? 2 : count <= 32 ? 5 : 10; // Jarak antarangka, dihitung dalam garis.
   const marks = Array.from({ length: count + 1 }, (_, index) => index);
@@ -85,16 +87,21 @@ function Scale({ max, step, scale }: Pick<Props, "max" | "step" | "scale">) {
       </svg>
       {marks
         .filter((index) => index % every === 0)
-        .map((index) => (
-          // Di mistar yang sempit angkanya selang-seling, supaya tidak bertumpuk saat hurufnya dibesarkan.
-          <span
-            key={index}
-            style={{ left: `${(index / count) * 100}%` }}
-            className={`absolute top-2.5 -translate-x-1/2 text-xs font-bold tabular-nums ${(index / every) % 2 === 1 ? "@max-[12rem]:hidden" : ""}`}
-          >
-            {scale(index * step)}
-          </span>
-        ))}
+        .map((index) => {
+          const distance = Math.min(...markers.map((value) => Math.abs(value - index * step) / max));
+          const width = Number.isFinite(distance) ? `min(var(--lebar-jari), ${distance * 200}cqi - var(--lebar-bingkai) - 0.75rem)` : undefined;
+          return (
+            // Di mistar yang sempit angkanya selang-seling, supaya tidak bertumpuk saat hurufnya dibesarkan.
+            <span
+              key={index}
+              style={{ left: `${(index / count) * 100}%`, width }}
+              className={`absolute top-2.5 flex h-4 w-max -translate-x-1/2 flex-wrap justify-center overflow-hidden text-xs font-bold tabular-nums ${(index / every) % 2 === 1 ? "@max-[12rem]:hidden" : ""}`}
+            >
+              <span className="h-4 w-px" />
+              <span className="whitespace-nowrap">{scale(index * step)}</span>
+            </span>
+          );
+        })}
     </div>
   );
 }
@@ -112,7 +119,8 @@ function Marker({ label, value, text, spokenText = text, min = 0, max, step, isF
   // Garis ukurnya selalu mulai dari nol. Bila nilai terkecilnya bukan nol, isiannya mulai di garis nilai itu.
   const start = `(100% - var(--lebar-jari)) * ${min / max}`;
   return (
-    <>
+    // Dibungkus, supaya garis fokus satu penanda tidak ikut menandai penanda sesudahnya.
+    <div className="contents">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -135,12 +143,12 @@ function Marker({ label, value, text, spokenText = text, min = 0, max, step, isF
         className={`pointer-events-none absolute w-(--lebar-jari) outline-offset-3 outline-tinta peer-focus-visible:[&>span:first-child]:outline-3 ${isShared ? look.shared : look.whole}`}
       >
         <span
-          className={`absolute inset-x-0 rounded-[5px] border-3 border-tinta outline-offset-2 outline-tinta before:absolute before:top-0 before:left-1/2 before:h-[2.125rem] before:w-0.5 before:-translate-x-1/2 before:bg-tinta ${look.box}`}
+          className={`absolute left-1/2 w-(--lebar-bingkai) -translate-x-1/2 rounded-[5px] border-3 border-tinta outline-offset-2 outline-tinta before:absolute before:top-0 before:left-1/2 before:h-[2.125rem] before:w-0.5 before:-translate-x-1/2 before:bg-tinta ${look.box}`}
         />
         <span className={`absolute left-1/2 h-[2.125rem] min-w-[3.875rem] -translate-x-1/2 bg-tinta px-2.5 text-center text-lg leading-[2.125rem] font-extrabold tracking-[-0.03em] whitespace-nowrap text-kertas tabular-nums ${look.tab}`}>
           {text}
         </span>
       </span>
-    </>
+    </div>
   );
 }
