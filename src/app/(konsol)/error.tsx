@@ -9,7 +9,7 @@ const Puzzled = ({ className }: { className: string }) => <Restu mood="puzzled" 
 export default function ConsoleError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <Page title="Bagian ini belum bisa dibuka">
-      <EmptyState text="Ada yang gagal di server atau di browsermu. Datamu tidak hilang; coba lagi sebentar lagi." scene={Puzzled}>
+      <EmptyState text="Ada gangguan sebentar. Datamu tidak hilang. Coba lagi beberapa saat lagi." scene={Puzzled}>
         <button type="button" onClick={retry} className="tombol px-8">
           Coba lagi
         </button>

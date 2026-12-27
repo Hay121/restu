@@ -198,7 +198,7 @@ describe("kabar run terakhir", () => {
 
     it("berkas yang dibuatnya bisa diunduh dari kabarnya, tetapi baru sesudah selesai", () => {
       const files = [{ id: "f1", runId: "r1", kind: "report", name: "rekap.csv" } as const];
-      expect(showDesk({ runs: [mission({ summary: "Rekapnya sudah jadi.", files })] })).toMatch(/Rekapnya sudah jadi\. .*Unduh rekap\.csv/);
+      expect(showDesk({ runs: [mission({ summary: "Rekapnya sudah jadi.", files })] })).toMatch(/Rekapnya sudah jadi\. .*Unduh rekap \(CSV\)/);
       expect(showDesk({ runs: [mission({ status: "running", finishedAt: null, files })] })).not.toContain("Unduh");
     });
 

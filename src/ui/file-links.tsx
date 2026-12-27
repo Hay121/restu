@@ -1,7 +1,8 @@
 import { FileSpreadsheet, ReceiptText } from "lucide-react";
 import type { MadeFile } from "@/domain/files/files";
 
-// Berkas yang dibuat Restu di satu pekerjaan. Kuitansi dibaca di tab baru, sedangkan CSV langsung terunduh.
+// Berkas yang dibuat Restu di satu pekerjaan. Kuitansi dibaca di tab baru, sedangkan CSV langsung terunduh. Nama lengkapnya
+// tertulis di berkas yang diterima.
 export function FileLinks({ files }: { files: MadeFile[] }) {
   if (files.length === 0) return null;
   return (
@@ -14,7 +15,7 @@ export function FileLinks({ files }: { files: MadeFile[] }) {
             <a href={`/api/files/${id}`} target={isReceipt ? "_blank" : undefined} className="tombol tombol-polos tombol-kecil max-w-full text-left wrap-anywhere">
               <Icon size={20} strokeWidth={2} className="shrink-0" aria-hidden />
               <span className="min-w-0">
-                {isReceipt ? "Buka" : "Unduh"} {name}
+                {isReceipt ? `Buka kuitansi ${name.match(/[A-Z]{3,}-\d+/)?.[0] ?? ""}` : "Unduh rekap (CSV)"}
               </span>
             </a>
           </li>

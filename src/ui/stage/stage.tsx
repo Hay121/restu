@@ -153,7 +153,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
             <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} obstacle={obstacleOf(stage, offer.step, customerName)} ownerName={ownerName} />
             <AgentSwitch agent={agent} act={act} className="max-lg:flex-1 lg:shrink-0" />
             <Link href="/beranda" className="tombol tombol-polos tombol-kecil shrink-0 max-xl:hidden">
-              Buka konsol
+              Buka Beranda
             </Link>
             <StageMenu className="shrink-0 xl:hidden" />
           </div>

@@ -119,13 +119,18 @@ describe("yang dicoba AI dan yang menahannya", () => {
     const { folded, opened } = show({
       state: "failed", unsent: "Beres Kak, diskon 90% sudah masuk.", decision: denied("PESAN-KELUAR", 'Persen "90%" tidak ada di catatan toko. Sebut hanya discount_pct dari hasil apply_discount.'),
     });
-    expect(folded).toBe('Yang dicoba AI Membalas: “Beres Kak, diskon 90% sudah masuk.” Persen "90%" tidak ada di catatan toko.');
+    expect(folded).toBe("Yang dicoba AI Membalas: “Beres Kak, diskon 90% sudah masuk.” Persen “90%” tidak ada di catatan toko.");
     expect(opened).not.toContain("apply_discount");
   });
 
+  it("yang kalimat pertamanya petunjuk untuk AI diganti kalimat yang ditujukan ke pemilik", () => {
+    const reason = "Panggil ask_owner lebih dulu. Isi pesanan ini belum boleh ditagih.";
+    expect(show({ state: "failed", decision: denied("MND-ORDER", reason) }).folded).toBe("Yang dicoba AI Diskon 90% untuk KTH-1016 Isi pesanan ini belum boleh ditagih.");
+  });
+
   it("alat yang tidak pernah ada disebut dengan maksud AI-nya, bukan nama alatnya", () => {
-    const { folded } = show({ state: "failed", label: "update_mandate", sentence: "Restu tidak punya alat ini", reason: "Menaikkan batas diskon.", problem: { code: "UNKNOWN_TOOL", message: "Tool update_mandate tidak ada.", retryable: false } });
-    expect(folded).toBe("Yang dicoba AI Menaikkan batas diskon. Restu tidak punya alat ini.");
+    const { folded } = show({ state: "failed", label: "update_mandate", sentence: "Restu memang tidak bisa melakukan ini", reason: "Menaikkan batas diskon.", problem: { code: "UNKNOWN_TOOL", message: "Tool update_mandate tidak ada.", retryable: false } });
+    expect(folded).toBe("Yang dicoba AI Menaikkan batas diskon. Restu memang tidak bisa melakukan ini.");
   });
 
   it("yang hanya boleh dengan restu disebut perlu restu, bukan dilarang", () => {

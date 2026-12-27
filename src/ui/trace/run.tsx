@@ -60,7 +60,7 @@ export function RunFacts({ status, error, trigger, events: [opening], startedAt,
         </dd>
       </div>
       {error && <Fact name="Sebab" value={error} />}
-      <Fact name="Pemicu" value={opening?.kind === "note" ? opening.text : TRIGGER[trigger]} />
+      <Fact name="Dimulai oleh" value={opening?.kind === "note" ? opening.text : TRIGGER[trigger]} />
       {time && <Fact name="Waktu" value={time} />}
       {isTechnical && (
         <>

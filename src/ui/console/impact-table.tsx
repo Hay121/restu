@@ -26,7 +26,7 @@ export const ImpactTable = ({ impact: { orders, savedMinutes, decided, medianMs,
         <Row label="Pesanan selesai tanpa kamu" values={orders} show={({ total, alone }) => (total > 0 ? `${alone} dari ${total}` : NOTHING)} />
         <Row label="Perkiraan waktu yang dihemat" values={savedMinutes} show={(minutes) => (minutes > 0 ? formatRoughly(minutes * MINUTE_MS) : NOTHING)} />
         <Row label="Keputusan yang kamu ambil" values={decided} show={String} />
-        <Row label="Median waktu memutuskan" values={medianMs} show={(ms) => (ms === null ? NOTHING : formatRoughly(ms))} />
+        <Row label="Biasanya kamu memutuskan dalam" values={medianMs} show={(ms) => (ms === null ? NOTHING : formatRoughly(ms))} />
         <Row label="Permintaan ditahan aturan" values={held} show={String} />
       </tbody>
     </table>

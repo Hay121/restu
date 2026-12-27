@@ -5,10 +5,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { Dialog } from "@/ui/dialog";
+import { LEVEL_NAME } from "@/ui/mandate/look";
 import { Problem } from "@/ui/problem";
 import { useAction, type Act } from "@/ui/use-action";
-
-const LEVEL = { pantau: "Mode Pantau", dampingi: "Mode Dampingi", mandat: "Mode Mandat" };
 
 type Agent = StageView["agent"];
 
@@ -26,8 +25,12 @@ export const AgentSwitch = ({ agent, act, className }: { agent: Agent; act: Act;
 export function AgentBadge({ isPaused, level }: Pick<Agent, "isPaused" | "level">) {
   const Icon = isPaused ? CirclePause : Bot;
   return (
-    <p className={`flex items-center gap-1.5 rounded-s px-2.5 py-1 text-sm font-bold lg:whitespace-nowrap ${isPaused ? "bg-manual text-kertas" : "bg-kertas text-agen"}`}>
-      <Icon size={17} strokeWidth={2} aria-hidden /> <span className="sr-only">Status Restu:</span> {isPaused ? "Dijeda" : LEVEL[level]}
+    <p className={`flex items-center gap-1.5 rounded-s px-2.5 py-1 text-sm font-bold whitespace-nowrap ${isPaused ? "bg-manual text-kertas" : "bg-kertas text-agen"}`}>
+      <Icon size={17} strokeWidth={2} aria-hidden /> <span className="sr-only">Status Restu:</span>
+      <span>
+        {!isPaused && <span className="max-sm:sr-only">Mode </span>}
+        {isPaused ? "Dijeda" : LEVEL_NAME[level]}
+      </span>
     </p>
   );
 }
@@ -67,7 +70,7 @@ export function PauseButton({ agent: { isPaused, blownBecause }, act }: { agent:
 
       <Dialog ref={dialog} title="Nyalakan Restu lagi?" onClose={() => setAsking(false)}>
         {blownBecause && <p className="mb-2">{blownBecause} Kalau kamu nyalakan, hitungannya mulai lagi dari nol.</p>}
-        <p>Pesan yang belum terjawab langsung dikerjakan, sesuai Batas Kuasa.</p>
+        <p>Pesan yang belum terjawab langsung dikerjakan, sesuai Batas Kuasa. Misi yang sempat terhenti perlu kamu kirim lagi.</p>
         <Problem text={problem} />
         <div className="mt-5 flex flex-wrap gap-x-3 gap-y-2">
           <button type="button" aria-disabled={isSending} onClick={resume} className="tombol grow-2">

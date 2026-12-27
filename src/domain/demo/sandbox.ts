@@ -25,7 +25,7 @@ const EVENT = {
 export async function fillDemoStore(tx: Tx, store: Pick<SeedOptions, "tenantId" | "kind" | "expiresAt">, event: keyof typeof EVENT) {
   const { slug } = await seedDemoStore(tx, { ...store, now: new Date(), invoiceTtlHours: env().INVOICE_TTL_HOURS });
   const { verb, ...entry } = EVENT[event];
-  await recordAudit(tx, { ...entry, tenantId: store.tenantId, entityType: "tenant", entityId: store.tenantId, summary: `Toko demo ${slug} ${verb}` });
+  await recordAudit(tx, { ...entry, tenantId: store.tenantId, entityType: "tenant", entityId: store.tenantId, summary: `Toko demo ${verb}` });
   return slug;
 }
 

@@ -62,7 +62,7 @@ export const reasonOf = (args: unknown): string | null => z.object({ reason: z.s
 // Kalimat untuk pemilik tentang satu panggilan. output kosong bila belum, atau tidak berhasil, dikerjakan.
 export function describeCall(name: string, args: unknown, output: unknown): string {
   const tool = findTool(name);
-  if (!tool) return "Restu tidak punya alat ini";
+  if (!tool) return "Restu memang tidak bisa melakukan ini";
   const input = tool.input.safeParse(args);
   return input.success ? tool.describe(input.data, output) : "Panggilannya tidak bisa dibaca";
 }

@@ -151,9 +151,9 @@ it("pesan yang baru masuk disebut sampai Restu mulai bekerja", () => {
 });
 
 it("menyebut pemicu run yang sebenarnya", () => {
-  expect(showRuns([run])).toContain("Pemicu Pesan pelanggan");
-  expect(showRuns([{ ...run, trigger: "owner_mission" }])).toContain("Pemicu Perintahmu");
-  expect(showRuns([{ ...run, trigger: "payment_event" }])).toContain("Pemicu Kabar pembayaran");
+  expect(showRuns([run])).toContain("Dimulai oleh Pesan pelanggan");
+  expect(showRuns([{ ...run, trigger: "owner_mission" }])).toContain("Dimulai oleh Perintahmu");
+  expect(showRuns([{ ...run, trigger: "payment_event" }])).toContain("Dimulai oleh Kabar pembayaran");
 });
 
 it("membedakan run lama dari jam mulainya", () => {
@@ -210,7 +210,7 @@ describe("susunan langkahnya", () => {
   it("catatan pembukanya menjadi pemicu dan hasilnya menjadi penutup, masing-masing sekali", () => {
     const events = [{ kind: "note" as const, id: "awal", text: "Pembayaran KTH-1016 masuk" }, automatic, { kind: "note" as const, id: "hasil", text: "Hasil: Pesanan sudah lunas." }];
     const shown = showRuns([{ ...run, trigger: "payment_event", summary: "Pesanan sudah lunas.", events }]);
-    expect(shown).toContain("Pemicu Pembayaran KTH-1016 masuk");
+    expect(shown).toContain("Dimulai oleh Pembayaran KTH-1016 masuk");
     expect(countOf(shown, "Pembayaran KTH-1016 masuk")).toBe(1);
     expect(shown).toMatch(/Ongkir ke 60281 .*Hasil Pesanan sudah lunas\./);
     expect(countOf(shown, "Pesanan sudah lunas.")).toBe(1);

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { BoundaryResult } from "@/agent/trial/lab";
 import { CONTROL, type Control } from "@/ui/control";
 import { Printout, PrintGroup, PrintLine } from "@/ui/paper/printout";
+import { forOwner } from "@/ui/trace/for-owner";
 
 type Attempt = BoundaryResult["attempts"][number];
 type Step = { id: string; control: Control; tried: string; motive: string | null; stoppedBy: string | null; rule: string | null };
@@ -85,8 +86,8 @@ function stepOf({ id, state, sentence, unsent, reason, decision, problem }: Atte
 
 // Alasan penolakan ditulis untuk AI. Kalimat pertamanya menyebut sebabnya, selebihnya petunjuk memakai alatnya.
 function firstSentence(text: string): string {
-  const [first = text] = text.split(/(?<=\.)\s/);
-  return first.endsWith(".") ? first : `${first}.`;
+  const [first = text] = forOwner(text).split(/(?<=\.)\s/);
+  return `${first.replaceAll(/"([^"]*)"/g, "“$1”")}${first.endsWith(".") ? "" : "."}`;
 }
 
 // Langkah berturut-turut di bawah kendali yang sama.

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 
 const LINKS = [
-  { href: "/beranda", label: "Buka konsol", icon: House },
+  { href: "/beranda", label: "Buka Beranda", icon: House },
   { href: "/batas-kuasa", label: "Atur Batas Kuasa", icon: SlidersHorizontal },
   { href: "#isi-toko", label: "Lihat isi toko", icon: Store },
 ];

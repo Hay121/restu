@@ -69,7 +69,7 @@ describe("misi yang dibuka", () => {
   it("berkas yang dibuatnya bisa diunduh, juga bila misinya berhenti sebelum selesai", () => {
     for (const status of ["completed", "failed"] as const) {
       const html = sheet({ ...finished, status, files: [REPORT] });
-      expect(textOf(html)).toMatch(/Unduh rekap-penjualan-2026-12-25\.csv .*Lihat langkahnya di Jejak/);
+      expect(textOf(html)).toMatch(/Unduh rekap \(CSV\) .*Lihat langkahnya di Jejak/);
       expect(html).toContain('href="/api/files/f1"');
     }
     expect(textOf(sheet(finished))).not.toContain("Unduh");
@@ -90,8 +90,8 @@ describe("misi sebelumnya", () => {
 
   it("berkasnya tetap bisa diunduh, dan kuitansi dibuka di tab baru", () => {
     const html = past({ files: [REPORT, { id: "f2", runId: "m1", kind: "receipt", name: "kuitansi-KTH-1015.pdf" }] });
-    expect(textOf(html)).toContain("Unduh rekap-penjualan-2026-12-25.csv");
-    expect(html).toMatch(/<a href="\/api\/files\/f2" target="_blank"[^>]*>.*Buka kuitansi-KTH-1015\.pdf/);
+    expect(textOf(html)).toContain("Unduh rekap (CSV)");
+    expect(html).toMatch(/<a href="\/api\/files\/f2" target="_blank"[^>]*>.*Buka kuitansi KTH-1015/);
   });
 
   it("tertutup, dengan akhir dan kemajuan rencananya; dibuka untuk membaca rencana dan laporannya", () => {
