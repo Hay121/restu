@@ -7,7 +7,7 @@ import { BeforeDeciding, BlankLines, CardStrip, Quote, Reason } from "./card-par
 // Kartu Restu yang berjajar dengan yang lain. Tombolnya langsung di bawah yang menentukan keputusannya, supaya di ponsel
 // terjangkau tanpa menggulung, dan pertimbangan lengkapnya dilipat di bawahnya. Izin berupa nota rangkap tiga; pertanyaan
 // cukup secarik memo yang pojoknya terlipat, karena tidak ada yang dicap.
-export function LooseCard({ approval, source, badge, problem, actions, children }: Omit<FrameProps, "isLoose" | "isFirst">) {
+export function LooseCard({ approval, source, badge, problem, actions, children }: Omit<FrameProps, "isLoose" | "isFirst" | "amount">) {
   const { card, customerName, policyReason, reason, ruleId } = approval;
   const isMemo = badge === "Perlu jawaban";
   // Kartu dari percakapan selalu diawali riwayat pelanggannya (src/agent/approvals/request.ts).

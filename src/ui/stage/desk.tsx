@@ -79,7 +79,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
       <DeskHead key={customerId} conversation={conversation} act={act} />
       {/* Tombol kartunya menempel di dasar panel, jadi jarak bawah panelnya ikut ditutup. Jarak sampingnya untuk bayangan
           kertas dan garis fokus, yang terpotong di tepi panel. */}
-      <div ref={panel} className="panel-gulung min-h-0 flex-1 px-3.5 pb-4 [--dasar-lekat:-1rem] lg:-mx-1.5 lg:px-1.5" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
+      <div ref={panel} className="panel-gulung min-h-0 flex-1 overflow-x-hidden px-3.5 pb-4 [--dasar-lekat:-1rem] lg:-mx-1.5 lg:px-1.5" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
         <RestuSays {...speechOf({ stage, news, customerName, isLoading, freshId })} stage={stage} customerName={customerName} isLoading={isLoading} />
         <div className="grid grid-cols-1 gap-4">
           {pending.map((approval) => (
@@ -149,7 +149,7 @@ const Calm = ({ isPaused }: { isPaused: boolean }) => (
 function ChatButton({ customerId, customerName, openedId, onOpen }: CardApproval & { openedId: string; onOpen: (customerId: string) => void }) {
   if (!customerId || customerId === openedId) return null;
   return (
-    <button type="button" onClick={() => onOpen(customerId)} className="min-h-11 scroll-mb-44 cursor-pointer text-sm font-bold underline underline-offset-4">
+    <button type="button" onClick={() => onOpen(customerId)} className="min-h-11 scroll-mb-61 cursor-pointer text-sm font-bold underline underline-offset-4">
       Buka percakapan {customerName}
     </button>
   );

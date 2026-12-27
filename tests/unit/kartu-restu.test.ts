@@ -126,6 +126,16 @@ describe("kartu yang menunggu", () => {
     expect(shown).toContain("Eh, tidak jadi deh");
   });
 
+  // Yang tertutup tombol harus digulung dulu, padahal angkanya yang diputuskan.
+  it("jumlahnya menempel tepat di atas tombolnya, dan hanya ditulis sekali", () => {
+    const footOf = (approval: ApprovalView) => textOf(deskMarkup({ approvals: [approval] }).split("sticky bottom-(--dasar-lekat)")[1] ?? "");
+    expect(footOf(pending)).toContain("Total Rp447.000 Rp362.000 Setujui diskon 20% Ubah persennya Tolak");
+    expect(footOf({ ...pending, card: refund })).toContain("Dikembalikan Rp148.000 Kembalikan Rp148.000 Ubah jumlahnya Tolak");
+    expect(footOf({ ...pending, card: { ...pending.card, button: "Buat tagihan", form: null, impact: [{ label: "Tagihan", after: "Rp610.000" }] } })).toContain("Tagihan Rp610.000 Buat tagihan Tolak");
+    expect(show([pending]).split("Rp362.000")).toHaveLength(2);
+    expect(footOf({ ...pending, card: manual })).not.toContain("Status bayar");
+  });
+
   it("refund: tombolnya menyebut jumlah yang akan dikembalikan, dan jumlahnya bisa diubah", () => {
     const shown = show([{ ...pending, card: refund }]);
     for (const text of ["Kembalikan Rp148.000 Ubah jumlahnya Tolak", "Dibayar pelanggan Rp148.000"]) expect(shown).toContain(text);

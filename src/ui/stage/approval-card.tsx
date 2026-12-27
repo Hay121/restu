@@ -9,7 +9,7 @@ import { useAction } from "@/ui/use-action";
 import { forgetDraft } from "@/ui/use-draft";
 import { CardFrame, readerOf, type CardApproval, type CardProps } from "./card-frame";
 import { EditField, isWithinLimit, type NumberForm } from "./edit-field";
-import { DiscountNote, Headline, Impact } from "./impact";
+import { DiscountNote, DiscountTotal, Headline, Impact, ImpactTotal } from "./impact";
 import { RejectForm } from "./reject-form";
 
 const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
@@ -83,11 +83,25 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
     </div>
   );
 
+  const { isLoose } = frame;
+  const amount = !form ? (
+    <ImpactTotal lines={card.impact} isStacked={isLoose} />
+  ) : form.field === "percent" ? (
+    <DiscountTotal form={form} percent={value} isStacked={isLoose} />
+  ) : (
+    <Headline label="Dikembalikan" after={formatRupiah(value)} isStacked={isLoose} />
+  );
+
   return (
-    <CardFrame {...frame} badge="Perlu restu" problem={problem} actions={actions}>
+    <CardFrame {...frame} badge="Perlu restu" problem={problem} amount={isLoose || isRejecting ? null : amount} actions={actions}>
       {card.picture && <SentPicture {...card.picture} />}
-      {form?.field === "percent" ? <DiscountNote form={form} percent={value} isStacked={frame.isLoose} /> : <Impact lines={card.impact} isStacked={frame.isLoose} />}
-      {form?.field === "amount_idr" && <Headline label="Dikembalikan" after={formatRupiah(value)} isStacked={frame.isLoose} />}
+      {form?.field === "percent" ? (
+        <DiscountNote form={form} percent={value}>
+          {isLoose && amount}
+        </DiscountNote>
+      ) : (
+        <Impact lines={card.impact}>{isLoose && amount}</Impact>
+      )}
       {isEditing && form && <EditField form={form} value={value} onChange={change} />}
     </CardFrame>
   );

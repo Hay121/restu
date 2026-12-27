@@ -21,14 +21,20 @@ export type CardProps = {
 // Yang diketik pemilik di kartunya sampai ke model, jadi disebut untuk apa.
 export const readerOf = ({ customerId }: CardApproval) => (customerId ? "Dibaca AI untuk membalas pelanggan." : "Dibaca AI untuk melanjutkan misimu.");
 
-export type FrameProps = Omit<CardProps, "onDecide"> & { badge: Badge; problem: string | null; actions: ReactNode; children: ReactNode };
+export type FrameProps = Omit<CardProps, "onDecide"> & {
+  badge: Badge;
+  problem: string | null;
+  amount?: ReactNode; // Jumlah yang sedang diputuskan. Menempel bersama tombolnya, jadi selalu terbaca saat menekannya.
+  actions: ReactNode;
+  children: ReactNode; // Yang menentukan keputusannya.
+};
 
-// Bagian yang sama di semua Kartu Restu yang menunggu. children: yang menentukan keputusannya.
+// Bagian yang sama di semua Kartu Restu yang menunggu.
 export const CardFrame = ({ isLoose = false, ...props }: FrameProps) => (isLoose ? <LooseCard {...props} /> : <FoldingCard {...props} />);
 
 // Nota rangkap tiga dengan sobekan kuning di atasnya. Atribut name membuat peramban hanya membuka satu kartu: satu layar,
 // satu keputusan.
-function FoldingCard({ approval, isFirst, source, badge, problem, actions, children }: Omit<FrameProps, "isLoose">) {
+function FoldingCard({ approval, isFirst, source, badge, problem, amount, actions, children }: Omit<FrameProps, "isLoose">) {
   const { card, customerName } = approval;
   const frame = useRef<HTMLDetailsElement>(null);
   // Kabar yang datang selagi halamannya dimuat membuat React merakit ulang kartunya, sementara salinan dari server belum
@@ -71,8 +77,10 @@ function FoldingCard({ approval, isFirst, source, badge, problem, actions, child
         </div>
 
         {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. Letak dasarnya
-            ditentukan layar yang memuat kartunya: dasar panel di Panggung Demo, navigasi bawah di konsol. */}
-        <div className="@container sticky bottom-(--dasar-lekat) z-10 border-t-[1.5px] border-garis bg-kertas px-5 pt-3 pb-4 @max-3xs:px-3">
+            ditentukan layar yang memuat kartunya: dasar panel di Panggung Demo, navigasi bawah di konsol. Di layar yang pendek
+            sekali ia tidak menempel, supaya isinya kebagian tempat. */}
+        <div className="@container sticky bottom-(--dasar-lekat) z-10 border-t-[1.5px] border-garis bg-kertas px-5 pt-3 pb-4 @max-3xs:px-3 [@media(max-height:34rem)]:static">
+          {amount && <div className="mb-3 empty:hidden">{amount}</div>}
           <BeforeDeciding {...approval} problem={problem} />
           {actions}
         </div>

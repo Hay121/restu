@@ -33,7 +33,11 @@ export function DecidedCard({ approval, ownerName, isFresh, results = [], isLoos
         <h3 ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold">
           {approval.card.title}
         </h3>
-        {total && <Headline {...total} isStacked={isLoose} />}
+        {total && (
+          <div className="mt-3">
+            <Headline {...total} isStacked={isLoose} />
+          </div>
+        )}
         {hasStamp && (
           <div className="mx-auto my-4 w-fit max-w-full">
             <Stamping isApproved={approval.status !== "rejected"} name={ownerName} time={approval.decidedAt ?? ""} isFresh={isFresh} className="w-66 max-w-[70cqi]" />

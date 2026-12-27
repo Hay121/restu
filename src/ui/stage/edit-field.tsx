@@ -29,7 +29,7 @@ function Percent({ form: { autoMax = 0, max }, value, onChange }: Props<Discount
         step={1}
         scale={(percent) => `${percent}%`}
         upper={{ label: "Diskon", value, text: `${value}%`, spokenText: `${value} persen`, min: 1, isFocused: true, onChange }}
-        className="-mx-7 @max-3xs:-mx-4 [&_input]:scroll-mt-52 [&_input]:scroll-mb-60"
+        className="-mx-7 @max-3xs:-mx-4 [&_input]:scroll-mt-28 [&_input]:scroll-mb-77"
       />
       <div role="group" aria-label="Pilihan cepat" className="mt-3.5 grid grid-flow-col gap-2 empty:hidden">
         {quickPercents(max).map((percent) => (
@@ -75,7 +75,7 @@ function Amount({ form, value, onChange }: Props) {
           aria-invalid={!isWithinLimit(form, value)}
           aria-describedby={id}
           onChange={(event) => onChange(Number(event.target.value.replaceAll(/\D/g, "")))}
-          className="isian mt-1.5 block min-h-13 w-full scroll-mb-52 text-xl font-bold tabular-nums"
+          className="isian mt-1.5 block min-h-13 w-full scroll-mb-69 text-xl font-bold tabular-nums"
         />
       </label>
       <p id={id} className="mt-1 text-sm text-tinta-2">

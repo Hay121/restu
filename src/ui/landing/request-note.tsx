@@ -2,7 +2,7 @@ import { Hourglass, MoveHorizontal, RotateCcw, Stamp } from "lucide-react";
 import { useEffect, useRef, type RefObject } from "react";
 import { CarbonCopies, TearStrip } from "@/ui/paper/slip";
 import { Ruler } from "@/ui/ruler";
-import { DiscountNote } from "@/ui/stage/impact";
+import { DiscountNote, DiscountTotal } from "@/ui/stage/impact";
 import { StampMark } from "@/ui/stamp/stamp-mark";
 import { FORM, ORDER_CODE, OWNER, verdictOf, type Play } from "./story";
 import { HIT_AT_MS } from "./use-play";
@@ -58,9 +58,11 @@ export function RequestNote({ play, isReplay, stampRef, onPercent, onDecide, onR
         <h3 ref={title} tabIndex={-1} className="text-lg leading-snug font-bold">
           Beri diskon {percent}% untuk pesanan <span className="whitespace-nowrap">{ORDER_CODE}</span>
         </h3>
-        {/* Di laptop yang sangat pendek, marginnya mengalah supaya tombolnya kelihatan. Bila hurufnya dibesarkan dua kali di ponsel, angkanya turun ke baris sendiri. */}
-        <div className="xl:[@media(max-height:43rem)]:[&>p]:hidden @max-[13rem]:[&_dd]:ml-auto @max-[13rem]:[&_dl]:flex-wrap @max-[13rem]:[&_dl>div]:flex-wrap @max-[13rem]:[&_dl>div>dt]:basis-full">
-          <DiscountNote form={FORM} percent={percent} />
+        {/* Di laptop yang sangat pendek, marginnya mengalah supaya tombolnya kelihatan. */}
+        <div className="xl:[@media(max-height:43rem)]:[&>p]:hidden">
+          <DiscountNote form={FORM} percent={percent}>
+            <DiscountTotal form={FORM} percent={percent} />
+          </DiscountNote>
         </div>
         {/* Tingginya tetap, jadi kertasnya tidak berubah saat tombolnya diganti cap. */}
         <div className="flex min-h-52 flex-col justify-between xl:[@media(max-height:47rem)]:min-h-48">
