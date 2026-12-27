@@ -1,9 +1,10 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { POST } from "@/app/api/demo/simulate/route";
 import { POST as playStep } from "@/app/api/demo/step/route";
 import { agentRuns, customers, messages, orders, payments, shipments } from "@/db/schema";
+import { findSimulatedBill } from "@/domain/payments/simulate";
 import { env } from "@/lib/env";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
 import { freshStore } from "./agent-helpers";
@@ -46,6 +47,28 @@ it("yang ditekan dua kali tidak memulai pekerjaan kedua", async () => {
   await press();
   expect(scheduled).toHaveBeenCalledTimes(1);
   expect(await inStore((tx) => tx.$count(agentRuns))).toBe(1);
+});
+
+describe("nota di halaman bayar", () => {
+  const read = () => inStore((tx) => findSimulatedBill(tx, ref));
+
+  it("menyebut barang, potongan, dan ongkir yang jumlahnya sama dengan tagihannya", async () => {
+    const bill = await read();
+    expect(bill).toMatchObject({ status: "pending", orderCode: "KTH-1012", storeName: "Kopi Tepi Hujan" });
+    const { goods = [], discountIdr = 0, shippingCostIdr = 0, amountIdr } = bill ?? {};
+    expect(goods.length).toBeGreaterThan(0);
+    expect(goods.reduce((sum, { totalIdr }) => sum + totalIdr, 0) - discountIdr + shippingCostIdr).toBe(amountIdr);
+  });
+
+  it("tidak menyebut isi pesanan yang berubah sesudah tagihannya dibuat", async () => {
+    const before = await read();
+    await inStore((tx) => tx.update(orders).set({ shippingCostIdr: sql`${orders.shippingCostIdr} + 5000`, totalIdr: sql`${orders.totalIdr} + 5000` }).where(eq(orders.code, "KTH-1012")));
+    expect(await read()).toMatchObject({ amountIdr: before?.amountIdr, goods: [], discountIdr: 0, shippingCostIdr: 0, delivery: null });
+  });
+
+  it("tagihan yang tidak dikenal tidak punya nota", async () => {
+    expect(await inStore((tx) => findSimulatedBill(tx, "tidak-ada"))).toBeNull();
+  });
 });
 
 describe("tombol Alat demo di panggung", () => {
