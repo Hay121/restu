@@ -23,10 +23,10 @@ export function useGuide(steps: GuideStep[], done: number[], onPick: (step: Guid
   };
 }
 
-// Yang sedang terjadi pada sebuah langkah: Restu bekerja, menunggu pemilik, atau belum apa-apa. Perintah pemilik tidak punya
-// percakapan, jadi dibaca dari misinya.
-export function phaseOf({ activity, runs }: Pick<StageView, "activity" | "runs">, step: GuideStep | undefined): Phase {
-  if (step?.customer) return activity === "working" || activity === "waiting" ? activity : "idle";
+// Yang sedang terjadi pada sebuah langkah: Restu bekerja, menunggu pemilik, atau belum apa-apa. activity milik percakapan
+// yang sedang dibuka, jadi hanya berlaku untuk langkah pelanggan itu. Perintah pemilik dibaca dari misinya.
+export function phaseOf({ activity, runs }: Pick<StageView, "activity" | "runs">, step: GuideStep | undefined, customerName: string): Phase {
+  if (step?.customer) return step.customer === customerName && (activity === "working" || activity === "waiting") ? activity : "idle";
   const mission = step && runs.find(({ trigger, finishedAt }) => trigger === "owner_mission" && finishedAt === null);
   if (!mission) return "idle";
   return mission.status === "running" ? "working" : "waiting";

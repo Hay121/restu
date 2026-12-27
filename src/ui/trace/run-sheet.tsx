@@ -41,8 +41,8 @@ export function RunSheet({ run, isTechnical, delays, pinned, sheetRef, headRef }
 }
 
 // Yang diam di tepi atas panel. Kertasnya digambar lagi di sini, karena langkahnya lewat di baliknya.
-const Pinned = ({ children }: { children: ReactNode }) => (
-  <div className="sticky top-0 z-10 -mx-9 -mt-3">
+export const Pinned = ({ children, className = "z-10" }: { children: ReactNode; className?: string }) => (
+  <div className={`sticky top-0 -mx-9 -mt-3 ${className}`}>
     <div className="kertas-sambung py-3 shadow-[0_8px_8px_-6px_rgb(12_42_38/0.35)]">{children}</div>
   </div>
 );

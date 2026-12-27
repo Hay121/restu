@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
+import type { StageView } from "@/agent/trace/stage";
 import { TracePanel } from "@/ui/stage/trace-panel";
 import { RunSheet } from "@/ui/trace/run-sheet";
 import { RunSteps } from "@/ui/trace/steps";
@@ -13,7 +14,9 @@ const run: Trace = {
   id: "r1", trigger: "customer_message", goal: "Menjawab pesan Yoga", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
   startedAt: "2026-12-24T05:00:00.000Z", finishedAt: "2026-12-24T05:00:04.000Z", models: ["uji"], tokens: 0, files: [], events: [],
 };
-const showRuns = (runs: Trace[], isLoading = false) => textOf(markupOf(TracePanel, { runs, isLoading }));
+const panelMarkup = (runs: Trace[], stage: { activity?: StageView["activity"]; sender?: "customer" | "agent"; isLoading?: boolean } = {}) =>
+  markupOf(TracePanel, { runs, activity: stage.activity ?? "idle", chat: stage.sender ? [{ sender: stage.sender }] : [], isLoading: stage.isLoading ?? false });
+const showRuns = (runs: Trace[], isLoading = false) => textOf(panelMarkup(runs, { isLoading }));
 const show = (change: Partial<ToolEvent>) => showRuns([{ ...run, events: [{ ...event, ...change }] }]);
 const showDesk = (change: Partial<Trace> | null, isLoading = false) =>
   showStage({ customerId: "yoga", runs: change ? [{ ...run, ...change }] : [] }, { customerName: "Yoga", isLoading });
@@ -118,7 +121,18 @@ it("tidak menampilkan pesan teknis saat isian dari AI salah", () => {
 it("menyebut sebab run yang gagal, dan tidak menyisakan kotak rencana yang kosong", () => {
   const failed = { ...run, status: "failed" as const, error: "jatah AI hari ini sudah habis" };
   expect(showRuns([failed])).toContain("jatah AI hari ini sudah habis");
-  expect(markupOf(TracePanel, { runs: [failed], isLoading: false })).not.toContain("Rencana");
+  expect(panelMarkup([failed])).not.toContain("Rencana");
+});
+
+// Restu menunggu pesan susulan beberapa detik. Selama itu layarnya tidak boleh berkata belum ada yang dikerjakan.
+it("pesan yang baru masuk disebut sampai Restu mulai bekerja", () => {
+  const showNew = (runs: Trace[], sender: "customer" | "agent" = "customer", activity: StageView["activity"] = "working") => textOf(panelMarkup(runs, { activity, sender }));
+  expect(showNew([])).toMatch(/Pesan baru masuk Restu menunggu beberapa detik, siapa tahu masih ada susulannya\. .*Perlu restu/);
+  expect(showNew([])).not.toContain("Belum ada yang dikerjakan");
+  expect(showNew([run])).toMatch(/Pesan baru masuk .*Menjawab pesan Yoga/);
+  expect(showNew([{ ...run, status: "running", finishedAt: null }])).not.toContain("Pesan baru masuk");
+  expect(showNew([run], "agent"), "misalnya pembayaran yang baru masuk").not.toContain("Pesan baru masuk");
+  expect(showNew([run], "customer", "idle"), "misalnya selama dijeda").not.toContain("Pesan baru masuk");
 });
 
 it("menyebut pemicu run yang sebenarnya", () => {
@@ -169,7 +183,7 @@ describe("susunan langkahnya", () => {
     const runs = [{ ...run, status: "waiting_approval" as const, finishedAt: null, events: [automatic, { ...automatic, id: "p2", label: "Cari produk" }, pending] }];
     expect(countOf(showRuns(runs), "Otomatis")).toBe(1);
     expect(countOf(showRuns(runs), "Perlu restu")).toBe(1);
-    for (const label of ["Cek ongkir", "Cari produk", "Beri diskon"]) expect(markupOf(TracePanel, { runs, isLoading: false })).toMatch(new RegExp(`<h4[^>]*>${label}</h4>`));
+    for (const label of ["Cek ongkir", "Cari produk", "Beri diskon"]) expect(panelMarkup(runs)).toMatch(new RegExp(`<h4[^>]*>${label}</h4>`));
   });
 
   it("pembaruan rencana cukup terlihat di daftar centangnya, kecuali di tampilan teknis", () => {
@@ -196,7 +210,7 @@ describe("susunan langkahnya", () => {
 
   it("langkah rencana yang tertahan disebut menunggu restumu, bukan sedang dikerjakan", () => {
     const plan = [{ title: "Tentukan diskonnya", status: "in_progress" as const }];
-    const planMarkup = (status: Trace["status"]) => markupOf(TracePanel, { runs: [{ ...run, status, plan, finishedAt: null }], isLoading: false });
+    const planMarkup = (status: Trace["status"]) => panelMarkup([{ ...run, status, plan, finishedAt: null }]);
     expect(planMarkup("waiting_approval")).toContain('aria-label="menunggu restumu"');
     expect(planMarkup("running")).toContain('aria-label="sedang dikerjakan"');
   });

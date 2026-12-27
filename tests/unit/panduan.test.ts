@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { StageView } from "@/agent/trace/stage";
-import { GUIDE } from "@/domain/demo/scenarios";
+import { GUIDE, type GuideStep } from "@/domain/demo/scenarios";
 import { Guide as Ticket } from "@/ui/stage/guide";
 import { phaseOf, useGuide } from "@/ui/stage/use-guide";
 import { openScreen } from "./live-view";
@@ -133,12 +133,19 @@ describe("yang sedang terjadi pada langkah yang dicoba", () => {
   const mission = GUIDE.find(({ customer }) => !customer);
   const run = { trigger: "owner_mission", status: "running", finishedAt: null } as StageView["runs"][number];
 
+  const seenBy = (step: GuideStep | undefined, change: Partial<StageView>, customerName = "Sari Wulandari") => phaseOf({ ...calmStage, ...change }, step, customerName);
+
   it("mengikuti percakapan yang dibuka, atau misinya bila langkahnya perintah pemilik", () => {
-    expect(phaseOf({ ...calmStage, activity: "working" }, chat)).toBe("working");
-    expect(phaseOf({ ...calmStage, activity: "working" }, mission)).toBe("idle");
-    expect(phaseOf({ ...calmStage, runs: [run] }, mission)).toBe("working");
-    expect(phaseOf({ ...calmStage, runs: [{ ...run, status: "waiting_approval" }] }, mission)).toBe("waiting");
-    expect(phaseOf({ ...calmStage, runs: [{ ...run, status: "completed", finishedAt: "2026-12-27T07:00:00.000Z" }] }, mission)).toBe("idle");
-    expect(phaseOf(calmStage, undefined)).toBe("idle");
+    expect(seenBy(chat, { activity: "working" })).toBe("working");
+    expect(seenBy(mission, { activity: "working" })).toBe("idle");
+    expect(seenBy(mission, { runs: [run] })).toBe("working");
+    expect(seenBy(mission, { runs: [{ ...run, status: "waiting_approval" }] })).toBe("waiting");
+    expect(seenBy(mission, { runs: [{ ...run, status: "completed", finishedAt: "2026-12-27T07:00:00.000Z" }] })).toBe("idle");
+    expect(seenBy(undefined, {})).toBe("idle");
+  });
+
+  it("urusan pelanggan lain yang sedang dibuka tidak dianggap urusan langkahnya", () => {
+    expect(seenBy(chat, { activity: "waiting" }, "Dimas Aryo")).toBe("idle");
+    expect(seenBy(chat, { activity: "working" }, "Dimas Aryo")).toBe("idle");
   });
 });

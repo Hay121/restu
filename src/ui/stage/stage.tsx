@@ -49,7 +49,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
   const commandButton = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
 
-  const { customerId, agent, conversation, chat, runs, contents } = stage;
+  const { customerId, agent, conversation, chat, contents } = stage;
   const { customers } = contents;
   const customerName = customers.find((customer) => customer.id === customerId)?.name ?? "";
   const draft = drafts[customerId] ?? EMPTY;
@@ -137,7 +137,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         mission={{ templates: missions, text: command, onText: setCommand, sendRef: commandButton }}
       />
     ),
-    trace: <TracePanel runs={runs} isLoading={isLoading} />,
+    trace: <TracePanel {...stage} isLoading={isLoading} />,
   };
 
   return (
@@ -149,7 +149,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         <div className={`${WIDTH} flex min-h-0 flex-1 flex-col lg:pb-5`}>
           <div className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-2 pt-2 pb-2 max-lg:-mx-1.5 lg:flex-nowrap lg:gap-3 lg:pt-3 lg:pb-1.5">
             <div className="max-lg:-mr-2 max-lg:[&_span]:sr-only">{header}</div>
-            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} phase={phaseOf(stage, offer.step)} ownerName={ownerName} />
+            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} phase={phaseOf(stage, offer.step, customerName)} ownerName={ownerName} />
             <AgentSwitch agent={agent} act={act} className="max-lg:flex-1 lg:shrink-0" />
             <Link href="/beranda" className="tombol tombol-polos tombol-kecil shrink-0 max-xl:hidden">
               Buka konsol
