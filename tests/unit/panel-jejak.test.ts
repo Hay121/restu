@@ -133,6 +133,12 @@ it("menyebut sebab run yang gagal, dan tidak menyisakan kotak rencana yang koson
   expect(panelMarkup([failed])).not.toContain("Rencana");
 });
 
+it("pesan yang masuk selama Restu dijeda disebut ditahan, di atas pekerjaan yang lama", () => {
+  const show = (isHeld: boolean) => textOf(markupOf(TracePanel, { runs: [run], activity: "idle", chat: [{ sender: "customer" }], isLoading: false, isHeld }));
+  expect(show(true)).toMatch(/Pesan baru ditahan Restu sedang dijeda\. Pesannya dikerjakan begitu kamu menyalakannya lagi\. .*Menjawab pesan Yoga/);
+  expect(show(false)).not.toContain("ditahan");
+});
+
 // Restu menunggu pesan susulan beberapa detik. Selama itu layarnya tidak boleh berkata belum ada yang dikerjakan.
 it("pesan yang baru masuk disebut sampai Restu mulai bekerja", () => {
   const showNew = (runs: Trace[], sender: "customer" | "agent" = "customer", activity: StageView["activity"] = "working") => textOf(panelMarkup(runs, { activity, sender }));

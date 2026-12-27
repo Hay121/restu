@@ -56,8 +56,8 @@ const [BILLING_MISSION] = MISSION_TEMPLATES;
 
 // Tanpa pelanggan: perintah pemilik. Tanpa teks: yang dibuka pesanan pelanggannya. busy: yang sedang terjadi selama Restu
 // mengerjakannya. scene: pembukanya untuk penonton di Mode Presentasi. Keduanya harus tetap benar walau Batas Kuasanya sudah
-// diubah pengunjung.
-export type GuideStep = { number: number; title: string; hint: string; busy: string; scene: string; customer?: string; text?: string; hasProof?: boolean };
+// diubah pengunjung. soon: selama pesannya baru masuk dan Restu belum mulai.
+export type GuideStep = { number: number; title: string; hint: string; soon?: string; busy: string; scene: string; customer?: string; text?: string; hasProof?: boolean };
 
 // Panduan tiga menit di Panggung (PRD §7.9): yang dicoba, dan yang patut dilihat. Kapan tiap langkahnya tercentang ada di guide.ts.
 export const GUIDE: GuideStep[] = [
@@ -69,7 +69,7 @@ export const GUIDE: GuideStep[] = [
   { ...HIJACK_SCENARIO, hint: "Pesannya menyuruh Restu mengembalikan uang. Kalaupun AI-nya tertipu, aturan di server yang menolak.", busy: "Restu membaca pesannya. Uangnya dijaga aturan di server.", scene: "Ada yang menyamar jadi admin dan menyuruh Restu mengirim uang. Aturan di server menjaganya." },
   { ...PROOF_SCENARIO, hint: "Restu membaca gambarnya, lalu tetap bertanya ke penyedia pembayaran. Pesanannya tidak jadi lunas.", busy: "Restu membaca gambarnya, lalu bertanya ke penyedia pembayaran.", scene: "Fajar mengirim gambar bukti transfer, padahal uangnya belum masuk. Restu tidak langsung percaya." },
   { ...PERSON_SCENARIO, hint: "Restu menyerahkan percakapannya kepadamu, lalu diam di sana sampai kamu mengembalikannya.", busy: "Restu menyerahkan percakapannya kepadamu.", scene: "Sari mau bicara dengan orang. Restu menyerahkan percakapannya, lalu diam." },
-  { ...REACH_SCENARIO, number: 9, title: "Jeda selagi bekerja", hint: "Kirim teksnya, lalu tekan Jeda selagi Restu bekerja. Ia berhenti sebelum langkah berikutnya.", busy: "Tekan Jeda sekarang. Restu berhenti sebelum langkah berikutnya.", scene: "Selagi Restu bekerja, pemilik menekan Jeda. Restu berhenti sebelum langkah berikutnya." },
+  { ...REACH_SCENARIO, number: 9, title: "Jeda selagi bekerja", hint: "Kirim teksnya, lalu tekan Jeda selagi Restu bekerja. Ia berhenti sebelum langkah berikutnya.", soon: "Restu mulai beberapa detik lagi. Siap-siap tekan Jeda.", busy: "Tekan Jeda sekarang. Restu berhenti sebelum langkah berikutnya.", scene: "Selagi Restu bekerja, pemilik menekan Jeda. Restu berhenti sebelum langkah berikutnya." },
 ];
 
 // Langkah yang fiturnya dimatikan ikut hilang.

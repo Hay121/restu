@@ -15,7 +15,7 @@ import { StageMenu } from "./stage-menu";
 import { StoreLists } from "./store-lists";
 import { StoreStrip } from "./store-strip";
 import { TracePanel } from "./trace-panel";
-import { phaseOf, useGuide } from "./use-guide";
+import { obstacleOf, phaseOf, useGuide } from "./use-guide";
 import { useStage } from "./use-stage";
 
 type Props = {
@@ -77,8 +77,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
     });
   }
 
-  const offer = useGuide(guide, stage.guideDone, prepare);
-  const phase = phaseOf(stage, offer.step, customerName);
+  const offer = useGuide(guide, stage.guideDone, prepare, (step) => phaseOf(stage, step, customerName, isLoading));
   // Contoh pesan untuk pelanggan ini, selama ada langkahnya yang belum dicoba.
   const example = guide.find(({ number, customer, text }) => customer === customerName && text && !stage.guideDone.includes(number));
 
@@ -139,7 +138,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         mission={{ templates: missions, text: command, onText: setCommand, sendRef: commandButton }}
       />
     ),
-    trace: <TracePanel {...stage} isLoading={isLoading} />,
+    trace: <TracePanel {...stage} isLoading={isLoading} isHeld={agent.isPaused && stage.activity === "idle" && conversation?.isTakenOver === false && !conversation.isBlocked && conversation.unanswered.length > 0} />,
   };
 
   return (
@@ -151,7 +150,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         <div className={`${WIDTH} flex min-h-0 flex-1 flex-col lg:pb-5`}>
           <div className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-2 pt-2 pb-2 max-lg:-mx-1.5 lg:flex-nowrap lg:gap-3 lg:pt-3 lg:pb-1.5">
             <div className="max-lg:-mr-2 max-lg:[&_span]:sr-only">{header}</div>
-            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} phase={phase} ownerName={ownerName} />
+            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} obstacle={obstacleOf(stage, offer.step, customerName)} ownerName={ownerName} />
             <AgentSwitch agent={agent} act={act} className="max-lg:flex-1 lg:shrink-0" />
             <Link href="/beranda" className="tombol tombol-polos tombol-kecil shrink-0 max-xl:hidden">
               Buka konsol
@@ -164,7 +163,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
             tab={tab}
             onTab={openTab}
             countsFrom={`${customerId}-${isLoading}`}
-            caption={isPresenting ? captionOf(stage, offer.isPicked && phase === "idle" ? offer.step : undefined) : null}
+            caption={isPresenting ? captionOf(stage, offer.isPicked && offer.phase === "idle" ? offer.step : undefined) : null}
             onAnswer={(id) => {
               if (id) open(id);
               openTab("desk");

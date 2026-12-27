@@ -13,7 +13,7 @@ type Props = {
   offer: GuideOffer;
   isPresenting?: boolean;
   isShared?: boolean;
-  phase?: Phase; // Yang sedang terjadi pada langkah yang ditawarkan.
+  obstacle?: string | null; // Yang harus dibereskan dulu sebelum langkahnya bisa jalan.
   ownerName?: string; // Wajah untuk langkah yang dikerjakan sebagai pemilik.
 };
 
@@ -21,7 +21,7 @@ const LINK = "font-bold underline decoration-[1.5px] underline-offset-4";
 
 // Panduan tiga menit (PRD §7.9) sebagai karcis: hitungannya di sobekannya, lalu satu langkah saja, yaitu yang dipilih
 // pengunjung atau yang berikutnya. Semua langkahnya ada di daftar periksa. Sobekannya pindah ke atas saat hurufnya dibesarkan.
-export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, isPresenting = false, isShared = false, phase = "idle", ownerName = "" }: Props) {
+export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, pick }, isPresenting = false, isShared = false, obstacle = null, ownerName = "" }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const count = steps.filter(({ number }) => done.includes(number)).length;
   const progress = `${count} dari ${steps.length} langkah selesai`;
@@ -33,9 +33,11 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
         onClick={() => dialog.current?.showModal()}
         className="relative flex shrink-0 cursor-pointer items-center gap-x-2.5 border-r-2 border-dashed border-meja px-3.5 font-extrabold -outline-offset-3 before:absolute before:-top-1.5 before:-right-[7px] before:size-3 before:rounded-full before:bg-meja after:absolute after:-right-[7px] after:-bottom-1.5 after:size-3 after:rounded-full after:bg-meja hover:bg-air max-sm:flex-col max-sm:justify-center max-sm:px-3 max-sm:leading-tight lg:px-4 @max-2xs:basis-full @max-2xs:border-r-0 @max-2xs:border-b-2 @max-2xs:py-2 @max-2xs:before:hidden @max-2xs:after:hidden"
       >
-        Panduan{" "}
-        <span aria-hidden className="flex items-center gap-0.5 font-bold tabular-nums">
-          {count}/{steps.length} <ChevronDown size={17} strokeWidth={2.6} />
+        <span className="flex items-center gap-0.5">
+          Panduan <ChevronDown size={17} strokeWidth={2.6} aria-hidden />
+        </span>{" "}
+        <span aria-hidden className="tabular-nums max-sm:text-sm">
+          {count}/{steps.length} selesai
         </span>
         <span className="sr-only">{progress}</span>
       </button>
@@ -51,7 +53,7 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
                   Langkah {justDone} selesai.
                 </strong>{" "}
                 <span className={isPresenting ? "max-lg:sr-only" : ""}>
-                  <span className="max-sm:sr-only">Berikutnya:</span> {step.number}. {step.title}.
+                  Berikutnya: {step.number}. {step.title}.
                 </span>
               </>
             ) : step ? (
@@ -59,7 +61,7 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
                 <strong className={`font-extrabold ${isPicked && !isPresenting ? "max-sm:hidden" : ""}`}>
                   {step.number}. {step.title}.
                 </strong>{" "}
-                <span className={isPresenting ? "max-lg:sr-only" : isPicked ? "" : "max-sm:hidden"}>{sentenceOf(step, isPicked, phase)}</span>
+                <span className={isPresenting ? "max-lg:sr-only" : isPicked ? "" : "max-sm:hidden"}>{(isPicked && phase === "idle" && obstacle) || sentenceOf(step, isPicked, phase)}</span>
               </>
             ) : isShared ? (
               <>
@@ -85,7 +87,7 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
           </p>
           <span aria-hidden className="mt-1.5 flex max-w-96 gap-1">
             {steps.map(({ number }) => (
-              <span key={number} className={`h-[5px] flex-1 rounded-full ${number === justDone ? "motion-safe:animate-pesan" : ""} ${done.includes(number) ? "bg-tinta" : number === step?.number ? "bg-meja" : "bg-garis"}`} />
+              <span key={number} className={`flex-1 rounded-full ${number === step?.number ? "-my-[2px] h-[9px]" : "h-[5px]"} ${number === justDone ? "motion-safe:animate-pesan" : ""} ${done.includes(number) ? "bg-tinta" : number === step?.number ? "bg-meja" : "bg-garis"}`} />
             ))}
           </span>
         </div>
@@ -107,7 +109,8 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
 
 // Mula-mula yang harus dilakukan, yaitu kalimat pertama petunjuknya. Lalu yang sedang dikerjakan Restu. Sisa petunjuknya baru
 // berguna begitu Restu berhenti dan menunggu.
-function sentenceOf({ hint, busy }: GuideStep, isPicked: boolean, phase: Phase): string {
+function sentenceOf({ hint, busy, soon }: GuideStep, isPicked: boolean, phase: Phase): string {
+  if (isPicked && phase === "arriving") return soon ?? "Pesannya sudah masuk. Restu mulai beberapa detik lagi.";
   if (isPicked && phase === "working") return busy;
   const [first = hint, ...rest] = hint.split(/(?<=\.) /);
   return phase === "waiting" && rest.length > 0 ? rest.join(" ") : first;

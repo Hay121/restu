@@ -5,22 +5,20 @@ import { useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { formatClock } from "@/lib/time";
 import { Printout } from "@/ui/paper/printout";
-import { ArrivingNote, BlankTrace, LoadingTrace } from "@/ui/trace/blank";
+import { ArrivingNote, BlankTrace, HeldNote, LoadingTrace } from "@/ui/trace/blank";
 import { TraceHead } from "@/ui/trace/head";
 import { RUN_STATUS, titleOf } from "@/ui/trace/run";
 import { RunSheet } from "@/ui/trace/run-sheet";
 import { useFollowedPanel } from "@/ui/trace/use-followed-panel";
 import { usePrinting } from "@/ui/trace/use-printing";
+import { isArriving } from "./use-guide";
 
-type Props = Pick<StageView, "runs" | "activity"> & { chat: Pick<StageView["chat"][number], "sender">[]; isLoading: boolean };
-
-// Pesan pelanggan yang sudah masuk, tetapi run-nya belum mulai.
-const isArriving = ({ runs, activity, chat }: Omit<Props, "isLoading">) =>
-  activity === "working" && chat.at(-1)?.sender === "customer" && !runs.some(({ status }) => status === "running");
+// isHeld: ada pesan yang belum terjawab, tetapi Restu sedang dijeda.
+type Props = Pick<StageView, "runs" | "activity"> & { chat: Pick<StageView["chat"][number], "sender">[]; isLoading: boolean; isHeld?: boolean };
 
 // Jejak: apa yang dilakukan agen, alasannya, dan keputusan mesin kebijakan untuk tiap langkah. Wujudnya satu kertas sambung,
 // dengan pekerjaan terbaru di atas dan yang lama terlipat di bawah garis sobeknya.
-export function TracePanel({ runs, activity, chat, isLoading }: Props) {
+export function TracePanel({ runs, activity, chat, isLoading, isHeld = false }: Props) {
   const [isTechnical, setTechnical] = useState(false);
   const [latest, ...earlier] = runs;
   const hasNewMessage = isArriving({ runs, activity, chat });
@@ -34,6 +32,7 @@ export function TracePanel({ runs, activity, chat, isLoading }: Props) {
         <div ref={panel} className="panel-gulung h-full overflow-x-hidden bg-arsip shadow-kertas" tabIndex={0} role="group" aria-label="Langkah agen">
           <Printout className="min-h-full w-[100cqw] shadow-none!">
             {hasNewMessage && <ArrivingNote />}
+            {isHeld && <HeldNote />}
             {latest && <RunSheet key={latest.id} run={latest} isTechnical={isTechnical} delays={delays} pinned={isHeadTall ? "progress" : "head"} sheetRef={newest} headRef={head} />}
             {!latest && (isLoading ? <LoadingTrace /> : <BlankTrace isArriving={hasNewMessage} />)}
             {earlier.map((run) => (

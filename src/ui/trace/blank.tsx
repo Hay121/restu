@@ -41,6 +41,14 @@ export const ArrivingNote = () => (
   </Pinned>
 );
 
+// Pesan yang masuk selama Restu dijeda. Tanpa ini pekerjaan lama di bawahnya terbaca sebagai jawabannya.
+export const HeldNote = () => (
+  <div role="status" className={`-mx-2 mb-4 border-l-[5px] bg-kertas px-3 py-2.5 text-sm shadow-kertas ${CONTROL.manual.rail}`}>
+    <ControlMark control="manual" label="Pesan baru ditahan" />
+    <p className="mt-1">Restu sedang dijeda. Pesannya dikerjakan begitu kamu menyalakannya lagi.</p>
+  </div>
+);
+
 export const LoadingTrace = () => (
   <div>
     <p className="font-semibold">Membuka Jejak…</p>
