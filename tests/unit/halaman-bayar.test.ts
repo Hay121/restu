@@ -52,6 +52,7 @@ describe("tagihan yang sudah selesai", () => {
     expect(textOf(html)).toMatch(/Rp ?371\.250/);
     expect(html).toContain('href="/demo"');
     expect(html).not.toMatch(/<form|Kode QR contoh/);
+    expect(textOf(html)).toContain("Kembali ke Panggung Demo Kabar berikutnya menyusul di obrolan.");
   });
 
   it("diganti atau dibatalkan: tidak bisa dibayar, dan tidak disebut lunas", () => {

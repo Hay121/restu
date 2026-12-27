@@ -5,6 +5,7 @@ import { QuietChat, StoreEmblem } from "@/ui/art/scenes";
 import { Avatar } from "@/ui/avatar";
 import { Composer, type ComposerProps } from "./composer";
 import { ChatMessage, CustomerMessage, ExampleMessage, Typing } from "./message";
+import { hasReceipt } from "./message-links";
 import { FixedRole, QuickRoles, RolePicker, type Role } from "./role";
 
 type Props = ComposerProps & {
@@ -26,6 +27,7 @@ type Props = ComposerProps & {
 // dilepas dan obrolannya memenuhi layar: kepala tokonya di kiri, dan siapa kamu di kanan.
 export function Phone({ storeName, chat, isTakenOver, isPaused, activity, isLoading, isSlow, outgoing = null, emptyHint = "Tulis pesanmu seperti di aplikasi chat.", example, role, isReplay = false, ...composer }: Props) {
   const { customerName, draft } = composer;
+  const lastReceipt = chat.findLastIndex(({ sender, text }) => sender !== "customer" && hasReceipt(text));
   return (
     <section aria-label={`Ponsel ${customerName}`} className="@container flex h-full min-h-0 flex-col">
       <div className="flex min-h-13 items-center justify-between gap-2 max-lg:hidden">
@@ -64,7 +66,7 @@ export function Phone({ storeName, chat, isTakenOver, isPaused, activity, isLoad
             ) : (
               <div className="flex shrink-0 flex-col px-3 py-3 text-[0.9375rem] leading-snug">
                 {chat.map((message, index) => (
-                  <ChatMessage key={message.id} {...message} isFirst={message.sender !== chat[index - 1]?.sender} />
+                  <ChatMessage key={message.id} {...message} isFirst={message.sender !== chat[index - 1]?.sender} isPaid={index < lastReceipt} />
                 ))}
                 {outgoing !== null && <CustomerMessage text={outgoing} isFirst={chat.at(-1)?.sender !== "customer"} />}
                 {(activity === "working" || activity === "stopping") && <Typing activity={activity} isSlow={isSlow} />}

@@ -15,15 +15,15 @@ export function PaySheet({ bill, providerRef }: { bill: Bill; providerRef: strin
   const isPending = bill.status === "pending";
   return (
     <main className="grow">
-      <p className="flex items-center justify-center gap-2.5 bg-tinta px-4 py-3 text-center text-lg leading-snug font-extrabold text-kertas">
+      <p className="flex items-center justify-center gap-2 bg-tinta px-3 py-3 text-center text-[0.9375rem] leading-snug max-[23.5rem]:gap-1.5 max-[23.5rem]:px-2 max-[23.5rem]:text-sm font-extrabold text-kertas sm:text-lg">
         <FlaskConical size={22} strokeWidth={2} className="shrink-0" aria-hidden /> SIMULASI — bukan pembayaran sungguhan
       </p>
-      <div className={`mx-auto w-full px-4 pt-7 pb-16 ${isPending ? "max-w-md md:grid md:max-w-4xl md:grid-cols-[1.15fr_1fr] md:items-start md:gap-9" : "max-w-md"}`}>
-        <div>
+      <div className="mx-auto w-full max-w-md px-4 pt-5 pb-16 md:grid md:max-w-4xl md:grid-cols-[1.15fr_1fr] md:items-start md:gap-9 md:pt-7">
+        <div className="min-w-0">
           <div className="flex items-center gap-3">
             <StoreEmblem className="size-14 shrink-0" />
             <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold">Tagihan {bill.storeName}</h1>
+              <h1 className="text-xl leading-tight font-extrabold sm:text-2xl">Tagihan {bill.storeName}</h1>
               <p className="font-semibold">Pesanan {bill.orderCode}</p>
             </div>
           </div>
@@ -37,7 +37,7 @@ export function PaySheet({ bill, providerRef }: { bill: Bill; providerRef: strin
 
 function Receipt({ goods, discountPct, discountIdr, shippingCostIdr, delivery, amountIdr, status }: Bill) {
   return (
-    <div className="mt-5 bayang-kertas">
+    <div className="mt-4 bayang-kertas md:mt-5">
       <div className="@container tepi-nota bg-salinan px-5 pt-3 pb-9">
         {goods.length > 0 && (
           <Ledger className="border-t-0! [&>div]:border-tinta/20">
@@ -46,7 +46,7 @@ function Receipt({ goods, discountPct, discountIdr, shippingCostIdr, delivery, a
                 key={`${name} ${note}`}
                 label={
                   <span className="flex items-center gap-3">
-                    <ProductArt name={name} className="size-12 shrink-0" />
+                    <ProductArt name={name} className="size-[48px] shrink-0" />
                     <span className="min-w-0">
                       <span className="block text-base font-bold text-balance">
                         {qty} {name}
@@ -67,9 +67,9 @@ function Receipt({ goods, discountPct, discountIdr, shippingCostIdr, delivery, a
             )}
           </Ledger>
         )}
-        <p className="mt-4 flex items-baseline justify-between gap-3">
+        <p className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <span className="text-lg font-bold">Total</span>
-          <Amount text={formatRupiah(amountIdr)} />
+          <Amount text={formatRupiah(amountIdr)} className="ml-auto" />
         </p>
         {status === "paid" && <PaidStamp />}
       </div>
@@ -77,31 +77,37 @@ function Receipt({ goods, discountPct, discountIdr, shippingCostIdr, delivery, a
   );
 }
 
+// Di ponsel tombolnya lebih dulu, supaya terlihat tanpa menggulung dan QR contohnya tidak disangka harus dipindai.
 const PayBox = ({ providerRef }: { providerRef: string }) => (
-  <form action="/api/demo/simulate" method="post" className="mt-8 bg-kertas p-5 text-center shadow-kertas md:mt-[4.75rem]">
+  <form action="/api/demo/simulate" method="post" className="mt-6 flex flex-col gap-5 bg-kertas p-5 shadow-kertas md:mt-[4.75rem] md:gap-4 md:text-center">
     <input type="hidden" name="ref" value={providerRef} />
-    <div className="mx-auto w-fit border-[3px] border-tinta p-2">
-      <SampleQr className="size-44" />
-      <p className="mt-2 bg-tinta px-3 py-1 text-sm font-extrabold text-kertas">QR contoh</p>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 max-md:order-last md:flex-col">
+      <div className="max-w-full border-[3px] border-tinta p-1.5 text-center md:p-2">
+        <SampleQr className="size-28 max-w-full md:size-44" />
+        <p className="mt-1.5 bg-tinta px-2 py-1 text-sm font-extrabold text-kertas md:mt-2">QR contoh</p>
+      </div>
+      <p className="min-w-0 grow basis-36 text-sm text-tinta-2 md:max-w-xs md:basis-auto">Di toko sungguhan, di sinilah kode pembayarannya. Yang ini tidak perlu dipindai.</p>
     </div>
-    <p className="mx-auto mt-3 max-w-xs text-sm text-tinta-2">Di toko sungguhan, di sinilah kode pembayarannya. Yang ini tidak perlu dipindai.</p>
-    <button className="tombol mt-4 w-full text-lg">Bayar sekarang</button>
-    <p className="mt-2 text-sm text-tinta-2">Tidak ada uang yang berpindah. Tombol ini hanya menandai pesanannya lunas.</p>
+    <div>
+      <button className="tombol w-full text-lg">Bayar sekarang</button>
+      <p className="mt-2 text-sm text-tinta-2">Tidak ada uang yang berpindah. Tombol ini hanya menandai pesanannya lunas.</p>
+    </div>
   </form>
 );
 
 const Outcome = ({ isPaid }: { isPaid: boolean }) => (
-  <div className="mt-6">
-    <p className="text-xl font-extrabold">{isPaid ? "Sudah lunas. Terima kasih!" : "Tagihan ini sudah diganti atau dibatalkan, jadi tidak bisa dibayar lagi."}</p>
-    <Link href="/demo" className="tombol mt-5 w-full text-lg">
+  <div className="mt-4 md:mt-[4.75rem] md:bg-kertas md:p-5 md:shadow-kertas">
+    <p className="text-xl leading-snug font-extrabold">{isPaid ? "Sudah lunas. Terima kasih!" : "Tagihan ini sudah diganti atau dibatalkan, jadi tidak bisa dibayar lagi."}</p>
+    <Link href="/demo" className="tombol mt-3 w-full text-lg md:mt-4">
       Kembali ke Panggung Demo
     </Link>
+    {isPaid && <p className="mt-3 text-sm">Kabar berikutnya menyusul di obrolan.</p>}
   </div>
 );
 
 // Tintanya bukan hijau: hijau hanya untuk yang direstui pemilik (PRD §7.3).
 const PaidStamp = () => (
-  <svg viewBox="0 0 230 96" className="mx-auto mt-4 -mb-2 block w-52 -rotate-6 overflow-visible font-sans font-extrabold mix-blend-multiply motion-safe:animate-cap" aria-hidden>
+  <svg viewBox="0 0 230 96" className="mx-auto mt-3 -mb-3 block w-44 max-w-full -rotate-6 md:w-52 overflow-visible font-sans font-extrabold mix-blend-multiply motion-safe:animate-cap" aria-hidden>
     <g filter="url(#tinta-cap)" fill="none" stroke="currentColor">
       <rect x="5" y="5" width="220" height="86" rx="12" strokeWidth="7" />
       <text x="115" y="67" textAnchor="middle" fontSize="54" letterSpacing="5" fill="currentColor" stroke="none">

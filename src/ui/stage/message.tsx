@@ -18,8 +18,8 @@ const STORE: Record<Exclude<Message["sender"], "customer">, { name: string; icon
 
 const WORDS = "min-w-0 wrap-anywhere whitespace-pre-line";
 
-// isFirst: pesan pertama dari pengirim itu berturut-turut, jadi namanya cukup ditulis sekali.
-export function ChatMessage({ sender, text, picture, time, isFirst }: Message & { isFirst: boolean }) {
+// isFirst: pesan pertama dari pengirim itu berturut-turut, jadi namanya cukup ditulis sekali. isPaid: sudah disusul kuitansinya.
+export function ChatMessage({ sender, text, picture, time, isFirst, isPaid }: Message & { isFirst: boolean; isPaid: boolean }) {
   if (sender === "customer") return <CustomerMessage text={text} picture={picture} time={time} isFirst={isFirst} />;
   const { name, icon: Icon, tone } = STORE[sender];
   const bill = readBill(text);
@@ -46,7 +46,7 @@ export function ChatMessage({ sender, text, picture, time, isFirst }: Message & 
           </p>
         )}
         {links.map((link) => (
-          <LinkButton key={link.address} {...link} />
+          <LinkButton key={link.address} {...link} isHere isOver={isPaid} />
         ))}
         <Clock time={time} className="text-tinta-2" />
       </div>

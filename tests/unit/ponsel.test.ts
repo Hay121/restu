@@ -80,8 +80,24 @@ describe("rincian harga di obrolan", () => {
 
   it("tautan bayar dan kuitansinya menjadi tombol yang tetap menyebut alamatnya", () => {
     const html = show({ chat: message("Totalnya Rp22.000.\n\nBayar di sini: https://toko.test/bayar/abc") });
-    expect(textOf(html.match(/<a href="https:\/\/toko\.test\/bayar\/abc".*?<\/a>/s)?.[0] ?? "")).toBe(" Bayar di sini https://toko.test/bayar/abc ");
+    expect(textOf(html.match(/<a [^>]*href="\/bayar\/abc".*?<\/a>/s)?.[0] ?? "")).toBe(" Bayar di sini https://toko.test/bayar/abc ");
     expect(textOf(show({ chat: message("Lunas ya, Kak. Kuitansi: https://toko.test/kuitansi/abc") }))).toContain("Lunas ya, Kak. Buka kuitansi https://toko.test/kuitansi/abc");
+  });
+
+  it("halaman bayar tiruan dibuka di tab yang sama, sedangkan milik penyedia dan kuitansinya di tab baru", () => {
+    const linkIn = (text: string) => show({ chat: message(text) }).match(/<a [^>]*>/)?.[0] ?? "";
+    expect(linkIn("Bayar di sini: https://toko.test/bayar/abc")).not.toContain("target=");
+    expect(linkIn("Bayar di sini: https://checkout.penyedia.test/web/abc")).toContain('target="_blank"');
+    expect(linkIn("Kuitansi: https://toko.test/kuitansi/abc")).toContain('target="_blank"');
+  });
+
+  it("sesudah kuitansinya datang, tombol bayarnya tidak lagi menonjol", () => {
+    const bill = message("Bayar di sini: https://toko.test/bayar/abc");
+    const receipt = message("Lunas ya, Kak. Kuitansi: https://toko.test/kuitansi/abc");
+    const buttonsIn = (chat: Props["chat"]) => (show({ chat }).match(/<a [^>]*>/g) ?? []).map((link) => link.includes("tombol-polos"));
+    expect(buttonsIn(bill)).toEqual([false]);
+    expect(buttonsIn([...bill, ...receipt])).toEqual([true, false]);
+    expect(buttonsIn([...bill, ...receipt, ...message("Bayar di sini: https://toko.test/bayar/def")])).toEqual([true, false, false]);
   });
 
   it("nama pengirimnya ditulis sekali untuk pesan yang berturut-turut", () => {
