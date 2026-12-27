@@ -1,28 +1,45 @@
 import type { Decision } from "@/agent/console/decisions";
+import { Avatar } from "@/ui/avatar";
 import { isStamped, Verdict } from "@/ui/stage/verdict";
 import { StampMark } from "@/ui/stamp/stamp-mark";
 import { TextLink } from "./link";
 
-// Keputusan yang sudah lewat, seperti tumpukan nota yang sudah dicap: siapa, kapan, lewat apa, dan hasilnya.
+type Props = { decisions: Decision[]; ownerName: string; isAtOrigin?: boolean };
+
+// Keputusan yang sudah lewat, seperti nota yang sudah disobek dan dicap: siapa, kapan, lewat apa, dan hasilnya.
 // isAtOrigin: sudah di halaman asalnya, jadi asal dan jalannya tidak disebut lagi.
-export const DecisionHistory = ({ decisions, ownerName, isAtOrigin = false }: { decisions: Decision[]; ownerName: string; isAtOrigin?: boolean }) => (
-  <ol className="mt-4 grid grid-cols-1 gap-3">
+export const DecisionHistory = ({ decisions, ownerName, isAtOrigin = false }: Props) => (
+  <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-5">
     {decisions.map((decision) => (
-      <li key={decision.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-m border border-garis bg-kertas px-4 pt-3 pb-1">
-        <div className={`min-w-0 flex-1 basis-72 ${isAtOrigin ? "pb-2" : ""}`}>
-          <h2 className="font-bold">{decision.title}</h2>
-          <p className="text-sm text-tinta-2 first-letter:uppercase">
-            {!isAtOrigin && `${decision.customerName ?? (decision.isProposal ? "Naik Kepercayaan" : "Dari misimu")}, `}
-            {howOf(decision)} {decision.decidedAt}
-          </p>
-          <Verdict {...decision} />
-          {!isAtOrigin && (decision.runId ? <TextLink href={`/jejak/${decision.runId}`}>Lihat langkahnya di Jejak</TextLink> : <TextLink href="/batas-kuasa">Buka Batas Kuasa</TextLink>)}
-        </div>
-        {isStamped(decision) && (
-          <div className="ml-auto pb-3">
-            <StampMark isApproved={decision.status !== "rejected"} name={ownerName} time={decision.time} className="w-44" />
+      <li key={decision.id} className="flex min-w-0 flex-col shadow-kertas">
+        <span aria-hidden className="lubang-atas block h-2.5 bg-kertas" />
+        <div className="flex grow flex-col bg-kertas px-5 pt-2 pb-4">
+          <div className="flex items-start gap-3">
+            {!isAtOrigin && decision.customerName && <Avatar name={decision.customerName} />}
+            <div className="min-w-0">
+              <h3 className="leading-snug font-bold wrap-anywhere">{decision.title}</h3>
+              <p className="mt-0.5 text-sm text-tinta-2 first-letter:uppercase">
+                {!isAtOrigin && `${decision.customerName ?? (decision.isProposal ? "Naik Kepercayaan" : "Dari misimu")}, `}
+                {howOf(decision)} <span className="whitespace-nowrap">{decision.decidedAt}</span>
+              </p>
+            </div>
           </div>
-        )}
+          <div className="mt-2 border-t-[1.5px] border-garis pt-1.5">
+            <Verdict {...decision} />
+          </div>
+          <div className="mt-auto flex flex-wrap-reverse items-end justify-between gap-x-3">
+            {!isAtOrigin && (
+              <span className="text-sm">
+                {decision.runId ? <TextLink href={`/jejak/${decision.runId}`}>Buka Jejaknya</TextLink> : <TextLink href="/batas-kuasa">Buka Batas Kuasa</TextLink>}
+              </span>
+            )}
+            {isStamped(decision) && (
+              <div className="mt-3 ml-auto">
+                <StampMark isApproved={decision.status !== "rejected"} name={ownerName} time={decision.time} className="w-36" />
+              </div>
+            )}
+          </div>
+        </div>
       </li>
     ))}
   </ol>

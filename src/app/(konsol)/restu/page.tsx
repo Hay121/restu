@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { listCards, listHistory, type HistoryTab } from "@/agent/console/decisions";
 import type { Tx } from "@/db/tenant";
 import { DecisionHistory } from "@/ui/console/decision-history";
-import { DecisionStack } from "@/ui/console/decision-stack";
+import { Board } from "@/ui/console/board";
+import { DecisionDeck } from "@/ui/console/decision-deck";
 import { EmptyState, Page } from "@/ui/console/page";
 import { NothingToDecide } from "@/ui/console/nothing-to-decide";
 import { Tabs } from "@/ui/console/tabs";
@@ -35,14 +36,19 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/restu"
         ]}
       />
       {content.tab === null ? (
-        <div className="max-w-xl">
+        <Board>
           <h2 className="sr-only">Menunggu keputusanmu</h2>
-          <DecisionStack cards={content.cards} ownerName={store.ownerName} customerId={store.customerId}>
-            <NothingToDecide isPaused={agent.isPaused} />
-          </DecisionStack>
-        </div>
+          <DecisionDeck cards={content.cards} ownerName={store.ownerName} customerId={store.customerId} history={content.decisions}>
+            <div className="col-span-full">
+              <NothingToDecide isPaused={agent.isPaused} />
+            </div>
+          </DecisionDeck>
+        </Board>
       ) : content.decisions.length > 0 ? (
-        <DecisionHistory decisions={content.decisions} ownerName={store.ownerName} />
+        <>
+          <h2 className="sr-only">Keputusan yang sudah lewat</h2>
+          <DecisionHistory decisions={content.decisions} ownerName={store.ownerName} />
+        </>
       ) : (
         <EmptyState text={EMPTY[content.tab]} />
       )}
@@ -50,4 +56,8 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/restu"
   );
 }
 
-const readTab = async (tx: Tx, tab: HistoryTab | null) => (tab === null ? { tab, cards: await listCards(tx) } : { tab, decisions: await listHistory(tx, tab) });
+// Di bawah kartu yang menunggu juga terbaca keputusan terakhirnya.
+const readTab = async (tx: Tx, tab: HistoryTab | null) => {
+  const decisions = await listHistory(tx, tab ?? "diputuskan");
+  return tab === null ? { tab, cards: await listCards(tx), decisions } : { tab, decisions };
+};

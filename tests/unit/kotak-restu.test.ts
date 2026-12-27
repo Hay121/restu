@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ConsoleCard, Decision } from "@/agent/console/decisions";
+import { DecisionDeck } from "@/ui/console/decision-deck";
 import { DecisionHistory } from "@/ui/console/decision-history";
 import { DecisionStack } from "@/ui/console/decision-stack";
+import { layOut, nextAfter } from "@/ui/console/lay-out";
 import { markupOf, textOf } from "./stage-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -19,8 +21,9 @@ const decision: Decision = {
   id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", title: card.title, isQuestion: false, isProposal: false, decidedAt: "25 Des 2026, 14.02 WIB", time: "14.02", via: "web",
   change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" }, runId: "r1", conversationId: "c1",
 };
-const stack = (cards: ConsoleCard[], change: { limit?: number; isAtOrigin?: boolean; history?: Decision[] } = {}) =>
-  markupOf(DecisionStack, { cards, ownerName: "Rina", customerId: "dimas", children: "Belum ada yang perlu kamu putuskan.", ...change });
+const common = { ownerName: "Rina", customerId: "dimas", children: "Belum ada yang perlu kamu putuskan." };
+const stack = (cards: ConsoleCard[], change: { isAtOrigin?: boolean; history?: Decision[] } = {}) => markupOf(DecisionStack, { cards, ...common, ...change });
+const deck = (cards: ConsoleCard[], change: { limit?: number; history?: Decision[] } = {}) => markupOf(DecisionDeck, { cards, ...common, ...change });
 
 describe("tumpukan kartu yang menunggu", () => {
   it("hanya yang pertama terbuka, dan tiap kartu punya jalan ke asalnya", () => {
@@ -48,17 +51,68 @@ describe("tumpukan kartu yang menunggu", () => {
     expect(text).toContain("Dimas Aryo, diputuskan lewat web");
   });
 
-  it("yang melebihi batasnya tinggal disebut, dengan jalan ke Kotak Restu", () => {
-    const cards = ["a1", "a2", "a3", "a4", "a5"].map((id) => ({ ...pending, id }));
-    const html = stack(cards, { limit: 3 });
-    expect(html.match(/<details[^>]*name="kartu-restu"/g)).toHaveLength(3);
-    expect(html).toMatch(/<a[^>]*href="\/restu"[^>]*>Lihat 2 lainnya di Kotak Restu<\/a>/);
-    expect(stack(cards)).not.toContain("lainnya");
-  });
-
   it("tanpa kartu yang menunggu, yang tampil keadaan kosong dari halamannya", () => {
     expect(textOf(stack([])).trim()).toBe("Belum ada yang perlu kamu putuskan.");
     expect(textOf(stack([{ ...pending, status: "approved", decidedAt: "14.02" }])).trim()).toBe("Belum ada yang perlu kamu putuskan.");
+  });
+});
+
+describe("kartu yang berjajar", () => {
+  it("semuanya langsung bisa diputuskan, dan tiap kartu punya jalan ke asalnya", () => {
+    const html = deck([pending, { ...pending, id: "a2", ...fromMission }]);
+    expect(html).not.toContain('name="kartu-restu"');
+    expect(textOf(html).match(/Setujui diskon Tolak/g)).toHaveLength(2);
+    expect(html).toMatch(/<a[^>]*href="\/percakapan\/c1"[^>]*>Buka percakapan Dimas Aryo<\/a>/);
+    expect(html).toMatch(/<a[^>]*href="\/misi"[^>]*>Buka misinya<\/a>/);
+    expect(html).not.toContain("Belum ada yang perlu");
+  });
+
+  it("yang melebihi batasnya tinggal disebut, dengan jalan ke Kotak Restu", () => {
+    const cards = ["a1", "a2", "a3", "a4", "a5"].map((id) => ({ ...pending, id }));
+    const html = deck(cards, { limit: 3 });
+    expect(html.match(/<article/g)).toHaveLength(3);
+    expect(html).toMatch(/<a[^>]*href="\/restu"[^>]*>Lihat 2 lainnya di Kotak Restu<\/a>/);
+    expect(deck(cards)).not.toContain("lainnya");
+  });
+
+  it("arsipnya menyusul di bawah kartu yang menunggu, dengan jalan ke semuanya", () => {
+    const html = deck([pending], { history: [{ ...decision, id: "a0", title: "Kirim pengingat ke 2 pelanggan" }] });
+    expect(textOf(html)).toMatch(/Beri diskon 20% untuk pesanan KTH-1016 .*Terakhir kamu putuskan .*Kirim pengingat ke 2 pelanggan .*DIRESTUI/);
+    expect(html).toContain('href="/restu?tab=diputuskan"');
+    expect(textOf(deck([pending]))).not.toContain("Terakhir kamu putuskan");
+  });
+
+  it("tanpa kartu yang menunggu, yang tampil keadaan kosong dari halamannya", () => {
+    expect(textOf(deck([])).trim()).toBe("Belum ada yang perlu kamu putuskan.");
+    expect(textOf(deck([{ ...pending, status: "approved", decidedAt: "14.02" }])).trim()).toBe("Belum ada yang perlu kamu putuskan.");
+  });
+});
+
+describe("tempat tiap kartu di deretannya", () => {
+  const cards = (list: string) => list.split(" ").map((text) => ({ id: text[0]!, status: { "": "pending", "✓": "approved", "×": "expired" }[text.slice(1)]! }));
+  const row = (list: string, known: string, freshId: string | null = null, limit = Infinity) =>
+    layOut(cards(list), [...known], freshId, limit).map(({ id }) => id).join("");
+
+  it("yang sudah dicap atau kedaluwarsa tetap di tempatnya, dan yang baru datang menyusul di ujung", () => {
+    expect(row("a c b✓", "abc", "b")).toBe("abc");
+    expect(row("a c b×", "abc")).toBe("abc");
+    expect(row("d a b c", "abc")).toBe("abcd");
+  });
+
+  it("yang sudah diputuskan sebelum halamannya dibuka tidak ikut", () => {
+    expect(row("a b✓", "a")).toBe("a");
+  });
+
+  it("begitu tempatnya habis, kartu berikutnya menggantikan yang selesai, tetapi tidak yang baru saja dicap", () => {
+    expect(row("b c d e a✓", "abc", "a", 3)).toBe("abc");
+    expect(row("c d e b✓ a✓", "abc", "b", 3)).toBe("dbc");
+    expect(row("a b c d", "abc", null, 3)).toBe("abc");
+  });
+
+  it("sesudah dicap, yang dituju kartu di kanannya, atau yang paling kiri", () => {
+    expect(nextAfter(cards("a b✓ c"), "b")).toBe(2);
+    expect(nextAfter(cards("a b✓ c✓"), "c")).toBe(0);
+    expect(nextAfter(cards("a✓ b✓"), "b")).toBe(-1);
   });
 });
 
