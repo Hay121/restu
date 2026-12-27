@@ -13,6 +13,7 @@ import { Section } from "./page";
 import { useOwnerAct } from "./use-owner-act";
 
 const READING_MS = 2200; // Capnya menghantam, lalu akibatnya sempat terbaca.
+const FRESH_KEPT = 2; // Yang memutuskan cepat tetap sempat melihat cap sebelumnya jatuh.
 const HISTORY_SHOWN = 6;
 
 type Props = {
@@ -30,8 +31,9 @@ export function DecisionDeck({ cards, ownerName, customerId, limit = Infinity, h
   const act = useOwnerAct(customerId);
   const waiting = cards.filter(({ status }) => status === "pending");
   const [row, setRow] = useState(() => waiting.slice(0, limit).map(({ id }) => id));
-  const [freshId, setFreshId] = useState<string | null>(null);
-  const laid = layOut(cards, row, freshId, limit);
+  const [freshIds, setFreshIds] = useState<string[]>([]);
+  const freshId = freshIds.at(-1) ?? null;
+  const laid = layOut(cards, row, freshIds, limit);
   const isStamped = laid.some(({ id, status }) => id === freshId && status !== "pending");
   const deck = useNextCard(isStamped ? freshId : null, nextAfter(laid, freshId));
   const hidden = waiting.filter((card) => !laid.includes(card)).length;
@@ -39,7 +41,7 @@ export function DecisionDeck({ cards, ownerName, customerId, limit = Infinity, h
 
   function decide(approvalId: string, decision: OwnerDecision) {
     setRow(laid.map(({ id }) => id));
-    setFreshId(approvalId);
+    setFreshIds((ids) => [...ids, approvalId].slice(-FRESH_KEPT));
     return act(`approvals/${approvalId}/decide`, { decision }, approvalId);
   }
 
@@ -57,7 +59,7 @@ export function DecisionDeck({ cards, ownerName, customerId, limit = Infinity, h
             {card.status === "pending" ? (
               <PendingCard approval={card} isFirst={false} isLoose onDecide={(decision) => decide(card.id, decision)} source={<Origin {...card} />} />
             ) : (
-              <DecidedCard approval={card} ownerName={ownerName} isFresh={card.id === freshId} isLoose />
+              <DecidedCard approval={card} ownerName={ownerName} isFresh={freshIds.includes(card.id)} isLoose />
             )}
           </li>
         ))}

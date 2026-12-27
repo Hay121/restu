@@ -90,8 +90,7 @@ describe("kartu yang berjajar", () => {
 
 describe("tempat tiap kartu di deretannya", () => {
   const cards = (list: string) => list.split(" ").map((text) => ({ id: text[0]!, status: { "": "pending", "✓": "approved", "×": "expired" }[text.slice(1)]! }));
-  const row = (list: string, known: string, freshId: string | null = null, limit = Infinity) =>
-    layOut(cards(list), [...known], freshId, limit).map(({ id }) => id).join("");
+  const row = (list: string, known: string, fresh = "", limit = Infinity) => layOut(cards(list), [...known], [...fresh], limit).map(({ id }) => id).join("");
 
   it("yang sudah dicap atau kedaluwarsa tetap di tempatnya, dan yang baru datang menyusul di ujung", () => {
     expect(row("a c b✓", "abc", "b")).toBe("abc");
@@ -106,7 +105,12 @@ describe("tempat tiap kartu di deretannya", () => {
   it("begitu tempatnya habis, kartu berikutnya menggantikan yang selesai, tetapi tidak yang baru saja dicap", () => {
     expect(row("b c d e a✓", "abc", "a", 3)).toBe("abc");
     expect(row("c d e b✓ a✓", "abc", "b", 3)).toBe("dbc");
-    expect(row("a b c d", "abc", null, 3)).toBe("abc");
+    expect(row("a b c d", "abc", "", 3)).toBe("abc");
+  });
+
+  it("dua keputusan berturut-turut: cap yang pertama belum diganti", () => {
+    expect(row("c d e b✓ a✓", "abc", "ab", 3)).toBe("abc");
+    expect(row("d e c✓ b✓ a✓", "abc", "bc", 3)).toBe("dbc");
   });
 
   it("sesudah dicap, yang dituju kartu di kanannya, atau yang paling kiri", () => {
