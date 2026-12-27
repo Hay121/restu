@@ -69,7 +69,7 @@ export function ActionRow({ row, settings, onChange }: Props) {
         {isRanged(name) ? <RangeEditor name={name} row={row} settings={settings} onChange={onChange} /> : <p className="text-sm">{EFFECT[name][control]}</p>}
         {isHeldByLevel && (
           <p className="mt-0.5 text-sm text-tinta-2">
-            Di tingkat {LEVEL_NAME[settings.autonomy_level]}, {control === "ask" ? "aksi ini selalu minta restu" : "Otomatis tidak bisa dipilih"}.
+            Di Mode {LEVEL_NAME[settings.autonomy_level]}, {control === "ask" ? "aksi ini selalu minta restu" : "Otomatis tidak bisa dipilih"}.
           </p>
         )}
         {note?.when.includes(control) && <p className="mt-0.5 text-sm text-tinta-2">{note.text}</p>}

@@ -7,7 +7,7 @@ const CHOICE = { auto: "Otomatis", ask: "Perlu restu", deny: "Dilarang" };
 
 // Tiap bagian yang bisa diubah pemilik, ditulis seperti yang ia baca di halamannya.
 const describe = ({ autonomy_level, actions, discount, order, refund, shipping, approval, breaker }: OwnerSettings): Record<string, string> => ({
-  Tingkat: LEVEL[autonomy_level],
+  Mode: LEVEL[autonomy_level],
   ...Object.fromEntries(ACTIONS.map((action) => [findTool(action)?.label ?? action, CHOICE[actions[action]]])),
   "Diskon otomatis": `${discount.auto_max_pct}%`,
   "Diskon tertinggi": `${discount.hard_max_pct}%`,

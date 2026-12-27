@@ -61,5 +61,5 @@ export function standingRule({ name, risk }: Omit<ToolTraits, "scopes">, { auton
   if (choice === "ask") return { kind: "REQUIRE_APPROVAL", ruleId: "MND-AKSI", reason: "Di Batas Kuasa, aksi ini selalu minta restu." };
   const automatic = AUTOMATIC[level];
   if (automatic === "semua" || automatic.includes(risk)) return null;
-  return { kind: "REQUIRE_APPROVAL", ruleId: `OTONOMI-${level.toUpperCase()}`, reason: `Di tingkat ${level.charAt(0).toUpperCase()}${level.slice(1)}, aksi ini selalu perlu restu.` };
+  return { kind: "REQUIRE_APPROVAL", ruleId: `OTONOMI-${level.toUpperCase()}`, reason: `Di Mode ${level.charAt(0).toUpperCase()}${level.slice(1)}, aksi ini selalu perlu restu.` };
 }

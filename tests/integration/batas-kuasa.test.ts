@@ -24,7 +24,7 @@ describe("menyimpan", () => {
     const { version, settings, history } = await view();
     expect(version).toBe(2);
     expect(settings).toMatchObject({ autonomy_level: "dampingi", discount: { auto_max_pct: 5 }, actions: { issue_refund: "deny", apply_discount: "auto" } });
-    const changes = ["Tingkat: Mandat jadi Dampingi", "Refund: Otomatis jadi Dilarang", "Diskon otomatis: 10% jadi 5%", "Sekring kerja per hari: 500 kali jadi 100 kali"];
+    const changes = ["Mode: Mandat jadi Dampingi", "Refund: Otomatis jadi Dilarang", "Diskon otomatis: 10% jadi 5%", "Sekring kerja per hari: 500 kali jadi 100 kali"];
     expect(history).toMatchObject([
       { version: 2, isByOwner: true, changes },
       { version: 1, isByOwner: false, changes: [] },

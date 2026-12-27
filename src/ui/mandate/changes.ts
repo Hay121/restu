@@ -11,7 +11,7 @@ export function changesOf(actions: MandateView["actions"], before: OwnerSettings
 }
 
 const describe = (rows: MandateView["actions"], { autonomy_level, actions, discount, order, refund, shipping, approval, breaker }: OwnerSettings): Record<string, string> => ({
-  Tingkat: LEVEL_NAME[autonomy_level],
+  Mode: LEVEL_NAME[autonomy_level],
   ...Object.fromEntries(rows.map(({ name, label }) => [label, CONTROL[actions[name]].label])),
   "Diskon otomatis": `${discount.auto_max_pct}%`,
   "Diskon tertinggi": `${discount.hard_max_pct}%`,

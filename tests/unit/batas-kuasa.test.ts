@@ -217,12 +217,12 @@ describe("halamannya", () => {
     const message = choicesOf(html, "send_customer_message");
     expect(checkedIn(message)).toEqual(["auto"]);
     expect(message[0]).not.toMatch(/disabled/);
-    expect(textOf(html)).toContain("Di tingkat Dampingi, aksi ini selalu minta restu.");
+    expect(textOf(html)).toContain("Di Mode Dampingi, aksi ini selalu minta restu.");
   });
 
   it("yang kuncinya tidak terlihat sebabnya dijelaskan, walau kendalinya sudah Dilarang", () => {
     const shown = textOf(htmlOf({ autonomy_level: "pantau", actions: { ...bundled.actions, cancel_order: "deny" } }));
-    expect(shown).toMatch(/Restu tidak membatalkan pesanan\. .*Di tingkat Pantau, Otomatis tidak bisa dipilih\./);
+    expect(shown).toMatch(/Restu tidak membatalkan pesanan\. .*Di Mode Pantau, Otomatis tidak bisa dipilih\./);
     expect(textOf(htmlOf({ actions: { ...bundled.actions, cancel_order: "deny" } }))).not.toContain("tidak bisa dipilih");
   });
 
@@ -248,7 +248,7 @@ describe("halamannya", () => {
     const bulk = choicesOf(html, "send_bulk_messages");
     expect(bulk.map((tag) => tag.match(/value="(\w+)"/)?.[1])).toEqual(["ask", "deny"]);
     expect(checkedIn(bulk)).toEqual(["ask"]);
-    expect(textOf(html)).not.toContain("Di tingkat Mandat, aksi ini selalu minta restu.");
+    expect(textOf(html)).not.toContain("Di Mode Mandat, aksi ini selalu minta restu.");
   });
 
   // Sakelar refundnya Otomatis sejak awal, tetapi batas otomatisnya Rp0.
@@ -348,8 +348,8 @@ describe("bilah simpan", () => {
     textOf(markupOf(SaveBar, { changes, isJustSaved, nextVersion: 3, isSending: false, problem: null, statusLine: nothing, saveButton: nothing, onDiscard: () => {}, onSave: () => {} }));
 
   it("menyebut apa yang berubah, paling banyak dua, dan sisanya dihitung", () => {
-    expect(barOf(["Tingkat: Mandat jadi Dampingi"])).toMatch(/Belum berlaku sebelum disimpan\. Tingkat: Mandat jadi Dampingi\. Batalkan Simpan sebagai versi 3/);
-    expect(barOf(["Tingkat: Mandat jadi Dampingi", "Diskon otomatis: 10% jadi 5%", "Refund: Otomatis jadi Dilarang", "Buat dokumen: Otomatis jadi Dilarang"])).toMatch(/Diskon otomatis: 10% jadi 5%\. Dan 2 lagi\./);
+    expect(barOf(["Mode: Mandat jadi Dampingi"])).toMatch(/Belum berlaku sebelum disimpan\. Mode: Mandat jadi Dampingi\. Batalkan Simpan sebagai versi 3/);
+    expect(barOf(["Mode: Mandat jadi Dampingi", "Diskon otomatis: 10% jadi 5%", "Refund: Otomatis jadi Dilarang", "Buat dokumen: Otomatis jadi Dilarang"])).toMatch(/Diskon otomatis: 10% jadi 5%\. Dan 2 lagi\./);
   });
 
   it("sesudah disimpan menawarkan mencobanya, dan kosong selama tidak ada apa-apa", () => {
