@@ -14,9 +14,10 @@ type Layout = { isStacked?: boolean };
 const HEADLINE = /^(Total|Tagihan)\b/;
 const PEOPLE = ["Pelanggan", "Penerima"];
 const LONGEST_BESIDE = 26; // Huruf yang masih muat di seberang labelnya. Yang lebih panjang ditulis di bawahnya.
+const LABEL_WIDTH = 7.5; // Label terpanjang di samping angka besarnya beserta jaraknya, dalam rem.
 
-// Angka yang sedang diputuskan, paling besar di kartunya. Bila hurufnya dibesarkan di layar sempit, angkanya turun ke barisnya
-// sendiri.
+// Angka yang sedang diputuskan, paling besar di kartunya. Tetap sebaris dengan labelnya berapa pun angkanya, jadi tombol di
+// bawahnya tidak melonjak selagi mistarnya digeser. Bila hurufnya dibesarkan di layar sempit, angkanya turun ke barisnya sendiri.
 export const Headline = ({ label, before, after, detail, isStacked = false }: Line & Layout & { detail?: string }) => (
   <dl className={isStacked ? "" : "flex flex-wrap items-end gap-x-3"}>
     <dt className={`leading-snug font-bold ${isStacked ? "flex flex-wrap items-baseline justify-between gap-x-3" : "min-w-0 grow basis-26 pb-0.5"}`}>
@@ -29,7 +30,7 @@ export const Headline = ({ label, before, after, detail, isStacked = false }: Li
       {detail && <span className="block text-sm font-medium text-tinta-2">{detail}</span>}
     </dt>
     <dd className={isStacked ? "mt-1.5 text-right" : "ml-auto"}>
-      <Amount text={after} share={isStacked ? 0.97 : undefined} />
+      <Amount text={after} share={0.97} beside={isStacked ? undefined : LABEL_WIDTH} />
     </dd>
   </dl>
 );

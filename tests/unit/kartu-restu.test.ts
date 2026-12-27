@@ -157,8 +157,9 @@ describe("kartu yang menunggu", () => {
   });
 
   it("isian jumlah menyebut batasnya, dan ditandai salah bila di luar batas", () => {
-    const field = (value: number) => markupOf(EditField, { form: { field: "amount_idr", value: 148_000, max: 148_000 }, value, onChange: () => {} });
-    expect(field(65_000)).toMatch(/Dikembalikan Rp65\.000.*Paling banyak Rp148\.000/);
+    const field = (value: number) => markupOf(EditField, { form: { field: "amount_idr", value: 148_000, max: 148_000 }, value, onChange: () => {}, onCancel: () => {} });
+    expect(textOf(field(65_000))).toContain("Jumlah yang dikembalikan Paling banyak Rp148.000");
+    expect(field(65_000)).toMatch(/<label for="([^"]+)".*<span id="\1-batas".*<input id="\1"[^>]* aria-describedby="\1-batas"/);
     expect(field(65_000)).toContain('value="65000"');
     expect([1, 148_000].map((value) => field(value).includes('aria-invalid="true"'))).toEqual([false, false]);
     expect([0, 148_001].map((value) => field(value).includes('aria-invalid="true"'))).toEqual([true, true]);

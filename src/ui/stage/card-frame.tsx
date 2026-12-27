@@ -81,8 +81,9 @@ function FoldingCard({ approval, isFirst, source, badge, problem, amount, action
 
         {/* Menempel di dasar panel, jadi tombolnya selalu terjangkau ibu jari walau isi kartunya panjang. Letak dasarnya
             ditentukan layar yang memuat kartunya: dasar panel di Panggung Demo, navigasi bawah di konsol. Di layar yang pendek
-            sekali ia tidak menempel, supaya isinya kebagian tempat. */}
-        <div className="@container sticky bottom-(--dasar-lekat) z-10 border-t-[1.5px] border-garis bg-kertas px-5 pt-3 pb-4 @max-3xs:px-3 [@media(max-height:34rem)]:static">
+            sekali ia tidak menempel, supaya isinya kebagian tempat. Bayangannya jatuh ke isi yang lewat di baliknya, tanda
+            masih ada yang bisa dibaca. */}
+        <div className="@container sticky bottom-(--dasar-lekat) z-10 bg-kertas px-5 pt-3 pb-4 shadow-[0_-8px_8px_-6px_rgb(12_42_38/0.35)] @max-3xs:px-3 [@media(max-height:34rem)]:static">
           {amount && <div className="mb-3 empty:hidden">{amount}</div>}
           <BeforeDeciding {...approval} problem={problem} />
           {actions}

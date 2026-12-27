@@ -1,15 +1,18 @@
 const LETTER_WIDTH = 0.54; // Lebar rata-rata satu huruf, dalam em.
 
-// text: rupiah yang sudah diformat. share: bagian lebar wadah (@container) yang boleh dipakai. max: ukuran terbesarnya, dalam rem.
-type Props = { text: string; share?: number; max?: number; className?: string };
+// text: rupiah yang sudah diformat. share: bagian lebar wadah (@container) yang boleh dipakai. beside: atau semuanya, kecuali
+// tempat untuk tulisan di seberangnya, dalam rem. max: ukuran terbesarnya, dalam rem.
+type Props = { text: string; share?: number; beside?: number; max?: number; className?: string };
+
+const NARROW = 16; // Di bawah lebar ini tulisan di seberangnya di baris lain, jadi angkanya boleh selebar wadahnya. Dalam rem.
 
 // Jumlah uang yang sedang dibicarakan sebuah layar, sebesar mungkin tanpa meluber. "Rp"-nya lebih kecil, supaya angkanya yang
 // terbaca dulu.
-export function Amount({ text, share = 0.7, max = 3.625, className = "" }: Props) {
+export function Amount({ text, share = 0.7, beside, max = 3.625, className = "" }: Props) {
   const [, sign, digits] = /^(-?)Rp(.+)$/.exec(text) ?? [];
-  const widest = (share * 100) / (LETTER_WIDTH * text.length);
+  const room = beside ? `max(100cqi - ${beside}rem, min(97cqi, ${NARROW - beside}rem))` : `${share * 100}cqi`;
   return (
-    <span style={{ fontSize: `min(${max}rem, ${widest.toFixed(1)}cqi)` }} className={`leading-none font-extrabold tracking-[-0.05em] whitespace-nowrap ${className}`}>
+    <span style={{ fontSize: `min(${max}rem, ${room} / ${(LETTER_WIDTH * text.length).toFixed(2)})` }} className={`leading-none font-extrabold tracking-[-0.05em] whitespace-nowrap ${className}`}>
       {sign}
       {digits && <small className="mr-[0.06em] text-[0.56em] tracking-[-0.03em]">Rp</small>}
       {digits ?? text}

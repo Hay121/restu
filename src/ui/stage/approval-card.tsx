@@ -21,7 +21,7 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
   const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);
   const [isRejecting, setRejecting] = useState(false);
-  const [hasTurnedBack, setTurnedBack] = useState(false);
+  const [turnedBackFrom, setTurnedBackFrom] = useState<"edit" | "reject" | null>(null); // Yang baru saja diurungkan.
 
   // Kartunya selesai, jadi alasan yang sempat diketik tidak diperlukan lagi.
   async function decide(decision: OwnerDecision) {
@@ -48,39 +48,49 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
       onReject={(given) => decide({ kind: "reject", ...given })}
       onCancel={() => {
         setRejecting(false);
-        setTurnedBack(true);
+        setTurnedBackFrom("reject");
       }}
     />
   ) : (
-    <div className="flex flex-wrap gap-x-3 gap-y-2">
-      <button type="button" aria-disabled={isSending} onClick={approve} className={`tombol tombol-setuju min-h-14 px-4 text-lg ${form ? "w-full" : "grow-5 @max-xs:text-base"}`}>
-        <Stamp size={22} strokeWidth={2} className={isSending ? "motion-safe:animate-bounce" : ""} aria-hidden />
-        {isSending ? "Menyimpan keputusanmu…" : `${card.button}${form ? ` ${formatField(form.field, value)}` : ""}`}
-      </button>
-      {form && (
-        <button
-          type="button"
-          aria-expanded={isEditing}
-          onClick={() => {
+    <>
+      {/* Selama nilainya diubah, mistarnya menggantikan dua tombol lain: di ponsel yang pendek tidak semuanya muat, dan yang
+          tidak ikut menempel tertutup oleh yang menempel. */}
+      {isEditing && form && (
+        <EditField
+          form={form}
+          value={value}
+          onChange={change}
+          onCancel={() => {
             change(form.value);
-            setEditing(!isEditing);
+            setEditing(false);
+            setTurnedBackFrom("edit");
           }}
-          className="tombol tombol-polos grow basis-0 px-3 whitespace-nowrap"
-        >
-          {isEditing ? "Batal ubah" : EDIT[form.field]}
-        </button>
+        />
       )}
-      {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. Usulan batas langsung
-          ditolak, karena tidak ada yang membaca alasannya. */}
-      <button
-        type="button"
-        autoFocus={hasTurnedBack}
-        onClick={() => (isProposal ? void decide({ kind: "reject" }) : setRejecting(true))}
-        className={`tombol tombol-polos grow ${form ? "basis-0 px-3" : "min-h-14 px-4"}`}
-      >
-        Tolak
-      </button>
-    </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-2">
+        <button type="button" aria-disabled={isSending} onClick={approve} className={`tombol tombol-setuju min-h-14 px-4 text-lg ${form ? "w-full" : "grow-5 @max-xs:text-base"}`}>
+          <Stamp size={22} strokeWidth={2} className={isSending ? "motion-safe:animate-bounce" : ""} aria-hidden />
+          {isSending ? "Menyimpan keputusanmu…" : `${card.button}${form ? ` ${formatField(form.field, value)}` : ""}`}
+        </button>
+        {/* Fokus kembali ke kedua tombol ini hanya sesudah langkahnya diurungkan, bukan saat kartunya baru muncul. */}
+        {!isEditing && form && (
+          <button type="button" autoFocus={turnedBackFrom === "edit"} onClick={() => setEditing(true)} className="tombol tombol-polos grow basis-0 px-3 whitespace-nowrap">
+            {EDIT[form.field]}
+          </button>
+        )}
+        {/* Usulan batas langsung ditolak, karena tidak ada yang membaca alasannya. */}
+        {!isEditing && (
+          <button
+            type="button"
+            autoFocus={turnedBackFrom === "reject"}
+            onClick={() => (isProposal ? void decide({ kind: "reject" }) : setRejecting(true))}
+            className={`tombol tombol-polos grow ${form ? "basis-0 px-3" : "min-h-14 px-4"}`}
+          >
+            Tolak
+          </button>
+        )}
+      </div>
+    </>
   );
 
   const { isLoose } = frame;
@@ -102,7 +112,6 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
       ) : (
         <Impact lines={card.impact}>{isLoose && amount}</Impact>
       )}
-      {isEditing && form && <EditField form={form} value={value} onChange={change} />}
     </CardFrame>
   );
 }
