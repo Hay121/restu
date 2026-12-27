@@ -1,53 +1,92 @@
-"use client";
-
+import { ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { formatRupiah } from "@/lib/money";
+import { ProductArt } from "@/ui/art/product-art";
 import { OrderStatusLabel } from "@/ui/order-status";
-import { Problem } from "@/ui/problem";
-import { useAction, type Act } from "@/ui/use-action";
+import type { Act } from "@/ui/use-action";
+import { DemoTools } from "./demo-tools";
+import { OrderPath } from "./order-path";
 
 type Order = StageView["orders"][number];
 
+const FINISHED: Order["status"][] = ["delivered", "cancelled", "refunded"];
+
+// Satu pesanan sebagai nota kecil. Yang masih berjalan terbuka dengan tahapannya, yang sudah selesai terlipat jadi satu baris.
 export function OrderCard({ order, act }: { order: Order; act: Act }) {
-  const { code, status, items, totalIdr, refund, delivery, shipment, payUrl, followUpAt, demoSteps } = order;
+  const { code, status, demoSteps } = order;
+  if (FINISHED.includes(status) && demoSteps.length === 0) return <FoldedOrder {...order} />;
   return (
-    <li className="rounded-m border border-garis bg-kertas p-4">
-      <p className="flex flex-wrap items-center justify-between gap-x-3">
-        <span className="font-semibold">{code}</span>
-        <OrderStatusLabel status={status} />
-      </p>
-      <dl className="mt-2 grid grid-cols-1 gap-1 text-sm">
-        {items.map(({ name, qty, note, totalIdr: lineTotal }, index) => (
-          <Line key={index} label={`${qty} ${name}${note ? ` (${note})` : ""}`} amountIdr={lineTotal} />
-        ))}
-        {order.discountIdr > 0 && <Line label={`Diskon ${order.discountPct}%`} amountIdr={-order.discountIdr} />}
-        {delivery && <Line label={`Ongkir ${delivery}`} amountIdr={order.shippingCostIdr} />}
-      </dl>
-      <p className="mt-2 flex flex-wrap gap-x-3 border-t border-garis pt-2 font-semibold">
-        Total <span className="ml-auto tabular-nums">{formatRupiah(totalIdr)}</span>
-      </p>
-      {/* Barangnya disebut, supaya yang dananya sudah kembali tidak ikut dikemas. */}
-      {refund && (
-        <dl className="mt-1 text-sm">
-          <Line label={`${REFUND[refund.status]}: ${refund.goods}`} amountIdr={-refund.amountIdr} />
-        </dl>
-      )}
-      {shipment && (
-        <p className="mt-2 text-sm text-pretty">
-          {`Kurir ${shipment.courier}${isStandIn(shipment) ? " (simulasi)" : ""}, resi `}
-          {shipment.waybill ? <span className="inline-block font-semibold">{shipment.waybill}</span> : "menyusul"}
+    <li>
+      <div className="bg-kertas px-5 pt-4 pb-5 shadow-kertas @max-3xs:px-3">
+        <p className="flex flex-wrap items-center justify-between gap-x-3">
+          <span className="font-extrabold">{code}</span>
+          <OrderStatusLabel status={status} />
         </p>
-      )}
-      {followUpAt && <p className="mt-2 text-sm text-pretty text-tinta-2">{`Restu memeriksanya lagi ${followUpAt}.`}</p>}
-      {payUrl && (
-        <a href={payUrl} target="_blank" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-          Buka halaman bayar
-        </a>
-      )}
+        <OrderPath status={status} />
+        <Contents {...order} />
+      </div>
       {demoSteps.length > 0 && <DemoTools code={code} steps={demoSteps} act={act} />}
     </li>
   );
 }
+
+const FoldedOrder = (order: Order) => (
+  <li>
+    <details className="group bg-kertas shadow-kertas">
+      <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 px-4 py-2 @max-3xs:px-2 [&::-webkit-details-marker]:hidden">
+        <span className="flex shrink-0 -space-x-4">
+          {order.items.slice(0, 2).map(({ name }, index) => (
+            <ProductArt key={index} name={name} className="size-10" />
+          ))}
+        </span>
+        <span className="min-w-0 flex-1 basis-24">
+          <span className="block leading-snug font-bold">{order.code}</span>
+          <OrderStatusLabel status={order.status} />
+        </span>
+        <ChevronDown size={20} strokeWidth={2} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
+      </summary>
+      <div className="px-5 pb-5 @max-3xs:px-3">
+        <Contents {...order} />
+      </div>
+    </details>
+  </li>
+);
+
+const Contents = ({ items, discountPct, discountIdr, shippingCostIdr, totalIdr, refund, delivery, shipment, payUrl, followUpAt }: Order) => (
+  <>
+    <dl className="mt-3 grid grid-cols-1 gap-1.5 border-t-[1.5px] border-garis pt-3">
+      {items.map(({ name, qty, note, totalIdr: lineTotal }, index) => (
+        <Line key={index} amountIdr={lineTotal} art={<ProductArt name={name} className="-my-1 size-11 shrink-0" />}>
+          {`${qty} ${name}${note ? ` (${note})` : ""}`}
+        </Line>
+      ))}
+      {discountIdr > 0 && <Line amountIdr={-discountIdr}>Diskon {discountPct}%</Line>}
+      {delivery && <Line amountIdr={shippingCostIdr}>Ongkir {delivery}</Line>}
+    </dl>
+    <p className="mt-3 flex flex-wrap items-baseline gap-x-3 border-t-[1.5px] border-garis pt-2.5 font-bold">
+      Total <span className="ml-auto text-2xl font-extrabold tracking-[-0.04em] @max-3xs:text-xl">{formatRupiah(totalIdr)}</span>
+    </p>
+    {/* Barangnya disebut, supaya yang dananya sudah kembali tidak ikut dikemas. */}
+    {refund && (
+      <dl className="mt-1 text-sm">
+        <Line amountIdr={-refund.amountIdr}>{`${REFUND[refund.status]}: ${refund.goods}`}</Line>
+      </dl>
+    )}
+    {shipment && (
+      <p className="mt-2 text-sm">
+        {`Kurir ${shipment.courier}${isStandIn(shipment) ? " (simulasi)" : ""}, resi `}
+        {shipment.waybill ? <span className="inline-block font-bold">{shipment.waybill}</span> : "menyusul"}
+      </p>
+    )}
+    {followUpAt && <p className="mt-2 text-sm">{`Restu memeriksanya lagi ${followUpAt}.`}</p>}
+    {payUrl && (
+      <a href={payUrl} target="_blank" className="mt-1 -mb-2 inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
+        Buka halaman bayar
+      </a>
+    )}
+  </>
+);
 
 // Kurir sungguhan yang digantikan simulasi karena penyedianya mati. Kurir simulasi sudah menyebut dirinya simulasi.
 const isStandIn = ({ courier, isSimulated }: NonNullable<Order["shipment"]>) => isSimulated && !courier.startsWith("simulasi");
@@ -59,41 +98,12 @@ const REFUND: Record<NonNullable<Order["refund"]>["status"], string> = {
 };
 
 // Nominalnya turun ke baris berikut bila hurufnya dibesarkan sampai tidak muat.
-const Line = ({ label, amountIdr }: { label: string; amountIdr: number }) => (
-  <div className="flex flex-wrap gap-x-3">
-    <dt className="min-w-0 flex-1 basis-20 text-pretty text-tinta-2">{label}</dt>
-    <dd className="ml-auto tabular-nums">{formatRupiah(amountIdr)}</dd>
+const Line = ({ amountIdr, art, children }: { amountIdr: number; art?: ReactNode; children: ReactNode }) => (
+  <div className="flex flex-wrap items-center gap-x-3 text-sm">
+    <dt className="flex min-w-0 flex-1 basis-32 items-center gap-2.5 text-pretty">
+      {art}
+      <span className="min-w-0">{children}</span>
+    </dt>
+    <dd className="ml-auto font-semibold tabular-nums">{formatRupiah(amountIdr)}</dd>
   </div>
 );
-
-const STEP: Record<Order["demoSteps"][number], string> = {
-  pay: "Pelanggan membayar",
-  in_transit: "Kurir membawa paketnya",
-  delivered: "Paketnya sampai",
-  cancelled: "Kurir batal",
-  follow_up: "Waktu tindak lanjut tiba",
-};
-
-// Yang di dunia nyata terjadi di luar toko. Garisnya putus-putus, supaya jelas ini bukan tombol milik pemilik toko.
-function DemoTools({ code, steps, act }: { code: string; steps: Order["demoSteps"]; act: Act }) {
-  const { isSending, problem, run } = useAction();
-  return (
-    <div role="group" aria-label={`Alat demo untuk ${code}`} className="mt-3 rounded-m border border-dashed border-garis-kuat p-3">
-      <p className="text-sm text-tinta-2">Alat demo: tekan untuk memainkan kejadiannya.</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {steps.map((step) => (
-          <button
-            key={step}
-            type="button"
-            aria-disabled={isSending}
-            onClick={() => run(() => act("demo/step", { orderCode: code, step }))}
-            className="min-h-11 grow cursor-pointer rounded-m border border-garis-kuat px-4 text-sm font-semibold hover:bg-air aria-disabled:cursor-default aria-disabled:opacity-60"
-          >
-            {STEP[step]}
-          </button>
-        ))}
-      </div>
-      <Problem text={problem} />
-    </div>
-  );
-}
