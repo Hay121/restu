@@ -15,11 +15,11 @@ const LEVEL: Record<OwnerSettings["autonomy_level"], { mood: Mood; text: string 
   mandat: { mood: "happy", text: "Restu bekerja sendiri di dalam batasmu." },
 };
 
-type Props = { actions: ActionRow[]; settings: OwnerSettings; saved: OwnerSettings; ownerName?: string };
+type Props = { actions: ActionRow[]; settings: OwnerSettings; saved: OwnerSettings; ownerName?: string; isPaused: boolean };
 
 // Restu memegang papan berisi aturannya dan mengulanginya selagi diatur, jadi pemilik mendengar akibatnya sebelum
 // menyimpan. Yang berbeda dari simpanan terakhir diberi tanda.
-export function RestuSays({ actions, settings, saved, ownerName }: Props) {
+export function RestuSays({ actions, settings, saved, ownerName, isPaused }: Props) {
   const said = readBack(actions, settings);
   const before = readBack(actions, saved);
   const automatic = actions.filter((row) => holderOf(row, settings) === "auto").length;
@@ -27,10 +27,10 @@ export function RestuSays({ actions, settings, saved, ownerName }: Props) {
   return (
     <div className="@container isolate">
       <p className="pb-26 @min-[15rem]:min-h-25 @min-[15rem]:pr-32 @min-[15rem]:pb-0">
-        {text} {automatic === 0 ? "Tidak ada aksi yang otomatis." : `${automatic} dari ${actions.length} aksi bisa otomatis.`}
+        {isPaused ? "Restu sedang berhenti. Aturan ini berlaku lagi begitu kamu menyalakannya." : `${text} ${automatic === 0 ? "Tidak ada aksi yang otomatis." : `${automatic} dari ${actions.length} aksi bisa otomatis.`}`}
       </p>
       <div className="relative rounded-l bg-kertas px-5 py-4 shadow-kertas">
-        <Restu mood={mood} className="absolute right-2 bottom-full -z-10 -mb-27 h-52" />
+        <Restu mood={isPaused ? "asleep" : mood} className="absolute right-2 bottom-full -z-10 -mb-27 h-52" />
         <Hand className="right-30" /> <Hand className="right-4" />
         <p className="text-lg font-extrabold">Kuulangi ya{ownerName && `, ${ownerName}`}.</p>
         {PARTS.map(({ control, opening, conjunction }) => {

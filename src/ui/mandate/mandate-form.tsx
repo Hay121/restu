@@ -16,15 +16,16 @@ import { SaveBar } from "./save-bar";
 import { controlOf, isRanged } from "./zones";
 
 const UNSAVED = "Perubahanmu belum disimpan. Simpan atau batalkan dulu.";
+const SAVED_SHOWN_MS = 8_000; // Sesudah itu bilahnya pergi, supaya tidak terus menutupi halamannya.
 
-type Props = { initial: MandateView; ownerName?: string; children?: ReactNode };
+type Props = { initial: MandateView; ownerName?: string; isPaused?: boolean; children?: ReactNode };
 
 // Batas Kuasa (PRD §7.5 S8). Perubahan baru berlaku sesudah disimpan, dan tiap simpanan menjadi versi baru.
 // children: bagian yang tidak ikut disimpan bersama batasnya.
-export function MandateForm({ initial, ownerName, children }: Props) {
+export function MandateForm({ initial, ownerName, isPaused = false, children }: Props) {
   const [saved, setSaved] = useState(initial);
   const [settings, setSettings] = useState(initial.settings);
-  const [openedVersion] = useState(initial.version);
+  const [isJustSaved, setIsJustSaved] = useState(false);
   const { isSending, problem, setProblem, run } = useAction();
   const router = useRouter();
   const statusLine = useRef<HTMLParagraphElement>(null);
@@ -36,13 +37,19 @@ export function MandateForm({ initial, ownerName, children }: Props) {
     setSettings(initial.settings);
   }
 
-  // Yang belum disimpan tidak hilang tanpa pemberitahuan: saat tabnya ditutup, dan saat tautan mana pun di halaman ini
-  // ditekan. Tombol Kembali milik browser tidak bisa ditahan dari sini.
+  useEffect(() => {
+    if (!isJustSaved) return;
+    const timer = setTimeout(() => setIsJustSaved(false), SAVED_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [isJustSaved]);
+
+  // Yang belum disimpan tidak hilang tanpa pemberitahuan: saat tabnya ditutup, dan saat tautan ke halaman lain ditekan.
+  // Tombol Kembali milik browser tidak bisa ditahan dari sini.
   useEffect(() => {
     if (!isChanged) return;
     const keepTab = (event: BeforeUnloadEvent) => event.preventDefault();
     const keepPage = (event: MouseEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest("a[href]")) return;
+      if (!(event.target instanceof Element) || !event.target.closest('a[href]:not([href^="#"])')) return;
       event.preventDefault();
       setProblem(UNSAVED);
       saveButton.current?.focus();
@@ -72,6 +79,7 @@ export function MandateForm({ initial, ownerName, children }: Props) {
       }),
     );
     if (!isDone) return;
+    setIsJustSaved(true);
     statusLine.current?.focus({ preventScroll: true });
     router.refresh(); // Halaman ini disimpan browser. Tanpa ini, tombol Kembali membuka versi yang lama.
   }
@@ -80,10 +88,10 @@ export function MandateForm({ initial, ownerName, children }: Props) {
   const [discount, ...amounts] = actions.filter(({ name }) => isRanged(name));
   const others = actions.filter(({ name }) => !isRanged(name));
   const isToldAutomatically = actions.some((row) => row.name === "send_customer_message" && controlOf(row, settings) === "auto");
-  const sheetOf = (rows: typeof actions) => (
+  const sheetOf = (rows: typeof actions, spacing = "py-6") => (
     <ul className="@container bg-kertas px-5 shadow-kertas @3xl:px-7">
       {rows.map((row) => (
-        <li key={row.name} className="border-garis py-6 not-first:border-t-[1.5px]">
+        <li key={row.name} className={`border-garis not-first:border-t-[1.5px] ${spacing}`}>
           <ActionRow row={row} settings={settings} onChange={change} />
         </li>
       ))}
@@ -101,7 +109,7 @@ export function MandateForm({ initial, ownerName, children }: Props) {
           <div className="@3xl:sticky @3xl:top-19 @3xl:[@media(max-height:50rem)]:contents">
             <LevelKnob labelledBy="tingkat" actions={actions} settings={settings} onChange={(autonomy_level) => change({ ...settings, autonomy_level })} />
             <div className="mt-5 @3xl:[@media(max-height:50rem)]:sticky @3xl:[@media(max-height:50rem)]:top-19">
-              <RestuSays actions={actions} settings={settings} saved={saved.settings} ownerName={ownerName} />
+              <RestuSays actions={actions} settings={settings} saved={saved.settings} ownerName={ownerName} isPaused={isPaused} />
             </div>
           </div>
         </div>
@@ -119,7 +127,7 @@ export function MandateForm({ initial, ownerName, children }: Props) {
             <h2 id="pekerjaan" className="mb-3 text-xl font-extrabold">
               Pekerjaan lainnya
             </h2>
-            {sheetOf(others)}
+            {sheetOf(others, "py-4")}
           </section>
           <DecisionTime minutes={settings.approval.ttl_minutes} isToldAutomatically={isToldAutomatically} onChange={(ttl_minutes) => change({ ...settings, approval: { ttl_minutes } })} />
         </div>
@@ -138,7 +146,7 @@ export function MandateForm({ initial, ownerName, children }: Props) {
 
       <SaveBar
         changes={isChanged ? changesOf(actions, saved.settings, settings) : []}
-        savedVersion={saved.version > openedVersion ? saved.version : null}
+        isJustSaved={isJustSaved}
         nextVersion={saved.version + 1}
         isSending={isSending}
         problem={problem}

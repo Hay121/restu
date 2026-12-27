@@ -34,9 +34,10 @@ export const Page = ({ title, back, lead, action, note, isNarrow = false, childr
   </main>
 );
 
-// Satu bagian halaman dengan judulnya. order: kelas urutannya, bila di ponsel letaknya lain.
-export const Section = ({ title, order = "", action, children }: { title: string; order?: string; action?: ReactNode; children: ReactNode }) => (
-  <section className={`min-w-0 ${order}`}>
+// Satu bagian halaman dengan judulnya. id: bila ada tautan yang mengantar ke sini. order: kelas urutannya, bila di ponsel
+// letaknya lain.
+export const Section = ({ title, id, order = "", action, children }: { title: string; id?: string; order?: string; action?: ReactNode; children: ReactNode }) => (
+  <section id={id} className={`min-w-0 ${order}`}>
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 className="text-xl font-extrabold">{title}</h2>
       {action}

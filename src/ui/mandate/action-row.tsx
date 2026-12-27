@@ -15,7 +15,7 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
     deny: "",
   },
   upsert_draft_order: {
-    auto: "Restu mencatat pesanan dan menyisihkan stoknya sendiri. Belum ada yang ditagih.",
+    auto: "Restu mencatat pesanan dan menyisihkan stoknya. Belum ada yang ditagih.",
     ask: "Setiap draf menunggu restumu.",
     deny: "Restu tidak mencatat pesanan, jadi juga tidak bisa menagih.",
   },
@@ -31,7 +31,7 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
   },
   send_bulk_messages: {
     auto: "",
-    ask: "Restu menyiapkan pesannya, misalnya pengingat bayar. Kamu membaca semuanya dulu di satu Kartu Restu, di tingkat mana pun.",
+    ask: "Restu menyiapkan pesannya, misalnya pengingat bayar. Kamu membaca semuanya dulu di satu Kartu Restu.",
     deny: "Restu hanya melaporkan siapa yang perlu dihubungi. Kamu yang menghubunginya sendiri.",
   },
 };
@@ -66,7 +66,7 @@ export function ActionRow({ row, settings, onChange }: Props) {
         />
       </div>
       <div className="clear-both pt-2.5">
-        {isRanged(name) ? <RangeEditor name={name} row={row} settings={settings} onChange={onChange} /> : <p>{EFFECT[name][control]}</p>}
+        {isRanged(name) ? <RangeEditor name={name} row={row} settings={settings} onChange={onChange} /> : <p className="text-sm">{EFFECT[name][control]}</p>}
         {isHeldByLevel && (
           <p className="mt-0.5 text-sm text-tinta-2">
             Di tingkat {LEVEL_NAME[settings.autonomy_level]}, {control === "ask" ? "aksi ini selalu minta restu" : "Otomatis tidak bisa dipilih"}.

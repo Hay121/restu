@@ -20,7 +20,7 @@ export function Fuses({ settings, usage, blown, onChange }: Props) {
   return (
     <section aria-labelledby="sekring" className="pelat grid gap-x-8 gap-y-6 rounded-l px-6 py-7 text-kertas @xl:grid-cols-2 @3xl:grid-cols-3 @3xl:px-8">
       <div>
-        <h2 id="sekring" className="text-xl font-extrabold">
+        <h2 id="sekring" className="scroll-mt-8 text-xl font-extrabold">
           Sekring
         </h2>
         <p className="mt-1.5 text-sm">

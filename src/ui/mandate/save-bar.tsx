@@ -5,7 +5,7 @@ import { Problem } from "@/ui/problem";
 
 type Props = {
   changes: string[]; // Kosong bila tidak ada yang perlu disimpan.
-  savedVersion: number | null; // Yang disimpan sejak halamannya dibuka.
+  isJustSaved: boolean;
   nextVersion: number;
   isSending: boolean;
   problem: string | null;
@@ -17,13 +17,13 @@ type Props = {
 const SHOWN = 2; // Selebihnya dihitung saja, supaya bilahnya tidak menutupi yang sedang diatur.
 
 // Muncul begitu ada yang diubah. Tempat kalimatnya selalu ada, supaya pembaca layar membacakan isinya.
-export function SaveBar({ changes, savedVersion, nextVersion, isSending, problem, statusLine, saveButton, onDiscard, onSave }: Props) {
+export function SaveBar({ changes, isJustSaved, nextVersion, isSending, problem, statusLine, saveButton, onDiscard, onSave }: Props) {
   const isChanged = changes.length > 0;
-  const status = isChanged ? "Belum berlaku sebelum disimpan." : savedVersion ? `Versi ${savedVersion} tersimpan, berlaku mulai langkah Restu berikutnya.` : "";
+  const status = isChanged ? "Belum berlaku sebelum disimpan." : isJustSaved ? "Tersimpan dan berlaku." : "";
   return (
     <div data-bilah-simpan={status ? "" : undefined} className={`sticky bottom-(--dasar-lekat) z-20 -mx-4 sm:-mx-5 lg:-mx-9 ${status ? "mt-12 border-t-[3px] border-tinta bg-kertas px-4 pt-2.5 pb-2 shadow-angkat sm:px-5 lg:px-9" : ""}`}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="min-w-0 grow basis-60">
+        <div className={`min-w-0 grow ${isChanged ? "basis-60" : ""}`}>
           <p ref={statusLine} tabIndex={-1} role="status" className="flex items-center gap-2 font-extrabold">
             {!isChanged && status && <CircleCheck size={20} strokeWidth={2} aria-hidden className="shrink-0" />}
             {status}
@@ -44,7 +44,13 @@ export function SaveBar({ changes, savedVersion, nextVersion, isSending, problem
             </button>
           </div>
         )}
-        {!isChanged && status && <TextLink href="/demo">Coba di Panggung Demo</TextLink>}
+        {!isChanged && status && (
+          <TextLink href="/demo">
+            <span>
+              Coba<span className="max-sm:sr-only"> di Panggung Demo</span>
+            </span>
+          </TextLink>
+        )}
       </div>
       <Problem text={problem} />
     </div>

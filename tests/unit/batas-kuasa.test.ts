@@ -7,7 +7,9 @@ import { discountRule, orderRule, refundRule } from "@/agent/policy/rules";
 import { findTool, TOOLS } from "@/agent/tools/registry";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { changesOf } from "@/ui/mandate/changes";
+import { JumpLinks } from "@/ui/mandate/jump-links";
 import { MandateForm } from "@/ui/mandate/mandate-form";
+import { OwnerNotes } from "@/ui/mandate/owner-notes";
 import { readBack } from "@/ui/mandate/read-back";
 import { SaveBar } from "@/ui/mandate/save-bar";
 import { TryDiscount } from "@/ui/mandate/try-discount";
@@ -168,6 +170,25 @@ describe("halamannya", () => {
   const choicesOf = (html: string, name: Action) => [...html.matchAll(/<input[^>]*type="radio"[^>]*>/g)].map(([tag]) => tag).filter((tag) => tag.includes(`name="${name}"`));
   const checkedIn = (tags: string[]) => tags.filter((tag) => tag.includes("checked")).map((tag) => tag.match(/value="(\w+)"/)?.[1]);
 
+  it("tiap jalan pintasnya menuju bagian yang memang ada", () => {
+    const notes = markupOf(OwnerNotes, { notes: [], max: 20, maxLength: 200, draftKey: "toko-catatan" });
+    const html = markupOf(MandateForm, { initial: view }) + notes;
+    const places = (hasNotes: boolean) => [...markupOf(JumpLinks, { hasNotes }).matchAll(/href="#([^"]+)"/g)].map(([, id]) => id);
+    expect(places(true)).toHaveLength(5);
+    for (const id of places(true)) expect(html, id).toContain(`id="${id}"`);
+    expect(places(false)).not.toContain("catatan");
+  });
+
+  it("riwayatnya menandai versi yang sedang berlaku", () => {
+    expect(textOf(htmlOf())).toMatch(/Versi 2, sedang berlaku 25 Des 2026, 01\.20 WIB .*Versi 1 25 Des/);
+  });
+
+  it("selama dijeda, Restu tidak mengaku sedang bekerja", () => {
+    const shown = textOf(markupOf(MandateForm, { initial: view, isPaused: true }));
+    expect(shown).toContain("Restu sedang berhenti. Aturan ini berlaku lagi begitu kamu menyalakannya.");
+    expect(shown).not.toMatch(/Restu bekerja sendiri di dalam batasmu|aksi bisa otomatis/);
+  });
+
   it("menampilkan tingkat, ambang, aturan terkunci, dan riwayatnya", () => {
     const shown = textOf(htmlOf());
     for (const text of ["Pantau", "Dampingi", "Mandat", "Diskon sampai 10% otomatis.", "Refund tidak pernah melebihi", "Versi 2", "Diskon otomatis: 5% jadi 10%", "Versi 1"]) {
@@ -323,17 +344,17 @@ it.each([
 
 describe("bilah simpan", () => {
   const nothing = { current: null };
-  const barOf = (changes: string[], savedVersion: number | null = null) =>
-    textOf(markupOf(SaveBar, { changes, savedVersion, nextVersion: 3, isSending: false, problem: null, statusLine: nothing, saveButton: nothing, onDiscard: () => {}, onSave: () => {} }));
+  const barOf = (changes: string[], isJustSaved = false) =>
+    textOf(markupOf(SaveBar, { changes, isJustSaved, nextVersion: 3, isSending: false, problem: null, statusLine: nothing, saveButton: nothing, onDiscard: () => {}, onSave: () => {} }));
 
   it("menyebut apa yang berubah, paling banyak dua, dan sisanya dihitung", () => {
     expect(barOf(["Tingkat: Mandat jadi Dampingi"])).toMatch(/Belum berlaku sebelum disimpan\. Tingkat: Mandat jadi Dampingi\. Batalkan Simpan sebagai versi 3/);
     expect(barOf(["Tingkat: Mandat jadi Dampingi", "Diskon otomatis: 10% jadi 5%", "Refund: Otomatis jadi Dilarang", "Buat dokumen: Otomatis jadi Dilarang"])).toMatch(/Diskon otomatis: 10% jadi 5%\. Dan 2 lagi\./);
   });
 
-  it("sesudah disimpan menyebut versinya, dan kosong selama tidak ada apa-apa", () => {
-    expect(barOf([], 2)).toContain("Versi 2 tersimpan, berlaku mulai langkah Restu berikutnya.");
-    expect(barOf([], 2)).not.toContain("Batalkan");
+  it("sesudah disimpan menawarkan mencobanya, dan kosong selama tidak ada apa-apa", () => {
+    expect(barOf([], true)).toContain("Tersimpan dan berlaku. Coba di Panggung Demo");
+    expect(barOf([], true)).not.toContain("Batalkan");
     expect(barOf([]).trim()).toBe("");
   });
 });

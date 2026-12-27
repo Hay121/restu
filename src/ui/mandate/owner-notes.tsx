@@ -43,7 +43,7 @@ export function OwnerNotes({ notes, max, maxLength, draftKey }: Props) {
   }
 
   return (
-    <Section title="Catatan Pemilik">
+    <Section id="catatan" title="Catatan Pemilik">
       <p className="mt-1">
         Kebiasaan toko yang perlu diingat. Restu membacanya di setiap pekerjaan. Untuk uang, pakai batas di halaman ini, karena catatan tidak bisa mengubahnya.
       </p>
