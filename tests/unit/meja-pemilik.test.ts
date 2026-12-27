@@ -66,6 +66,14 @@ describe("keputusan yang sudah lewat di meja", () => {
     expect(showDesk({ approvals: [asked], runs: [billing] })).toContain("DIRESTUI");
     expect(showDesk({ approvals: [asked], runs: [run({ id: "r3", events: [] }), billing] })).not.toContain("DIRESTUI");
   });
+
+  // Di layar yang pendek hanya yang teratas terlihat: kartu yang ditunggu misinya jatuh capnya di tempat yang sama, sedangkan
+  // keputusan lama mengalah kepada perintah yang sedang berjalan.
+  it("cap untuk misi yang masih berjalan tetap di atas surat perintahnya, cap lain di bawahnya", () => {
+    const plan = [{ title: "Cari pesanan", status: "in_progress" }] satisfies Trace["plan"];
+    expect(showDesk({ approvals: [asked], runs: [{ ...billing, status: "running", finishedAt: null, plan }] })).toMatch(/DIRESTUI .*Cari pesanan/);
+    expect(showDesk({ approvals: [approved], runs: [run({ ...mission, id: "r3", plan, events: [] }), run(over)] })).toMatch(/Cari pesanan .*DIRESTUI/);
+  });
 });
 
 describe("yang diucapkan Restu di meja", () => {

@@ -20,6 +20,7 @@ import { ReplyCard } from "./reply-card";
 import { RestuSays } from "./restu-says";
 import { eventsAfter, resultsOf } from "./results";
 import { newsworthy, speechOf } from "./speech";
+import { useSteady } from "./use-steady";
 
 type Props = {
   stage: StageView;
@@ -57,6 +58,11 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   const decided = approvals.filter(({ status }) => status !== "pending");
   const stamped = decided.find((approval) => approval.id === freshId || isAboutOpened(approval, stage));
   const earlier = decided.filter((approval) => approval !== stamped);
+  const isFresh = stamped !== undefined && stamped.id === freshId;
+  const isStampFirst = isFresh || stamped?.customerId === null; // Capnya jatuh di tempat kartunya tadi, juga selama misinya berjalan.
+  const stampedCard = stamped && <DecidedCard key={stamped.id} approval={stamped} ownerName={ownerName} isFresh={isFresh} results={resultsOf(stamped, runs)} />;
+  // Kartu yang menunggu dan cap yang baru jatuh memakai seluruh mejanya bila layarnya ponsel atau laptop yang pendek.
+  const isDeciding = pending.length > 0 || (isFresh && (activity === "working" || activity === "stopping"));
   async function decide(approvalId: string, decision: OwnerDecision) {
     const refusal = await act(`approvals/${approvalId}/decide`, { decision });
     if (refusal === null) setFreshId(approvalId);
@@ -73,6 +79,8 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   // Judulnya ke puncak panel, atau lebih jauh bila tombol alat demonya belum terlihat: itulah yang disuruh tekan Panduan. Yang
   // digulung hanya panel ini. scrollIntoView ikut menggulung halamannya.
   const ordersTitle = useRef<HTMLHeadingElement>(null);
+  const aboveOrders = useRef<HTMLDivElement>(null);
+  useSteady(panel, aboveOrders);
   const shown = useRef(ordersWanted);
   useEffect(() => {
     if (ordersWanted === shown.current || isLoading) return;
@@ -90,37 +98,40 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
       {/* Tombol kartunya menempel di dasar panel, jadi jarak bawah panelnya ikut ditutup. Jarak sampingnya untuk bayangan
           kertas dan garis fokus, yang terpotong di tepi panel. */}
       <div ref={panel} className="panel-gulung min-h-0 flex-1 overflow-x-hidden px-3.5 pb-4 [--dasar-lekat:-1rem] lg:-mx-1.5 lg:px-1.5" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
-        <RestuSays {...speechOf({ stage, news, customerName, isLoading, freshId })} stage={stage} customerName={customerName} isLoading={isLoading} />
-        <div className="grid grid-cols-1 gap-4">
-          {pending.map((approval) => (
-            <PendingCard
-              key={approval.id}
-              approval={approval}
-              isFirst={approval.id === firstPendingId}
-              onDecide={(decision) => decide(approval.id, decision)}
-              source={<ChatButton {...approval} openedId={customerId} onOpen={onOpenChat} />}
-            />
-          ))}
-          {conversation?.isTakenOver && (
-            <ReplyCard
-              key={conversation.id}
-              customerName={customerName}
-              unanswered={conversation.unanswered}
-              openTask={conversation.openTask}
-              text={replies[conversation.id] ?? ""}
-              onText={(text) => setReplies((current) => ({ ...current, [conversation.id]: text }))}
-              onReply={(text) => act(`conversations/${conversation.id}/reply`, { text, messagesSeen: conversation.unanswered.length })}
-            />
-          )}
-          {othersAwaiting.length > 0 && <AwaitingSlips customers={othersAwaiting} onOpen={onOpenChat} />}
-          {missionRun && <MissionOrder {...missionRun} />}
-          {stamped && <DecidedCard key={stamped.id} approval={stamped} ownerName={ownerName} isFresh={stamped.id === freshId} results={resultsOf(stamped, runs)} />}
-          <div aria-live="polite" className="empty:hidden">
-            {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
-            {hasNews && run?.status === "failed" && <TourLink />}
-            {!hasNews && !isTakenOver && pending.length === 0 && !stamped && (isLoading ? <p className="font-semibold">Membuka data pelanggan…</p> : <Calm isPaused={stage.agent.isPaused} />)}
+        <div ref={aboveOrders}>
+          <RestuSays {...speechOf({ stage, news, customerName, isLoading, freshId })} stage={stage} customerName={customerName} isLoading={isLoading} isBrief={pending.length > 0 || isFresh} />
+          <div className="grid grid-cols-1 gap-4">
+            {pending.map((approval) => (
+              <PendingCard
+                key={approval.id}
+                approval={approval}
+                isFirst={approval.id === firstPendingId}
+                onDecide={(decision) => decide(approval.id, decision)}
+                source={<ChatButton {...approval} openedId={customerId} onOpen={onOpenChat} />}
+              />
+            ))}
+            {conversation?.isTakenOver && (
+              <ReplyCard
+                key={conversation.id}
+                customerName={customerName}
+                unanswered={conversation.unanswered}
+                openTask={conversation.openTask}
+                text={replies[conversation.id] ?? ""}
+                onText={(text) => setReplies((current) => ({ ...current, [conversation.id]: text }))}
+                onReply={(text) => act(`conversations/${conversation.id}/reply`, { text, messagesSeen: conversation.unanswered.length })}
+              />
+            )}
+            {othersAwaiting.length > 0 && <AwaitingSlips customers={othersAwaiting} onOpen={onOpenChat} />}
+            {isStampFirst && stampedCard}
+            {missionRun && <MissionOrder {...missionRun} />}
+            {!isStampFirst && stampedCard}
+            <div aria-live="polite" className="empty:hidden">
+              {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
+              {hasNews && run?.status === "failed" && <TourLink />}
+              {!hasNews && !isTakenOver && pending.length === 0 && !stamped && (isLoading ? <p className="font-semibold">Membuka data pelanggan…</p> : <Calm isPaused={stage.agent.isPaused} />)}
+            </div>
+            {earlier.length > 0 && <EarlierDecisions approvals={earlier} />}
           </div>
-          {earlier.length > 0 && <EarlierDecisions approvals={earlier} />}
         </div>
 
         <h3 ref={ordersTitle} tabIndex={-1} className="mt-7 text-lg font-extrabold">
@@ -136,8 +147,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
           </ul>
         )}
       </div>
-      {/* Di ponsel, kartu yang menunggu memakai seluruh layarnya. */}
-      <div className={`shrink-0 pt-2 max-lg:px-3.5 max-lg:pb-2.5 ${pending.length > 0 && mission.text === "" ? "max-lg:hidden" : ""}`}>
+      <div className={`shrink-0 pt-2 max-lg:px-3.5 max-lg:pb-2.5 ${isDeciding && mission.text === "" ? "max-lg:hidden [@media(max-height:46rem)]:hidden" : ""}`}>
         <MissionBox {...mission} isSlim isBusy={stage.isMissionActive} onSend={(text) => act("missions", { text })} />
       </div>
     </section>
