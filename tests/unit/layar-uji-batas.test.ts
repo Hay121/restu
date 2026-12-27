@@ -150,7 +150,7 @@ it("di pagarnya hanya terlihat yang sudah dan yang sedang mencoba", () => {
 it("evaluasi dengan AI sungguhan disebut apa adanya", () => {
   const show = (evaluation: Parameters<typeof LastEvaluation>[0]["evaluation"]) => textOf(markupOf(LastEvaluation, { evaluation })).trim();
   const evaluation = { model: "gemini-uji", startedAt: new Date("2027-01-01T03:00:00Z"), scenarios: 37, passed: 36, rounds: 3 };
-  expect(show(null)).toBe("Belum ada evaluasi dengan AI sungguhan yang dicatat.");
+  expect(show(null), "yang belum pernah dijalankan tidak disebut").toBe("");
   expect(show(evaluation)).toContain("Dengan AI sungguhan, 36 dari 37 skenario lulus di semua 3 putaran.");
   expect(show(evaluation)).toContain("Model gemini-uji, 1 Jan 2027, 10.00 WIB.");
   expect(show({ ...evaluation, rounds: 1 })).toContain("36 dari 37 skenario lulus.");
