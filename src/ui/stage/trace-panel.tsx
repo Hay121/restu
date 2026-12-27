@@ -24,7 +24,7 @@ export function TracePanel({ runs, activity, chat, isLoading }: Props) {
   const [isTechnical, setTechnical] = useState(false);
   const [latest, ...earlier] = runs;
   const hasNewMessage = isArriving({ runs, activity, chat });
-  const { panel, newest, head, isBehind, isHeadTall, goToNewest } = useFollowedPanel(latest);
+  const { panel, newest, head, isBehind, isHeadTall, goToNewest } = useFollowedPanel(latest, isTechnical);
   const delays = usePrinting(runs, isLoading);
   return (
     <section aria-label="Jejak" className="flex h-full min-h-0 flex-col">

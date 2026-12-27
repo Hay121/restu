@@ -92,6 +92,16 @@ describe("satu Jejak", () => {
     }
   });
 
+  // Yang dicari orang di sini aturan dan nilai langkah yang ditahan. Isian langkah lain bisa belasan layar panjangnya.
+  it("isian dan hasilnya terlipat, kecuali di langkah yang ditanyakan, dilarang, atau gagal", () => {
+    const isOpen = (change: Partial<ToolEvent>) => /<details[^>]* open=""/.test(markupOf(RunSteps, { ...trace, events: [{ ...event, ...change }], isTechnical: true }));
+    const rule = { ruleId: "MND-DISC", reason: "Di atas batas.", mandateVersion: 3 };
+    expect(isOpen({})).toBe(false);
+    expect(isOpen({ decision: { kind: "REQUIRE_APPROVAL", ...rule } })).toBe(true);
+    expect(isOpen({ decision: { kind: "DENY", ...rule } })).toBe(true);
+    expect(isOpen({ state: "failed", problem: { code: "INTERNAL", message: "Kurir tidak menjawab.", retryable: false } })).toBe(true);
+  });
+
   it("run yang tidak menyusun rencana tidak menampilkan rencana kosong", () => {
     expect(view({ plan: [] })).not.toContain("Rencana");
   });

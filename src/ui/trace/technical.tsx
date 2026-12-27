@@ -1,17 +1,20 @@
+import { ChevronRight } from "lucide-react";
 import type { ToolEvent } from "@/agent/trace/read";
 import { formatSheetTime } from "@/lib/time";
 import { jsonLines } from "./print-json";
 
-type Props = Pick<ToolEvent, "name" | "at" | "source" | "isSimulated" | "decision" | "args" | "durationMs"> & { result: unknown };
+type Props = Pick<ToolEvent, "name" | "at" | "source" | "isSimulated" | "decision" | "args" | "durationMs" | "state"> & { result: unknown };
 
-// Yang sebenarnya dipanggil: nama alatnya, aturan yang memutuskan, isiannya, dan jawabannya.
-export function Technical({ name, at, source, isSimulated, decision, args, durationMs, result }: Props) {
+// Yang sebenarnya dipanggil: nama alatnya, aturan yang memutuskan, isiannya, dan jawabannya. Isian dan jawabannya bisa panjang
+// sekali, jadi hanya langsung terbuka di langkah yang ditahan atau gagal.
+export function Technical({ name, at, source, isSimulated, decision, args, durationMs, state, result }: Props) {
   const facts = [
     ["Aturan", decision && `${decision.ruleId} versi ${decision.mandateVersion}`],
     ["Layanan", source && `${source}${isSimulated ? ", simulasi" : ""}`],
     ["Mulai", formatSheetTime(new Date(at)).slice(11).replaceAll(":", ".")],
     ["Durasi", durationMs !== null && `${durationMs.toLocaleString("id-ID")} ms`],
   ].filter(([, value]) => value);
+  const isNotable = state === "failed" || (decision !== null && decision.kind !== "ALLOW");
   return (
     <div className="mt-2 font-mono text-[0.8125rem] leading-normal wrap-anywhere">
       <p className="font-bold">{name}</p>
@@ -22,10 +25,16 @@ export function Technical({ name, at, source, isSimulated, decision, args, durat
           </div>
         ))}
       </dl>
-      <div className="mt-1.5 -ml-7 grid grid-cols-1 gap-1 border-t border-dashed border-arsip-teks/50 pt-1.5 @xl:ml-0">
-        <Data title="Argumen" value={args} />
-        {result != null && <Data title="Hasil" value={result} />}
-      </div>
+      <details open={isNotable} className="group/data mt-1 -ml-7 @xl:ml-0">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 border-t border-dashed border-arsip-teks/50 [&::-webkit-details-marker]:hidden">
+          <ChevronRight size={16} strokeWidth={2.2} aria-hidden className="shrink-0 group-open/data:rotate-90 motion-safe:transition-transform" />
+          {result != null ? "Argumen dan hasil" : "Argumen"}
+        </summary>
+        <div className="grid grid-cols-1 gap-1 pb-1">
+          <Data title="Argumen" value={args} />
+          {result != null && <Data title="Hasil" value={result} />}
+        </div>
+      </details>
     </div>
   );
 }

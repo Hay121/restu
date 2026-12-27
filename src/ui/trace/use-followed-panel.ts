@@ -9,12 +9,13 @@ const FEED_MS = 34;
 // Panel mengikuti langkah terbaru selama ujung run itu masih di layar. Pengunjung yang sedang membaca bagian lain tidak
 // ditarik; isBehind memberi tahu bahwa langkah terbarunya ada di bawah. Yang digulung panelnya, bukan halaman.
 // isHeadTall: kepala run itu terlalu tinggi untuk didiamkan, karena rencananya panjang atau layarnya pendek.
-export function useFollowedPanel(latest: Trace | undefined) {
+// isTechnical: menyalakannya memanjangkan semua langkah, jadi panel yang sedang di ujungnya dibawa ke ujung yang baru.
+export function useFollowedPanel(latest: Trace | undefined, isTechnical: boolean) {
   const runId = latest?.id, content = latest && contentOf(latest);
   const panel = useRef<HTMLDivElement>(null);
   const newest = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
-  const seen = useRef<{ runId?: string; end: number; bottom: number }>({ runId, end: Infinity, bottom: 0 }); // Isi yang sudah ada saat halaman dibuka tidak digulung.
+  const seen = useRef<{ runId?: string; isTechnical: boolean; end: number; bottom: number }>({ runId, isTechnical, end: Infinity, bottom: 0 }); // Isi yang sudah ada saat halaman dibuka tidak digulung.
   const [isBehind, setBehind] = useState(false);
   const [isHeadTall, setHeadTall] = useState(false);
 
@@ -26,9 +27,9 @@ export function useFollowedPanel(latest: Trace | undefined) {
     const wasAtEnd = before > seen.current.end - NEAR_END_PX && before < seen.current.bottom;
     const end = isNew ? 0 : endOf(box, run);
     if (isNew || wasAtEnd) box.scrollTop = end;
-    if (!isNew && wasAtEnd) feed(run, box.scrollTop - before);
-    seen.current = { runId, end, bottom: run.offsetTop + run.offsetHeight };
-  }, [runId, content, isHeadTall]);
+    if (!isNew && wasAtEnd && isTechnical === seen.current.isTechnical) feed(run, box.scrollTop - before);
+    seen.current = { runId, isTechnical, end, bottom: run.offsetTop + run.offsetHeight };
+  }, [runId, content, isHeadTall, isTechnical]);
 
   useEffect(() => {
     const box = panel.current, run = newest.current;
@@ -55,8 +56,7 @@ export function useFollowedPanel(latest: Trace | undefined) {
   return { panel, newest, head, isBehind, isHeadTall, goToNewest };
 }
 
-// Berubah setiap kali tulisannya bertambah: langkah baru, hasilnya, keputusan aturannya, atau keputusan pemilik. Sakelar
-// tampilan teknis tidak termasuk, jadi menyalakannya tidak menggeser yang sedang dibaca.
+// Berubah setiap kali tulisannya bertambah: langkah baru, hasilnya, keputusan aturannya, atau keputusan pemilik.
 const contentOf = ({ status, events }: Trace) =>
   [status, ...events.map((event) => (event.kind === "tool" ? [event.id, event.state, event.decision?.kind, event.approval?.status] : event.id))].join();
 
