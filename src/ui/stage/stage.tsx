@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
-import type { GuideStep, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import type { GuideStep, MissionTemplate } from "@/domain/demo/scenarios";
 import { Problem } from "@/ui/problem";
 import { AgentSwitch } from "./agent-switch";
 import { captionOf } from "./caption";
@@ -24,7 +24,7 @@ type Props = {
   ownerName: string;
   isShared: boolean; // Toko bersama juri.
   guide: GuideStep[];
-  missions: typeof MISSION_TEMPLATES;
+  missions: readonly MissionTemplate[];
   isPresenting?: boolean; // Mode Presentasi: satu kalimat besar menjelaskan yang sedang terjadi.
   about?: string; // Toko mana yang dibuka, dan sampai kapan.
   header: React.ReactNode; // Lambang di ujung kiri bilah atas.

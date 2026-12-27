@@ -3,8 +3,9 @@ import { cookies } from "next/headers";
 import { tourReason } from "@/agent/llm/status";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, type Tx } from "@/db/tenant";
-import { listGuide, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { listGuide } from "@/domain/demo/scenarios";
 import { openDemoStore } from "@/domain/demo/store";
+import { listMissionTemplates } from "@/domain/demo/templates";
 import { env } from "@/lib/env";
 import { isPresenting } from "@/lib/presentation";
 import { readSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -19,7 +20,7 @@ export const metadata: Metadata = { title: "Panggung Demo" };
 
 async function readDemo(tx: Tx) {
   const store = await openDemoStore(tx);
-  return store && { store, view: (await readStage(tx, store.customerId)).view };
+  return store && { store, view: (await readStage(tx, store.customerId)).view, missions: await listMissionTemplates(tx) };
 }
 
 export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
@@ -27,7 +28,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const demo = session && (await readTenant(session.tenantId, readDemo));
   if (!demo) return <NoStore />;
 
-  const { store, view } = demo;
+  const { store, view, missions } = demo;
   const problem = await tourReason(session.tenantId);
   return (
     <main data-panggung>
@@ -38,7 +39,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
         ownerName={store.ownerName}
         isShared={store.isShared}
         guide={listGuide({ mayAttachProof: env().FEATURE_TRANSFER_PROOF })}
-        missions={MISSION_TEMPLATES}
+        missions={missions}
         isPresenting={isPresenting(await searchParams)}
         about={`${store.isShared ? "Toko bersama juri." : `Toko demo ${store.slug}.`}${store.expiresAt ? ` Berlaku sampai ${formatWib(store.expiresAt)}.` : ""}`}
         header={<Logo />}

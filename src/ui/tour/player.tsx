@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { StageView } from "@/agent/trace/stage";
-import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import type { MissionTemplate } from "@/domain/demo/scenarios";
 import { viewAt, type Recording } from "@/lib/recording";
 import { captionOf } from "@/ui/stage/caption";
 import { Desk } from "@/ui/stage/desk";
@@ -21,7 +21,7 @@ export type Part = {
   recording: Recording<StageView>;
 };
 
-type Props = { parts: Part[]; storeName: string; ownerName: string; missions: typeof MISSION_TEMPLATES; children: ReactNode };
+type Props = { parts: Part[]; storeName: string; ownerName: string; missions: readonly MissionTemplate[]; children: ReactNode };
 
 // Waktu sebelum pindah dari sebuah panel, supaya yang baru terjadi di sana sempat terlihat. Di meja pemilik, capnya.
 const HOLD_MS: Record<Tab, number> = { phone: 1_200, desk: 2_600, trace: 900 };

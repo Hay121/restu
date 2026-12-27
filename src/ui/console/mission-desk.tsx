@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import type { MissionTemplate } from "@/domain/demo/scenarios";
 import { MissionBox } from "@/ui/mission-box";
 import { useDraft } from "@/ui/use-draft";
 import { useOwnerAct } from "./use-owner-act";
@@ -9,7 +9,7 @@ import { useOwnerAct } from "./use-owner-act";
 type Props = {
   customerId: string; // Untuk rute tombolnya, lihat useOwnerAct.
   storeSlug: string; // Untuk menyimpan ketikannya, lihat useDraft.
-  templates: typeof MISSION_TEMPLATES;
+  templates: readonly MissionTemplate[];
   isBusy: boolean;
   children: ReactNode; // Misi terakhir.
 };
@@ -20,6 +20,7 @@ export function MissionDesk({ customerId, storeSlug, templates, isBusy, children
   const act = useOwnerAct(customerId);
   const latest = useRef<HTMLDivElement>(null);
   const [text, setText] = useDraft(storeSlug);
+  const [isBoxFirst] = useState(text !== ""); // Perintahnya sudah ditulis sebelum halaman ini dibuka, misalnya oleh MissionLink.
   const [isMissionFirst, setMissionFirst] = useState(isBusy);
   if (isBusy && !isMissionFirst) setMissionFirst(true);
 
@@ -32,7 +33,7 @@ export function MissionDesk({ customerId, storeSlug, templates, isBusy, children
 
   const box = (
     <div key="perintah">
-      <MissionBox templates={templates} isBusy={isBusy} text={text} onText={setText} onSend={send} />
+      <MissionBox templates={templates} isBusy={isBusy} text={text} onText={setText} onSend={send} isBoxFirst={isBoxFirst} />
     </div>
   );
   const mission = (

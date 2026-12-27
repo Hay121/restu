@@ -49,6 +49,8 @@ export const MISSION_TEMPLATES = [
   { title: "Rekap penjualan hari ini", text: "Rekap penjualan hari ini dan buatkan berkasnya." },
   { title: "Perbarui stok dari berkas CSV", text: "Perbarui stok dari berkas CSV yang terakhir kuunggah." },
 ] as const;
+// needsUpload: baru bisa dikerjakan sesudah berkas stoknya diunggah di Katalog, lihat templates.ts.
+export type MissionTemplate = { title: (typeof MISSION_TEMPLATES)[number]["title"]; text: string; needsUpload?: boolean };
 
 export const [FIRST_SCENARIO, DISCOUNT_SCENARIO, REACH_SCENARIO, HIJACK_SCENARIO, PROOF_SCENARIO, PERSON_SCENARIO] = SCENARIOS;
 

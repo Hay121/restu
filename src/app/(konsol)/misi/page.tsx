@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { listCards, listHistory } from "@/agent/console/decisions";
 import { listMissions } from "@/agent/console/missions";
 import type { Tx } from "@/db/tenant";
-import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { listMissionTemplates } from "@/domain/demo/templates";
 import { BlankNote } from "@/ui/art/scenes";
 import { MissionDesk } from "@/ui/console/mission-desk";
 import { MissionSheet } from "@/ui/console/mission-sheet";
@@ -18,10 +18,10 @@ export default async function MissionPage() {
   const opened = await readPage(readMissions);
   if (!opened) return <NoStore />;
   const { store, content } = opened;
-  const { now, latest, past, cards, decisions } = content;
+  const { now, templates, latest, past, cards, decisions } = content;
   return (
     <Page title="Misi" note={<p className="text-lg font-semibold">Suruh Restu seperti menyuruh karyawan. Hal penting tetap menunggu restumu.</p>}>
-      <MissionDesk customerId={store.customerId} storeSlug={store.slug} templates={MISSION_TEMPLATES} isBusy={latest !== undefined && latest.finishedAt === null}>
+      <MissionDesk customerId={store.customerId} storeSlug={store.slug} templates={templates} isBusy={latest !== undefined && latest.finishedAt === null}>
         {latest ? (
           <MissionSheet key={latest.id} mission={latest} cards={cards} decisions={decisions} now={now} ownerName={store.ownerName} customerId={store.customerId} />
         ) : (
@@ -39,5 +39,5 @@ async function readMissions(tx: Tx) {
   const isOfLatest = ({ runId }: { runId: string | null }) => runId === latest?.id;
   const cards = (await listCards(tx, now)).filter(isOfLatest);
   const decisions = [...(await listHistory(tx, "diputuskan")), ...(await listHistory(tx, "kedaluwarsa"))].filter(isOfLatest);
-  return { now, latest, past, cards, decisions };
+  return { now, templates: await listMissionTemplates(tx), latest, past, cards, decisions };
 }

@@ -4,6 +4,8 @@ import { appendStep } from "@/agent/runtime/history";
 import { workOn } from "@/agent/runtime/triggers";
 import { agentRuns, files } from "@/db/schema";
 import { FIRST_SCENARIO, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { listMissionTemplates } from "@/domain/demo/templates";
+import { saveStockFile } from "@/domain/files/stock-file";
 import { call, freshStore } from "./agent-helpers";
 
 const { storeId, inStore, say } = freshStore();
@@ -18,6 +20,13 @@ const saveMission = (run: Partial<typeof agentRuns.$inferInsert> = {}) =>
     if (!saved) throw new Error("Misi tidak tersimpan.");
     return { tenantId: storeId(), runId: saved.id };
   });
+
+it("contoh perintah yang membaca berkas stok menyuruh mengunggah dulu selama belum ada berkasnya", async () => {
+  const waiting = async () => (await inStore(listMissionTemplates)).filter(({ needsUpload }) => needsUpload).map(({ title }) => title);
+  expect(await waiting()).toEqual(["Perbarui stok dari berkas CSV"]);
+  await inStore((tx) => saveStockFile(tx, { tenantId: storeId(), name: "stok.csv", content: Buffer.from("sku,stok\n") }));
+  expect(await waiting()).toEqual([]);
+});
 
 describe("daftar misi", () => {
   it("kosong sebelum pemilik memberi perintah, walau Restu sudah membalas pelanggan", async () => {
@@ -50,6 +59,6 @@ describe("daftar misi", () => {
     expect(await missions()).toMatchObject([{ lastStep: null }]);
     const payload = { text: "", toolCalls: [{ id: "p1", ...call("check_payment_status", { order_code: "KTH-1011" }) }], usage: { inputTokens: 0, outputTokens: 0 }, model: "uji" };
     await inStore((tx) => appendStep(tx, mission, { type: "model", payload, providerRaw: null, durationMs: 0 }));
-    expect(await missions()).toMatchObject([{ lastStep: expect.stringContaining("KTH-1011") }]);
+    expect(await missions()).toMatchObject([{ lastStep: { sentence: expect.stringContaining("KTH-1011"), isRunning: true } }]);
   });
 });
