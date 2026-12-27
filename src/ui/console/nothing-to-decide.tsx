@@ -1,9 +1,11 @@
+import { CalmDesk } from "@/ui/art/scenes";
+import { calmLine } from "./greeting-text";
 import { TextLink } from "./link";
 import { EmptyState } from "./page";
 
-// Kalimatnya dari PRD §7.7. Di toko contoh, kartu pertama paling mudah dipancing dari Panggung Demo.
+// Kotak Restu yang kosong. Di toko contoh, kartu pertama paling mudah dipancing dari Panggung Demo.
 export const NothingToDecide = ({ isPaused }: { isPaused: boolean }) => (
-  <EmptyState text={`Belum ada yang perlu kamu putuskan. ${isPaused ? "Restu sedang dijeda." : "Restu sedang berjaga."}`}>
+  <EmptyState text={calmLine(isPaused)} scene={CalmDesk}>
     <TextLink href="/demo">Coba minta diskon sebagai pelanggan</TextLink>
   </EmptyState>
 );

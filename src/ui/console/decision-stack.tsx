@@ -5,23 +5,22 @@ import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ConsoleCard, Decision } from "@/agent/console/decisions";
 import { DecidedCard } from "@/ui/stage/decided-card";
 import { PendingCard } from "@/ui/stage/pending-card";
+import { Origin } from "./card-origin";
 import { DecisionHistory } from "./decision-history";
-import { TextLink } from "./link";
 import { useOwnerAct } from "./use-owner-act";
 
 type Props = {
   cards: ConsoleCard[];
   ownerName: string;
   customerId: string; // Untuk rute tombolnya, lihat useOwnerAct.
-  limit?: number;
   isAtOrigin?: boolean; // Di halaman percakapan atau misi asal kartunya, jadi jalan ke sana tidak perlu lagi.
   history?: Decision[]; // Keputusan sebelumnya di tempat yang sama.
   children: React.ReactNode; // Yang tampil bila tidak ada yang menunggu.
 };
 
-// Kartu Restu yang menunggu, dari yang paling cepat habis waktunya. Kartu yang baru diputuskan berganti menjadi kartu yang
-// sudah dicap, di atas kartu berikutnya.
-export function DecisionStack({ cards, ownerName, customerId, limit = Infinity, isAtOrigin = false, history = [], children }: Props) {
+// Kartu Restu yang bertumpuk di kolom sempit, dari yang paling cepat habis waktunya. Kartu yang baru diputuskan berganti
+// menjadi kartu yang sudah dicap, di atas kartu berikutnya. Yang berjajar ada di DecisionDeck.
+export function DecisionStack({ cards, ownerName, customerId, isAtOrigin = false, history = [], children }: Props) {
   const act = useOwnerAct(customerId);
   const [freshId, setFreshId] = useState<string | null>(null);
   const pending = cards.filter(({ status }) => status === "pending");
@@ -38,7 +37,7 @@ export function DecisionStack({ cards, ownerName, customerId, limit = Infinity, 
       {fresh && <DecidedCard key={fresh.id} approval={fresh} ownerName={ownerName} isFresh />}
       {pending.length === 0 && !fresh && children}
       <div className="mt-3 grid grid-cols-1 gap-3 empty:hidden">
-        {pending.slice(0, limit).map((card, index) => (
+        {pending.map((card, index) => (
           <PendingCard
             key={card.id}
             approval={card}
@@ -48,13 +47,7 @@ export function DecisionStack({ cards, ownerName, customerId, limit = Infinity, 
           />
         ))}
       </div>
-      {pending.length > limit && <TextLink href="/restu">Lihat {pending.length - limit} lainnya di Kotak Restu</TextLink>}
       {earlier.length > 0 && <DecisionHistory decisions={earlier} ownerName={ownerName} isAtOrigin={isAtOrigin} />}
     </>
   );
-}
-
-function Origin({ conversationId, customerName, isProposal }: ConsoleCard) {
-  if (isProposal) return <TextLink href="/batas-kuasa">Buka Batas Kuasa</TextLink>;
-  return conversationId ? <TextLink href={`/percakapan/${conversationId}`}>{`Buka percakapan ${customerName}`}</TextLink> : <TextLink href="/misi">Buka misinya</TextLink>;
 }
