@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import type { Tx } from "@/db/tenant";
 import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
-import { countOrders, listStoreOrders, type OrderRow } from "@/domain/orders/list";
+import { listOrdersByStatus } from "@/domain/orders/list";
 import { BlankNote } from "@/ui/art/scenes";
 import { ConsoleLink, TextLink } from "@/ui/console/link";
 import { countIn, groupOf, hrefOf, ORDER_GROUPS, type OrderGroup } from "@/ui/console/order-groups";
@@ -19,7 +18,7 @@ const [{ text: BILLING_COMMAND }] = MISSION_TEMPLATES;
 export default async function OrdersPage({ searchParams }: PageProps<"/pesanan">) {
   const asked = groupOf((await searchParams).status);
   const now = new Date();
-  const opened = await readPage(async (tx) => ({ totals: await countOrders(tx), orders: await readOrders(tx, asked) }));
+  const opened = await readPage((tx) => listOrdersByStatus(tx, asked?.statuses ?? null));
   if (!opened) return <NoStore />;
 
   const { store, content: { totals, orders } } = opened;
@@ -53,14 +52,6 @@ export default async function OrdersPage({ searchParams }: PageProps<"/pesanan">
       )}
     </Page>
   );
-}
-
-// Tanpa saringan, seratus yang terbaru. Dengan saringan, semua status di kelompoknya, terbaru di atas.
-async function readOrders(tx: Tx, group: OrderGroup | null): Promise<OrderRow[]> {
-  if (!group) return listStoreOrders(tx, null);
-  const rows: OrderRow[] = [];
-  for (const status of group.statuses) rows.push(...(await listStoreOrders(tx, status)));
-  return rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 }
 
 const Nothing = ({ asked }: { asked: OrderGroup | null }) =>

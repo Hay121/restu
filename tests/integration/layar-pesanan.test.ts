@@ -7,7 +7,7 @@ import { orders, payments, refunds } from "@/db/schema";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
 import { cancelOrder } from "@/domain/orders/cancel";
 import { readOrder } from "@/domain/orders/detail";
-import { countOrders, listStoreOrders } from "@/domain/orders/list";
+import { countOrders, listOrdersByStatus, listStoreOrders } from "@/domain/orders/list";
 import { freshStore, readOrderByCode } from "./agent-helpers";
 import { owner } from "./helpers";
 
@@ -41,6 +41,26 @@ describe("daftar pesanan", () => {
       { status: "shipped", total: 2 },
       { status: "delivered", total: 9 },
     ]);
+  });
+});
+
+describe("daftar pesanan per status", () => {
+  const read = (...statuses: Parameters<typeof listStoreOrders>[1][]) => inStore((tx) => listOrdersByStatus(tx, statuses.length > 0 ? (statuses as never) : null));
+
+  it("tagihan lama tetap terbaca walau sesudahnya ada seratus pesanan lain", async () => {
+    await owner`insert into orders select (jsonb_populate_record(o, jsonb_build_object('id', gen_random_uuid(), 'code', 'KTH-' || 5000 + n, 'created_at', now()))).*
+      from orders o, generate_series(1, 100) n where o.tenant_id = ${storeId()} and o.code = 'KTH-1010'`;
+    const { totals, orders: all } = await read();
+    const codes = all.map(({ code }) => code);
+    expect(codes).toEqual(expect.arrayContaining(["KTH-1011", "KTH-1012", "KTH-1014"]));
+    expect(all.map(({ createdAt }) => createdAt.getTime())).toEqual(all.map(({ createdAt }) => createdAt.getTime()).toSorted((a, b) => b - a));
+    expect(totals).toContainEqual({ status: "shipped", total: 102 });
+  });
+
+  it("dengan saringan, hanya status itu yang dibaca, dan jumlah yang lain tetap diketahui", async () => {
+    const { totals, orders: found } = await read("paid", "shipped");
+    expect(new Set(found.map(({ status }) => status))).toEqual(new Set(["paid", "shipped"]));
+    expect(totals.map(({ status }) => status)).toEqual(["awaiting_payment", "paid", "shipped", "delivered"]);
   });
 });
 

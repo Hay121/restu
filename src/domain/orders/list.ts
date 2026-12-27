@@ -27,6 +27,17 @@ export async function listStoreOrders(tx: Tx, status: OrderStatus | null, custom
   return rows.map(({ id, ...order }) => ({ ...order, goods: goodsOf(id) }));
 }
 
+// Banyaknya pesanan per status, beserta pesanannya, terbaru di atas. Dibaca per status, supaya tagihan lama tidak terdesak oleh
+// seratus pesanan lain yang lebih baru. statuses yang null berarti semuanya.
+export async function listOrdersByStatus(tx: Tx, statuses: OrderStatus[] | null) {
+  const totals = await countOrders(tx);
+  const found: OrderRow[] = [];
+  for (const { status } of totals) {
+    if (!statuses || statuses.includes(status)) found.push(...(await listStoreOrders(tx, status)));
+  }
+  return { totals, orders: found.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()) };
+}
+
 type Search = { statuses?: OrderStatus[]; createdBefore?: Date; customerName?: string; after?: string; limit: number };
 
 // Pencarian untuk misi: menurut status, umur, dan nama pelanggan, dari yang paling lama. matched: jumlah semua yang cocok.
