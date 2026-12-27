@@ -62,7 +62,7 @@ it("jenis berkas, asal rujukan, bingkai, dan izin perangkat juga dibatasi", () =
   expect(valueOf(production, "X-Content-Type-Options")).toBe("nosniff");
   expect(valueOf(production, "Referrer-Policy")).toBe("strict-origin-when-cross-origin");
   expect(valueOf(production, "X-Frame-Options")).toBe("DENY");
-  expect(valueOf(production, "Permissions-Policy")).toBe("camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()");
+  expect(valueOf(production, "Permissions-Policy")).toBe("camera=(), microphone=(), geolocation=(), payment=(), usb=()");
 });
 
 it("hanya next dev yang boleh memakai skrip sisipan dan eval", () => {

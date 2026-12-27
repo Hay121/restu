@@ -24,6 +24,6 @@ export function securityHeaders({ isDevelopment, video = null }: { isDevelopment
     // Bukan no-referrer: dengan itu peramban mengirim "Origin: null" di formulir, dan semua rute tulis menolaknya.
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "X-Frame-Options", value: "DENY" }, // Untuk peramban lama yang belum mengenal frame-ancestors.
-    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
   ];
 }
