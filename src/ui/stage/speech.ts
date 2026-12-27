@@ -1,6 +1,7 @@
 import type { StageView } from "@/agent/trace/stage";
 import { formatRupiah } from "@/lib/money";
 import type { Mood } from "@/ui/art/restu";
+import { refusedIn } from "./caption";
 import type { CardApproval } from "./card-frame";
 import { eventsAfter } from "./results";
 
@@ -36,6 +37,7 @@ export function speechOf({ stage, news: { activity, run }, customerName, isLoadi
   if (isRecent) return replyTo(fresh, stage.runs[0]?.status);
   if (activity === "working") return { mood: "calm", text: run?.trigger === "owner_mission" ? "Siap, perintahmu sedang kukerjakan." : `Sebentar, kuurus dulu ${name}.` };
   if (!conversation) return { mood: "calm", text: `Begitu ${name} menulis, langsung kujawab.` };
+  if (run?.trigger === "customer_message" && refusedIn(run.events.filter((event) => event.kind === "tool"))) return { mood: "calm", text: `Permintaan ${name} dilarang aturan toko, jadi kutolak.` };
   if (conversation.isBlocked) return { mood: "calm", text: `Pesan ${name} tidak kubalas, karena kamu blokir.` };
   return { mood: "calm", text: `Chat ${name} kujaga. Yang penting kutanyakan dulu ke kamu.` };
 }

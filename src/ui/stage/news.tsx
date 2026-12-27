@@ -1,13 +1,14 @@
 "use client";
 
-import { Bot, CircleX, Hand, LoaderCircle, Stamp, type LucideIcon } from "lucide-react";
+import { CircleX, Hand, LoaderCircle, type LucideIcon } from "lucide-react";
 import { useRef } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { formatClock } from "@/lib/time";
+import { CONTROL, type Control } from "@/ui/control";
 import { FileLinks } from "@/ui/file-links";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
-import { isApproved, latestStep } from "./caption";
+import { isApproved, isHandedOver, latestStep, refusedIn } from "./caption";
 
 type Subject = { run: StageView["runs"][number] | undefined; activity: StageView["activity"]; chat: Pick<StageView["chat"][number], "sender">[] };
 type Props = Subject & { onRetry: () => Promise<string | null> };
@@ -27,7 +28,7 @@ export function News({ onRetry, ...subject }: Props) {
   return (
     <div className="bg-arsip px-5 py-4 shadow-kertas @max-3xs:px-3">
       <h3 ref={heading} tabIndex={-1} className={`flex flex-wrap items-center gap-x-2 text-sm font-extrabold ${tone}`}>
-        <Icon size={18} strokeWidth={2.1} className={`shrink-0 ${subject.activity === "working" ? "motion-safe:animate-spin" : ""}`} aria-hidden /> {title}
+        <Icon size={18} strokeWidth={2.1} className={`shrink-0 ${Icon === LoaderCircle ? "motion-safe:animate-spin" : ""}`} aria-hidden /> {title}
         {time && <span className="ml-auto font-semibold text-arsip-teks tabular-nums">{time}</span>}
       </h3>
       <p className="mt-1 wrap-anywhere">{text}</p>
@@ -44,6 +45,9 @@ export function News({ onRetry, ...subject }: Props) {
   );
 }
 
+// Warna dan ikon siapa yang memegang kendalinya, sama dengan di Jejak.
+const lookOf = (control: Control) => ({ icon: CONTROL[control].icon, tone: CONTROL[control].text });
+
 function newsOf({ run, activity, chat }: Subject): NewsItem {
   const calls = run?.events.filter((event) => event.kind === "tool") ?? [];
   // Kabar ini ditulis saat agen selesai. Jamnya menunjukkan apa saja yang terjadi sesudahnya, misalnya pembayaran.
@@ -57,6 +61,7 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
     const lastCall = run?.finishedAt ? undefined : latestStep(calls);
     const isPlanning = activity === "working" && run?.trigger === "owner_mission"; // Perintahnya sendiri sudah tertulis di atasnya.
     const text = lastCall?.sentence ?? (isPlanning ? "Restu menyusun rencananya." : run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
+    if (lastCall?.decision?.kind === "DENY") return { ...lookOf("deny"), title: "Dilarang aturan", text: `${text}. ${lastCall.decision.reason}` };
     if (activity === "stopping") return { icon: Hand, tone: "text-manual", title: "Sedang berhenti", text: `Tinggal menutup satu langkah: ${text}` };
     return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text };
   }
@@ -71,8 +76,8 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
     return { icon: Hand, tone: "text-manual", title: "Dihentikan", text, time };
   }
   const text = run.summary || "Pekerjaannya sudah selesai.";
-  if (calls.some(({ approval, state }) => state === "done" && isApproved(approval))) {
-    return { icon: Stamp, tone: "text-restu", title: "Selesai dengan restumu", text, time };
-  }
-  return { icon: Bot, tone: "text-agen", title: "Dikerjakan otomatis", text, time };
+  if (isHandedOver(calls)) return { ...lookOf("manual"), title: "Diserahkan ke kamu", text, time };
+  if (calls.some(({ approval, state }) => state === "done" && isApproved(approval))) return { ...lookOf("blessed"), title: "Selesai dengan restumu", text, time };
+  if (refusedIn(calls)) return { ...lookOf("deny"), title: "Dilarang aturan", text, time };
+  return { ...lookOf("auto"), title: "Dikerjakan otomatis", text, time };
 }

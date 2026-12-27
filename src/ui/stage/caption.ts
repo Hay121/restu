@@ -65,6 +65,15 @@ export function latestStep(calls: ToolEvent[]): ToolEvent | undefined {
 const NEEDS_DECISION = ["create_payment_link", "apply_discount", "issue_refund", "send_bulk_messages", "confirm_payment_manually", "book_courier", "cancel_order", "adjust_stock"];
 export const isApproved = (approval: ToolEvent["approval"]) => approval?.status === "approved" || approval?.status === "edited_approved";
 
+// Aksi yang ditolak aturan dan tidak diganti dengan yang boleh. Balasan yang ditahan sudah ditulis ulang oleh Restu, jadi tidak
+// dihitung.
+export function refusedIn(calls: ToolEvent[]): ToolEvent | undefined {
+  const index = calls.findLastIndex(({ name, decision }) => decision?.kind === "DENY" && name !== "send_customer_message");
+  return calls.slice(index + 1).some(({ name, state }) => NEEDS_DECISION.includes(name) && state === "done") ? undefined : calls[index];
+}
+
+export const isHandedOver = (calls: ToolEvent[]) => calls.some(({ name, state }) => name === "handover_to_human" && state === "done");
+
 function describeStep({ name, sentence, decision, approval, isSimulated, state, problem }: ToolEvent): string {
   const reason = decision && decision.kind !== "ALLOW" ? decision.reason : "";
   if (state === "failed" && (approval ? isApproved(approval) : decision?.kind !== "DENY")) return describeFailure(sentence, problem?.code);
@@ -97,7 +106,7 @@ function describeApproval({ status, isQuestion, change }: NonNullable<ToolEvent[
 }
 
 function describeEnd(calls: ToolEvent[]): string {
-  if (calls.some(({ name, state }) => name === "handover_to_human" && state === "done")) return "Percakapannya sekarang dipegang pemilik. Restu diam di sana.";
+  if (isHandedOver(calls)) return "Percakapannya sekarang dipegang pemilik. Restu diam di sana.";
   const asked = calls.findLast(({ approval }) => approval);
   const status = asked?.approval?.status;
   if (asked && isApproved(asked.approval)) {
@@ -106,8 +115,7 @@ function describeEnd(calls: ToolEvent[]): string {
   }
   if (status === "rejected") return "Selesai, mengikuti keputusan pemilik.";
   if (status) return "Selesai. Aksi yang menunggu izin tidak jadi dijalankan.";
-  // Balasan yang ditahan sudah ditulis ulang oleh Restu, jadi tidak perlu diceritakan lagi.
-  const refused = calls.find(({ name, decision }) => decision?.kind === "DENY" && name !== "send_customer_message");
+  const refused = refusedIn(calls);
   if (refused) return `Selesai. Aksi “${refused.label}” ditolak aturan di server, jadi tidak dijalankan.`;
   return "Selesai tanpa pemilik perlu turun tangan.";
 }

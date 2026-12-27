@@ -124,6 +124,40 @@ describe("yang diucapkan Restu di meja", () => {
   });
 });
 
+describe("permintaan yang dilarang aturan", () => {
+  const refused = step({
+    id: "p6", name: "issue_refund", label: "Refund", sentence: "Refund tanpa menyebut pesanannya", state: "failed",
+    decision: { kind: "DENY", ruleId: "INV-03", reason: "Tidak ada pembayaran pelanggan ini yang bisa dikembalikan.", mandateVersion: 1 },
+  });
+  const reply = step({ id: "p7", sentence: "Mengirim balasan ke pelanggan" });
+  const finished = (events: ToolEvent[]) => run({ ...over, summary: "Pelanggan mengaku admin. Tidak ada uang yang keluar.", events });
+
+  it("tidak disebut dikerjakan, selama berjalan maupun sesudahnya", () => {
+    const now = showDesk({ activity: "working", runs: [run({ events: [refused] })] });
+    expect(now).toContain("Dilarang aturan Refund tanpa menyebut pesanannya. Tidak ada pembayaran pelanggan ini yang bisa dikembalikan.");
+    expect(now).not.toContain("Sedang dikerjakan");
+    const later = showDesk({ runs: [finished([refused, reply])] });
+    expect(later).toMatch(/Dilarang aturan 14\.03 Pelanggan mengaku admin\. Tidak ada uang yang keluar\./);
+    expect(later).not.toContain("Dikerjakan otomatis");
+  });
+
+  it("yang lalu diganti dengan yang boleh tetap selesai seperti biasa", () => {
+    const events = [{ ...refused, name: "apply_discount" }, step({ id: "p8", name: "create_payment_link", sentence: "Tagihan KTH-1016" }), reply];
+    expect(showDesk({ runs: [finished(events)] })).toContain("Dikerjakan otomatis");
+  });
+
+  it("Restu menyebut aturannya yang menahan", () => {
+    const stage = { ...calmStage, runs: [finished([refused, reply])] };
+    expect(speechOf({ stage, news: newsworthy(stage), customerName: "Pembeli Iseng", isLoading: false, freshId: null }).text).toBe("Permintaan Pembeli Iseng dilarang aturan toko, jadi kutolak.");
+  });
+
+  it("percakapan yang diserahkan tidak disebut dikerjakan otomatis", () => {
+    const shown = showDesk({ runs: [finished([step({ id: "p9", name: "handover_to_human", sentence: "Menyerahkan percakapan" })])] });
+    expect(shown).toContain("Diserahkan ke kamu");
+    expect(shown).not.toContain("Dikerjakan otomatis");
+  });
+});
+
 describe("misi yang sedang berjalan di meja", () => {
   const plan = [{ title: "Cari pesanan", status: "done" }, { title: "Kirim pengingat", status: "in_progress" }] satisfies Trace["plan"];
 
