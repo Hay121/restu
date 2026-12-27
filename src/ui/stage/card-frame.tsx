@@ -67,7 +67,9 @@ function FoldingCard({ approval, isFirst, source, badge, problem, amount, action
           {/* Tepat di bawah notanya, garis terakhir nota sudah memisahkannya. */}
           <ul className="mt-3 grid gap-1 border-t-[1.5px] border-garis pt-3 text-sm text-tinta-2 [dl+&]:border-t-0 [dl+&]:pt-0">
             {card.evidence.map((line, index) => (
-              <li key={index}>{line}</li>
+              <li key={index}>
+                <Unbroken text={line} />
+              </li>
             ))}
             <li>
               Risiko {card.risk}. {card.undo}

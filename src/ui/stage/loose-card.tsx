@@ -47,7 +47,9 @@ export function LooseCard({ approval, source, badge, problem, actions, children 
                 {card.evidence
                   .filter((line) => line !== history)
                   .map((line, index) => (
-                    <li key={index}>{line}</li>
+                    <li key={index}>
+                      <Unbroken text={line} />
+                    </li>
                   ))}
                 <li>Risiko {card.risk}</li>
                 <li>Aturan {ruleId}</li>
