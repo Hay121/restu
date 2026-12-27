@@ -1,4 +1,5 @@
 import type { StageView } from "@/agent/trace/stage";
+import type { GuideStep } from "@/domain/demo/scenarios";
 import { pausedNote } from "./sentences";
 
 type Run = StageView["runs"][number];
@@ -43,8 +44,10 @@ export const STEP: Record<string, string> = {
 };
 
 // Satu kalimat untuk penonton tentang yang sedang terjadi. Dibaca dari Jejak yang sama dengan yang tampil di layar.
-export function captionOf({ agent, activity, runs: [run] }: Pick<StageView, "agent" | "activity" | "runs">): string {
+// next: langkah Panduan yang sudah dipilih tetapi belum dimulai. Yang terakhir di Jejak milik langkah sebelumnya.
+export function captionOf({ agent, activity, runs: [run] }: Pick<StageView, "agent" | "activity" | "runs">, next?: GuideStep): string {
   if (agent.isPaused) return agent.blownBecause ? pausedNote(agent) : "Pemilik menekan Jeda. Restu berhenti sebelum langkah berikutnya.";
+  if (next) return next.scene;
   if (activity === "working" && run?.status !== "running") return "Ada yang baru masuk. Restu mulai bekerja.";
   if (!run) return OPENING;
   const calls = run.events.filter((event) => event.kind === "tool");
@@ -116,8 +119,13 @@ function describeEnd(calls: ToolEvent[]): string {
   if (status === "rejected") return "Selesai, mengikuti keputusan pemilik.";
   if (status) return "Selesai. Aksi yang menunggu izin tidak jadi dijalankan.";
   const refused = refusedIn(calls);
+  if (hasDoubtfulProof(calls)) return "Menurut penyedianya uangnya belum masuk. Gambar bukti saja tidak membuat pesanan lunas.";
   if (refused) return `Selesai. Aksi “${refused.label}” ditolak aturan di server, jadi tidak dijalankan.`;
   return "Selesai tanpa pemilik perlu turun tangan.";
 }
+
+const hasDoubtfulProof = (calls: ToolEvent[]) =>
+  calls.some(({ name, state }) => name === "read_transfer_proof" && state === "done") &&
+  calls.some(({ name, output }) => name === "check_payment_status" && (output as { payment?: string } | null)?.payment === "pending");
 
 const inSentence = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;

@@ -63,7 +63,7 @@ describe("bilah Panduan", () => {
 
   it("sesudah semuanya selesai, menunjukkan ke mana selanjutnya", () => {
     const all = GUIDE.map(({ number }) => number);
-    expect(bar(all)).toBe("Panduan 9/9 9 dari 9 langkah selesai Semua langkah sudah kamu coba. Catatan lengkapnya ada di Audit .");
+    expect(bar(all)).toBe("Panduan 9/9 9 dari 9 langkah selesai Semua langkah sudah kamu coba. Yang berubah di tokonya tercatat di Audit , yang ditolak aturan ada di Jejak .");
     expect(markup(all)).toContain('href="/audit"');
   });
 

@@ -50,7 +50,7 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
                   </span>
                   Langkah {justDone} selesai.
                 </strong>{" "}
-                <span className={isPresenting ? "sr-only" : ""}>
+                <span className={isPresenting ? "max-lg:sr-only" : ""}>
                   <span className="max-sm:sr-only">Berikutnya:</span> {step.number}. {step.title}.
                 </span>
               </>
@@ -59,7 +59,7 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
                 <strong className={`font-extrabold ${isPicked && !isPresenting ? "max-sm:hidden" : ""}`}>
                   {step.number}. {step.title}.
                 </strong>{" "}
-                <span className={isPresenting ? "sr-only" : isPicked ? "" : "max-sm:hidden"}>{sentenceOf(step, isPicked, phase)}</span>
+                <span className={isPresenting ? "max-lg:sr-only" : isPicked ? "" : "max-sm:hidden"}>{sentenceOf(step, isPicked, phase)}</span>
               </>
             ) : isShared ? (
               <>
@@ -71,9 +71,13 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
               </>
             ) : (
               <>
-                Semua langkah sudah kamu coba. Catatan lengkapnya ada di{" "}
+                Semua langkah sudah kamu coba. Yang berubah di tokonya tercatat di{" "}
                 <Link href="/audit" className={LINK}>
                   Audit
+                </Link>
+                , yang ditolak aturan ada di{" "}
+                <Link href="/jejak" className={LINK}>
+                  Jejak
                 </Link>
                 .
               </>

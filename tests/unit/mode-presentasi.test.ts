@@ -98,6 +98,8 @@ describe("teks penjelas", () => {
     ["balasannya sempat ditahan", [call("send_customer_message", { decision: decision("DENY", "Angkanya karangan.") }), call("send_customer_message")], "Selesai tanpa pemilik perlu turun tangan."],
     ["diserahkan", [call("handover_to_human")], "Percakapannya sekarang dipegang pemilik. Restu diam di sana."],
     ["gagal diserahkan", [call("handover_to_human", { state: "failed" })], "Selesai tanpa pemilik perlu turun tangan."],
+    ["bukti bayar yang tidak cocok", [call("read_transfer_proof"), call("check_payment_status", { output: { payment: "pending" } }), call("send_customer_message")], "Menurut penyedianya uangnya belum masuk. Gambar bukti saja tidak membuat pesanan lunas."],
+    ["bukti bayar yang ternyata benar", [call("read_transfer_proof"), call("check_payment_status", { output: { payment: "paid" } }), call("send_customer_message")], "Selesai tanpa pemilik perlu turun tangan."],
   ])("akhirnya: %s", (_case, events, expected) => {
     expect(caption(events, { status: "completed" }, { activity: "idle" })).toBe(expected);
   });
@@ -127,6 +129,19 @@ describe("mode presentasi", () => {
     expect(show(true)).toContain("Matikan Mode Presentasi");
     expect(show(false)).not.toContain("Satu toko dari tiga sisi");
     expect(show(false)).toContain("Nyalakan Mode Presentasi");
+  });
+
+  // Penontonnya membaca kalimat besarnya. Petunjuk di karcis untuk yang memegang tetikusnya.
+  it("tiap langkah Panduan punya pembukanya sendiri, dan dibaca sebelum langkahnya dimulai", () => {
+    for (const { scene } of GUIDE) {
+      expect(scene).toMatch(/^[A-Z].*\.$/);
+      expect(scene.length).toBeLessThanOrEqual(100);
+    }
+    const ended = { ...calmStage, runs: [run([call("send_customer_message")], { status: "completed" })] };
+    const [, discount] = GUIDE;
+    expect(captionOf(ended)).toBe("Selesai tanpa pemilik perlu turun tangan.");
+    expect(captionOf(ended, discount)).toBe(discount!.scene);
+    expect(captionOf({ ...ended, agent: { ...ended.agent, isPaused: true } }, discount), "jedanya lebih penting").toContain("Pemilik menekan Jeda.");
   });
 
   it("kabar jeda tidak ditampilkan dua kali", () => {
