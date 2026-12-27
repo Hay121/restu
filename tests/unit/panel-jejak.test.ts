@@ -27,6 +27,13 @@ it("menyebut sebab kegagalan yang terjadi sebelum mesin kebijakan ditanya", () =
   expect(show({ problem: failure("NOT_DELIVERABLE", "Cold brew hanya bisa dikirim instan.") })).toContain("Tidak berhasil: Cold brew hanya bisa dikirim instan.");
 });
 
+// Beberapa model menulis tagihannya sekaligus dengan permintaan diskonnya. Tagihannya ditunda sampai diskonnya diputuskan.
+it("langkah yang ditunda tidak disebut gagal, dan pesannya untuk AI hanya ada di tampilan teknis", () => {
+  const shown = show({ problem: failure("SKIPPED", "Baca dulu keputusannya, lalu panggil lagi bila masih perlu.") });
+  expect(shown).toContain("Ditunda, karena langkah sebelumnya harus beres dulu.");
+  expect(shown).not.toMatch(/Tidak berhasil|panggil lagi/);
+});
+
 // Misalnya pesan yang ditulis agen sesudah ia menyerahkan percakapannya.
 it("langkah yang tidak sempat dikerjakan tidak terlihat seperti sudah dikerjakan", () => {
   const events = [{ ...event, state: "running" as const, durationMs: null }];

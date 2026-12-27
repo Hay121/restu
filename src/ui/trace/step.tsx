@@ -27,6 +27,13 @@ function verdictOf({ status, isQuestion, time, change, note }: Approval): string
   }
 }
 
+// Dua sebab ini dijelaskan untuk model, bukan untuk pemilik. Rinciannya tetap ada di tampilan teknis.
+function failureOf({ code, message }: NonNullable<ToolEvent["problem"]>): string {
+  if (code === "SKIPPED") return "Ditunda, karena langkah sebelumnya harus beres dulu.";
+  if (code === "INVALID_ARGS") return "Tidak berhasil: isiannya salah dan dikembalikan ke AI untuk diperbaiki.";
+  return `Tidak berhasil: ${forOwner(message)}`;
+}
+
 type Props = {
   step: ToolEvent;
   look: Look | null; // null: mesin kebijakan belum atau tidak ditanya.
@@ -47,9 +54,8 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
   const limit = decision && decision.kind !== "ALLOW" ? forOwner(decision.reason) : null;
   const verdict = approval && verdictOf(approval);
   const isApproved = approval?.status === "approved" || approval?.status === "edited_approved";
-  // Isian yang salah dijelaskan untuk model, bukan untuk pemilik. Rinciannya tetap ada di tampilan teknis.
+  const failure = problem && failureOf(problem);
   const isHeld = limit !== null; // Hanya di sini ada dua yang bicara, jadi hanya di sini disebut siapa yang mana.
-  const failure = problem?.code === "INVALID_ARGS" ? "isiannya salah dan dikembalikan ke AI untuk diperbaiki." : problem && forOwner(problem.message);
   return (
     <li data-denied={isRefused ? "" : undefined} className={`border-l-[5px] ${look ? CONTROL[look.control].rail : isOpen ? CONTROL.auto.rail : "border-garis-kuat"} ${isFirst ? "not-first:mt-2.5" : ""}`}>
       {look && isFirst && (
@@ -77,7 +83,7 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
             </p>
           )}
           {verdict && <p className="mt-1 font-bold">{verdict}</p>}
-          {failure && (!limit || (isApproved && decision?.kind !== "DENY")) && <p className="mt-1 font-semibold">Tidak berhasil: {failure}</p>}
+          {failure && (!limit || (isApproved && decision?.kind !== "DENY")) && <p className="mt-1 font-semibold">{failure}</p>}
           {isOpen && (
             <p className="mt-1 flex items-center gap-2 text-tinta-2">
               {isWaiting ? `Restu berhenti di sini, menunggu ${approval.isQuestion ? "jawabanmu" : "keputusanmu"}.` : "Langkah ini sedang berjalan"}
