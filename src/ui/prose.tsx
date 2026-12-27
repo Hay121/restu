@@ -1,3 +1,4 @@
+import { inPlainWords } from "./trace/for-owner";
 import { Unbroken } from "./unbroken";
 
 type Block = { kind: "p" | "ol" | "ul"; start?: number; lines: string[] };
@@ -24,7 +25,7 @@ function blocksOf(text: string): Block[] {
 // sebagai daftar sungguhan.
 export const Prose = ({ text, className = "" }: { text: string; className?: string }) => (
   <div className={`grid grid-cols-1 gap-2 wrap-anywhere ${className}`}>
-    {blocksOf(text).map(({ kind, start, lines }, index) => {
+    {blocksOf(inPlainWords(text)).map(({ kind, start, lines }, index) => {
       if (kind === "p") {
         return (
           <p key={index} className="whitespace-pre-line">

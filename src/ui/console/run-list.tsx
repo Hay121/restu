@@ -3,6 +3,7 @@ import type { RunRow } from "@/agent/trace/runs";
 import { formatClock, formatLongDay, formatSpan, formatStamp } from "@/lib/time";
 import { Avatar } from "@/ui/avatar";
 import { Printout } from "@/ui/paper/printout";
+import { inPlainWords } from "@/ui/trace/for-owner";
 import { ControlBadge, looksOf } from "@/ui/trace/look";
 import { RUN_STATUS, RunStatus, TRIGGER, titleOf } from "@/ui/trace/run";
 import { Unbroken } from "@/ui/unbroken";
@@ -88,7 +89,7 @@ const nameOf = (run: RunRow) => (run.trigger === "customer_message" ? run.goal.r
 function storyOf({ status, error, summary, approvals }: RunRow): string | null {
   if (status === "waiting_approval") return approvals.find((approval) => approval.status === "pending")?.title ?? null;
   if (error) return `Berhenti karena ${error}.`;
-  return summary;
+  return summary && inPlainWords(summary);
 }
 
 const EVENT_ICON: Partial<Record<RunRow["trigger"], LucideIcon>> = { owner_mission: ListChecks, payment_event: Wallet, shipment_event: Truck, schedule: AlarmClock };

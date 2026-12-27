@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import { outboundProblem } from "@/agent/guards/outbound";
-import { forOwner } from "@/ui/trace/for-owner";
+import { Prose } from "@/ui/prose";
+import { RunList } from "@/ui/console/run-list";
+import { Reason } from "@/ui/stage/card-parts";
+import { forOwner, inPlainWords } from "@/ui/trace/for-owner";
+import { markupOf, textOf } from "./stage-view";
 
 it.each([
   ["KTH-1010 sudah sampai, jadi tidak bisa dibatalkan. Kalau ada masalah, tanyakan ke pemilik dengan ask_owner.", "KTH-1010 sudah sampai, jadi tidak bisa dibatalkan."],
@@ -19,4 +23,23 @@ it.each([
   ["Resinya JNE-100000", "Jangan menulis nomor resi."],
 ])("dari pesan yang ditahan, pemilik hanya membaca sebabnya: %s", (text, shown) => {
   expect(forOwner(outboundProblem(text, { idr: [], pct: [] }) ?? "")).toBe(shown);
+});
+
+// Empat yang pertama pernah ditulis Gemini.
+it.each([
+  ["Mencari stok dan SKU Keripik Talas.", "Mencari stok dan kode barang Keripik Talas."],
+  ["Mendapatkan pilihan kurir dan quote_id untuk pengiriman ke Tebet", "Mendapatkan pilihan kurir dan kutipan ongkir untuk pengiriman ke Tebet"],
+  ["Mengirim pesan dengan nominal yang sesuai dengan hasil tool.", "Mengirim pesan dengan nominal yang sesuai dengan catatan toko."],
+  ["Kurir sudah dipesan. Awalnya pesannya gagal karena parameter `payment_link_for`, tetapi sudah diperbaiki.", "Kurir sudah dipesan."],
+  ["1. Lia Kusuma, SKU KTH-HLM-200\n2. Bu Ratna\n\nBesok kuperiksa lagi.", "1. Lia Kusuma, kode barang KTH-HLM-200\n2. Bu Ratna\n\nBesok kuperiksa lagi."],
+])("istilah kode di tulisan AI diganti bahasa toko: %s", (text, shown) => {
+  expect(inPlainWords(text)).toBe(shown);
+});
+
+it("bahasa toko dipakai di kartu, di ringkasan, dan di daftar Jejak", () => {
+  const text = "Mencari SKU Keripik Talas.", shown = "Mencari kode barang Keripik Talas.";
+  expect(textOf(markupOf(Reason, { title: "Alasan Restu", text }))).toContain(shown);
+  expect(textOf(markupOf(Prose, { text }))).toContain(shown);
+  const run = { id: "r1", goal: "Menjawab pesan Dimas Aryo", trigger: "customer_message" as const, status: "completed" as const, error: null, summary: text, startedAt: new Date(0), finishedAt: new Date(1), approvals: [], isDenied: false };
+  expect(textOf(markupOf(RunList, { runs: [run] }))).toContain(shown);
 });

@@ -3,7 +3,7 @@ import type { ToolEvent } from "@/agent/trace/read";
 import { CONTROL } from "@/ui/control";
 import { TypingDots } from "@/ui/typing-dots";
 import { Unbroken } from "@/ui/unbroken";
-import { forOwner } from "./for-owner";
+import { forOwner, inPlainWords } from "./for-owner";
 import { ControlBadge, type Look } from "./look";
 import { Technical } from "./technical";
 import { iconOf } from "./tool-icon";
@@ -68,7 +68,7 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
           {(reason || isSimulated) && (
             <p className="mt-0.5 text-arsip-teks">
               {isHeld && reason && "Alasan Restu: "}
-              {reason} {isSimulated && <span className="rounded-s border border-arsip-teks/60 px-1 text-xs whitespace-nowrap">{source} simulasi</span>}
+              {reason && inPlainWords(reason)} {isSimulated && <span className="rounded-s border border-arsip-teks/60 px-1 text-xs whitespace-nowrap">{source} simulasi</span>}
             </p>
           )}
           {limit && (

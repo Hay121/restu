@@ -7,3 +7,17 @@ export function forOwner(text: string): string {
   const sentences = text.split(/(?<=[.!?;])\s+/).filter((sentence) => !FOR_MODEL.test(sentence));
   return (sentences.join(" ").replace(/;$/, ".") || text).replaceAll(/"([^"]*)"/g, "“$1”");
 }
+
+const PLAIN: [RegExp, string][] = [
+  [/\bquote_id\b/g, "kutipan ongkir"],
+  [/\bSKU\b/g, "kode barang"],
+  [/\bhasil tool\b/g, "catatan toko"],
+];
+
+// Alasan dan ringkasan yang ditulis AI kadang memakai istilah dari kode. Yang ada padanannya diganti, sisanya disaring seperti
+// di atas. Dikerjakan per baris, karena ringkasannya bisa berupa daftar.
+export const inPlainWords = (text: string) =>
+  PLAIN.reduce((said, [term, plain]) => said.replaceAll(term, plain), text)
+    .split("\n")
+    .map(forOwner)
+    .join("\n");

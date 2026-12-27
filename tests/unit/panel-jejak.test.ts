@@ -82,6 +82,15 @@ it("langkah yang ditahan membedakan alasan Restu dari aturan toko", () => {
   expect(technical).not.toContain("Durasi");
 });
 
+it("alasan Restu memakai bahasa toko, dan aslinya tetap ada di tampilan teknis", () => {
+  const reason = "Mencari stok dan SKU Keripik Talas.";
+  const events = [{ ...event, reason, args: { reason } }];
+  const shown = [false, true].map((isTechnical) => textOf(markupOf(RunSteps, { ...run, events, isTechnical })));
+  expect(shown[0]).toContain("Mencari stok dan kode barang Keripik Talas.");
+  expect(shown[0]).not.toContain("SKU");
+  expect(shown[1]).toContain(reason);
+});
+
 // Yang terkirim ada di ponsel pelanggan. Yang tertahan hanya bisa dibaca di sini.
 it("balasan yang tertahan ditulis isinya", () => {
   expect(show({ unsent: "Siap, uangnya sudah kukirim." })).toMatch(/Isinya: “\s*Siap, uangnya sudah kukirim\.\s*”/);

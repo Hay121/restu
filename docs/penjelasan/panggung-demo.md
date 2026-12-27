@@ -22,7 +22,7 @@ Juri perlu melihat bahwa agen benar-benar bekerja, bukan memutar rekaman. Karena
 
 **Alat demo** di bawah nota pesanan menggantikan dunia luar: **Pelanggan membayar** dan langkah kurirnya. Tombolnya hanya mengubah catatan di penyedia simulasi. Pesanannya baru berubah sesudah Restu bertanya balik ke sana, sama seperti dengan Xendit dan Biteship ([pengiriman.md](pengiriman.md)).
 
-**Jejak** mengikuti langkah terbaru selama ujungnya masih terlihat, jadi yang sedang membaca bagian lain tidak ditarik. Alasan sebuah larangan juga dibaca model. Petunjuk untuk model disaring `forOwner`, dan aslinya ada di Tampilan teknis.
+**Jejak** mengikuti langkah terbaru selama ujungnya masih terlihat, jadi yang sedang membaca bagian lain tidak ditarik. Alasan sebuah larangan juga dibaca model. Petunjuk untuk model disaring `forOwner`, dan istilah kode di tulisan AI diganti `inPlainWords`, misalnya "SKU" menjadi "kode barang". Aslinya ada di Tampilan teknis.
 
 **Rincian harga di obrolan** digambar sebagai nota merah muda (`bill.ts`) hanya bila baris-barisnya berjumlah tepat sama dengan totalnya. AI menulis pesannya dengan kata-katanya sendiri, dan nota yang salah hitung lebih berbahaya daripada teks tanpa hiasan.
 

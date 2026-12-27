@@ -2,6 +2,7 @@ import { Hourglass, MessageCircleQuestionMark } from "lucide-react";
 import { Avatar } from "@/ui/avatar";
 import { TearStrip } from "@/ui/paper/slip";
 import { Problem } from "@/ui/problem";
+import { inPlainWords } from "@/ui/trace/for-owner";
 import { keepUnits } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
 
@@ -47,7 +48,7 @@ export const Quote = ({ customerName, card: { quote } }: Pick<CardApproval, "cus
 export const Reason = ({ title, text }: { title: string; text: string | null }) =>
   text && (
     <p className="mt-2 text-sm">
-      <strong className="font-bold">{title}:</strong> {text}
+      <strong className="font-bold">{title}:</strong> {inPlainWords(text)}
     </p>
   );
 
