@@ -1,10 +1,11 @@
 import type { Action, OwnerSettings } from "@/agent/mandate/view";
-import { LEVEL_NAME, LOOK } from "./look";
-import { Ruler } from "./ruler";
-import { Slider } from "./slider";
+import { Ruler } from "@/ui/ruler";
+import { ControlSwitch } from "./control-switch";
+import { LEVEL_NAME } from "./look";
+import { TryDiscount } from "./try-discount";
 import { controlOf, isRanged, RANGES, sentenceOf, zonesOf, type ActionRow as Row, type Control, type RangedAction } from "./zones";
 
-type Props = { row: Row; settings: OwnerSettings; saved: OwnerSettings; onChange: (settings: OwnerSettings) => void };
+type Props = { row: Row; settings: OwnerSettings; onChange: (settings: OwnerSettings) => void };
 
 const CHOICES: Partial<Record<Action, Control[]>> = { send_customer_message: ["auto", "ask"], send_bulk_messages: ["ask", "deny"] };
 const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
@@ -36,6 +37,7 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
 };
 const NOTE: Partial<Record<Action, { text: string; when: Control[] }>> = {
   send_customer_message: { text: "Untuk menghentikan semua balasan, pakai tombol Jeda.", when: ["auto", "ask"] },
+  apply_discount: { text: "Batas paling tinggi berlaku juga untukmu. Geser Dimas untuk mencoba angka lain.", when: ["auto", "ask"] },
   create_payment_link: { text: "Dihitung dari harga barang ditambah ongkir, sebelum dipotong diskon.", when: ["auto"] },
   book_courier: { text: "Kurir dipesan begitu pesanannya lunas. Kenaikannya dihitung dari ongkir yang sudah dibayar pelanggan.", when: ["auto"] },
   cancel_order: { text: "Yang sudah dibayar hanya bisa dibatalkan lewat refund.", when: ["auto", "ask"] },
@@ -43,96 +45,75 @@ const NOTE: Partial<Record<Action, { text: string; when: Control[] }>> = {
 };
 
 // Satu jenis aksi: siapa yang memegang kendalinya, dan sampai nilai berapa.
-export function ActionRow({ row, settings, saved, onChange }: Props) {
+export function ActionRow({ row, settings, onChange }: Props) {
   const { name, label, waitsAt } = row;
   const control = controlOf(row, settings);
   const choices = CHOICES[name] ?? ["auto", "ask", "deny"];
   const isHeldByLevel = choices.includes("auto") && waitsAt.includes(settings.autonomy_level);
   const note = NOTE[name];
   return (
-    <li className="border-t border-garis py-5">
-      <fieldset className="min-w-0">
-        <legend className="float-left mr-4 min-h-11 content-center text-lg font-semibold">{label}</legend>
-        <Choices
+    <fieldset className="min-w-0">
+      <legend className="float-left w-full text-lg leading-snug font-extrabold @lg:w-[calc(100%-22rem)] @lg:content-center @lg:pr-4">{label}</legend>
+      <div className="clear-both pt-2 @lg:float-right @lg:clear-none @lg:w-[21.5rem] @lg:pt-0">
+        <ControlSwitch
           name={name}
           choices={choices}
           control={control}
           isHeldByLevel={isHeldByLevel}
           onChoose={(choice) => onChange({ ...settings, actions: { ...settings.actions, [name]: choice } })}
         />
-        <div className="clear-both pt-3">
-          {isRanged(name) ? (
-            <RangeEditor name={name} row={row} settings={settings} saved={saved} onChange={onChange} />
-          ) : (
-            <p>{EFFECT[name][control]}</p>
-          )}
-          {isHeldByLevel && control === "ask" && <p className="mt-1 text-sm text-tinta-2">Di tingkat {LEVEL_NAME[settings.autonomy_level]}, aksi ini selalu minta restu.</p>}
-          {note?.when.includes(control) && <p className="mt-1 text-sm text-tinta-2">{note.text}</p>}
-        </div>
-      </fieldset>
-    </li>
+      </div>
+      <div className="clear-both pt-2.5">
+        {isRanged(name) ? <RangeEditor name={name} row={row} settings={settings} onChange={onChange} /> : <p>{EFFECT[name][control]}</p>}
+        {isHeldByLevel && control === "ask" && <p className="mt-0.5 text-sm text-tinta-2">Di tingkat {LEVEL_NAME[settings.autonomy_level]}, aksi ini selalu minta restu.</p>}
+        {note?.when.includes(control) && <p className="mt-0.5 text-sm text-tinta-2">{note.text}</p>}
+      </div>
+    </fieldset>
   );
 }
 
-type ChoicesProps = { name: Action; choices: Control[]; control: Control; isHeldByLevel: boolean; onChoose: (choice: Control) => void };
+// Mistarnya tergeletak melintang di atas lembarnya, jadi sedikit lebih lebar daripada kertasnya.
+const ACROSS = "-mx-6 @lg:-mx-9";
 
-function Choices({ name, choices, control, isHeldByLevel, onChoose }: ChoicesProps) {
-  return (
-    <div className="flex overflow-hidden rounded-m border border-garis-kuat bg-kertas max-sm:clear-both sm:ml-auto sm:w-fit">
-      {choices.map((choice) => {
-        const { icon: Icon, label, soft } = LOOK[choice];
-        const isDisabled = choice === "auto" && isHeldByLevel;
-        return (
-          <label
-            key={choice}
-            className={`relative flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-semibold whitespace-nowrap not-first:border-l not-first:border-garis max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 ${soft} has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-tinta ${isDisabled ? "text-tinta-2 line-through" : "cursor-pointer hover:bg-air"}`}
-          >
-            <input type="radio" name={name} value={choice} checked={control === choice} disabled={isDisabled} onChange={() => onChoose(choice)} className="absolute inset-0 cursor-[inherit] opacity-0" />
-            <Icon size={16} strokeWidth={1.75} aria-hidden /> {label}
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
-function RangeEditor({ name, row, settings, saved, onChange }: Props & { name: RangedAction }) {
-  const { max, step, format } = RANGES[name];
+function RangeEditor({ name, row, settings, onChange }: Props & { name: RangedAction }) {
+  const { max, step, format, short } = RANGES[name];
   const zones = zonesOf(row, settings);
-  const { discount } = settings;
+  const control = controlOf(row, settings);
+  const { discount, order, shipping, refund } = settings;
   const auto = {
-    apply_discount: { label: "Otomatis sampai", value: discount.auto_max_pct, saved: saved.discount.auto_max_pct },
-    create_payment_link: { label: "Otomatis sampai", value: settings.order.auto_max_idr, saved: saved.order.auto_max_idr },
-    book_courier: { label: "Otomatis sampai", value: settings.shipping.cost_tolerance_idr, saved: saved.shipping.cost_tolerance_idr },
-    issue_refund: { label: "Otomatis sampai", value: settings.refund.auto_max_idr, saved: saved.refund.auto_max_idr },
+    apply_discount: discount.auto_max_pct,
+    create_payment_link: order.auto_max_idr,
+    book_courier: shipping.cost_tolerance_idr,
+    issue_refund: refund.auto_max_idr,
   }[name];
+  // Kedua penanda diskon saling mendorong, jadi tidak pernah bersilangan.
   const changeAuto = (value: number) =>
     onChange(
       {
         apply_discount: { ...settings, discount: { auto_max_pct: value, hard_max_pct: Math.max(value, discount.hard_max_pct) } },
         create_payment_link: { ...settings, order: { auto_max_idr: value } },
-        book_courier: { ...settings, shipping: { ...settings.shipping, cost_tolerance_idr: value } },
+        book_courier: { ...settings, shipping: { ...shipping, cost_tolerance_idr: value } },
         issue_refund: { ...settings, refund: { auto_max_idr: value } },
       }[name],
     );
-  const control = controlOf(row, settings);
+  const changeHighest = (value: number) => onChange({ ...settings, discount: { auto_max_pct: Math.min(value, discount.auto_max_pct), hard_max_pct: value } });
+  const isDiscount = name === "apply_discount";
+  const isAuto = control === "auto";
+  const hasHighest = isDiscount && control !== "deny";
   return (
-    <>
-      {control === "auto" && <Slider {...auto} max={max} step={step} format={format} onChange={changeAuto} />}
-      <Ruler zones={zones} max={max} />
-      {name === "apply_discount" && control !== "deny" && (
-        <Slider
-          label="Paling tinggi, berlaku juga untukmu"
-          value={discount.hard_max_pct}
-          saved={saved.discount.hard_max_pct}
-          max={max}
-          step={step}
-          format={format}
-          isBelow
-          onChange={(value) => onChange({ ...settings, discount: { auto_max_pct: Math.min(value, discount.auto_max_pct), hard_max_pct: value } })}
-        />
-      )}
-      <p className="mt-2">{sentenceOf(name, zones)}</p>
-    </>
+    <div className="relative isolate">
+      <Ruler
+        zones={zones}
+        max={max}
+        step={step}
+        scale={short}
+        upper={isAuto ? { label: "Otomatis sampai", value: auto, text: short(auto), spokenText: format(auto), onChange: changeAuto } : undefined}
+        lower={hasHighest ? { label: "Paling tinggi, berlaku juga untukmu", value: discount.hard_max_pct, text: short(discount.hard_max_pct), onChange: changeHighest } : undefined}
+        className={`mt-2 mb-4 ${ACROSS}`}
+      />
+      {isDiscount && <TryDiscount zones={zones} max={max} className={ACROSS} />}
+      <p className={`font-semibold ${isDiscount ? "mt-4 text-lg" : ""}`}>{sentenceOf(name, zones)}</p>
+      {isAuto && auto === 0 && <p className="mt-0.5">Geser penandanya ke kanan kalau Restu boleh memutuskan sendiri.</p>}
+    </div>
   );
 }
