@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { formatRupiah } from "@/lib/money";
 import { ProductArt } from "@/ui/art/product-art";
@@ -13,12 +13,19 @@ type Order = StageView["orders"][number];
 const FINISHED: Order["status"][] = ["delivered", "cancelled", "refunded"];
 
 // Satu pesanan sebagai nota kecil. Yang masih berjalan terbuka dengan tahapannya, yang sudah selesai terlipat jadi satu baris.
+// Yang selesai selagi dilihat tetap terbuka, supaya akhir ceritanya terbaca. Yang uangnya belum sampai juga tidak dilipat.
 export function OrderCard({ order, act }: { order: Order; act: Act }) {
-  const { code, status, demoSteps } = order;
-  if (FINISHED.includes(status) && demoSteps.length === 0) return <FoldedOrder {...order} />;
+  const { code, status, demoSteps, refund } = order;
+  const note = useRef<HTMLDivElement>(null);
+  const isClosed = FINISHED.includes(status) && demoSteps.length === 0 && (!refund || refund.status === "succeeded");
+  const [wasClosed] = useState(isClosed);
+  if (wasClosed && isClosed) return <FoldedOrder {...order} />;
+
+  // Tombol yang baru ditekan bisa hilang bersama fokusnya.
+  const keepFocus = () => requestAnimationFrame(() => document.activeElement === document.body && note.current?.focus({ preventScroll: true }));
   return (
     <li>
-      <div className="bg-kertas px-5 pt-4 pb-5 shadow-kertas @max-3xs:px-3">
+      <div ref={note} tabIndex={-1} className="bg-kertas px-5 pt-4 pb-5 shadow-kertas @max-3xs:px-3">
         <p className="flex flex-wrap items-center justify-between gap-x-3">
           <span className="font-extrabold">{code}</span>
           <OrderStatusLabel status={status} />
@@ -26,7 +33,7 @@ export function OrderCard({ order, act }: { order: Order; act: Act }) {
         <OrderPath status={status} />
         <Contents {...order} />
       </div>
-      {demoSteps.length > 0 && <DemoTools code={code} steps={demoSteps} act={act} />}
+      {demoSteps.length > 0 && <DemoTools code={code} steps={demoSteps} act={act} onPlayed={keepFocus} />}
     </li>
   );
 }
@@ -43,6 +50,7 @@ const FoldedOrder = (order: Order) => (
         <span className="min-w-0 flex-1 basis-24">
           <span className="block leading-snug font-bold">{order.code}</span>
           <OrderStatusLabel status={order.status} />
+          {order.refund && order.status !== "refunded" && <span className="block text-sm">{formatRupiah(order.refund.amountIdr)} dikembalikan</span>}
         </span>
         <ChevronDown size={20} strokeWidth={2} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
       </summary>
