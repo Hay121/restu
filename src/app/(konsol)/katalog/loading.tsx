@@ -1,5 +1,1 @@
-import { PageSkeleton } from "@/ui/console/page";
-
-export default function CatalogLoading() {
-  return <PageSkeleton title="Katalog" />;
-}
+export { CatalogSkeleton as default } from "@/ui/console/goods-skeletons";

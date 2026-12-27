@@ -1,28 +1,28 @@
 "use client";
 
-import { Download, FileUp } from "lucide-react";
-import { useState, type ChangeEvent } from "react";
+import { Check, Download } from "lucide-react";
+import { useState } from "react";
 import type { UploadedStock } from "@/domain/files/stock-file";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 import { useDraft } from "@/ui/use-draft";
+import { DropZone, type SheetRow } from "./drop-zone";
 import { ConsoleLink } from "./link";
 
 type Props = {
   storeSlug: string; // Kunci ketikan di kotak misi, lihat useDraft.
   command: string; // Perintah misi yang memakai berkasnya.
+  sample?: SheetRow[]; // Barang yang ditulis di contoh lembarnya.
+  className?: string;
 };
 
-const BUTTON = "inline-flex min-h-11 items-center gap-2 rounded-m px-4 py-2 font-semibold @max-3xs:px-2";
-
 // Unggahan CSV stok (PRD §7.5 S9). Di sini berkasnya baru disimpan. Yang mengubah stoknya misi, sesudah kartunya direstui.
-export function StockUpload({ storeSlug, command }: Props) {
+export function StockUpload({ storeSlug, command, sample = [], className = "" }: Props) {
   const { isSending, problem, run } = useAction();
   const [saved, setSaved] = useState<UploadedStock | null>(null);
   const [, writeCommand] = useDraft(storeSlug);
 
-  async function handleChoice({ currentTarget: input }: ChangeEvent<HTMLInputElement>) {
-    const file = input.files?.[0];
+  async function send(file: File | undefined) {
     if (!file || isSending) return;
     setSaved(null);
     await run(async () => {
@@ -30,24 +30,32 @@ export function StockUpload({ storeSlug, command }: Props) {
       setSaved(answer);
       return refusal;
     });
-    input.value = ""; // Supaya berkas yang sama bisa dipilih lagi sesudah diperbaiki.
   }
 
   return (
-    <section id="perbarui-stok" className="mt-8 rounded-m border border-garis bg-kertas p-4 @max-3xs:px-2">
-      <h2 className="text-lg font-bold">Perbarui stok dari berkas</h2>
-      <p className="mt-1 max-w-xl text-tinta-2">
-        Unggah CSV dengan kolom sku dan stok. Hitung semua barang di rak, kecuali yang sudah dibayar dan tinggal menunggu kurir. Stoknya baru berubah sesudah kamu
-        merestuinya.
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label className={`${BUTTON} cursor-pointer bg-tinta text-kertas has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-tinta`}>
-          <FileUp size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
-          {isSending ? "Mengunggah…" : "Pilih berkas CSV"}
-          <input type="file" accept=".csv,text/csv" onChange={handleChoice} className="sr-only" />
-        </label>
-        <a href="/api/files/example" download className={`${BUTTON} border border-garis-kuat hover:bg-air`}>
-          <Download size={20} strokeWidth={1.75} className="shrink-0" aria-hidden /> Unduh contohnya
+    <section id="perbarui-stok" className={`@container min-w-0 bg-kertas p-5 shadow-kertas @max-3xs:px-3 ${className}`}>
+      {/* Di tempat yang lebar, tempat menaruh berkasnya di sebelah penjelasannya. */}
+      <div className="grid grid-cols-1 @3xl:grid-cols-2 @3xl:items-start @3xl:gap-x-10">
+        <div>
+          <h2 className="text-xl font-extrabold">Perbarui stok dari berkas</h2>
+          <p className="mt-1.5 text-sm">
+            Unggah CSV dengan kolom sku dan stok. Hitung semua barang di rak, kecuali yang sudah dibayar dan tinggal menunggu kurir. Stoknya baru berubah sesudah
+            kamu merestuinya.
+          </p>
+        </div>
+        <DropZone
+          sample={sample}
+          isSending={isSending}
+          isFilled={saved !== null && saved.changes > 0}
+          onFile={send}
+          className="mt-4 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:mt-0"
+        />
+        <a
+          href="/api/files/example"
+          download
+          className="mt-2 inline-flex min-h-11 items-center gap-2 justify-self-start font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]"
+        >
+          <Download size={19} strokeWidth={2} className="shrink-0" aria-hidden /> Unduh contohnya
         </a>
       </div>
       <Problem text={problem} />
@@ -57,19 +65,22 @@ export function StockUpload({ storeSlug, command }: Props) {
 }
 
 export const UploadResult = ({ saved: { name, changes, skipped }, onContinue }: { saved: UploadedStock; onContinue: () => void }) => (
-  <div className="mt-3 border-t border-garis pt-3">
-    <p>
-      <span className="font-semibold wrap-anywhere">{name}</span> tersimpan. {changes > 0 ? `${changes} barang siap diperbarui.` : "Tidak ada stok yang perlu diperbarui."}
+  <div className="mt-2 border-t-[1.5px] border-garis pt-4 motion-safe:animate-cetak">
+    <p className="flex items-start gap-2">
+      <Check size={20} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden />
+      <span>
+        <strong className="font-bold wrap-anywhere">{name}</strong> tersimpan. {changes > 0 ? `${changes} barang siap diperbarui.` : "Tidak ada stok yang perlu diperbarui."}
+      </span>
     </p>
     {skipped.length > 0 && (
-      <ul className="mt-1 text-sm text-tinta-2">
+      <ul className="mt-2 grid gap-1 pl-7 text-sm text-tinta-2">
         {skipped.map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
     )}
     {changes > 0 && (
-      <ConsoleLink href="/misi" onClick={onContinue} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+      <ConsoleLink href="/misi" onClick={onContinue} className="tombol mt-3 w-full">
         Lanjut ke Misi
       </ConsoleLink>
     )}

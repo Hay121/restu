@@ -36,12 +36,27 @@ it("menyebut batas kirimnya di barangnya", () => {
   expect(show(product({ limits: "Cold Brew hanya bisa dikirim dengan layanan instan." }))).toContain("Cold Brew hanya bisa dikirim dengan layanan instan.");
 });
 
+it("batas kirimnya tidak mengulang nama barang yang sudah tertulis di atasnya", () => {
+  expect(show(product({ name: "Cold Brew", limits: "Cold Brew hanya bisa dikirim dengan layanan instan." }))).toMatch(/Cold Brew .* Hanya bisa dikirim dengan layanan instan\./);
+});
+
+it("rak yang makin penuh memperlihatkan makin banyak barang, paling banyak tiga", () => {
+  const drawn = (available: number) => markupOf(CatalogList, { products: [product({ available })] }).split('viewBox="0 0 64 64"').length - 1;
+  expect([0, 1, 5, 6, 11, 500].map(drawn)).toEqual([1, 1, 1, 2, 3, 3]);
+});
+
 describe("unggahan stok", () => {
   it("menjelaskan kolomnya dan yang dihitung, dengan contoh yang bisa diunduh", () => {
     const html = markupOf(StockUpload, { storeSlug: "toko", command: "Perbarui stok." });
     expect(textOf(html)).toMatch(/kolom sku dan stok\. .*kecuali yang sudah dibayar dan tinggal menunggu kurir\. .*sesudah kamu merestuinya/);
     expect(html).toMatch(/<input type="file"[^>]*accept="\.csv,text\/csv"/);
     expect(html).toMatch(/<a href="\/api\/files\/example"[^>]*>.*Unduh contohnya/);
+  });
+
+  it("memberi contoh isi lembarnya dengan barang tokonya sendiri, tanpa dibacakan dua kali", () => {
+    const html = markupOf(StockUpload, { storeSlug: "toko", command: "Perbarui stok.", sample: [{ sku: "KTH-HLM", stock: 23 }] });
+    expect(textOf(html)).toContain("sku stok KTH-HLM 23");
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*><b>sku<\/b>/);
   });
 
   const result = (change: object) => textOf(markupOf(UploadResult, { saved: { name: "stok.csv", changes: 3, skipped: [], ...change }, onContinue: () => {} }));
