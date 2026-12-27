@@ -6,6 +6,7 @@ import { LinkedText } from "@/ui/linked-text";
 import { readBill } from "@/ui/stage/bill";
 import { BillNote } from "@/ui/stage/bill-note";
 import { LinkButton, readLinks } from "@/ui/stage/message-links";
+import { Unbroken } from "@/ui/unbroken";
 import type { Message } from "./chat-turns";
 
 type Writer = { name: string; icon: LucideIcon; tone: string; bubble: string; clock: string };
@@ -49,7 +50,9 @@ function StoreBubble({ sender, text, time, isFirst }: Message & { isFirst: boole
         </p>
         {bill && (
           <>
-            <p className="wrap-anywhere whitespace-pre-line">{bill.before}</p>
+            <p className="wrap-anywhere whitespace-pre-line">
+              <Unbroken text={bill.before} />
+            </p>
             <div className="-mx-1">
               <BillNote {...bill} />
             </div>

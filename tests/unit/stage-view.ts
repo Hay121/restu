@@ -26,7 +26,9 @@ export const calmStage: StageView = {
 
 export const markupOf = <Props extends object>(component: FunctionComponent<Props>, props: Props) => renderToStaticMarkup(createElement(component, props));
 // "Rp" pada jumlah yang ditulis besar memakai <small> dan menempel pada angkanya, jadi di sini juga tidak dipisah.
-export const textOf = (html: string) => html.replaceAll(/<\/?small[^>]*>/g, "").replaceAll(/<[^>]+>/g, " ").replaceAll(/\s+/g, " ");
+// Kode yang dijaga supaya tidak terpatah tetap terbaca menyambung dengan tanda baca sesudahnya.
+const KEPT_CODE = /<span class="whitespace-nowrap">([A-Z]{3,}-\d+)<\/span>/g;
+export const textOf = (html: string) => html.replaceAll(KEPT_CODE, "$1").replaceAll(/<\/?small[^>]*>/g, "").replaceAll(/<[^>]+>/g, " ").replaceAll(/\s+/g, " ");
 
 const mission = { templates: MISSION_TEMPLATES, text: "", onText: () => {}, sendRef: { current: null } };
 export const deskMarkup = (change: Partial<StageView> = {}, { customerName = "Dimas Aryo", isLoading = false } = {}) =>

@@ -2,6 +2,7 @@ import { createElement } from "react";
 import type { ToolEvent } from "@/agent/trace/read";
 import { CONTROL } from "@/ui/control";
 import { TypingDots } from "@/ui/typing-dots";
+import { Unbroken } from "@/ui/unbroken";
 import { ControlBadge, type Look } from "./look";
 import { Technical } from "./technical";
 import { iconOf } from "./tool-icon";
@@ -59,7 +60,9 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
         {createElement(iconOf(name), { size: 18, strokeWidth: 2, className: "mt-[0.15em] shrink-0", "aria-hidden": true })}
         <div style={{ animationDelay: `${delayMs ?? 0}ms` }} className={`min-w-0 grow text-sm wrap-anywhere ${delayMs === undefined ? "" : "motion-safe:animate-cetak"}`}>
           <h4 className={isTechnical ? "font-bold text-arsip-teks" : "sr-only"}>{label}</h4>
-          <p className="text-[0.9375rem] leading-snug font-bold first-letter:uppercase">{withCurlyQuotes(sentence)}</p>
+          <p className="text-[0.9375rem] leading-snug font-bold first-letter:uppercase">
+            <Unbroken text={withCurlyQuotes(sentence)} />
+          </p>
           {unsent && <p className="mt-1 whitespace-pre-line">Isinya: “{unsent}”</p>}
           {(reason || isSimulated) && (
             <p className="mt-0.5 text-arsip-teks">

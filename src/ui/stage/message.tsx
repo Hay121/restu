@@ -3,6 +3,7 @@ import type { StageView } from "@/agent/trace/stage";
 import { ChatPicture } from "@/ui/chat-picture";
 import { LinkedText } from "@/ui/linked-text";
 import { TypingDots } from "@/ui/typing-dots";
+import { Unbroken } from "@/ui/unbroken";
 import { readBill } from "./bill";
 import { BillNote } from "./bill-note";
 import { LinkButton, readLinks } from "./message-links";
@@ -26,7 +27,9 @@ export function ChatMessage({ sender, text, picture, time, isFirst }: Message & 
         <p className="sr-only">Pelanggan</p>
         {picture && <ChatPicture url={picture} />}
         <p className="flex flex-wrap items-end gap-x-3">
-          <span className={WORDS}>{text}</span>
+          <span className={WORDS}>
+            <Unbroken text={text} />
+          </span>
           <Clock time={time} className="text-tinta-pudar" />
         </p>
       </div>
@@ -42,7 +45,11 @@ export function ChatMessage({ sender, text, picture, time, isFirst }: Message & 
       </p>
       {bill && (
         <>
-          {bill.before && <p className={WORDS}>{bill.before}</p>}
+          {bill.before && (
+            <p className={WORDS}>
+              <Unbroken text={bill.before} />
+            </p>
+          )}
           <BillNote {...bill} />
         </>
       )}

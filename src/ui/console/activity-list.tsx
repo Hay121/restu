@@ -1,8 +1,8 @@
-import { Fragment } from "react";
 import type { Activity } from "@/domain/audit/latest";
 import { formatMoment } from "@/lib/time";
 import { Avatar } from "@/ui/avatar";
 import { Printout } from "@/ui/paper/printout";
+import { Unbroken } from "@/ui/unbroken";
 import { actorLook } from "./actor";
 import { ConsoleLink } from "./link";
 import { placeOf } from "./place";
@@ -44,10 +44,6 @@ export const ActivityList = ({ rows, now }: { rows: Activity[]; now: Date }) => 
     </ol>
   </Printout>
 );
-
-// Kode pesanan tidak dipotong di tanda hubungnya, karena barisnya pendek.
-const Unbroken = ({ text }: { text: string }) =>
-  text.split(/([A-Z]+-\d+)/).map((part, index) => (index % 2 === 1 ? <span key={index} className="whitespace-nowrap">{part}</span> : <Fragment key={index}>{part}</Fragment>));
 
 // Audit percakapan tidak menyebut namanya, jadi kalimatnya disusun di sini. Yang lain memakai kalimat auditnya sendiri.
 function sentenceOf({ action, actor, customerName, summary }: Activity): string {

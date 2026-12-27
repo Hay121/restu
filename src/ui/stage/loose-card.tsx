@@ -1,6 +1,7 @@
 import { ChevronDown, TriangleAlert } from "lucide-react";
 import { Avatar } from "@/ui/avatar";
 import { CarbonCopies } from "@/ui/paper/slip";
+import { Unbroken } from "@/ui/unbroken";
 import type { FrameProps } from "./card-frame";
 import { BeforeDeciding, BlankLines, CardStrip, Quote, Reason } from "./card-parts";
 
@@ -20,7 +21,9 @@ export function LooseCard({ approval, source, badge, problem, actions, children 
       <div className={`flex grow flex-col ${isMemo ? "bayang-kertas" : "shadow-kertas"}`}>
         <CardStrip {...approval} badge={badge} isShort />
         <div className={`@container relative flex grow flex-col bg-kertas px-5 pt-1 @max-3xs:px-3 ${isMemo ? "pojok-terlipat pb-6" : "pb-3"}`}>
-          <h3 className="text-xl leading-snug font-bold">{card.title}</h3>
+          <h3 className="text-xl leading-snug font-bold">
+            <Unbroken text={card.title} />
+          </h3>
           {customerName ? <Asker name={customerName} history={history?.slice(about.length)} quote={card.quote} /> : <Quote {...approval} />}
           {children}
           {isFinal && (

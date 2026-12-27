@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalView } from "@/agent/approvals/read";
 import { CarbonCopies } from "@/ui/paper/slip";
+import { Unbroken } from "@/ui/unbroken";
 import { BeforeDeciding, CardStrip, Quote, Reason, type Badge } from "./card-parts";
 import { LooseCard } from "./loose-card";
 
@@ -49,7 +50,9 @@ function FoldingCard({ approval, isFirst, source, badge, problem, amount, action
         <summary className="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <CardStrip {...approval} badge={badge} />
           <span className="block bg-kertas px-5 pt-1.5 pb-4 group-open:pb-0 @max-3xs:px-3">
-            <h3 className="text-xl leading-snug font-bold">{card.title}</h3>
+            <h3 className="text-xl leading-snug font-bold">
+              <Unbroken text={card.title} />
+            </h3>
             <span className="mt-1 inline-block text-sm font-bold underline decoration-[1.5px] underline-offset-4 group-open:hidden">Baca {customerName ? `permintaan ${customerName}` : "permintaannya"}</span>
           </span>
         </summary>

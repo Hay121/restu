@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { discountImpact } from "@/lib/money";
 import { SHEET_HIT, Stamping } from "@/ui/stamp/stamping";
+import { Unbroken } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
 import { BlankLines } from "./card-parts";
 import { Headline } from "./impact";
@@ -31,7 +32,7 @@ export function DecidedCard({ approval, ownerName, isFresh, results = [], isLoos
       <div aria-hidden className="lubang-atas h-2.5 bg-kertas" />
       <div className="@container flex grow flex-col bg-kertas px-5 pt-2 pb-5 @max-3xs:px-3">
         <h3 ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold">
-          {approval.card.title}
+          <Unbroken text={approval.card.title} />
         </h3>
         {total && (
           <div className="mt-3">
@@ -50,7 +51,10 @@ export function DecidedCard({ approval, ownerName, isFresh, results = [], isLoos
           <ul className="mt-3 grid gap-1.5 border-t-[1.5px] border-garis pt-3 text-sm">
             {results.map((text, index) => (
               <li key={index} className="flex items-start gap-2 motion-safe:animate-cetak">
-                <Check size={18} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden /> {text}
+                <Check size={18} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden />{" "}
+                <span>
+                  <Unbroken text={text} />
+                </span>
               </li>
             ))}
           </ul>

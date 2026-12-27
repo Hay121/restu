@@ -2,6 +2,7 @@ import type { Decision } from "@/agent/console/decisions";
 import { Avatar } from "@/ui/avatar";
 import { isStamped, Verdict } from "@/ui/stage/verdict";
 import { StampMark } from "@/ui/stamp/stamp-mark";
+import { Unbroken } from "@/ui/unbroken";
 import { TextLink } from "./link";
 
 type Props = { decisions: Decision[]; ownerName: string; isAtOrigin?: boolean };
@@ -17,7 +18,9 @@ export const DecisionHistory = ({ decisions, ownerName, isAtOrigin = false }: Pr
           <div className="flex items-start gap-3">
             {!isAtOrigin && decision.customerName && <Avatar name={decision.customerName} />}
             <div className="min-w-0">
-              <h3 className="leading-snug font-bold wrap-anywhere">{decision.title}</h3>
+              <h3 className="leading-snug font-bold wrap-anywhere">
+                <Unbroken text={decision.title} />
+              </h3>
               <p className="mt-0.5 text-sm text-tinta-2 first-letter:uppercase">
                 {!isAtOrigin && `${decision.customerName ?? (decision.isProposal ? "Naik Kepercayaan" : "Dari misimu")}, `}
                 {howOf(decision)} <span className="whitespace-nowrap">{decision.decidedAt}</span>

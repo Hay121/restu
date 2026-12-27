@@ -1,3 +1,4 @@
+import { Unbroken } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
 
 type Status = Exclude<CardApproval["status"], "pending">;
@@ -53,6 +54,8 @@ export const Verdict = ({ isLarge = false, ...approval }: Decided & { isLarge?: 
   <div className={isLarge ? "" : "text-sm text-tinta-2"}>
     {approval.change && <p className="mt-1">{approval.isQuestion ? `Jawabanmu: ${approval.change}` : `Kamu mengubahnya jadi ${approval.change}.`}</p>}
     {approval.note && <p className="mt-1">Alasanmu: {approval.note}</p>}
-    <p className={`mt-1 ${isLarge ? "text-lg leading-snug font-bold" : ""}`}>{approval.outcome?.text ?? nextOf(approval)}</p>
+    <p className={`mt-1 ${isLarge ? "text-lg leading-snug font-bold" : ""}`}>
+      <Unbroken text={approval.outcome?.text ?? nextOf(approval)} />
+    </p>
   </div>
 );

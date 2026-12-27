@@ -27,6 +27,13 @@ describe("gambar dari pelanggan", () => {
   });
 });
 
+it("kode dan takaran di dalam pesan tidak terpatah ke dua baris, dan kodenya tetap bisa disalin", () => {
+  const text = "Paketnya sudah dikirim. Resi SIM-69850160, untuk pesanan KTH-1015.\nHalimun 200 g Rp85.000\nTotal Rp85.000";
+  const html = show({ chat: [{ ...sent, sender: "agent", picture: null, text }] });
+  expect(html).toContain('Resi <span class="whitespace-nowrap">SIM-69850160</span>, untuk pesanan <span class="whitespace-nowrap">KTH-1015</span>.');
+  expect(html).toContain("Halimun 200\u00a0g");
+});
+
 describe("bukti transfer contoh di ponsel pembeli", () => {
   it("hanya ditawarkan bila ada tagihan yang belum dibayar", () => {
     expect(textOf(show())).not.toContain("ukti transfer");

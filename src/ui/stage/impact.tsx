@@ -5,6 +5,7 @@ import { ProductArt } from "@/ui/art/product-art";
 import { Avatar } from "@/ui/avatar";
 import { Amount, Struck } from "@/ui/paper/amount";
 import { Ledger, LedgerLine } from "@/ui/paper/ledger";
+import { keepUnits } from "@/ui/unbroken";
 
 type Line = ApprovalCard["impact"][number];
 // isStacked: kartunya sempit, jadi angka besarnya di baris sendiri, di bawah labelnya.
@@ -80,11 +81,11 @@ export function DiscountNote({ form, percent, children }: Discount & { children?
   );
 }
 
-// Gambarnya hanya bila kartunya cukup lebar. Takarannya tidak dipisah dari angkanya: "200 g" selalu sebaris.
+// Gambarnya hanya bila kartunya cukup lebar.
 const Goods = ({ name }: { name: string }) => (
   <span className="flex items-center gap-2">
     <ProductArt name={name} className="hidden size-8 shrink-0 @xs:block" />
-    {name.replaceAll(/(\d) (?=\p{L}+\b)/gu, "$1\u00a0")}
+    {keepUnits(name)}
   </span>
 );
 
