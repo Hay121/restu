@@ -94,12 +94,12 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
 
   return (
     <section aria-label="Meja pemilik" className="@container flex h-full flex-col">
-      <DeskHead key={customerId} conversation={conversation} act={act} />
+      <DeskHead key={customerId} conversation={conversation} customerName={customerName} act={act} />
       {/* Tombol kartunya menempel di dasar panel, jadi jarak bawah panelnya ikut ditutup. Jarak sampingnya untuk bayangan
           kertas dan garis fokus, yang terpotong di tepi panel. */}
       <div ref={panel} className="panel-gulung min-h-0 flex-1 overflow-x-hidden px-3.5 pb-4 [--dasar-lekat:-1rem] lg:-mx-1.5 lg:px-1.5" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
         <div ref={aboveOrders}>
-          <RestuSays {...speechOf({ stage, news, customerName, isLoading, freshId })} stage={stage} customerName={customerName} isLoading={isLoading} isBrief={pending.length > 0 || isFresh} />
+          <RestuSays {...speechOf({ stage, news, customerName, isLoading, freshId })} stage={stage} run={run} customerName={customerName} isLoading={isLoading} isBrief={pending.length > 0 || isFresh} />
           <div className="grid grid-cols-1 gap-4">
             {pending.map((approval) => (
               <PendingCard

@@ -4,10 +4,10 @@ import type { StageView } from "@/agent/trace/stage";
 import { Problem } from "@/ui/problem";
 import { useAction, type Act } from "@/ui/use-action";
 
-type Props = Pick<StageView, "conversation"> & { act: Act };
+type Props = Pick<StageView, "conversation"> & { customerName: string; act: Act };
 
 // Judul mejanya, dan tombol untuk memindahkan percakapan yang dibuka antara Restu dan pemilik.
-export function DeskHead({ conversation, act }: Props) {
+export function DeskHead({ conversation, customerName, act }: Props) {
   const { isSending, problem, run } = useAction();
   const move = conversation?.isTakenOver
     ? { label: "Kembalikan ke Restu", busy: "Mengembalikan…", path: "release" }
@@ -19,6 +19,7 @@ export function DeskHead({ conversation, act }: Props) {
         {conversation && (
           <button type="button" aria-disabled={isSending} onClick={() => run(() => act(`conversations/${conversation.id}/${move.path}`))} className="tombol tombol-polos tombol-kecil ml-auto">
             {isSending ? move.busy : move.label}
+            {!conversation.isTakenOver && !isSending && <span className="sr-only"> percakapan {customerName}</span>}
           </button>
         )}
       </div>

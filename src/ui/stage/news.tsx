@@ -8,6 +8,7 @@ import { CONTROL, type Control } from "@/ui/control";
 import { FileLinks } from "@/ui/file-links";
 import { Problem } from "@/ui/problem";
 import { forOwner } from "@/ui/trace/for-owner";
+import { countFailed } from "@/ui/trace/plan";
 import { useAction } from "@/ui/use-action";
 import { isApproved, isHandedOver, latestStep, refusedIn } from "./caption";
 
@@ -78,7 +79,9 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
   }
   const text = run.summary || "Pekerjaannya sudah selesai.";
   if (isHandedOver(calls)) return { ...lookOf("manual"), title: "Diserahkan ke kamu", text, time };
+  const isRefused = refusedIn(calls) !== undefined;
+  if (countFailed(run.plan) > 0 && !isRefused) return { icon: CircleX, tone: "text-tinta", title: "Ada yang belum berhasil", text, time };
   if (calls.some(({ approval, state }) => state === "done" && isApproved(approval))) return { ...lookOf("blessed"), title: "Selesai dengan restumu", text, time };
-  if (refusedIn(calls)) return { ...lookOf("deny"), title: "Dilarang aturan", text, time };
+  if (isRefused) return { ...lookOf("deny"), title: "Dilarang aturan", text, time };
   return { ...lookOf("auto"), title: "Dikerjakan otomatis", text, time };
 }

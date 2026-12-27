@@ -3,7 +3,7 @@ import type { ConsoleCard, Decision } from "@/agent/console/decisions";
 import type { Mission } from "@/agent/console/missions";
 import { formatMoment } from "@/lib/time";
 import { FileLinks } from "@/ui/file-links";
-import { Plan, PlanBar } from "@/ui/trace/plan";
+import { countFailed, Plan, PlanBar } from "@/ui/trace/plan";
 import { DecisionStack } from "./decision-stack";
 import { TextLink } from "./link";
 import { Note } from "./note";
@@ -16,6 +16,7 @@ type Props = { mission: Mission; cards: ConsoleCard[]; decisions: Decision[]; no
 export function MissionSheet({ mission, cards, decisions, now, ownerName, customerId }: Props) {
   const { id, goal, plan, status, createdAt } = mission;
   const hasPlan = plan.length > 0;
+  const failed = countFailed(plan);
   return (
     <section aria-label="Misi terakhir" className={`grid grid-cols-1 gap-x-9 gap-y-5 ${hasPlan ? "@3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-y-0" : ""}`}>
       <div className="min-w-0 bg-kertas px-5 pt-4 pb-5 shadow-kertas @max-3xs:px-3">
@@ -24,6 +25,7 @@ export function MissionSheet({ mission, cards, decisions, now, ownerName, custom
         </h2>
         <p className="mt-1.5 text-sm text-tinta-2">
           Perintahmu, {formatMoment(createdAt, now)}. {endingOf(mission)}
+          {failed > 0 && ` ${failed} langkah gagal.`}
         </p>
       </div>
       <div className={`min-w-0 ${hasPlan ? "@3xl:col-start-2 @3xl:row-span-2" : ""}`}>

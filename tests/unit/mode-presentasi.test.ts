@@ -104,6 +104,11 @@ describe("teks penjelas", () => {
     expect(caption(events, { status: "completed" }, { activity: "idle" })).toBe(expected);
   });
 
+  it("rencana yang ada gagalnya tidak disebut selesai begitu saja", () => {
+    const plan = [{ title: "Baca berkas stok", status: "failed" as const }];
+    expect(caption([], { status: "completed", plan }, { activity: "idle" })).toBe("Selesai, tetapi ada langkah yang belum berhasil.");
+  });
+
   it("menyebut jeda, sekring, kegagalan, dan yang baru masuk", () => {
     const { agent } = calmStage;
     expect(caption([], {}, { agent: { ...agent, isPaused: true } })).toBe("Pemilik menekan Jeda. Restu berhenti sebelum langkah berikutnya.");

@@ -60,6 +60,12 @@ describe("misi yang dibuka", () => {
     expect(html).toMatch(/<p class="[^"]*whitespace-pre-line[^"]*">Dua pelanggan sudah diingatkan\.\nKTH-1011/);
   });
 
+  it("yang rencananya ada yang gagal tidak disebut selesai begitu saja", () => {
+    const plan: Mission["plan"] = [{ title: "Baca berkas stok", status: "failed" }, { title: "Perbarui stok", status: "failed" }];
+    expect(textOf(sheet({ ...finished, plan }))).toContain("Selesai dalam 42,0 detik. 2 langkah gagal.");
+    expect(textOf(sheet(finished))).not.toContain("gagal.");
+  });
+
   it("berkas yang dibuatnya bisa diunduh, juga bila misinya berhenti sebelum selesai", () => {
     for (const status of ["completed", "failed"] as const) {
       const html = sheet({ ...finished, status, files: [REPORT] });

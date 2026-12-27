@@ -1,6 +1,7 @@
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep } from "@/domain/demo/scenarios";
 import { forOwner } from "@/ui/trace/for-owner";
+import { countFailed } from "@/ui/trace/plan";
 import { pausedNote } from "./sentences";
 
 type Run = StageView["runs"][number];
@@ -52,7 +53,7 @@ export function captionOf({ agent, activity, runs: [run] }: Pick<StageView, "age
   if (activity === "working" && run?.status !== "running") return "Ada yang baru masuk. Restu mulai bekerja.";
   if (!run) return OPENING;
   const calls = run.events.filter((event) => event.kind === "tool");
-  if (run.status === "completed") return describeEnd(calls);
+  if (run.status === "completed") return describeEnd(calls, countFailed(run.plan) > 0);
   if (run.status === "failed" || run.status === "cancelled") return `Restu berhenti karena ${run.error}.`;
   const latest = latestStep(calls);
   return latest ? describeStep(latest) : START[run.trigger];
@@ -109,7 +110,7 @@ function describeApproval({ status, isQuestion, change }: NonNullable<ToolEvent[
   }
 }
 
-function describeEnd(calls: ToolEvent[]): string {
+function describeEnd(calls: ToolEvent[], hasFailure: boolean): string {
   if (isHandedOver(calls)) return "Percakapannya sekarang dipegang pemilik. Restu diam di sana.";
   const asked = calls.findLast(({ approval }) => approval);
   const status = asked?.approval?.status;
@@ -122,7 +123,7 @@ function describeEnd(calls: ToolEvent[]): string {
   const refused = refusedIn(calls);
   if (hasDoubtfulProof(calls)) return "Menurut penyedianya uangnya belum masuk. Gambar bukti saja tidak membuat pesanan lunas.";
   if (refused) return `Selesai. Aksi “${refused.label}” ditolak aturan di server, jadi tidak dijalankan.`;
-  return "Selesai tanpa pemilik perlu turun tangan.";
+  return hasFailure ? "Selesai, tetapi ada langkah yang belum berhasil." : "Selesai tanpa pemilik perlu turun tangan.";
 }
 
 const hasDoubtfulProof = (calls: ToolEvent[]) =>

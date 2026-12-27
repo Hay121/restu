@@ -70,9 +70,12 @@ export const PlanBar = ({ steps }: { steps: Steps }) => (
   </>
 );
 
+// Run yang selesai pun bisa menyisakan langkah yang gagal, jadi tidak semuanya boleh disebut beres.
+export const countFailed = (steps: Steps) => steps.filter(({ status }) => status === "failed").length;
+
 // Misalnya "3 dari 5 langkah selesai, 1 dilewati".
 function countOf(steps: Steps): string {
   const count = (asked: Status) => steps.filter(({ status }) => status === asked).length;
-  const skipped = count("skipped"), failed = count("failed");
+  const skipped = count("skipped"), failed = countFailed(steps);
   return [`${count("done")} dari ${steps.length} langkah selesai`, skipped > 0 && `${skipped} dilewati`, failed > 0 && `${failed} gagal`].filter(Boolean).join(", ");
 }

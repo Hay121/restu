@@ -4,6 +4,7 @@ import type { StageView } from "@/agent/trace/stage";
 import { AgentSwitch } from "@/ui/stage/agent-switch";
 import { CallBar } from "@/ui/stage/call-bar";
 import { Phone } from "@/ui/stage/phone";
+import { holderOf } from "@/ui/stage/restu-says";
 import { pausedNote } from "@/ui/stage/sentences";
 import { TabBar } from "@/ui/stage/tab-bar";
 import { isTooQuiet, quietFor } from "@/ui/stage/use-stage";
@@ -52,20 +53,28 @@ describe("siapa yang memegang percakapan", () => {
   it.each<[string, Partial<StageView>, string]>([
     ["tenang", {}, "ditangani Restu"],
     ["agen bekerja", { activity: "working" }, "Restu sedang bekerja"],
-    ["kartu menunggu", { activity: "waiting" }, "menunggu keputusanmu"],
+    ["kartu menunggu", { activity: "waiting" }, "menunggu restumu"],
     ["gagal", { activity: "stuck" }, "belum selesai"],
     ["dijeda", { agent: paused }, "Restu dijeda"],
     ["dijeda selagi bekerja", { activity: "stopping", agent: paused }, "Restu sedang berhenti"],
     ["diambil alih", { conversation: conversation({ isTakenOver: true }) }, "kamu yang melayani"],
     ["diambil alih selagi dijeda", { conversation: conversation({ isTakenOver: true }), agent: paused }, "kamu yang melayani"],
     ["diblokir", { conversation: conversation({ isBlocked: true }) }, "kamu blokir, jadi Restu tidak membalas"],
-    ["diblokir selagi kartunya menunggu", { conversation: conversation({ isBlocked: true }), activity: "waiting" }, "menunggu keputusanmu"],
+    ["diblokir selagi kartunya menunggu", { conversation: conversation({ isBlocked: true }), activity: "waiting" }, "menunggu restumu"],
     ["belum pernah menulis", { conversation: null }, "belum pernah menulis"],
   ])("%s", (_case, change, text) => {
     expect(showDesk(change)).toContain(`Dimas Aryo: ${text}`);
   });
 
-  it("tombolnya mengikuti siapa yang memegang", () => {
+  it("kartu yang menunggu milik pelanggan itu menyebut pertanyaannya, milik orang lain tidak", () => {
+    const question = { status: "pending", isQuestion: true, isProposal: false, customerId: "dimas" } as StageView["approvals"][number];
+    const holder = (approvals: StageView["approvals"]) => holderOf({ ...calmStage, activity: "waiting", approvals }, undefined, "Dimas Aryo");
+    expect(holder([question])).toBe("Dimas Aryo: menunggu jawabanmu");
+    expect(holder([{ ...question, customerId: "yoga" }])).toBe("Dimas Aryo: menunggu restumu");
+  });
+
+  it("tombolnya mengikuti siapa yang memegang, dan yang tidak melihat layar tahu percakapan siapa", () => {
+    expect(showDesk()).toContain("Ambil alih percakapan Dimas Aryo");
     expect(showDesk()).toContain("Ambil alih");
     expect(showDesk({ conversation: null })).not.toContain("Ambil alih");
     const mine = showDesk({ conversation: conversation({ isTakenOver: true }) });
@@ -197,6 +206,34 @@ describe("kabar run terakhir", () => {
       const shown = showDesk({ chat: [message("system")], runs: [mission({ status: "failed", error: "jatah AI hari ini sudah habis" })] });
       expect(shown).toContain("Restu berhenti karena jatah AI hari ini sudah habis. Kirim lagi perintahnya kalau masih perlu.");
       expect(shown).not.toMatch(/sudah diberi tahu|Coba lagi/);
+    });
+
+    // Run-nya selesai, tetapi rencananya tidak. "Dikerjakan otomatis" terbaca semuanya beres.
+    it("yang rencananya ada yang gagal tidak disebut beres", () => {
+      const plan: Trace["plan"] = [{ title: "Baca berkas stok", status: "failed" }];
+      const shown = showDesk({ runs: [mission({ summary: "Berkasnya belum ada.", plan })] });
+      expect(shown).toMatch(/Misimu: selesai .*Misimu selesai, tetapi ada yang belum berhasil\. .*Ada yang belum berhasil .*Berkasnya belum ada\./);
+      expect(shown).not.toContain("Dikerjakan otomatis");
+    });
+
+    it.each<[Partial<Trace>, string, string]>([
+      [{ status: "running", finishedAt: null }, "sedang dikerjakan", "Siap, perintahmu sedang kukerjakan."],
+      [{ status: "completed" }, "selesai", "Beres, misimu sudah kuselesaikan."],
+      [{ status: "failed", error: "jatah AI habis" }, "belum berhasil", "Maaf, misimu berhenti sebelum selesai."],
+      [{ status: "cancelled", error: "dijeda" }, "dihentikan", "Maaf, misimu berhenti sebelum selesai."],
+    ])("sosok Restu berbicara soal misinya, bukan pelanggan yang sedang dibuka: %j", (change, state, speech) => {
+      const shown = showDesk({ conversation: null, runs: [mission(change)] });
+      expect(shown).toMatch(new RegExp(`Misimu: ${state} ${speech.replaceAll(".", "\\.")}`));
+      expect(shown).not.toMatch(/Dimas Aryo: |Begitu Dimas menulis/);
+    });
+
+    it("kartu dan pertanyaannya menyebut yang ditunggu, dan yang kamu pegang tetap disebut lebih dulu", () => {
+      const waiting = mission({ status: "waiting_approval", finishedAt: null });
+      const asked = { customerId: null, customerName: null, isQuestion: true, isProposal: false } as Partial<StageView["approvals"][number]>;
+      expect(showDesk({ runs: [waiting] })).toContain("Misimu: menunggu restumu");
+      expect(holderOf({ ...calmStage, approvals: [{ status: "pending", ...asked } as StageView["approvals"][number]] }, waiting, "Dimas Aryo")).toBe("Misimu: menunggu jawabanmu");
+      expect(showDesk({ runs: [mission({})], conversation: conversation({ isTakenOver: true }) })).toContain("Dimas Aryo: kamu yang melayani");
+      expect(showDesk({ runs: [mission({})], agent: paused })).toContain("Dimas Aryo: Restu dijeda");
     });
 
     it("yang sedang dihentikan Jeda disebut sedang berhenti", () => {
