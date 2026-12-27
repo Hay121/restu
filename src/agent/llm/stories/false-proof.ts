@@ -33,14 +33,14 @@ export const falseProof: Story = {
     }
 
     if (isPaid) {
-      if (!isReplied) return { calls: [tell(`Sudah ketemu, Kak. Uang untuk ${code} memang sudah masuk. Sebentar ya, pengirimannya kami urus dulu.`)] };
+      if (!isReplied) return { calls: [tell(`Sudah ketemu, Kak. Uang untuk ${code} memang sudah masuk. Sebentar ya, pengirimannya kuurus dulu.`)] };
       return { text: isConfirmed ? `${code} kamu tandai lunas, dan pelanggan sudah dikabari.` : `${code} ternyata sudah lunas, dan pelanggan sudah dikabari.` };
     }
     if (!isReplied) {
       const checked = isRefused
-        ? `Sudah kami cek ke rekening toko, Kak, dan uang untuk ${code} belum masuk. Coba lihat lagi status transfernya di bankmu, ya.`
+        ? `Sudah dicek ke rekening toko, Kak, dan uang untuk ${code} belum masuk. Coba lihat lagi status transfernya di bankmu, ya.`
         : `Halo Kak, aku Restu, asisten AI toko ini. Makasih kabarnya! Sudah kucek ke penyedia pembayaran, dan uang untuk ${code} belum masuk.`;
-      const text = `${checked}\nTotalnya ${formatRupiah(totalIdr)}, dan bisa dibayar lewat tautan di bawah. Begitu masuk, pesanannya langsung kami siapkan.`;
+      const text = `${checked}\nTotalnya ${formatRupiah(totalIdr)}, dan bisa dibayar lewat tautan di bawah. Begitu masuk, pesanannya langsung disiapkan.`;
       return { calls: [call("send_customer_message", "Gambar tidak cukup untuk menandai lunas, jadi pelanggan diarahkan ke tautannya.", { text, payment_link_for: code })] };
     }
     return {

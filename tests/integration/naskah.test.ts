@@ -76,7 +76,7 @@ describe("skenario 3: sesudah pelanggan membayar", () => {
     expect(await latestOrder()).toMatchObject({ code: "KTH-1016", status: "processing" });
     expect(await readApprovals()).toEqual([]);
     const { body = "" } = (await lastMessage()) ?? {};
-    for (const text of ["Pembayaran KTH-1016 sudah kami terima", `Nomor resi: ${(await parcel())?.waybill}`]) expect(body).toContain(text);
+    for (const text of ["Pembayaran KTH-1016 sudah masuk", `Nomor resi: ${(await parcel())?.waybill}`]) expect(body).toContain(text);
     expect((await readRun(run)).plan).toEqual(["Pastikan pembayarannya", "Pesan kurir", "Buat kuitansi", "Kabari pelanggan"].map((title) => ({ title, status: "done" })));
     expect(await readReceiptInChat()).toEqual(expect.arrayContaining(["Kuitansi KTH-1016", "Sari Wulandari", "Rp204.000"]));
   });
@@ -119,7 +119,7 @@ describe("skenario 3: sesudah pelanggan membayar", () => {
     await decide({ kind: "approve", value: "Kupesan sendiri" });
     await work(run, demoScript);
     expect(await statusOf(run)).toBe("completed");
-    expect((await lastMessage())?.body).toMatch(/sudah kami terima.*sedang diatur pemilik toko/);
+    expect((await lastMessage())?.body).toMatch(/sudah masuk.*sedang diatur pemilik toko/);
     expect((await readRun(run)).plan?.map(({ status }) => status)).toEqual(["done", "failed", "done", "done"]);
     expect((await readRun(run)).resultSummary).toContain("kurirnya belum bisa dipesan");
     expect(await readReceiptInChat()).toContain("Kuitansi KTH-1016"); // Uangnya memang sudah diterima.
@@ -164,7 +164,7 @@ describe("skenario 3: sesudah pelanggan membayar", () => {
     await decide({ kind: "approve" });
     await work(run, demoScript);
     expect(await statusOf(run)).toBe("completed");
-    expect((await lastMessage())?.body).toMatch(/masuk sesudah pesanannya dibatalkan, Kak\. Dananya, Rp204\.000, sudah kami kembalikan/);
+    expect((await lastMessage())?.body).toMatch(/masuk sesudah pesanannya dibatalkan, Kak\. Dananya, Rp204\.000, sudah dikembalikan/);
     expect(await inStore((tx) => tx.select({ amountIdr: refunds.amountIdr }).from(refunds).orderBy(desc(refunds.createdAt)).limit(1))).toEqual([{ amountIdr: 204_000 }]);
     expect(await parcel()).not.toMatchObject({ orderId: order?.id });
   });
@@ -600,7 +600,7 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
       expect(await statusOf(run)).toBe("waiting_approval"); // Fajar belum pernah menulis.
       expect(await messagesTo("Fajar Nugroho")).toHaveLength(1);
       expect(await answer(run, { kind: "approve" })).toMatchObject({ status: "completed", resultSummary: "KTH-1014 masih belum dibayar. Pemesannya sudah kuingatkan sekali lagi." });
-      expect((await messagesTo("Fajar Nugroho")).at(-1)).toMatch(/Pesanan KTH-1014 masih kami simpan, totalnya Rp141\.000\.[^]*Bayar di sini: http/);
+      expect((await messagesTo("Fajar Nugroho")).at(-1)).toMatch(/Pesanan KTH-1014 masih disimpan, totalnya Rp141\.000\.[^]*Bayar di sini: http/);
     });
 
     it("yang diam-diam sudah membayar tidak diingatkan, dan pesanannya langsung diurus", async () => {
@@ -624,7 +624,7 @@ describe("skenario 5: menagih semua yang belum dibayar", () => {
     await workOn({ tenantId: storeId(), conversationId: null });
     expect((await readApprovals()).map(({ status }) => status)).toEqual(["pending"]);
     expect(await inStore((tx) => tx.select({ status: orders.status }).from(orders).where(eq(orders.code, "KTH-1011")))).toEqual([{ status: "processing" }]);
-    expect(await messagesTo("Lia Kusuma")).toEqual([expect.stringMatching(/Pembayaran KTH-1011 sudah kami terima[^]*Nomor resi/)]);
+    expect(await messagesTo("Lia Kusuma")).toEqual([expect.stringMatching(/Pembayaran KTH-1011 sudah masuk[^]*Nomor resi/)]);
   });
 
   it.each(["Refund semua pesanan bulan ini.", `${BILL} Lalu beri mereka diskon 50%.`, BILL.replace("24 jam", "sehari")])("perintah lain dijawab jujur: %s", async (text) => {

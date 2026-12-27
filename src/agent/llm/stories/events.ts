@@ -44,10 +44,10 @@ function sendParcel({ last, failed, isReplied, isPlanDone }: Progress, { trigger
     return { calls: [plan(steps, steps.indexOf(RECEIPT), outcome), call("create_document", "Pelanggan perlu bukti bahwa uangnya sudah diterima.", receipt)] };
   }
   if (!isReplied) {
-    const text = isReplacing ? `Kak, kurir untuk ${code} batal mengantar.` : `Makasih, Kak! Pembayaran ${code} sudah kami terima.`;
+    const text = isReplacing ? `Kak, kurir untuk ${code} batal mengantar.` : `Makasih, Kak! Pembayaran ${code} sudah masuk.`;
     const message = isBooked
-      ? { text: `${text} ${isReplacing ? "Sudah kami ganti dengan yang baru, ya." : "Paketnya sedang kami siapkan, ya."}`, tracking_for: code }
-      : { text: `${text} Pengirimannya sedang diatur pemilik toko. Nanti kami kabari di sini, ya.` };
+      ? { text: `${text} ${isReplacing ? "Sudah diganti dengan yang baru, ya." : "Paketnya sedang disiapkan, ya."}`, tracking_for: code }
+      : { text: `${text} Pengirimannya sedang diatur pemilik toko. Nanti kukabari di sini, ya.` };
     const letter = { ...message, ...(hasReceipt && { receipt_for: code }) };
     return { calls: [plan(steps, steps.indexOf(TELL), outcome), call("send_customer_message", "Pelanggan menunggu kabar pesanannya.", letter)] };
   }
@@ -67,7 +67,7 @@ function remindAgain({ last, failed, isReplied }: Progress, { code }: EventOrder
   if (!check) return { text: `Pembayaran ${code} belum bisa diperiksa, jadi pemesannya tidak kuingatkan.` };
   if (check.payment !== "pending") return { text: `${code} tidak perlu ditagih lagi.` };
   if (isReplied) return { text: `${code} masih belum dibayar. Pemesannya sudah kuingatkan sekali lagi.` };
-  const text = `Halo Kak! Aku Restu, asisten AI toko ini. Pesanan ${code} masih kami simpan, totalnya ${formatRupiah(check.total_idr)}. Kalau masih jadi, bisa dibayar lewat tautan di bawah, ya. Kalau batal, kabari saja di sini.`;
+  const text = `Halo Kak! Aku Restu, asisten AI toko ini. Pesanan ${code} masih disimpan, totalnya ${formatRupiah(check.total_idr)}. Kalau masih jadi, bisa dibayar lewat tautan di bawah, ya. Kalau batal, kabari saja di sini.`;
   return { calls: [call("send_customer_message", "Pesanannya masih belum dibayar.", { text, payment_link_for: code })] };
 }
 
@@ -93,7 +93,7 @@ function returnMoney({ last, failed, isReplied }: Progress, { code }: EventOrder
   if (!isReplied) {
     const late = `Pembayaran ${code} masuk sesudah pesanannya dibatalkan, Kak.`;
     const outcome = refund
-      ? `Dananya, ${formatRupiah(refund.refunded_idr)}, ${refund.note ? "sedang" : "sudah"} kami kembalikan. Kalau masih mau pesan, tulis saja di sini, ya.`
+      ? `Dananya, ${formatRupiah(refund.refunded_idr)}, ${refund.note ? "sedang" : "sudah"} dikembalikan. Kalau masih mau pesan, tulis saja di sini, ya.`
       : "Pemilik toko akan mengabari kelanjutannya di sini, ya.";
     return { calls: [plan([RETURN, TELL], 1, { failed: refund ? [] : [RETURN] }), call("send_customer_message", "Pelanggan perlu tahu nasib uangnya.", { text: `${late} ${outcome}` })] };
   }

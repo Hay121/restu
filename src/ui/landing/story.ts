@@ -44,7 +44,7 @@ export function replyTo({ percent, isApproved }: Play) {
   return {
     opening: isApproved
       ? `Kabar baik, Kak! Diskon ${percent}% bisa kuberikan. Rinciannya:`
-      : "Maaf, Kak, diskon sebesar itu belum bisa kami berikan. Harga yang berlaku sekarang:",
+      : "Maaf, Kak, diskon sebesar itu belum bisa kuberikan. Harga yang berlaku sekarang:",
     lines: [
       { label: `${COFFEE.qty} Halimun`, amount: formatRupiah(COFFEE.totalIdr) },
       ...(isApproved ? [{ label: `Diskon ${percent}%`, amount: formatRupiah(-discountIdr) }] : []),

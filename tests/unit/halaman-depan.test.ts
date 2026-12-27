@@ -175,7 +175,7 @@ describe("nota yang bisa dimainkan di halaman depan", () => {
 
   it("sesudah ditolak, pelanggan ditawari harga yang berlaku", () => {
     const { chat, trail } = show({ step: "done", percent: 20, isApproved: false });
-    expect(chat).toContain("belum bisa kami berikan");
+    expect(chat).toContain("belum bisa kuberikan");
     expect(chat).toMatch(/Ongkir Rp10\.000 Total Rp435\.000/);
     expect(chat).not.toContain("Bayar");
     expect(trail).toContain("Ditolak Rina, 16.41");

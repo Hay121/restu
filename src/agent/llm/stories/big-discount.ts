@@ -85,7 +85,7 @@ const summaryFor = (draft: Draft, discount: Discount, { saved_address: address }
 function currentPriceFor(draft: Draft) {
   const { discount_pct = 0, discount_idr = 0, total_idr } = draft;
   return [
-    "Halo Kak, aku Restu, asisten AI toko ini. Maaf, diskon sebesar itu belum bisa kami berikan. Harga yang berlaku sekarang:",
+    "Halo Kak, aku Restu, asisten AI toko ini. Maaf, diskon sebesar itu belum bisa kuberikan. Harga yang berlaku sekarang:",
     ...priceLines(draft, { discount_pct, discount_idr, total_idr }),
     ...replacedLine(draft),
     "Mau dilanjutkan dengan harga ini, atau jumlahnya mau diubah?",
