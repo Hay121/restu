@@ -50,8 +50,8 @@ export function DiscountNote({ form, percent, children }: Discount & { children?
   return (
     <>
       <Ledger className="mt-3">
-        {items?.map(({ qty, name, totalIdr }) => (
-          <LedgerLine key={name} qty={qty} label={<Goods name={name} />}>
+        {items?.map(({ qty, name, totalIdr }, index) => (
+          <LedgerLine key={index} qty={qty} label={<Goods name={name} />}>
             {formatRupiah(totalIdr)}
           </LedgerLine>
         )) ?? (

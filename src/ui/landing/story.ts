@@ -29,7 +29,7 @@ const priceAt = (discountPct: number) => applyDiscount({ ...FORM, discountPct })
 // Ucapan sosok Restu, mengikuti mistar yang digeser dan keputusannya.
 export function restuSays({ step, percent, isApproved }: Play): string {
   if (step === "done") return "Itu baru contoh. Mau lihat aku bekerja sungguhan?";
-  if (step !== "asking") return isApproved ? "Terima kasih. Dimas langsung kukabari." : "Baik. Dimas kutawari harga yang berlaku.";
+  if (step !== "asking") return isApproved ? "Terima\u00a0kasih. Dimas langsung kukabari." : "Baik. Dimas kutawari harga yang berlaku.";
   if (percent <= FORM.autoMax) return `Kalau cuma ${percent}%, aku boleh memutuskan sendiri.`;
   if (percent > FORM.value) return `${percent}%? Lebih dari yang Dimas minta. Boleh?`;
   return percent === FORM.value ? `Permisi, Dimas minta diskon ${percent}%. Boleh?` : `Jadi ${percent}% untuk Dimas. Boleh?`;
