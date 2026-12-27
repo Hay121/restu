@@ -43,9 +43,15 @@ describe("daftar Jejak", () => {
     await answer(FIRST_SCENARIO.text);
     await saveRun({ triggerType: "owner_mission", scope: "mission", goal: "Tagih yang belum dibayar", status: "queued" });
     expect(await inStore(listRuns)).toMatchObject([
-      { goal: "Tagih yang belum dibayar", trigger: "owner_mission", status: "queued", finishedAt: null, approvals: [], isDenied: false },
-      { goal: "Menjawab pesan Sari Wulandari", trigger: "customer_message", status: "completed", finishedAt: expect.any(Date), approvals: [], isDenied: false },
+      { goal: "Tagih yang belum dibayar", trigger: "owner_mission", status: "queued", summary: null, finishedAt: null, approvals: [], isDenied: false },
+      { goal: "Menjawab pesan Sari Wulandari", trigger: "customer_message", status: "completed", summary: expect.stringContaining("KTH-1016"), finishedAt: expect.any(Date), approvals: [], isDenied: false },
     ]);
+  });
+
+  it("alamat di dalam hasilnya disamarkan, sama seperti di Jejaknya", async () => {
+    await answer(FIRST_SCENARIO.text);
+    await saveRun({ triggerType: "owner_mission", scope: "mission", goal: "Cek alamat", status: "completed", resultSummary: "Paketnya ke Jl. Contoh No. 7, Tebet." });
+    expect(JSON.stringify(await inStore(listRuns))).not.toContain("Contoh No. 7");
   });
 
   it("urutan dan lamanya dihitung sejak mulai dikerjakan, bukan sejak antre", async () => {

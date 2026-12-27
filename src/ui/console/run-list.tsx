@@ -4,6 +4,7 @@ import { formatMoment, formatSpan } from "@/lib/time";
 import { Avatar } from "@/ui/avatar";
 import { ControlBadge, lookOf, type Look } from "@/ui/trace/look";
 import { RUN_STATUS, RunStatus, TRIGGER, titleOf } from "@/ui/trace/run";
+import { Unbroken } from "@/ui/unbroken";
 import { Row, Rows } from "./rows";
 
 // Satu baris per pekerjaan agen. Lencananya hanya untuk yang melewati pemilik atau dihentikan aturan; yang tanpa lencana
@@ -16,7 +17,17 @@ export const RunList = ({ runs, now }: { runs: RunRow[]; now: Date }) => (
         href={`/jejak/${run.id}`}
         lead={<Lead {...run} />}
         title={titleOf(run)}
-        detail={`${TRIGGER[run.trigger]}, ${formatMoment(run.startedAt, now)}.`}
+        detail={
+          <>
+            {/* Hasilnya disebut, karena selesai belum tentu berarti dikerjakan. */}
+            {run.summary && (
+              <p className="line-clamp-2 max-w-prose text-tinta wrap-anywhere">
+                <Unbroken text={run.summary} />
+              </p>
+            )}{" "}
+            <p>{`${TRIGGER[run.trigger]}, ${formatMoment(run.startedAt, now)}.`}</p>
+          </>
+        }
         trail={<Outcome {...run} />}
       />
     ))}

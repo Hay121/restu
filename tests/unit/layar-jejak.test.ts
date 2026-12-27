@@ -11,7 +11,7 @@ import { markupOf, textOf } from "./stage-view";
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const row: RunRow = {
-  id: "r1", goal: "Menjawab pesan Dimas Aryo", trigger: "customer_message", status: "completed", error: null,
+  id: "r1", goal: "Menjawab pesan Dimas Aryo", trigger: "customer_message", status: "completed", error: null, summary: null,
   startedAt: new Date("2026-12-25T07:00:00Z"), finishedAt: new Date("2026-12-25T07:00:04Z"), approvals: [], isDenied: false,
 };
 
@@ -23,6 +23,12 @@ describe("daftar Jejak", () => {
     expect(list()).toContain('href="/jejak/r1"');
     const mission = textOf(list({ trigger: "owner_mission", status: "running", finishedAt: null, startedAt: new Date("2026-12-24T07:00:00Z") }));
     expect(mission).toContain("Perintahmu, 24 Des. Berjalan.");
+  });
+
+  // “Selesai” saja menyesatkan bila perintahnya ternyata tidak bisa dikerjakan.
+  it("menyebut hasilnya, karena selesai belum tentu berarti dikerjakan", () => {
+    const summary = "Perintah itu belum bisa kukerjakan. Tidak ada yang berubah.";
+    expect(textOf(list({ trigger: "owner_mission", goal: "Naikkan harga semua kopi", summary }))).toContain(`Naikkan harga semua kopi ${summary} Perintahmu, 14.00. Selesai dalam 4,0 detik.`);
   });
 
   it("yang sedang menunggu kartu berikutnya tidak disebut sudah direstui", () => {

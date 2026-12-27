@@ -39,18 +39,19 @@ export async function readStuckRun(tx: Tx, { id, activity, stuckRunId }: Convers
   return run ? readTrace(tx, run, knownSecrets) : null;
 }
 
-// Semua yang pernah dikerjakan agen, terbaru di atas, dengan restu yang diminta dan larangan yang ditemuinya.
+// Semua yang pernah dikerjakan agen, terbaru di atas, dengan hasilnya, restu yang diminta, dan larangan yang ditemuinya.
 export async function listRuns(tx: Tx) {
   const runs = await tx.select().from(agentRuns).orderBy(desc(agentRuns.startedAt)).limit(RUNS_SHOWN);
+  const secrets = await secretsOf(tx, undefined);
   const ids = runs.map(({ id }) => id);
   const cards = await tx.select({ runId: approvals.runId, status: approvals.status, card: approvals.card }).from(approvals).where(inArray(approvals.runId, ids));
   const denials = await tx
     .selectDistinct({ runId: agentSteps.runId })
     .from(agentSteps)
     .where(and(inArray(agentSteps.runId, ids), eq(agentSteps.type, "policy"), sql`${agentSteps.payload} ->> 'kind' = 'DENY'`));
-  return runs.map(({ id, goal, error, triggerType, status, startedAt, finishedAt }) => ({
+  return runs.map(({ id, goal, error, resultSummary: summary, triggerType, status, startedAt, finishedAt }) => ({
     id,
-    ...maskPrivate({ goal, error }, []),
+    ...maskPrivate({ goal, error, summary }, secrets),
     trigger: triggerType,
     status,
     startedAt,
