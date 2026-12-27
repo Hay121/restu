@@ -580,12 +580,13 @@
     linear-gradient(#eabb83 0 4px, #e0a568 4px calc(100% - 4px), #c78746 0);
 }
 
-/* Kertas sambung untuk Jejak dan arsip: lubang gigi mesinnya di kedua sisi. Isinya diberi jarak lewat --tepi. */
+/* Kertas sambung untuk Jejak dan arsip: lubang gigi mesinnya di kedua sisi. Lubangnya tidak ikut membesar bersama huruf, jadi
+   tepinya (--tepi) juga tidak: tulisannya yang butuh tempat. */
 @utility kertas-sambung {
-  --tepi: 1.75rem;
+  --tepi: 28px;
   position: relative;
   background-color: var(--color-arsip);
-  padding-inline: calc(var(--tepi) + 0.5rem);
+  padding-inline: calc(var(--tepi) + 8px);
   &::before,
   &::after {
     content: "";
