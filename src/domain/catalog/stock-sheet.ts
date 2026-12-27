@@ -30,7 +30,7 @@ export function readStockSheet(content: Buffer): { rows: StockRow[]; skipped: Sk
   const skuColumn = columnOf(SKU_COLUMNS);
   const stockColumn = columnOf(STOCK_COLUMNS);
   if (skuColumn === undefined || stockColumn === undefined) {
-    throw new BusinessError("BAD_CSV", "Baris pertamanya harus memuat nama kolom, paling sedikit sku dan stok. Lihat berkas contohnya.");
+    throw new BusinessError("BAD_CSV", "Baris pertamanya harus memuat nama kolom, paling sedikit sku dan stok. Unduh contohnya untuk melihat susunannya.");
   }
 
   const rows: StockRow[] = [];

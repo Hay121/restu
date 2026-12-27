@@ -44,7 +44,8 @@ const VERB: Record<Approval["status"], string> = {
 };
 const ANSWER_VERB: Partial<typeof VERB> = { approved: "Dijawab", rejected: "Tidak dijawab" };
 
-const brokenSeal = () => new BusinessError("BROKEN_SEAL", "Isi kartu ini berubah sejak dibuat, jadi tidak bisa disetujui. Tolak saja kartunya.");
+const brokenSeal = (approval: Approval) =>
+  new BusinessError("BROKEN_SEAL", `Isi kartu ini berubah sejak dibuat, jadi ${isQuestion(approval) ? "jawabanmu tidak terkirim. Tekan Lewati saja." : "tidak bisa disetujui. Tolak saja kartunya."}`);
 const notEditable = () => new BusinessError("INVALID_EDIT", "Kartu ini hanya bisa disetujui atau ditolak.");
 
 // Keputusan pemilik. Hanya dipanggil yang sudah memeriksa wewenangnya, yaitu sesi di web atau akun yang tertaut di Telegram,
@@ -61,7 +62,7 @@ export function decideApproval({ tenantId, approvalId, via = "web" }: { tenantId
     if (decision.kind === "reject") return reject(tx, approval, decision, via);
 
     const tool = findTool(approval.toolName);
-    if (!isSealed(approval) || !tool) throw brokenSeal();
+    if (!isSealed(approval) || !tool) throw brokenSeal(approval);
     // "Eh, tidak jadi" bisa masuk tepat sebelum tombolnya ditekan. Menolak selalu boleh, menyetujui harus sesudah membacanya.
     const { conversationId } = approval.run;
     if (conversationId && (await listUnclaimedMessages(tx, conversationId)).length > decision.messagesSeen) {
@@ -80,7 +81,7 @@ export function decideApproval({ tenantId, approvalId, via = "web" }: { tenantId
 async function decideProposal(tx: Tx, proposal: Approval, decision: OwnerDecision, { via, now }: { via: Channel; now: Date }) {
   if (proposal.expiresAt <= now) return settleProposal(tx, proposal, { status: "expired" });
   if (decision.kind === "reject") return settleProposal(tx, proposal, { status: "rejected", note: decision.note, via });
-  if (!isSealed(proposal)) throw brokenSeal();
+  if (!isSealed(proposal)) throw brokenSeal(proposal);
   if (decision.value !== undefined) throw notEditable();
   await applyProposal(tx, proposal);
   return settleProposal(tx, proposal, { status: "approved", via });

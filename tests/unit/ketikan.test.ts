@@ -118,7 +118,7 @@ describe("tiap isian pemilik menyimpan ketikannya", () => {
     const saved = JSON.stringify({ "KTH-1012": { isDropped: true }, "KTH-1014": { text: "Halo Fajar, masih jadi?" } });
     vi.mocked(useDraft).mockReturnValueOnce([saved, () => {}]);
     const html = markupOf(BulkCard, bulk);
-    expect(textOf(html)).toMatch(/Bu Ratna tidak dikirimi\. .*Kirimi lagi .*Halo Fajar, masih jadi\?/);
+    expect(textOf(html)).toMatch(/Bu Ratna tidak dikirimi\. .*Tetap kirim .*Halo Fajar, masih jadi\?/);
     expect(textOf(html)).not.toMatch(/Halo Bu Ratna|Halo Kak Fajar/);
     expect(textOf(html)).toContain("Kirim 1 pesan");
     expect(html).not.toContain("autofocus");

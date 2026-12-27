@@ -23,7 +23,7 @@ export function MessageItem({ item, recipient, isFolded, onChange }: Props) {
       <li className="flex flex-wrap items-center justify-between gap-x-3 border-b-[1.5px] border-garis py-1.5 text-sm">
         <span className="text-tinta-2">{recipient.customerName} tidak dikirimi.</span>
         <button type="button" autoFocus={isPressed} onClick={() => drop(false)} className={SMALL_BUTTON}>
-          Kirimi lagi
+          Tetap kirim
         </button>
       </li>
     );

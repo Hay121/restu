@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Download } from "lucide-react";
+import { Check, Download, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { UploadedStock } from "@/domain/files/stock-file";
 import { Problem } from "@/ui/problem";
@@ -64,28 +64,40 @@ export function StockUpload({ storeSlug, command, sample = [], className = "" }:
   );
 }
 
-export const UploadResult = ({ saved: { name, changes, skipped }, onContinue }: { saved: UploadedStock; onContinue: () => void }) => (
-  <div className="mt-2 border-t-[1.5px] border-garis pt-4 motion-safe:animate-cetak">
-    <p className="flex items-start gap-2">
-      <Check size={20} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden />
-      <span>
-        <strong className="font-bold wrap-anywhere">{name}</strong> tersimpan. {changes > 0 ? `${changes} barang siap diperbarui.` : "Tidak ada stok yang perlu diperbarui."}
-      </span>
-    </p>
-    {skipped.length > 0 && (
-      <ul className="mt-2 grid gap-1 pl-7 text-sm text-tinta-2">
-        {skipped.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-    )}
-    {changes > 0 && (
-      <ConsoleLink href="/misi" onClick={onContinue} className="tombol mt-3 w-full">
-        Lanjut ke Misi
-      </ConsoleLink>
-    )}
-  </div>
-);
+export function UploadResult({ saved: { name, changes, skipped }, onContinue }: { saved: UploadedStock; onContinue: () => void }) {
+  const isUseless = changes === 0 && skipped.length > 0; // Tersimpan, tetapi tidak ada yang bisa dipakai.
+  const Icon = isUseless ? TriangleAlert : Check;
+  const file = <strong className="font-bold wrap-anywhere">{name}</strong>;
+  return (
+    <div className="mt-2 border-t-[1.5px] border-garis pt-4 motion-safe:animate-cetak">
+      <p className="flex items-start gap-2">
+        <Icon size={20} strokeWidth={isUseless ? 2.1 : 2.6} className="mt-0.5 shrink-0" aria-hidden />
+        {isUseless ? (
+          <span>Tidak ada stok yang bisa diperbarui dari {file}.</span>
+        ) : (
+          <span>
+            {file} tersimpan. {changes > 0 ? `${changes} barang siap diperbarui.` : "Tidak ada stok yang perlu diperbarui."}
+          </span>
+        )}
+      </p>
+      {skipped.length > 0 && (
+        <div className="mt-2 pl-7 text-sm">
+          <p>Yang dilewati:</p>
+          <ul className="mt-1 grid gap-1 text-tinta-2">
+            {skipped.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {changes > 0 && (
+        <ConsoleLink href="/misi" onClick={onContinue} className="tombol mt-3 w-full">
+          Lanjut ke Misi
+        </ConsoleLink>
+      )}
+    </div>
+  );
+}
 
 async function upload(file: File): Promise<{ answer: UploadedStock | null; refusal: string | null }> {
   try {

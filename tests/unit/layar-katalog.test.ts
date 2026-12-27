@@ -63,7 +63,15 @@ describe("unggahan stok", () => {
 
   it("sesudah tersimpan, menyebut yang akan berubah dan menunjukkan langkah berikutnya", () => {
     expect(result({})).toMatch(/stok\.csv tersimpan\. 3 barang siap diperbarui\. .*Lanjut ke Misi/);
-    expect(result({ skipped: ["Baris 4: SKU-nya tidak ada di katalog."] })).toContain("Baris 4: SKU-nya tidak ada di katalog.");
+    expect(result({ skipped: ["Baris 4: SKU-nya tidak ada di katalog."] })).toMatch(/3 barang siap diperbarui\. .*Yang dilewati: .*Baris 4: SKU-nya tidak ada di katalog\./);
+  });
+
+  it("yang semua barisnya salah tidak dicentang, dan barisnya disebut", () => {
+    const skipped = ["Baris 2: SKU-nya tidak ada di katalog."];
+    expect(result({ changes: 0, skipped })).toMatch(/Tidak ada stok yang bisa diperbarui dari stok\.csv ?\. .*Yang dilewati: .*Baris 2/);
+    const html = markupOf(UploadResult, { saved: { name: "stok.csv", changes: 0, skipped }, onContinue: () => {} });
+    expect(html).toContain("lucide-triangle-alert");
+    expect(html).not.toContain("lucide-check");
   });
 
   it("tanpa perubahan, tidak menyuruh pemilik mengerjakan apa pun", () => {

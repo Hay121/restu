@@ -36,8 +36,13 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
     if (await run(() => onDecide(decision))) [id, changesKey].forEach(forgetDraft);
   }
 
+  function reject() {
+    setRejecting(true);
+    setProblem(null); // Sebab tadi tentang persetujuannya.
+  }
+
   function approve() {
-    if (kept.length === 0) return setProblem("Tidak ada yang akan dikirimi. Kembalikan satu penerima, atau tolak kartunya.");
+    if (kept.length === 0) return setProblem("Semua penerimanya sudah kamu keluarkan. Tekan Tetap kirim di salah satunya, atau Tolak semuanya.");
     const empty = kept.find(({ text }) => !text.trim());
     if (empty) return setProblem(`Pesan untuk ${recipientOf(form, empty)?.customerName} masih kosong. Tulis isinya, atau pilih Jangan kirim.`);
     const value = kept.map(({ order_code, text, payment_link }) => ({ order_code, text: text.trim(), payment_link }));
@@ -64,7 +69,7 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
         {isSending ? "Menyimpan keputusanmu…" : `${card.button} ${formatField(form.field, kept)}`}
       </button>
       {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}
-      <button type="button" autoFocus={hasTurnedBack} onClick={() => setRejecting(true)} className="tombol tombol-polos min-h-14 grow">
+      <button type="button" autoFocus={hasTurnedBack} onClick={reject} className="tombol tombol-polos min-h-14 grow">
         Tolak semuanya
       </button>
     </div>
