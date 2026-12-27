@@ -38,10 +38,10 @@ export function ControlSwitch({ name, choices, control, isHeldByLevel, onChoose 
           return (
             <label
               key={choice}
-              className={`relative flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[7px] px-1 text-center text-sm leading-tight font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-tinta motion-safe:transition-colors ${choice === control ? KEY[choice].ink : "text-tinta-2"} ${isDisabled ? "" : "cursor-pointer not-has-checked:hover:bg-kertas/60"}`}
+              className={`relative flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[7px] px-1 text-center @max-[20rem]:gap-1 text-sm leading-tight font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-tinta motion-safe:transition-colors ${choice === control ? KEY[choice].ink : "text-tinta-2"} ${isDisabled ? "" : "cursor-pointer not-has-checked:hover:bg-kertas/60"}`}
             >
               <input type="radio" name={name} value={choice} checked={control === choice} disabled={isDisabled} onChange={() => onChoose(choice)} className="absolute inset-0 cursor-[inherit] opacity-0" />
-              <Icon size={16} strokeWidth={2} aria-hidden className="shrink-0 @max-[20rem]:hidden" /> {label}
+              <Icon size={16} strokeWidth={2} aria-hidden className={`shrink-0 ${isDisabled ? "" : "@max-[20rem]:hidden"}`} /> {label}
             </label>
           );
         })}

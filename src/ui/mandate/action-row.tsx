@@ -35,6 +35,8 @@ const EFFECT: Record<Exclude<Action, RangedAction>, Record<Control, string>> = {
     deny: "Restu hanya melaporkan siapa yang perlu dihubungi. Kamu yang menghubunginya sendiri.",
   },
 };
+// Mistar kurir hanya mengukur kenaikan ongkirnya. Selain Otomatis, yang ditahan pemesanannya sendiri.
+const NO_COURIER = { ask: "Setiap pemesanan kurir menunggu restumu.", deny: "Restu tidak memesan kurir. Paketnya kamu kirim sendiri." };
 const NOTE: Partial<Record<Action, { text: string; when: Control[] }>> = {
   send_customer_message: { text: "Untuk menghentikan semua balasan, pakai tombol Jeda.", when: ["auto", "ask"] },
   apply_discount: { text: "Batas paling tinggi berlaku juga untukmu. Geser Dimas untuk mencoba angka lain.", when: ["auto", "ask"] },
@@ -65,7 +67,11 @@ export function ActionRow({ row, settings, onChange }: Props) {
       </div>
       <div className="clear-both pt-2.5">
         {isRanged(name) ? <RangeEditor name={name} row={row} settings={settings} onChange={onChange} /> : <p>{EFFECT[name][control]}</p>}
-        {isHeldByLevel && control === "ask" && <p className="mt-0.5 text-sm text-tinta-2">Di tingkat {LEVEL_NAME[settings.autonomy_level]}, aksi ini selalu minta restu.</p>}
+        {isHeldByLevel && (
+          <p className="mt-0.5 text-sm text-tinta-2">
+            Di tingkat {LEVEL_NAME[settings.autonomy_level]}, {control === "ask" ? "aksi ini selalu minta restu" : "Otomatis tidak bisa dipilih"}.
+          </p>
+        )}
         {note?.when.includes(control) && <p className="mt-0.5 text-sm text-tinta-2">{note.text}</p>}
       </div>
     </fieldset>
@@ -112,7 +118,7 @@ function RangeEditor({ name, row, settings, onChange }: Props & { name: RangedAc
         className={`mt-2 mb-4 ${ACROSS}`}
       />
       {isDiscount && <TryDiscount zones={zones} max={max} className={ACROSS} />}
-      <p className={`font-semibold ${isDiscount ? "mt-4 text-lg" : ""}`}>{sentenceOf(name, zones)}</p>
+      <p className={`font-semibold ${isDiscount ? "mt-4 text-lg" : ""}`}>{name === "book_courier" && !isAuto ? NO_COURIER[control] : sentenceOf(name, zones)}</p>
       {isAuto && auto === 0 && <p className="mt-0.5">Geser penandanya ke kanan kalau Restu boleh memutuskan sendiri.</p>}
     </div>
   );

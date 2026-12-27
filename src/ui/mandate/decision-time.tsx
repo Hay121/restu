@@ -12,12 +12,15 @@ export function DecisionTime({ minutes, isToldAutomatically, onChange }: Props) 
         Waktu untuk memutuskan
       </h2>
       <div className="mt-3 bayang-kertas">
-        <TearStrip className="bg-tunggu-isi @3xl:px-7">
-          <span className="flex items-center gap-2 font-bold">
-            <Hourglass size={18} strokeWidth={2} aria-hidden /> Menunggu restumu
-          </span>{" "}
-          <span className="tabular-nums">{minutes} menit lagi</span>
-        </TearStrip>
+        {/* Hanya contoh. Bila dibacakan, terdengar seperti ada kartu yang sedang menunggu. */}
+        <div aria-hidden>
+          <TearStrip className="bg-tunggu-isi @3xl:px-7">
+            <span className="flex items-center gap-2 font-bold">
+              <Hourglass size={18} strokeWidth={2} /> Menunggu restumu
+            </span>{" "}
+            <span className="tabular-nums">{minutes} menit lagi</span>
+          </TearStrip>
+        </div>
         <div className="bg-kertas px-5 pt-2 pb-5 @3xl:px-7">
           <LimitSlider label="Kartu Restu berlaku" value={minutes} min={1} max={60} step={1} text={`${minutes} menit`} onChange={onChange}>
             <span className="absolute inset-y-3.5 inset-x-0 rounded-m bg-tunggu-isi" />

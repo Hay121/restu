@@ -11,7 +11,7 @@ const PARTS = [
 ] as const;
 const LEVEL: Record<OwnerSettings["autonomy_level"], { mood: Mood; text: string }> = {
   pantau: { mood: "asking", text: "Restu hanya membaca dan menyiapkan." },
-  dampingi: { mood: "calm", text: "Restu hanya membalas pelanggan sendiri." },
+  dampingi: { mood: "calm", text: "Restu hanya boleh membalas pelanggan." },
   mandat: { mood: "happy", text: "Restu bekerja sendiri di dalam batasmu." },
 };
 
@@ -22,8 +22,8 @@ type Props = { actions: ActionRow[]; settings: OwnerSettings; saved: OwnerSettin
 export function RestuSays({ actions, settings, saved, ownerName }: Props) {
   const said = readBack(actions, settings);
   const before = readBack(actions, saved);
-  const { mood, text } = LEVEL[settings.autonomy_level];
   const automatic = actions.filter((row) => holderOf(row, settings) === "auto").length;
+  const { mood, text } = LEVEL[automatic === 0 ? "pantau" : settings.autonomy_level];
   return (
     <div className="@container isolate">
       <p className="pb-26 @min-[15rem]:min-h-25 @min-[15rem]:pr-32 @min-[15rem]:pb-0">

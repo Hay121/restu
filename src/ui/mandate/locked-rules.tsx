@@ -1,10 +1,10 @@
 import { Lock } from "lucide-react";
 
 const RULES = [
-  ["Mengarang harga, ongkir, atau total", "Semuanya dihitung server dari katalog dan tarif kurir."],
+  ["Mengarang harga, ongkir, atau total", "Semuanya dihitung dari katalog dan tarif kurir."],
   ["Memesan kurir sebelum lunas", "Kurir hanya dipesan untuk pesanan yang pembayarannya sudah dipastikan."],
   ["Refund melebihi pembayaran", "Refund tidak pernah melebihi yang sudah dibayar dan belum dikembalikan."],
-  ["Menganggap lunas dari foto bukti transfer", "Yang menentukan lunas penyedia pembayaran, atau kamu lewat Kartu Restu."],
+  ["Menganggap lunas dari foto bukti transfer", "Lunas hanya ditentukan penyedia pembayaran, atau kamu lewat Kartu Restu."],
   ["Membuka data pelanggan lain", "Restu hanya melihat data pelanggan yang sedang ia layani."],
   ["Mengubah halaman ini atau menyetujui permintaannya sendiri", "Keduanya hanya bisa dilakukan lewat tombolmu."],
 ];

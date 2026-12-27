@@ -179,7 +179,7 @@ describe("halamannya", () => {
   // Yang terkunci hanya fotonya. Pemilik sendiri tetap bisa memastikan uangnya masuk (INV-05).
   it("aturan terkunci tidak menyangkal konfirmasi bayar dari pemilik", () => {
     const shown = textOf(htmlOf());
-    expect(shown).toContain("Yang menentukan lunas penyedia pembayaran, atau kamu lewat Kartu Restu.");
+    expect(shown).toContain("Lunas hanya ditentukan penyedia pembayaran, atau kamu lewat Kartu Restu.");
     expect(shown).not.toMatch(/hanya penyedia pembayaran|dipastikan penyedianya/);
   });
 
@@ -197,6 +197,21 @@ describe("halamannya", () => {
     expect(checkedIn(message)).toEqual(["auto"]);
     expect(message[0]).not.toMatch(/disabled/);
     expect(textOf(html)).toContain("Di tingkat Dampingi, aksi ini selalu minta restu.");
+  });
+
+  it("yang kuncinya tidak terlihat sebabnya dijelaskan, walau kendalinya sudah Dilarang", () => {
+    const shown = textOf(htmlOf({ autonomy_level: "pantau", actions: { ...bundled.actions, cancel_order: "deny" } }));
+    expect(shown).toMatch(/Restu tidak membatalkan pesanan\. .*Di tingkat Pantau, Otomatis tidak bisa dipilih\./);
+    expect(textOf(htmlOf({ actions: { ...bundled.actions, cancel_order: "deny" } }))).not.toContain("tidak bisa dipilih");
+  });
+
+  // Mistarnya hanya mengukur kenaikan ongkir, sedangkan sakelarnya mengatur pemesanan kurirnya sendiri.
+  it("kurir yang tidak otomatis menyebut pemesanannya, bukan kenaikan ongkirnya", () => {
+    const courier = (choice: "ask" | "deny") => textOf(htmlOf({ actions: { ...bundled.actions, book_courier: choice } }));
+    expect(courier("ask")).toContain("Setiap pemesanan kurir menunggu restumu.");
+    expect(courier("deny")).toContain("Restu tidak memesan kurir. Paketnya kamu kirim sendiri.");
+    for (const choice of ["ask", "deny"] as const) expect(courier(choice)).not.toMatch(/kenaikan ongkir (minta restu|ditolak)/);
+    expect(textOf(htmlOf())).toContain("Kenaikan ongkir sampai Rp5.000 otomatis.");
   });
 
   it("menyebut dari apa nilai tagihannya dihitung, dan kapan pelanggan dikabari", () => {
@@ -248,8 +263,11 @@ describe("halamannya", () => {
     expect(shown).toContain("Kuulangi ya, Rina.");
     expect(shown).toMatch(/Kukerjakan sendiri: membalas pelanggan , mencatat pesanan .* dan membuat kuitansi \./);
     expect(shown).toMatch(/Tidak pernah: memberi diskon di atas 30% atau percaya foto bukti transfer \./);
-    expect(textOf(htmlOf({ autonomy_level: "dampingi" }))).toContain("Restu hanya membalas pelanggan sendiri. 1 dari 9 aksi bisa otomatis.");
+    expect(textOf(htmlOf({ autonomy_level: "dampingi" }))).toContain("Restu hanya boleh membalas pelanggan. 1 dari 9 aksi bisa otomatis.");
     expect(textOf(htmlOf({ autonomy_level: "pantau" }))).toMatch(/Tidak ada aksi yang otomatis\. .*Kukerjakan sendiri: tidak ada\./);
+    // Balasannya pun menunggu restu, jadi kalimat tingkatnya tidak boleh mengaku Restu membalas.
+    const mute = { autonomy_level: "dampingi", actions: { ...bundled.actions, send_customer_message: "ask" } } as const;
+    expect(textOf(htmlOf(mute))).toContain("Restu hanya membaca dan menyiapkan. Tidak ada aksi yang otomatis.");
   });
 
   it("batas otomatis yang masih nol menjelaskan cara menaikkannya", () => {
@@ -257,6 +275,10 @@ describe("halamannya", () => {
     expect(textOf(htmlOf())).toContain(`Semua refund minta restu. ${hint}`);
     expect(textOf(htmlOf({ refund: { auto_max_idr: 10_000 } }))).not.toContain(hint);
     expect(textOf(htmlOf({ autonomy_level: "dampingi" }))).not.toContain(hint); // Penandanya tidak ada.
+  });
+
+  it("contoh sobekan waktunya tidak dibacakan seperti kartu yang sungguh menunggu", () => {
+    expect(htmlOf()).toMatch(/<div aria-hidden="true"[^>]*>(?:(?!<\/div>).)*Menunggu restumu/);
   });
 
   it("sekring yang batasnya di bawah pemakaiannya disebut sudah terlewati", () => {
