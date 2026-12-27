@@ -64,7 +64,8 @@ function FoldingCard({ approval, isFirst, source, badge, problem, amount, action
           <Quote {...approval} />
           {children}
           {badge === "Perlu restu" && <Reason title="Alasan Restu" text={approval.reason} />}
-          <ul className="mt-3 grid gap-1 border-t-[1.5px] border-garis pt-3 text-sm text-tinta-2">
+          {/* Tepat di bawah notanya, garis terakhir nota sudah memisahkannya. */}
+          <ul className="mt-3 grid gap-1 border-t-[1.5px] border-garis pt-3 text-sm text-tinta-2 [dl+&]:border-t-0 [dl+&]:pt-0">
             {card.evidence.map((line, index) => (
               <li key={index}>{line}</li>
             ))}
