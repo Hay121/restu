@@ -10,10 +10,10 @@ export default async function StatusPage() {
   await connection(); // Tanpa ini halamannya dirakit sekali saat build, lalu keadaannya tidak pernah berubah.
   const health = await checkHealth();
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 pt-4 pb-16">
+    <main className="w-full px-5 pt-4 pb-16 lg:px-8">
       <Logo />
-      <div className="mt-8 max-w-3xl md:mt-16">
-        <h1 className="text-2xl font-bold">Status layanan</h1>
+      <div className="mx-auto mt-8 w-full max-w-3xl md:mt-12">
+        <h1 className="text-3xl font-extrabold">Status layanan</h1>
         <ServiceStatus health={health} checkedAt={new Date()} />
       </div>
     </main>

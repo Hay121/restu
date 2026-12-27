@@ -47,7 +47,7 @@ type EmptyProps = { text: string; scene?: (props: { className: string }) => Reac
 // tergeletak langsung di atas meja.
 export const EmptyState = ({ text, scene: Scene, children }: EmptyProps) => (
   <div className={`mt-4 flex max-w-xl flex-col items-start gap-3 ${Scene ? "py-4" : ""}`}>
-    {Scene && <Scene className="h-28 max-w-full" />}
+    {Scene && <Scene className="h-36 max-w-full" />}
     <p className="text-lg font-semibold">{text}</p>
     {children}
   </div>

@@ -17,7 +17,7 @@ export default async function PayPage({ params }: PageProps<"/bayar/[ref]">) {
   if (bill) return <PaySheet bill={bill} providerRef={ref} />;
   return (
     <MessagePage title="Tagihan tidak ditemukan" text="Tautan ini hanya bisa dibuka di peramban yang membuat toko demonya, selama tokonya masih berlaku.">
-      <Link href="/demo" className="tombol">
+      <Link href="/demo" className="tombol w-full text-lg sm:w-auto sm:px-9">
         Kembali ke Panggung Demo
       </Link>
     </MessagePage>
