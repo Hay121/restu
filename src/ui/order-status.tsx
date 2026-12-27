@@ -20,8 +20,8 @@ export const orderStatusLabel = (status: OrderStatus) => STATUS[status].label;
 export function OrderStatusLabel({ status }: { status: OrderStatus }) {
   const { label, icon: Icon, finished } = STATUS[status];
   return (
-    <span className={`inline-flex items-center gap-1 text-sm whitespace-nowrap ${finished ? "text-tinta-2" : "font-semibold"}`}>
-      <Icon size={16} strokeWidth={1.75} aria-hidden /> {label}
+    <span className={`inline-flex items-center gap-1.5 text-sm whitespace-nowrap ${finished ? "font-semibold" : "font-bold"}`}>
+      <Icon size={17} strokeWidth={2} className="shrink-0" aria-hidden /> {label}
     </span>
   );
 }
