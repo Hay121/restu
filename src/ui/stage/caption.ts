@@ -1,5 +1,6 @@
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep } from "@/domain/demo/scenarios";
+import { midSentence } from "@/ui/mid-sentence";
 import { forOwner } from "@/ui/trace/for-owner";
 import { countFailed } from "@/ui/trace/plan";
 import { pausedNote } from "./sentences";
@@ -84,7 +85,7 @@ function describeStep({ name, sentence, decision, approval, isSimulated, state, 
   if (state === "failed" && (approval ? isApproved(approval) : decision?.kind !== "DENY")) return describeFailure(sentence, problem?.code);
   if (state === "running" && !decision && !approval && NEEDS_DECISION.includes(name)) return `${sentence}: aturannya diperiksa dulu.`;
   if (approval) return describeApproval(approval, sentence, reason);
-  if (decision?.kind === "DENY") return `${sentence}: ${inSentence(reason)} Aturan di server menolaknya.`;
+  if (decision?.kind === "DENY") return `${sentence}: ${midSentence(reason)} Aturan di server menolaknya.`;
   const step = STEP[name] ?? `${sentence}.`;
   return isSimulated ? `${step.slice(0, -1)} (simulasi).` : step;
 }
@@ -98,7 +99,7 @@ function describeFailure(sentence: string, code?: string): string {
 function describeApproval({ status, isQuestion, change }: NonNullable<ToolEvent["approval"]>, sentence: string, reason: string): string {
   switch (status) {
     case "pending":
-      return isQuestion ? "Restu tidak menebak. Ia bertanya dulu kepada pemilik." : `${sentence}: ${inSentence(reason)} Restu berhenti dan minta izin.`;
+      return isQuestion ? "Restu tidak menebak. Ia bertanya dulu kepada pemilik." : `${sentence}: ${midSentence(reason)} Restu berhenti dan minta izin.`;
     case "approved":
       return isQuestion ? "Pemilik menjawab. Restu melanjutkan." : "Pemilik menyetujui. Restu melanjutkan.";
     case "edited_approved":
@@ -129,5 +130,3 @@ function describeEnd(calls: ToolEvent[], hasFailure: boolean): string {
 const hasDoubtfulProof = (calls: ToolEvent[]) =>
   calls.some(({ name, state }) => name === "read_transfer_proof" && state === "done") &&
   calls.some(({ name, output }) => name === "check_payment_status" && (output as { payment?: string } | null)?.payment === "pending");
-
-const inSentence = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;

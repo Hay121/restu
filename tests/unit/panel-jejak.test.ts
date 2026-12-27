@@ -56,7 +56,7 @@ it("menyebut penolakan kebijakan satu kali", () => {
 it("kepala Jejak menyebut larangan yang ditemuinya, dan tidak menyebut yang menunggu dua kali", () => {
   const denied = { ...event, decision: { kind: "DENY" as const, ruleId: "INV-03", reason: "Belum ada pembayaran.", mandateVersion: 1 } };
   const head = (change: Partial<Trace>) => textOf(panelMarkup([{ ...run, ...change }]).split("data-steps")[0] ?? "");
-  expect(head({ events: [denied, event] })).toMatch(/Selesai dalam 4,0 detik .*Dilarang aturan Dimulai oleh/);
+  expect(head({ events: [denied, event] })).toMatch(/Selesai dalam 4,0 detik .*Dilarang aturan Dimulai karena/);
   expect(head({ events: [event] })).not.toContain("Dilarang");
   const approval = { id: "a1", status: "pending" as const, isQuestion: false, time: null, change: null, note: null };
   expect(head({ status: "waiting_approval", finishedAt: null, events: [{ ...event, state: "running", approval }] })).not.toContain("Perlu restu");
@@ -170,9 +170,10 @@ it("pesan yang baru masuk disebut sampai Restu mulai bekerja", () => {
 });
 
 it("menyebut pemicu run yang sebenarnya", () => {
-  expect(showRuns([run])).toContain("Dimulai oleh Pesan pelanggan");
-  expect(showRuns([{ ...run, trigger: "owner_mission" }])).toContain("Dimulai oleh Perintahmu");
-  expect(showRuns([{ ...run, trigger: "payment_event" }])).toContain("Dimulai oleh Kabar pembayaran");
+  expect(showRuns([run])).toContain("Dimulai karena pesan pelanggan");
+  expect(showRuns([{ ...run, trigger: "owner_mission" }])).toContain("Dimulai karena perintahmu");
+  expect(showRuns([{ ...run, trigger: "payment_event" }])).toContain("Dimulai karena kabar pembayaran");
+  expect(showRuns([{ ...run, events: [{ kind: "note", id: "awal", text: "Restu diminta coba lagi" }] }])).toContain("Dimulai karena Restu diminta coba lagi");
 });
 
 it("membedakan run lama dari jam mulainya", () => {
@@ -229,8 +230,8 @@ describe("susunan langkahnya", () => {
   it("catatan pembukanya menjadi pemicu dan hasilnya menjadi penutup, masing-masing sekali", () => {
     const events = [{ kind: "note" as const, id: "awal", text: "Pembayaran KTH-1016 masuk" }, automatic, { kind: "note" as const, id: "hasil", text: "Hasil: Pesanan sudah lunas." }];
     const shown = showRuns([{ ...run, trigger: "payment_event", summary: "Pesanan sudah lunas.", events }]);
-    expect(shown).toContain("Dimulai oleh Pembayaran KTH-1016 masuk");
-    expect(countOf(shown, "Pembayaran KTH-1016 masuk")).toBe(1);
+    expect(shown).toContain("Dimulai karena pembayaran KTH-1016 masuk");
+    expect(countOf(shown.toLowerCase(), "pembayaran kth-1016 masuk")).toBe(1);
     expect(shown).toMatch(/Ongkir ke 60281 .*Hasil Pesanan sudah lunas\./);
     expect(countOf(shown, "Pesanan sudah lunas.")).toBe(1);
   });

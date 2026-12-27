@@ -2,6 +2,7 @@ import { CircleCheck, Clock, Hand, Hourglass, LoaderCircle, TriangleAlert, type 
 import type { Trace } from "@/agent/trace/read";
 import { formatSpan } from "@/lib/time";
 import { CONTROL } from "@/ui/control";
+import { midSentence } from "@/ui/mid-sentence";
 import { ControlBadge, looksOf } from "./look";
 
 export const RUN_STATUS: Record<Trace["status"], string> = {
@@ -77,7 +78,7 @@ export function RunFacts({ status, error, trigger, events, startedAt, finishedAt
         </div>
       )}
       {error && <Fact name="Sebab" value={error} />}
-      <Fact name="Dimulai oleh" value={opening?.kind === "note" ? opening.text : TRIGGER[trigger]} />
+      <Fact name="Dimulai karena" value={midSentence(opening?.kind === "note" ? opening.text : TRIGGER[trigger])} />
       {time && <Fact name="Waktu" value={time} />}
       {isTechnical && (
         <>

@@ -1,5 +1,6 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { CONTROL } from "@/ui/control";
+import { midSentence } from "@/ui/mid-sentence";
 import { lookOf } from "@/ui/trace/look";
 import type { Steps } from "./chat-turns";
 import { ConsoleLink } from "./link";
@@ -41,10 +42,9 @@ function linesOf(steps: Steps["steps"]): Line[] {
     const isAuto = step.decision?.kind === "ALLOW" && !step.approval;
     const last = lines.at(-1);
     if (isAuto && last?.verdict === null) last.labels.push(step.label);
-    else lines.push({ icon: look.icon, tone: CONTROL[look.control].text, labels: [step.label], verdict: isAuto ? null : lowered(look.label) });
+    else lines.push({ icon: look.icon, tone: CONTROL[look.control].text, labels: [step.label], verdict: isAuto ? null : midSentence(look.label) });
   }
   return lines;
 }
 
-const listOf = (labels: string[]) => [...new Set(labels)].map((label, index) => (index === 0 ? label : lowered(label))).join(", ");
-const lowered = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+const listOf = (labels: string[]) => [...new Set(labels)].map((label, index) => (index === 0 ? label : midSentence(label))).join(", ");

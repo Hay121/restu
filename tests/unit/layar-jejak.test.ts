@@ -85,7 +85,7 @@ describe("satu Jejak", () => {
 
   it("menyebut fakta run, rencananya, lalu tiap langkah dengan kendali dan alasannya", () => {
     const shown = view();
-    for (const text of ["Dimulai oleh Pesan pelanggan", "Waktu 25 Des 2026, 14.00 WIB, selama 4,0 detik", "Rencana", "Tampilan teknis"]) expect(shown).toContain(text);
+    for (const text of ["Dimulai karena pesan pelanggan", "Waktu 25 Des 2026, 14.00 WIB, selama 4,0 detik", "Rencana", "Tampilan teknis"]) expect(shown).toContain(text);
     expect(shown).toMatch(/Otomatis Cek ongkir Ongkir ke 12810 Pelanggan minta total\./);
     expect(shown).not.toContain("postal_code"); // Rincian teknis baru tampil sesudah sakelarnya dinyalakan.
   });
