@@ -62,7 +62,7 @@ export function MandateForm({ initial, ownerName, children }: Props) {
   // Kedua tombolnya hilang begitu tidak ada lagi yang berubah, jadi fokusnya dipindahkan ke kalimat keadaannya.
   function discard() {
     change(saved.settings);
-    statusLine.current?.focus();
+    statusLine.current?.focus({ preventScroll: true });
   }
   async function save() {
     const isDone = await run(() =>
@@ -72,7 +72,7 @@ export function MandateForm({ initial, ownerName, children }: Props) {
       }),
     );
     if (!isDone) return;
-    statusLine.current?.focus();
+    statusLine.current?.focus({ preventScroll: true });
     router.refresh(); // Halaman ini disimpan browser. Tanpa ini, tombol Kembali membuka versi yang lama.
   }
 
