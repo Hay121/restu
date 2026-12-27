@@ -4,8 +4,10 @@ import { Footprints, House, ListChecks, Menu, MessageCircle, MonitorPlay, Packag
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/ui/avatar";
 import { ConsoleLink } from "./link";
+import { PendingIcon } from "./pending-icon";
 
-type Item = { href: string; label: string; shortLabel?: string; icon: LucideIcon };
+// note: untuk apa halamannya, ditulis di menu profil.
+type Item = { href: string; label: string; shortLabel?: string; note?: string; icon: LucideIcon };
 
 // Yang dibuka tiap hari (PRD §7.4). Di ponsel kelimanya menjadi navigasi bawah, sisanya di menu profil.
 const DAILY: Item[] = [
@@ -16,14 +18,14 @@ const DAILY: Item[] = [
   { href: "/misi", label: "Misi", icon: ListChecks },
 ];
 const OTHER: Item[] = [
-  { href: "/jejak", label: "Jejak", icon: Footprints },
-  { href: "/batas-kuasa", label: "Batas Kuasa", icon: SlidersHorizontal },
-  { href: "/katalog", label: "Katalog", icon: Package },
-  { href: "/pelanggan", label: "Pelanggan", icon: Users },
-  { href: "/audit", label: "Audit", icon: ScrollText },
-  { href: "/uji-batas", label: "Uji Batas", icon: ShieldCheck },
-  { href: "/pengaturan", label: "Pengaturan", icon: Settings },
-  { href: "/demo", label: "Panggung Demo", icon: MonitorPlay },
+  { href: "/jejak", label: "Jejak", note: "Langkah demi langkah kerja Restu", icon: Footprints },
+  { href: "/batas-kuasa", label: "Batas Kuasa", note: "Batas diskon dan izin Restu", icon: SlidersHorizontal },
+  { href: "/katalog", label: "Katalog", note: "Barang, harga, dan stok", icon: Package },
+  { href: "/pelanggan", label: "Pelanggan", note: "Kontak dan riwayat belanjanya", icon: Users },
+  { href: "/audit", label: "Audit", note: "Siapa mengubah apa, dan kapan", icon: ScrollText },
+  { href: "/uji-batas", label: "Uji Batas", note: "Coba akali Restu dengan aman", icon: ShieldCheck },
+  { href: "/pengaturan", label: "Pengaturan", note: "Telegram dan toko demomu", icon: Settings },
+  { href: "/demo", label: "Panggung Demo", note: "Coba sebagai pelanggan", icon: MonitorPlay },
 ];
 
 // Yang menunggu pemilik, menurut menunya.
@@ -43,7 +45,9 @@ export function SideNav({ waiting, hidden }: { waiting: Waiting; hidden: string[
           {shown(items, hidden).map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <ConsoleLink href={href} aria-current={currentOf(href)} className={SIDE_LINK}>
-                <Icon size={20} strokeWidth={1.9} className="shrink-0" aria-hidden />
+                <PendingIcon>
+                  <Icon size={20} strokeWidth={1.9} aria-hidden />
+                </PendingIcon>
                 <span className="grow">{label}</span>
                 <Count href={href} waiting={waiting} className="h-5 min-w-5 px-1 text-xs" />
               </ConsoleLink>
@@ -71,7 +75,9 @@ export function BottomNav({ waiting }: { waiting: Waiting }) {
             >
               {shortLabel ?? label}
               <span className="relative order-first">
-                <Icon size={23} strokeWidth={1.9} aria-hidden />
+                <PendingIcon>
+                  <Icon size={23} strokeWidth={1.9} aria-hidden />
+                </PendingIcon>
                 <Count href={href} waiting={waiting} className="absolute top-[-8px] left-[17px] h-[20px] min-w-[20px] px-[4px] text-[12px] ring-[2.5px] ring-tinta group-aria-[current]:ring-meja" />
               </span>
             </ConsoleLink>
@@ -101,15 +107,18 @@ export function MoreMenu({ ownerName, hidden, children }: { ownerName: string; h
         className="fixed inset-auto top-16 right-3 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto bg-kertas p-2 text-tinta shadow-angkat motion-safe:open:animate-taruh"
       >
         <ul>
-          {shown(OTHER, hidden).map(({ href, label, icon: Icon }) => (
+          {shown(OTHER, hidden).map(({ href, label, note, icon: Icon }) => (
             <li key={href}>
               <ConsoleLink
                 href={href}
                 aria-current={currentOf(href)}
                 onClick={(event) => event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()}
-                className="flex min-h-12 items-center gap-3.5 rounded-s px-3 font-semibold hover:bg-air aria-[current]:bg-air aria-[current]:font-extrabold"
+                className="flex min-h-13 items-center gap-3.5 rounded-s px-3 py-1 hover:bg-air aria-[current]:bg-air"
               >
-                <Icon size={20} strokeWidth={1.9} className="shrink-0" aria-hidden /> {label}
+                <Icon size={20} strokeWidth={1.9} className="shrink-0" aria-hidden />
+                <span className="leading-snug font-bold">
+                  {label} <span className="block text-sm font-medium text-tinta-2">{note}</span>
+                </span>
               </ConsoleLink>
             </li>
           ))}
