@@ -1,15 +1,13 @@
 import type { Mood } from "@/ui/art/restu";
 
-type State = { ownerName: string; pending: number; hasDecided: boolean; isPaused: boolean };
+type State = { ownerName: string; pending: number; awaiting: number; hasDecided: boolean; isPaused: boolean };
 
-// Dipisah dari komponennya, karena halaman yang dirakit di server juga memakai kalimatnya.
-export function greetingOf({ ownerName, pending, hasDecided, isPaused }: State): { mood: Mood; text: string } {
-  const waiting = `Ada ${pending} yang menunggu restumu.`;
-  if (isPaused) return { mood: "asleep", text: pending > 0 ? `Restu sedang dijeda, ${ownerName}. ${waiting}` : calmLine(isPaused) };
+// Yang diucapkan sosok Restu di balonnya, jadi ia menyebut dirinya "aku". Dipisah dari komponennya supaya mudah diuji.
+export function greetingOf({ ownerName, pending, awaiting, hasDecided, isPaused }: State): { mood: Mood; text: string } {
+  const waiting = pending > 0 ? `Ada ${pending} yang menunggu restumu.` : awaiting > 0 ? `Ada ${awaiting} pelanggan yang menunggumu.` : null;
+  const calm = `Belum ada yang perlu kamu putuskan. Aku sedang ${isPaused ? "dijeda" : "berjaga"}.`;
+  if (isPaused) return { mood: "asleep", text: waiting ? `Aku sedang dijeda, ${ownerName}. ${waiting}` : calm };
   // Kartu yang lain bisa saja kedaluwarsa atau ditarik, jadi tidak disebut semuanya sudah diputuskan.
   if (hasDecided) return { mood: "happy", text: `Terima kasih, ${ownerName}. ${pending > 0 ? `Tinggal ${pending} lagi.` : "Tidak ada lagi yang menunggu restumu."}` };
-  return pending > 0 ? { mood: "asking", text: `Permisi, ${ownerName}. ${waiting}` } : { mood: "calm", text: calmLine(isPaused) };
+  return waiting ? { mood: "asking", text: `Permisi, ${ownerName}. ${waiting}` } : { mood: "calm", text: calm };
 }
-
-// Kalimatnya dari PRD §7.7.
-export const calmLine = (isPaused: boolean) => `Belum ada yang perlu kamu putuskan. ${isPaused ? "Restu sedang dijeda." : "Restu sedang berjaga."}`;

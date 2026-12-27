@@ -7,18 +7,23 @@ import { greetingOf } from "./greeting-text";
 
 type Props = {
   ownerName: string;
-  pending: number;
+  pendingIds: string[]; // Kartu yang menunggu.
   decidedIds: string[]; // Kartu yang terakhir diputuskan pemilik.
+  awaiting: number; // Pelanggan yang menunggu pemilik sendiri.
   isPaused: boolean;
   children?: ReactNode; // Yang juga perlu ia tahu, dalam satu kalimat.
 };
 
 // Sapaan Restu di atas Beranda, sekaligus judul halamannya: ada yang perlu diputuskan atau tidak.
 // @max-xs: di ponsel dengan huruf 200%, tempatnya hanya cukup untuk kalimatnya.
-export function Greeting({ decidedIds, children, ...state }: Props) {
-  const [earlier] = useState(decidedIds);
-  const hasDecided = decidedIds.some((id) => !earlier.includes(id)); // Selagi halamannya terbuka, di sini atau lewat Telegram.
-  const { mood, text } = greetingOf({ ...state, hasDecided });
+export function Greeting({ pendingIds, decidedIds, children, ...state }: Props) {
+  // Terima kasihnya untuk yang diputuskan selagi halamannya terbuka, di sini atau lewat Telegram. Berhenti begitu ada
+  // permintaan baru.
+  const [earlier, setEarlier] = useState({ pendingIds, decidedIds });
+  const isAskedAgain = pendingIds.some((id) => !earlier.pendingIds.includes(id));
+  if (isAskedAgain) setEarlier({ pendingIds, decidedIds });
+  const hasDecided = !isAskedAgain && decidedIds.some((id) => !earlier.decidedIds.includes(id));
+  const { mood, text } = greetingOf({ ...state, pending: pendingIds.length, hasDecided });
   return (
     <div className="flex items-end gap-4 sm:gap-6">
       <Restu mood={mood} className="h-22 shrink-0 sm:h-28 @max-xs:hidden" />

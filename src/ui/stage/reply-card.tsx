@@ -32,8 +32,8 @@ export const ReplyCard = ({ customerName, unanswered, openTask, ...form }: CardP
           <Avatar name={customerName} size="s" />
           <div className="grid min-w-0 gap-1.5">
             {unanswered.slice(-QUOTES_SHOWN).map((message, index) => (
-              <p key={index} className="line-clamp-4 w-fit rounded-m rounded-tl-none bg-air px-3 py-2 text-sm wrap-anywhere">
-                “{message}”
+              <p key={index} className="w-fit rounded-m rounded-tl-none bg-air px-3 py-2 text-sm">
+                <span className="line-clamp-4 wrap-anywhere">“{message}”</span>
               </p>
             ))}
           </div>

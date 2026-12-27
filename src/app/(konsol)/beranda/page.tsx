@@ -5,6 +5,7 @@ import { listConversations } from "@/agent/runtime/conversations";
 import { listActiveRuns } from "@/agent/trace/runs";
 import type { Tx } from "@/db/tenant";
 import { listActivity } from "@/domain/audit/latest";
+import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { listStoreOrders } from "@/domain/orders/list";
 import { readToday } from "@/domain/store/today";
 import { formatRupiah } from "@/lib/money";
@@ -24,6 +25,7 @@ import { readPage } from "../open-console";
 export const metadata: Metadata = { title: "Beranda" };
 
 const CARDS_SHOWN = 3;
+const [{ text: BILLING_COMMAND }] = MISSION_TEMPLATES;
 
 // Beranda (PRD §7.5 S2). Sapaannya menjawab tiga hal yang dicari pemilik setiap kali membukanya: ada yang perlu diputuskan
 // atau tidak, berapa uang hari ini, dan siapa yang harus dibalas. Sesudah itu kartunya, lalu rinciannya.
@@ -34,21 +36,27 @@ export default async function HomePage() {
   const { now, cards, held, runs, today, parcels, impact, activity } = content;
   const pending = cards.filter(({ status }) => status === "pending");
   const awaiting = held.filter(needsOwner);
+  const [firstAwaiting] = awaiting;
   const inHand = held.length - awaiting.length;
   return (
     <main id="isi" tabIndex={-1} className="@container w-full max-w-[80rem] px-4 pt-2 pb-14 outline-none sm:px-5 lg:px-9 lg:pt-3">
       <Greeting
         ownerName={store.ownerName}
-        pending={pending.length}
+        pendingIds={pending.map(({ id }) => id)}
+        awaiting={awaiting.length}
         decidedIds={cards.filter(({ status }) => status === "approved" || status === "edited_approved" || status === "rejected").map(({ id }) => id)}
         isPaused={agent.isPaused}
       >
         <p>
           Omzet hari ini <strong className="font-extrabold">{formatRupiah(today.incomeIdr)}</strong>.
           {/* Di ponsel, jumlahnya sudah tertulis di menu Chat di dekat ibu jarinya. */}
-          <span className="max-sm:hidden">{awaiting.length > 0 ? ` ${awaiting.length} pelanggan perlu kamu balas.` : " Tidak ada pelanggan yang menunggumu."}</span>
+          {pending.length > 0 && awaiting.length > 0 && <span className="max-sm:hidden"> {awaiting.length} pelanggan juga menunggumu.</span>}
         </p>
-        {pending.length === 0 && !agent.isPaused && (
+        {pending.length > 0 || agent.isPaused ? null : firstAwaiting ? (
+          <ConsoleLink href={`/percakapan/${firstAwaiting.id}`} className="tombol tombol-kecil mt-3">
+            {firstAwaiting.isTakenOver && firstAwaiting.unanswered.length > 0 ? "Balas" : "Buka percakapan"} {firstAwaiting.customerName}
+          </ConsoleLink>
+        ) : (
           <ConsoleLink href="/demo" className="tombol tombol-kecil mt-3">
             Coba minta diskon sebagai pelanggan
           </ConsoleLink>
@@ -62,7 +70,7 @@ export default async function HomePage() {
         <DecisionDeck cards={cards} ownerName={store.ownerName} customerId={store.customerId} limit={CARDS_SHOWN} />
         <div className={COLUMN}>
           <Section title="Hari ini" order="order-1">
-            <TodayNote today={today} parcels={parcels} now={now} />
+            <TodayNote today={today} parcels={parcels} now={now} storeSlug={store.slug} billingCommand={BILLING_COMMAND} />
           </Section>
           <Section title="Sedang dikerjakan Restu" order="order-3">
             <WorkingList runs={runs} now={now} />

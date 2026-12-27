@@ -72,6 +72,10 @@ const Asker = ({ name, history, quote }: { name: string; history?: string; quote
         {history && <span className="block text-sm font-medium text-tinta-2 first-letter:uppercase">{history}</span>}
       </p>
     </div>
-    {quote && <p className="mt-2 line-clamp-3 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm wrap-anywhere">“{quote}”</p>}
+    {quote && (
+      <p className="mt-2 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm">
+        <span className="line-clamp-3 wrap-anywhere">“{quote}”</span>
+      </p>
+    )}
   </>
 );

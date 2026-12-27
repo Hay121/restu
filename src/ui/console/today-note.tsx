@@ -4,16 +4,17 @@ import { formatRupiah } from "@/lib/money";
 import { formatAge, formatDate } from "@/lib/time";
 import { Amount } from "@/ui/paper/amount";
 import { TextLink } from "./link";
+import { MissionLink } from "./mission-link";
 import { Note, NoteLine } from "./note";
 import { ReadyShelf } from "./ready-shelf";
 
 const CODES_SHOWN = 3;
 
-// parcels: isi pesanan yang perlu dikemas, untuk gambar barangnya.
-type Props = { today: Today; parcels?: Pick<OrderRow, "code" | "goods">[]; now: Date };
+// parcels: isi pesanan yang perlu dikemas, untuk gambar barangnya. billingCommand: perintah misi untuk menagih yang belum dibayar.
+type Props = { today: Today; parcels?: Pick<OrderRow, "code" | "goods">[]; now: Date; storeSlug: string; billingCommand: string };
 
 // Angka hari ini dalam bentuk nota. Di bawah angka yang bisa dikerjakan ada jalannya: siapa yang ditagih dan apa yang dikemas.
-export const TodayNote = ({ today: { newOrders, incomeIdr, awaiting, toShip }, parcels = [], now }: Props) => (
+export const TodayNote = ({ today: { newOrders, incomeIdr, awaiting, toShip }, parcels = [], now, storeSlug, billingCommand }: Props) => (
   <Note className="mt-3">
     <p className="text-sm text-tinta-2">{formatDate(now)}, sejak tengah malam</p>
     <dl className="mt-1">
@@ -35,7 +36,9 @@ export const TodayNote = ({ today: { newOrders, incomeIdr, awaiting, toShip }, p
               {awaiting.count} pesanan, {awaiting.count > 1 && "yang paling lama "}dibuat {formatAge(awaiting.oldestAt, now).replaceAll(" ", "\u00a0")}
               <span className="flex flex-wrap gap-x-3 text-tinta">
                 <TextLink href="/pesanan?status=awaiting_payment">Lihat pesanan</TextLink>
-                <TextLink href="/misi">Minta Restu menagih</TextLink>
+                <MissionLink storeSlug={storeSlug} command={billingCommand} isText>
+                  Minta Restu menagih
+                </MissionLink>
               </span>
             </>
           )

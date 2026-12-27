@@ -38,12 +38,13 @@ export const needsOwner = ({ isTakenOver, unanswered, openTask }: HeldChat) => !
 const stateOf = ({ isTakenOver, unanswered, openTask }: HeldChat) =>
   !isTakenOver ? "belum selesai" : unanswered.length > 0 ? "menunggu balasanmu" : openTask ? "menunggu kamu kembalikan" : "sudah kamu balas";
 
-// Tiap orang dengan wajahnya, dan kalimat terakhirnya di balonnya sendiri.
+// Tiap orang dengan wajahnya, dan kalimat terakhirnya di balonnya sendiri. Yang belum diurus bukan ucapannya, jadi ditulis di
+// luar balon.
 export const HeldList = ({ chats }: { chats: HeldChat[] }) => (
   <>
     <ul className="mt-3 grid grid-cols-1 gap-4">
       {chats.slice(0, CHATS_SHOWN).map((chat) => {
-        const text = chat.openTask ? openTaskNote(chat.openTask, chat.isTakenOver) : chat.unanswered.at(-1);
+        const said = chat.unanswered.at(-1);
         return (
           <li key={chat.id}>
             <ConsoleLink href={`/percakapan/${chat.id}`} className="group flex items-start gap-3 rounded-m outline-offset-4">
@@ -53,9 +54,12 @@ export const HeldList = ({ chats }: { chats: HeldChat[] }) => (
                   <span className="font-bold group-hover:underline">{chat.customerName}</span>
                   <span className="text-sm font-semibold">{stateOf(chat)}</span>
                 </p>
-                {text && (
-                  <p className="mt-1 line-clamp-2 w-fit max-w-full rounded-l rounded-tl-none bg-kertas px-4 py-2.5 shadow-kertas wrap-anywhere motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5">{text}</p>
+                {said && (
+                  <p className="mt-1 w-fit max-w-full rounded-l rounded-tl-none bg-kertas px-4 py-2.5 shadow-kertas motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5">
+                    <span className="line-clamp-2 wrap-anywhere">{said}</span>
+                  </p>
                 )}
+                {chat.openTask && <p className="mt-1.5 text-sm">{openTaskNote(chat.openTask, chat.isTakenOver)}</p>}
               </div>
             </ConsoleLink>
           </li>

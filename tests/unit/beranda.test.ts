@@ -1,28 +1,51 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Activity } from "@/domain/audit/latest";
 import type { Today } from "@/domain/store/today";
 import { ActivityList } from "@/ui/console/activity-list";
+import { Greeting } from "@/ui/console/greeting";
 import { greetingOf } from "@/ui/console/greeting-text";
 import { TodayNote } from "@/ui/console/today-note";
 import { HeldList, needsOwner, WorkingList } from "@/ui/console/working-list";
+import { openScreen } from "./live-view";
 import { markupOf, textOf } from "./stage-view";
+
+vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./live-view")).useState }));
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 
 describe("sapaan Restu", () => {
-  const greet = (change: Partial<Parameters<typeof greetingOf>[0]>) => greetingOf({ ownerName: "Rina", pending: 0, hasDecided: false, isPaused: false, ...change });
+  const greet = (change: Partial<Parameters<typeof greetingOf>[0]>) => greetingOf({ ownerName: "Rina", pending: 0, awaiting: 0, hasDecided: false, isPaused: false, ...change });
 
   it.each([
     ["ada yang menunggu", { pending: 3 }, "asking", "Permisi, Rina. Ada 3 yang menunggu restumu."],
-    ["tidak ada yang menunggu", {}, "calm", "Belum ada yang perlu kamu putuskan. Restu sedang berjaga."],
-    ["dijeda", { isPaused: true }, "asleep", "Belum ada yang perlu kamu putuskan. Restu sedang dijeda."],
-    ["dijeda, kartunya masih menunggu", { isPaused: true, pending: 1 }, "asleep", "Restu sedang dijeda, Rina. Ada 1 yang menunggu restumu."],
+    ["kartu disebut lebih dulu daripada pelanggan yang menunggu dibalas", { pending: 3, awaiting: 2 }, "asking", "Permisi, Rina. Ada 3 yang menunggu restumu."],
+    ["pelanggan menunggu pemilik sendiri", { awaiting: 1 }, "asking", "Permisi, Rina. Ada 1 pelanggan yang menunggumu."],
+    ["tidak ada yang menunggu", {}, "calm", "Belum ada yang perlu kamu putuskan. Aku sedang berjaga."],
+    ["dijeda", { isPaused: true }, "asleep", "Belum ada yang perlu kamu putuskan. Aku sedang dijeda."],
+    ["dijeda, kartunya masih menunggu", { isPaused: true, pending: 1 }, "asleep", "Aku sedang dijeda, Rina. Ada 1 yang menunggu restumu."],
+    ["dijeda, pelanggannya masih menunggu", { isPaused: true, awaiting: 1 }, "asleep", "Aku sedang dijeda, Rina. Ada 1 pelanggan yang menunggumu."],
     ["baru memutuskan, masih ada sisanya", { hasDecided: true, pending: 2 }, "happy", "Terima kasih, Rina. Tinggal 2 lagi."],
     // Sisanya bisa saja kedaluwarsa atau ditarik, jadi sapaannya tidak mengaku semuanya sudah diputuskan.
     ["baru memutuskan, tidak ada sisanya", { hasDecided: true }, "happy", "Terima kasih, Rina. Tidak ada lagi yang menunggu restumu."],
-    ["baru memutuskan, lalu dijeda", { hasDecided: true, isPaused: true }, "asleep", "Belum ada yang perlu kamu putuskan. Restu sedang dijeda."],
+    ["baru memutuskan, lalu dijeda", { hasDecided: true, isPaused: true }, "asleep", "Belum ada yang perlu kamu putuskan. Aku sedang dijeda."],
   ])("%s", (_case, change, mood, text) => {
     expect(greet(change)).toEqual({ mood, text });
+  });
+
+  it("berterima kasih untuk yang diputuskan selagi halamannya terbuka, lalu kembali meminta begitu ada permintaan baru", () => {
+    const props = { ownerName: "Rina", pendingIds: ["a1", "a2"], decidedIds: ["a0"], awaiting: 0, isPaused: false };
+    const { html } = openScreen(Greeting, props);
+    const shown = () => {
+      html(); // State yang diubah selagi digambar baru terbaca di gambar berikutnya.
+      return textOf(html());
+    };
+    expect(shown()).toContain("Permisi, Rina. Ada 2 yang menunggu restumu.");
+    Object.assign(props, { pendingIds: ["a2"], decidedIds: ["a1", "a0"] });
+    expect(shown()).toContain("Terima kasih, Rina. Tinggal 1 lagi.");
+    Object.assign(props, { pendingIds: ["a2", "a3"] });
+    expect(shown()).toContain("Permisi, Rina. Ada 2 yang menunggu restumu.");
+    Object.assign(props, { pendingIds: ["a2"], decidedIds: ["a3", "a1", "a0"] });
+    expect(shown()).toContain("Terima kasih, Rina. Tinggal 1 lagi.");
   });
 });
 
@@ -33,14 +56,15 @@ describe("nota hari ini", () => {
     awaiting: { count: 3, totalIdr: 468_000, oldestAt: new Date("2026-12-23T06:02:00Z") },
     toShip: [{ code: "KTH-1015", customerName: "Mbak Intan" }],
   };
-  const markup = (change: Partial<Today> = {}) => markupOf(TodayNote, { today: { ...today, ...change }, now });
+  const billing = { storeSlug: "toko", billingCommand: "Tagih semua pesanan yang belum dibayar." };
+  const markup = (change: Partial<Today> = {}) => markupOf(TodayNote, { today: { ...today, ...change }, now, ...billing });
 
   it("menyebut keempat angkanya, dan yang bisa langsung dikerjakan", () => {
     const html = markup();
     for (const text of ["25 Des 2026", "Pesanan masuk 3", "Omzet Rp204.000 termasuk ongkir", "Belum dibayar Rp468.000", "3 pesanan, yang paling lama dibuat 49 jam lalu", "Perlu dikemas 1 pesanan", "KTH-1015 untuk Mbak Intan"]) {
       expect(textOf(html)).toContain(text);
     }
-    for (const href of ["/pesanan?status=awaiting_payment", "/pesanan/KTH-1015"]) expect(html).toContain(`href="${href}"`);
+    for (const href of ["/pesanan?status=awaiting_payment", "/pesanan/KTH-1015", "/misi"]) expect(html).toContain(`href="${href}"`);
   });
 
   it("hari yang sepi tetap terbaca, tanpa jalan ke daftar yang kosong", () => {
@@ -59,7 +83,7 @@ describe("nota hari ini", () => {
   });
 
   it("barang yang siap dikirim tampil sebagai gambar, sebanyak yang dipesan", () => {
-    const withGoods = (goods: string) => markupOf(TodayNote, { today, parcels: [{ code: "KTH-1015", goods }], now });
+    const withGoods = (goods: string) => markupOf(TodayNote, { today, parcels: [{ code: "KTH-1015", goods }], now, ...billing });
     const pictures = (html: string) => html.match(/<svg/g)?.length ?? 0;
     expect(pictures(withGoods("2 Cold Brew 1 liter"))).toBe(2);
     expect(pictures(withGoods("1 Cold Brew 1 liter, 1 Keripik Talas"))).toBe(2);
@@ -136,7 +160,7 @@ describe("yang sedang berjalan", () => {
     expect(markupOf(HeldList, { chats: chats.slice(0, 4) })).not.toContain("lainnya");
   });
 
-  it("pembayaran atau kiriman yang belum diurus disebut, walau pesannya sudah dibalas", () => {
+  it("pembayaran atau kiriman yang belum diurus disebut di luar balonnya, karena bukan ucapan pelanggan", () => {
     const openTask = "Mengurus pembayaran KTH-1012";
     const html = markupOf(HeldList, {
       chats: [
@@ -148,7 +172,7 @@ describe("yang sedang berjalan", () => {
     expect(textOf(html).split("KTH-1012").map((part) => part.trim())).toEqual([
       "Fajar Nugroho belum selesai Belum selesai: mengurus pembayaran",
       ". Bu Ratna menunggu kamu kembalikan Tertunda: mengurus pembayaran",
-      ". Kembalikan ke Restu supaya dilanjutkan. Sari Wulandari menunggu balasanmu Tertunda: mengurus pembayaran",
+      ". Kembalikan ke Restu supaya dilanjutkan. Sari Wulandari menunggu balasanmu Halo? Tertunda: mengurus pembayaran",
       ". Kembalikan ke Restu supaya dilanjutkan.",
     ]);
   });

@@ -82,10 +82,10 @@ export function DecisionDeck({ cards, ownerName, customerId, limit = Infinity, h
 
 // Tab ke kartu yang baru terlihat ujungnya: deretannya digeser sampai kartunya utuh. Tanpa ini, snap mengembalikannya ke
 // kartu semula. Halamannya sendiri tidak ikut digulung, supaya tombol yang sedang disentuh tidak berpindah.
-function bringIn(item: HTMLElement) {
+function bringIn(item: Element, behavior?: ScrollBehavior) {
   const list = item.parentElement!;
   const offset = item.getBoundingClientRect().left - list.getBoundingClientRect().left;
-  if (Math.abs(offset) > item.clientWidth / 2) list.scrollBy({ left: offset });
+  if (Math.abs(offset) > item.clientWidth / 2) list.scrollBy({ left: offset, behavior });
 }
 
 // Sesudah kartu stampedId dicap, kartu berikutnya digeser ke tengah layar ponsel, sekali saja. Batal begitu pemiliknya berbuat
@@ -103,7 +103,8 @@ function useNextCard(stampedId: string | null, next: number) {
     };
     const timer = setTimeout(() => {
       settle();
-      list.children[next]?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+      const card = list.children[next];
+      if (card) bringIn(card, "smooth");
     }, READING_MS);
     const listening = new AbortController();
     for (const act of ["pointerdown", "wheel", "keydown"]) window.addEventListener(act, settle, { passive: true, signal: listening.signal });

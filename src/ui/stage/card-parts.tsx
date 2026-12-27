@@ -35,8 +35,10 @@ export const Quote = ({ customerName, card: { quote } }: Pick<CardApproval, "cus
   quote && (
     <div className="mt-3 flex items-start gap-2.5">
       {customerName && <Avatar name={customerName} size="s" />}
-      <p className="line-clamp-4 min-w-0 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm wrap-anywhere">
-        <strong className="font-bold">{customerName ?? "Perintahmu"}:</strong> “{quote}”
+      <p className="min-w-0 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm">
+        <span className="line-clamp-4 wrap-anywhere">
+          <strong className="font-bold">{customerName ?? "Perintahmu"}:</strong> “{quote}”
+        </span>
       </p>
     </div>
   );
