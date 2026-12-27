@@ -68,7 +68,7 @@ export function OwnerNotes({ notes, max, maxLength, draftKey }: Props) {
         {notes.length === 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
             {EXAMPLES.map((example) => (
-              <button key={example} type="button" onClick={() => write(example)} className={`min-h-11 cursor-pointer rounded-m border-[1.5px] px-3.5 py-1.5 text-left text-sm font-bold ${example === text ? "border-tinta bg-tinta text-kertas" : "border-garis-kuat hover:bg-air"}`}>
+              <button key={example} type="button" onClick={() => !isSending && write(example)} className={`min-h-11 cursor-pointer rounded-m border-[1.5px] px-3.5 py-1.5 text-left text-sm font-bold ${example === text ? "border-tinta bg-tinta text-kertas" : "border-garis-kuat hover:bg-air"}`}>
                 {example}
               </button>
             ))}

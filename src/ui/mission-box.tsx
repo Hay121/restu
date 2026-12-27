@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type RefObject, type SubmitEvent } from "react";
+import { useId, useLayoutEffect, useRef, type RefObject, type SubmitEvent } from "react";
 import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { MissionArt } from "./mission-art";
 import { Problem } from "./problem";
@@ -24,7 +24,9 @@ type Props = {
 // dikirim.
 export function MissionBox({ templates, isBusy, text, onText, onSend, sendRef, isSlim = false }: Props) {
   const id = useId();
+  const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const reasonLine = useRef<HTMLParagraphElement>(null);
   const { isSending, problem, setProblem, run } = useAction();
 
   function write(next: string) {
@@ -42,13 +44,17 @@ export function MissionBox({ templates, isBusy, text, onText, onSend, sendRef, i
   const isOnShow = !isBusy && (!isSlim || text === ""); // Contohnya.
   const isResting = isSlim && isBusy && text === ""; // Tempatnya untuk sebabnya saja. Yang sudah diketik tidak pernah hilang.
   const look = isSlim ? SLIM : WIDE;
+  // Kotaknya hilang bersama fokusnya, jadi fokusnya pindah ke sebabnya, bukan jatuh ke awal halaman.
+  useLayoutEffect(() => {
+    if (isResting && form.current?.contains(document.activeElement)) reasonLine.current?.focus({ preventScroll: true });
+  }, [isResting]);
   const reason = (
-    <p id={`${id}-sebab`} className={look.reason}>
+    <p ref={reasonLine} tabIndex={-1} id={`${id}-sebab`} className={look.reason}>
       {BUSY}
     </p>
   );
   return (
-    <form onSubmit={handleSubmit} className="group/perintah relative">
+    <form ref={form} onSubmit={handleSubmit} className="group/perintah relative">
       <label htmlFor={id} className={look.label}>
         Perintah untuk Restu
       </label>
