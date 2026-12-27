@@ -15,14 +15,16 @@ const OTHERS = "selebihnya";
 type Props = { chats: ChatRow[]; cards?: ConsoleCard[]; isPaused: boolean; now: Date };
 
 // Dua tumpukan di atas meja: yang menunggu pemilik, dan yang tidak perlu ia pikirkan. Di ponsel yang kedua ada di bawah,
-// jadi wajah-wajahnya sudah diperlihatkan di atas. Lebarnya mengikuti isinya: bila banyak yang menunggu, atau tidak ada
+// jadi wajah-wajahnya sudah diperlihatkan di atas. Yang diblokir tidak dijawab siapa pun, jadi dipisah. Lebarnya mengikuti isinya: bila banyak yang menunggu, atau tidak ada
 // tumpukan kedua, orangnya dijajarkan dua kolom.
 export function ChatList({ chats, cards = [], isPaused, now }: Props) {
   const waiting = chats.filter(({ needsYou }) => needsYou);
   const held = chats.filter(({ needsYou, isTakenOver }) => !needsYou && isTakenOver);
-  const others = chats.filter(({ needsYou, isTakenOver }) => !needsYou && !isTakenOver);
-  const isPaired = waiting.length > 2 || others.length === 0;
-  const columns = others.length === 0 ? "" : isPaired ? "@3xl:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]" : "@3xl:grid-cols-2";
+  const rest = chats.filter(({ needsYou, isTakenOver }) => !needsYou && !isTakenOver);
+  const others = rest.filter(({ isBlocked }) => !isBlocked);
+  const blocked = rest.filter(({ isBlocked }) => isBlocked);
+  const isPaired = waiting.length > 2 || rest.length === 0;
+  const columns = rest.length === 0 ? "" : isPaired ? "@3xl:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]" : "@3xl:grid-cols-2";
   const cardOf = (id: string) => cards.find(({ conversationId, status }) => conversationId === id && status === "pending");
   return (
     <>
@@ -42,9 +44,10 @@ export function ChatList({ chats, cards = [], isPaused, now }: Props) {
           )}
           {held.length > 0 && <CalmGroup title="Kamu yang melayani" chats={held} isPaused={isPaused} now={now} />}
         </div>
-        {others.length > 0 && (
-          <div id={OTHERS} className="scroll-mt-24">
-            <CalmGroup title={isPaused ? "Restu dijeda" : "Ditangani Restu"} chats={others} isPaused={isPaused} now={now} />
+        {rest.length > 0 && (
+          <div id={OTHERS} className="grid scroll-mt-24 grid-cols-1 gap-y-10">
+            {others.length > 0 && <CalmGroup title={isPaused ? "Restu dijeda" : "Ditangani Restu"} chats={others} isPaused={isPaused} now={now} />}
+            {blocked.length > 0 && <CalmGroup title="Diblokir" chats={blocked} isPaused={isPaused} now={now} />}
           </div>
         )}
       </div>
@@ -78,7 +81,7 @@ const CalmGroup = ({ title, chats, ...rest }: Omit<Props, "cards"> & { title: st
 // Seperti daftar di aplikasi chat: wajah, nama, jam, dan kalimat terakhirnya. Keadaannya ditulis hanya bila berbeda dari
 // judul kelompoknya.
 function CalmChat({ id, customerName, latest, isPaused, now, ...chat }: ChatRow & Omit<Props, "chats" | "cards">) {
-  const isAsTitled = chat.isTakenOver || (chat.activity === "idle" && !chat.isBlocked);
+  const isAsTitled = chat.isTakenOver || chat.activity === "idle";
   return (
     <li className="group relative flex items-start gap-3.5 px-4 py-3.5 transition-colors not-first:border-t-[1.5px] not-first:border-garis hover:bg-air">
       <Avatar name={customerName} />

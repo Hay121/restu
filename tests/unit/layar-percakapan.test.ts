@@ -55,6 +55,14 @@ describe("daftar percakapan", () => {
     expect(inbox([{ ...row, isTakenOver: true }, yoga])).toMatch(/Kamu yang melayani Dimas Aryo .*Ditangani Restu Yoga Pratama/);
   });
 
+  it("yang diblokir punya kelompoknya sendiri dan tidak dihitung ditangani Restu", () => {
+    const [waiting, yoga, blocked]: ChatRow[] = [{ ...row, needsYou: true, activity: "stuck" }, { ...row, id: "c2", customerName: "Yoga Pratama" }, { ...row, id: "c3", customerName: "Pembeli Iseng", isBlocked: true }];
+    const shown = inbox([waiting!, blocked!, yoga!]);
+    expect(shown).toContain("1 ditangani Restu");
+    expect(shown).toMatch(/Ditangani Restu Yoga Pratama .*Diblokir Pembeli Iseng/);
+    expect(inbox([blocked!])).not.toContain("Ditangani Restu");
+  });
+
   it.each<[string, Partial<ChatRow>, Partial<ConsoleCard>]>([
     ["Putuskan", { activity: "waiting" }, {}],
     ["Jawab", { activity: "waiting" }, { isQuestion: true }],
