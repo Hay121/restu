@@ -95,7 +95,7 @@ it.each([
 it("petunjuknya tetap benar sesudah batasnya diubah, dan menyebut langkah yang bergantung pada langkah lain", () => {
   expect(GUIDE[1]?.hint).not.toContain("10%");
   expect(GUIDE[2]?.hint).toMatch(/^Sesudah langkah 1,/);
-  expect(textOf(markup([]))).toContain("Langkah 3 melanjutkan langkah 1, selebihnya bebas.");
+  expect(textOf(markup([]))).toContain("Urutannya bebas, kecuali “Bayar sampai kurir” yang melanjutkan “Pesanan biasa”.");
 });
 
 describe("daftar periksa", () => {

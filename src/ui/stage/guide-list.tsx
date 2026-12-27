@@ -17,7 +17,7 @@ type Props = {
 
 // Daftar periksa Panduan. Wajah di tiap barisnya orang yang sedang kamu mainkan.
 export const GuideList = ({ ref, steps, done, progress, ownerName, isPresenting, onPick }: Props) => (
-  <Dialog ref={ref} title="Panduan tiga menit" note={`${progress}. Langkah 3 melanjutkan langkah 1, selebihnya bebas.`} isWide>
+  <Dialog ref={ref} title="Panduan tiga menit" note={`${progress}. Urutannya bebas, kecuali “Bayar sampai kurir” yang melanjutkan “Pesanan biasa”.`} isWide>
     <ol className="-mt-4">
       {steps.map((step) => (
         <Row key={step.number} step={step} isDone={done.includes(step.number)} ownerName={ownerName} onPick={() => onPick(step)} />
