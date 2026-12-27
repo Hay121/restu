@@ -1,6 +1,6 @@
 import { formatClock, formatMoment } from "@/lib/time";
 import type { Step } from "./order-steps";
-import { StepArt } from "./step-art";
+import { StepArt } from "@/ui/art/step-art";
 
 // Jalan pesanan dari draf sampai rumah pelanggan. Yang sudah dilewati berwarna dengan jalan penuh, yang sekarang berdiri di
 // atas kertas, dan yang belum masih bayangan. Kalau sempit, misalnya karena hurufnya dibesarkan, langkahnya bersusun ke bawah.

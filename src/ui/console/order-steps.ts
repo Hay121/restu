@@ -1,5 +1,5 @@
 import type { OrderView } from "@/domain/orders/detail";
-import type { StepKind } from "./step-art";
+import type { StepKind } from "@/ui/art/step-art";
 
 export type Step = { kind: StepKind; label: string; at: Date | null; state: "done" | "now" | "next" };
 type Order = Pick<OrderView, "status" | "createdAt" | "payment" | "shipment" | "timeline">;
