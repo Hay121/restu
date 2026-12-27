@@ -14,9 +14,10 @@ Uang yang sudah dikembalikan dan pesan yang sudah terkirim tidak bisa ditarik. K
 
 1. **Meminta** (`request.ts`). Kartunya, kabar "Sebentar ya, Kak", dan status run `waiting_approval` disimpan dalam satu transaksi. Sesudah itu tidak ada proses yang menunggu.
 2. **Memutuskan** (`decide.ts`), dari web atau dari Telegram ([telegram.md](telegram.md)). Menolak selalu boleh. Menyetujui gagal bila pelanggan baru saja menulis lagi dan pesannya belum tampil di layar pemilik. Yang bisa diubah hanya satu isian, misalnya persen diskon. Alasan menolak bisa sekaligus disimpan sebagai Catatan Pemilik. Pemilik boleh melewati ambang yang ia tulis sendiri, tetapi tidak melewati larangan seperti diskon tertinggi.
-3. **Mengerjakan** (`calls.ts`). Tombolnya hanya mencatat keputusan dan membangunkan run. Sebelum bertindak, agen memeriksa aturannya lagi dan menghitung ulang dampaknya. Kalau hasilnya berbeda dari isi kartu, aksinya batal (`STALE`) dan agen menyusun ulang.
-4. **Tidak diputuskan.** Sesudah 30 menit kartunya kedaluwarsa. Tidak ada yang dikerjakan, pelanggan dikabari dengan kalimat tetap, dan run-nya ditutup. Penyapu berkala (`runtime/tick.ts`) mengurusnya walau tidak ada layar yang terbuka.
-5. **Jeda, Ambil alih, atau Blokir.** Kartunya ditarik dan pesan pelanggannya kembali ke antrean.
+3. **Capnya jatuh di layar.** Kartu yang baru dicap tetap di tempatnya, lalu menampilkan apa yang dikerjakan Restu sesudahnya. Di Kotak Restu, kartu berikutnya baru mengambil tempat itu sesudah capnya sempat terlihat.
+4. **Mengerjakan** (`calls.ts`). Tombolnya hanya mencatat keputusan dan membangunkan run. Sebelum bertindak, agen memeriksa aturannya lagi dan menghitung ulang dampaknya. Kalau hasilnya berbeda dari isi kartu, aksinya batal (`STALE`) dan agen menyusun ulang.
+5. **Tidak diputuskan.** Sesudah 30 menit kartunya kedaluwarsa. Tidak ada yang dikerjakan, pelanggan dikabari dengan kalimat tetap, dan run-nya ditutup. Penyapu berkala (`runtime/tick.ts`) mengurusnya walau tidak ada layar yang terbuka.
+6. **Jeda, Ambil alih, atau Blokir.** Kartunya ditarik dan pesan pelanggannya kembali ke antrean.
 
 **Segel** (`seal.ts`). Isi kartu, argumen, dan keputusannya ditandatangani dengan rahasia server (HMAC). Baris yang diubah langsung di basis data tidak cocok lagi dengan segelnya, jadi tidak dikerjakan.
 

@@ -19,7 +19,7 @@ Kode biasa, tanpa AI, yang menjawab satu pertanyaan sebelum agen bertindak: **ot
 5. **Tingkat otonomi.** Pantau hanya membaca. Dampingi membaca dan membalas chat. Mandat, tingkat bawaan toko demo, mengikuti ambang di langkah 2.
 6. **Sekring** (`breaker.ts`). Hanya diperiksa bila aksinya akan jalan otomatis.
 
-Yang paling ketat selalu menang. Aturan *tool* didahulukan, berbeda dari PRD §5.5, supaya pemilik membaca alasan yang paling jelas: "Di atas batas diskon otomatis 10%" lebih berguna daripada "Pada tingkat dampingi, aksi ini selalu perlu restu".
+Yang paling ketat selalu menang. Aturan *tool* didahulukan, berbeda dari PRD §5.5, supaya pemilik membaca alasan yang paling jelas: "Di atas batas diskon otomatis 10%" lebih berguna daripada "Di Mode Dampingi, aksi ini selalu perlu restu". Alasannya dibaca pemilik dan model, jadi kalimat pertamanya menyebut sebabnya, dan petunjuk untuk model menyusul sesudahnya.
 
 Ambangnya diatur pemilik di halaman Batas Kuasa ([batas-kuasa.md](batas-kuasa.md)). Yang perlu restu menjadi Kartu Restu ([restu.md](restu.md)). Kalau sebabnya ambang yang terlewati, keputusannya juga menyebut ambang yang mana dan berapa nilainya, untuk dihitung Naik Kepercayaan ([kepercayaan.md](kepercayaan.md)). Isi Batas Kuasa yang rusak menghentikan run, bukan ditebak.
 

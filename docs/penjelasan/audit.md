@@ -1,6 +1,6 @@
 # Audit berantai
 
-Berkas: `src/domain/audit/`, `src/db/migrations/0016_audit_berantai.sql`, `src/app/(konsol)/audit/`, `src/app/api/audit/`, `src/ui/console/audit-*.tsx`. Tes: `tests/integration/audit-berantai.test.ts`, `tests/integration/layar-audit.test.ts`, `tests/unit/layar-audit.test.ts`, `tests/unit/saringan-audit.test.ts`, `tests/unit/csv.test.ts`.
+Berkas: `src/domain/audit/`, `src/db/migrations/0016_audit_berantai.sql`, `src/app/(konsol)/audit/`, `src/app/api/audit/`, `src/ui/console/audit-*.tsx`. Tes: `tests/integration/audit-berantai.test.ts`, `tests/integration/layar-audit.test.ts`, `tests/unit/layar-audit.test.ts`, `tests/unit/rantai-audit.test.ts`, `tests/unit/saringan-audit.test.ts`, `tests/unit/csv.test.ts`.
 
 ## Apa
 
@@ -15,7 +15,7 @@ Pemilik menitipkan uang dan stoknya ke agen. Catatan yang bisa diubah diam-diam 
 1. **Mencatat** (`record.ts`). `recordAudit` hanya menerima aksi yang sudah punya sebutan di `actions.ts`. Aksi baru yang lupa diberi sebutan ditolak pemeriksa tipe.
 2. **Menyambung.** Saat transaksinya disimpan, *trigger* basis data mengambil kunci milik toko itu, memberi nomor urut, menyalin kode catatan terakhir, lalu menghitung kode barunya dengan SHA-256. Transaksi lain di toko yang sama hanya menunggu di saat ini, bukan selama transaksinya bekerja. Toko lain tidak ikut menunggu.
 3. **Menjaga.** *Trigger* lain menolak `UPDATE`, `DELETE`, dan `TRUNCATE`, juga dari pemilik tabelnya.
-4. **Memeriksa** (`verify.ts`). Tombol "Verifikasi rantai" menghitung ulang semua kode, lalu menyebut catatan pertama yang tidak cocok: isinya berubah, ada yang hilang, tidak menyambung, atau ditulis tanpa rantai.
+4. **Memeriksa** (`verify.ts`). Tombol "Verifikasi rantai" menghitung ulang semua kode, lalu menyebut catatan pertama yang tidak cocok: isinya berubah, ada yang hilang, tidak menyambung, atau ditulis tanpa rantai. Sesudah terbukti utuh, "Coba ubah satu" memperlihatkan jadinya bila satu catatan diubah. Itu contoh di layar saja: catatannya tidak disentuh.
 5. **Membaca** (`list.ts`, `export.ts`). Halaman berikutnya dimulai dari nomor terakhir yang tampil, jadi catatan baru tidak menggeser isinya. Di CSV, sel yang diawali tanda rumus diberi petik supaya tidak dijalankan Excel. Kolom terakhirnya kode tiap catatan.
 
 ## Cara uji

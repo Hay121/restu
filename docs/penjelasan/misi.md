@@ -15,16 +15,16 @@ Pekerjaan seperti menagih memakan waktu karena harus dicek satu per satu. Yang b
 1. **Perintah masuk** lewat `POST /api/missions` dan menjadi run berjenis *mission*, yang tidak terikat pada satu percakapan. Satu toko mengerjakan satu misi tiap kali.
 2. **Mencari** dengan `query_orders`. Hasilnya menyebut kapan pemesannya terakhir dihubungi, untuk pesanan yang mana pun, dan siapa yang tidak bisa dikirimi pesan. Daftar yang panjang dibaca per halaman, dilanjutkan dari kode pesanan terakhir, jadi pesanan yang lunas di tengah jalan tidak menggeser yang lain.
 3. **Memastikan** dengan `check_payment_status` untuk tiap pesanan. Yang ternyata sudah membayar langsung dilunasi, bukan ditagih.
-4. **Mengajukan** `send_bulk_messages`: satu pesan untuk tiap pesanan. Kartu Restunya menampilkan semua pesan itu. Pemilik bisa mengubah kalimatnya atau mengeluarkan penerimanya, tetapi tidak bisa menambah penerima baru.
+4. **Mengajukan** `send_bulk_messages`: satu pesan untuk tiap pesanan. Kartu Restunya menampilkan semua pesan itu, masing-masing terlipat di bawah nama penerimanya. Pemilik bisa mengubah kalimatnya atau mengeluarkan penerimanya, tetapi tidak bisa menambah penerima baru.
 5. **Mengirim** sesudah direstui. Penerimanya diperiksa lagi. Yang baru saja membayar, yang pesanannya batal, atau yang totalnya sudah lain dilewati beserta alasannya, karena pesannya ditulis untuk keadaan yang lama.
 6. **Menjadwalkan pemeriksaan ulang** untuk yang baru dikirimi, 24 jam lagi ([tindak-lanjut.md](tindak-lanjut.md)).
-7. **Melapor**: siapa yang dikirimi, siapa yang dilewati, dan kenapa.
+7. **Melapor**: siapa yang dikirimi, siapa yang dilewati, dan kenapa. Laporannya ditulis AI, dan layar menatanya menjadi paragraf dan daftar (`prose.tsx`).
 
-**Dua templat lain** memakai alur yang sama (templat usulan pembelian tidak dibuat, [ADR 0011](../adr/0011-berkas-di-basis-data.md)): rencana, pekerjaan, restu bila perlu, lalu laporan. "Rekap penjualan hari ini" menghasilkan CSV yang bisa diunduh dari laporannya. "Perbarui stok dari berkas CSV" membaca berkas yang diunggah di Katalog, lalu meminta satu restu untuk semua perubahannya ([berkas.md](berkas.md)).
+**Dua templat lain** memakai alur yang sama (templat usulan pembelian tidak dibuat, [ADR 0011](../adr/0011-berkas-di-basis-data.md)): rencana, pekerjaan, restu bila perlu, lalu laporan. "Rekap penjualan hari ini" menghasilkan CSV yang bisa diunduh dari laporannya. "Perbarui stok dari berkas CSV" membaca berkas yang diunggah di Katalog, lalu meminta satu restu untuk semua perubahannya ([berkas.md](berkas.md)). Selama belum ada berkasnya, templat itu mengantar pemilik ke Katalog dulu.
 
 ## Cara uji
 
-`pnpm test:integration misi`. Di aplikasi: menu **Misi**, atau tombol skenario 5 di Panggung Demo.
+`pnpm test:integration misi`. Di aplikasi: menu **Misi**, atau langkah 5 di Panduan Panggung Demo.
 
 ## Pertanyaan yang mungkin diajukan juri
 

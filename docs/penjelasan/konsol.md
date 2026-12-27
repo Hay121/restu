@@ -1,6 +1,6 @@
 # Konsol pemilik
 
-Berkas: `src/app/(konsol)/`, `src/app/api/sync/console/`, `src/agent/console/`, `src/ui/console/`, `src/ui/trace/`, `src/ui/mission-box.tsx`, `src/ui/use-draft.ts`. Tes: `konsol`, `beranda`, `dampak`, `kotak-restu`, `kotak-misi`, `ketikan`, `jejak`, dan yang berawalan `layar-` di `tests/unit` dan `tests/integration`.
+Berkas: `src/app/(konsol)/`, `src/app/api/sync/console/`, `src/agent/console/`, `src/ui/console/`, `src/ui/trace/`, `src/ui/mission-box.tsx`, `src/ui/use-draft.ts`. Tes: `konsol`, `beranda`, `dampak`, `kotak-restu`, `kotak-misi`, `ketikan`, `jejak`, `saringan-jejak`, dan yang berawalan `layar-` di `tests/unit` dan `tests/integration`.
 
 ## Apa
 
@@ -11,7 +11,7 @@ Layar tempat pemilik mengurus tokonya sehari-hari. Panggung Demo memperlihatkan 
 | Beranda | Apa yang harus kuputuskan sekarang, dan bagaimana toko hari ini? |
 | Restu | Kartu mana yang menunggu, dan apa yang sudah kuputuskan? |
 | Percakapan | Siapa yang perlu kubalas sendiri? |
-| Pesanan | Sampai mana pesanan ini, dan siapa yang mengerjakan tiap langkahnya? |
+| Pesanan | Apa yang harus kukemas, dan sampai mana pesanan yang lain? |
 | Misi | Sampai mana perintahku dikerjakan? |
 | Jejak | Kenapa agen melakukan itu? |
 | Katalog | Barang apa yang hampir habis? |
@@ -22,7 +22,7 @@ Layar tempat pemilik mengurus tokonya sehari-hari. Panggung Demo memperlihatkan 
 
 ## Kenapa
 
-Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu keputusannya selalu paling atas, jumlahnya tampil di menu, dan kartunya bisa diputuskan di tempat itu juga.
+Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu keputusannya selalu paling atas, jumlahnya tampil di menu, dan kartunya bisa diputuskan di tempat itu juga. Di puncak Beranda, Restu mengatakan dalam satu kalimat berapa yang menunggu.
 
 ## Alur
 
@@ -32,6 +32,8 @@ Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu kep
 4. Kalau penandanya berubah, layar memanggil `router.refresh()`. Yang diganti hanya isi dari server, jadi balasan yang sedang diketik tidak hilang. Kalau pemuatannya gagal, misalnya sinyalnya putus, Next.js memuat ulang seluruh halaman. Karena itu ketikannya juga disimpan di `sessionStorage` sampai terkirim.
 5. Tombolnya memanggil rute yang sama dengan Panggung Demo. Konsol tidak punya jalan sendiri untuk memutuskan, jadi aturannya hanya ditulis sekali.
 6. Garis waktu pesanan dibaca dari audit. Setiap aksi tulis dicatat di sana (INV-10), jadi pelakunya tidak ditebak.
+7. Pesanan dikelompokkan menurut siapa yang harus berbuat sesuatu, dan yang perlu dikemas paling dulu. Jejak disaring menurut siapa yang ikut menentukan hasilnya: menunggu, diputuskan pemilik, dilarang aturan, atau terhenti. Jumlah di tiap tabnya dihitung basis data, jadi tetap benar walau yang tampil hanya sebagian.
+8. Selama isinya dibaca, tiap halaman menampilkan kerangka dari bahan yang sama (`skeletons.tsx`), jadi tidak ada yang melompat begitu isinya datang.
 
 ## Cara uji
 
