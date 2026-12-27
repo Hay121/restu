@@ -80,6 +80,24 @@ describe("rincian harga di obrolan", () => {
   });
 });
 
+describe("obrolan yang masih kosong", () => {
+  const example = { text: "Kak mau cold brew 2 liter", onUse: vi.fn() };
+
+  it("menawarkan contoh pesan yang tinggal ditekan", () => {
+    const { html, press } = openScreen(Phone, { ...props, example });
+    expect(textOf(html())).toMatch(/Belum ada percakapan\. Pakai contoh di bawah, atau tulis pesanmu sendiri\. Kak mau cold brew 2 liter Pakai contoh ini/);
+    press("Pakai contoh ini");
+    expect(example.onUse).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["percakapannya masih dibuka", { isLoading: true }],
+    ["sudah ada pesan", { chat: [sent] }],
+  ])("tidak menawarkannya selama %s", (_case, change) => {
+    expect(show({ example, ...change })).not.toContain("Pakai contoh ini");
+  });
+});
+
 describe("berganti pelanggan", () => {
   const customers = ["Fajar Nugroho", "Bu Ratna", "Sari Wulandari", "Dimas Aryo", "Yoga Pratama", "Pembeli Iseng"].map((name) => ({ id: name.split(" ")[0]!.toLowerCase(), name }));
   const role = { customers, customerId: "dimas", cast: ["Sari Wulandari", "Dimas Aryo", "Yoga Pratama", "Pembeli Iseng", "Fajar Nugroho"], onPick: vi.fn() };

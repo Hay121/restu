@@ -1,119 +1,108 @@
 "use client";
 
-import { Check, ListChecks, X } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useRef } from "react";
 import type { GuideStep } from "@/domain/demo/scenarios";
+import { GuideList } from "./guide-list";
+import type { GuideOffer } from "./use-guide";
 
-const BUTTON = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-m px-4 py-1.5 text-sm font-semibold";
-const PLAIN = `${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`;
+type Props = {
+  steps: GuideStep[];
+  done: number[];
+  offer: GuideOffer;
+  isPresenting?: boolean;
+  isShared?: boolean;
+  isWaiting?: boolean; // Restu berhenti di percakapan ini dan menunggu keputusan pemilik.
+  ownerName?: string; // Wajah untuk langkah yang dikerjakan sebagai pemilik.
+};
 
-type Props = { steps: GuideStep[]; done: number[]; onPick: (step: GuideStep) => void; isPresenting?: boolean; isShared?: boolean };
+const LINK = "font-bold underline decoration-[1.5px] underline-offset-4";
 
-// Panduan tiga menit (PRD §7.9). Di bilahnya cukup satu langkah, yaitu yang dipilih pengunjung atau yang berikutnya, supaya
-// ketiga panelnya kebagian tempat. Semua langkahnya ada di daftar periksa.
-export function Guide({ steps, done, onPick, isPresenting = false, isShared = false }: Props) {
-  const [chosen, setChosen] = useState<{ number: number; wasDone: boolean } | null>(null);
+// Panduan tiga menit (PRD §7.9) sebagai karcis: hitungannya di sobekannya, lalu satu langkah saja, yaitu yang dipilih
+// pengunjung atau yang berikutnya. Semua langkahnya ada di daftar periksa. Sobekannya pindah ke atas saat hurufnya dibesarkan.
+export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, isPresenting = false, isShared = false, isWaiting = false, ownerName = "" }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const undone = steps.filter(({ number }) => !done.includes(number));
-  // Langkah yang memang sudah tercentang saat dipilih tetap ditawarkan sampai yang lain dipilih: ia sedang dicoba lagi.
-  const isOffered = chosen !== null && (chosen.wasDone || !done.includes(chosen.number));
-  const step = (isOffered && steps.find(({ number }) => number === chosen.number)) || undone[0];
-  const total = steps.length;
-  const progress = total - undone.length;
-
-  function pick(next: GuideStep) {
-    dialog.current?.close();
-    setChosen({ number: next.number, wasDone: done.includes(next.number) });
-    onPick(next);
-  }
+  const count = steps.filter(({ number }) => done.includes(number)).length;
+  const progress = `${count} dari ${steps.length} langkah selesai`;
 
   return (
-    <section aria-label="Panduan tiga menit" className="flex min-w-0 grow basis-md flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex min-w-0 flex-wrap gap-2 max-sm:w-full">
-        {step && (
-          <button type="button" onClick={() => pick(step)} className={`${BUTTON} min-w-0 bg-tinta text-left text-kertas max-sm:grow max-sm:basis-28`}>
-            {step.number}. {step.title}
-          </button>
-        )}
-        <button type="button" onClick={() => dialog.current?.showModal()} className={`${PLAIN} shrink-0`}>
-          <ListChecks size={16} strokeWidth={1.75} aria-hidden /> Panduan{" "}
-          <span aria-hidden className="tabular-nums">
-            {progress}/{total}
-          </span>
-          <span className="sr-only">
-            {progress} dari {total} langkah selesai
-          </span>
-        </button>
-      </div>
-      {/* Di Mode Presentasi cukup satu kalimat penjelas di layar. */}
-      <p aria-live="polite" className={isPresenting ? "sr-only" : "min-w-0 grow basis-64 text-sm"}>
-        {step ? (
-          step.hint
-        ) : isShared ? (
-          "Semua langkah sudah pernah dicoba di toko bersama ini. Pilih lagi dari Panduan, atau kembalikan ke awal bila tidak ada juri lain yang sedang memakainya."
-        ) : (
-          <>
-            Semua langkah sudah kamu coba. Catatan lengkapnya ada di{" "}
-            <Link href="/audit" className="font-semibold underline underline-offset-4">
-              Audit
-            </Link>
-            .
-          </>
-        )}
-      </p>
-
-      <dialog
-        ref={dialog}
-        aria-labelledby={titleId}
-        className="@container m-auto max-h-[calc(100dvh-2.5rem)] w-2xl max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-l bg-kertas wrap-break-word text-tinta shadow-kertas backdrop:bg-tinta/50"
+    <section aria-label="Panduan tiga menit" className="@container flex min-h-16 min-w-0 flex-wrap items-stretch bg-kertas shadow-kertas max-lg:order-last max-lg:basis-full lg:min-h-[4.125rem] lg:flex-1">
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        className="relative flex shrink-0 cursor-pointer items-center gap-x-2.5 border-r-2 border-dashed border-meja px-3.5 font-extrabold -outline-offset-3 before:absolute before:-top-1.5 before:-right-[7px] before:size-3 before:rounded-full before:bg-meja after:absolute after:-right-[7px] after:-bottom-1.5 after:size-3 after:rounded-full after:bg-meja hover:bg-air max-sm:flex-col max-sm:justify-center max-sm:px-3 max-sm:leading-tight lg:px-4 @max-2xs:basis-full @max-2xs:border-r-0 @max-2xs:border-b-2 @max-2xs:py-2 @max-2xs:before:hidden @max-2xs:after:hidden"
       >
-        {/* Tetap terlihat selama daftarnya digulung, karena ponsel tidak punya tombol Escape. */}
-        <div className="sticky top-0 flex items-start justify-between gap-3 bg-kertas p-5 pb-2 @max-3xs:px-2">
-          <div>
-            <h2 id={titleId} className="text-lg font-bold">
-              Panduan tiga menit
-            </h2>
-            <p className="text-sm text-tinta-2">
-              {progress} dari {total} langkah selesai. Langkah 3 melanjutkan langkah 1, selebihnya bebas.
-            </p>
-          </div>
-          <button type="button" onClick={() => dialog.current?.close()} className="-mt-2 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-m hover:bg-air">
-            <X size={20} strokeWidth={1.75} aria-hidden /> <span className="sr-only">Tutup panduan</span>
-          </button>
+        Panduan{" "}
+        <span aria-hidden className="flex items-center gap-0.5 font-bold tabular-nums">
+          {count}/{steps.length} <ChevronDown size={17} strokeWidth={2.6} />
+        </span>
+        <span className="sr-only">{progress}</span>
+      </button>
+      <div className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-2.5 pl-3.5 lg:gap-3 lg:pl-4 @max-2xs:flex-wrap">
+        <div className="min-w-0 flex-1 @max-2xs:basis-full">
+          <p aria-live="polite" className="text-sm leading-snug">
+            {step && justDone ? (
+              <>
+                <strong className="font-extrabold max-sm:block">
+                  <span aria-hidden className="mr-1.5 inline-grid size-4.5 -translate-y-px place-items-center rounded-full bg-tinta align-middle text-kertas motion-safe:animate-pesan">
+                    <Check size={12} strokeWidth={3.5} />
+                  </span>
+                  Langkah {justDone} selesai.
+                </strong>{" "}
+                <span className={isPresenting ? "sr-only" : ""}>
+                  <span className="max-sm:sr-only">Berikutnya:</span> {step.number}. {step.title}.
+                </span>
+              </>
+            ) : step ? (
+              <>
+                <strong className={`font-extrabold ${isPicked && !isPresenting ? "max-sm:hidden" : ""}`}>
+                  {step.number}. {step.title}.
+                </strong>{" "}
+                <span className={isPresenting ? "sr-only" : isPicked ? "" : "max-sm:hidden"}>{sentenceOf(step, isWaiting)}</span>
+              </>
+            ) : isShared ? (
+              <>
+                Semua langkah sudah pernah dicoba di toko bersama ini. Pilih lagi dari Panduan, atau{" "}
+                <a href="#isi-toko" className={LINK}>
+                  kembalikan ke awal
+                </a>{" "}
+                bila tidak ada juri lain yang sedang memakainya.
+              </>
+            ) : (
+              <>
+                Semua langkah sudah kamu coba. Catatan lengkapnya ada di{" "}
+                <Link href="/audit" className={LINK}>
+                  Audit
+                </Link>
+                .
+              </>
+            )}
+          </p>
+          <span aria-hidden className="mt-1.5 flex max-w-96 gap-1">
+            {steps.map(({ number }) => (
+              <span key={number} className={`h-[5px] flex-1 rounded-full ${number === justDone ? "motion-safe:animate-pesan" : ""} ${done.includes(number) ? "bg-tinta" : number === step?.number ? "bg-meja" : "bg-garis"}`} />
+            ))}
+          </span>
         </div>
-        <ol className="divide-y divide-garis px-5 @max-3xs:px-2">
-          {steps.map((item) => (
-            <Row key={item.number} step={item} isDone={done.includes(item.number)} onPick={() => pick(item)} />
-          ))}
-        </ol>
-        <p className="border-t border-garis px-5 pt-2 pb-5 text-sm text-tinta-2 @max-3xs:px-2">
-          Mode Presentasi menampilkan satu kalimat besar tentang yang sedang terjadi, untuk video atau layar proyektor.{" "}
-          <Link href={isPresenting ? "/demo" : "/demo?presentasi=1"} replace scroll={false} onClick={() => dialog.current?.close()} className="inline-flex min-h-11 items-center font-semibold text-tinta underline underline-offset-4">
-            {isPresenting ? "Matikan" : "Nyalakan"} Mode Presentasi
-          </Link>
-        </p>
-      </dialog>
+        {step && !isPicked && (
+          <button type="button" onClick={() => pick(step)} className="tombol tombol-kecil shrink-0">
+            Coba <span className="sr-only">langkah {step.number}</span>
+          </button>
+        )}
+      </div>
+      <GuideList ref={dialog} steps={steps} done={done} progress={progress} ownerName={ownerName} isPresenting={isPresenting}
+        onPick={(next) => {
+          dialog.current?.close();
+          pick(next);
+        }}
+      />
     </section>
   );
 }
 
-function Row({ step: { number, title, hint, text, customer }, isDone, onPick }: { step: GuideStep; isDone: boolean; onPick: () => void }) {
-  return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-      <span aria-hidden className={`grid size-7 shrink-0 place-items-center self-start rounded-full border border-garis-kuat text-sm font-semibold ${isDone ? "bg-tinta text-kertas" : ""}`}>
-        {isDone ? <Check size={16} strokeWidth={2.5} /> : number}
-      </span>
-      <div className="min-w-0 flex-1 basis-48">
-        <h3 className="font-semibold">
-          {title} {isDone && <span className="sr-only">sudah selesai</span>}
-        </h3>
-        <p className="text-sm text-tinta-2">{hint}</p>
-      </div>
-      <button type="button" onClick={onPick} className={`${PLAIN} max-sm:ml-10 @max-3xs:ml-0 @max-3xs:px-2`}>
-        {!text ? "Buka pesanannya" : customer ? "Isi teksnya" : "Isi perintahnya"} <span className="sr-only">untuk langkah {number}</span>
-      </button>
-    </li>
-  );
+// Kalimat pertama petunjuknya menyebut yang dicoba. Yang sesudahnya baru berguna begitu Restu berhenti dan menunggu.
+function sentenceOf({ hint }: GuideStep, isWaiting: boolean): string {
+  const [first = hint, ...rest] = hint.split(/(?<=\.) /);
+  return isWaiting && rest.length > 0 ? rest.join(" ") : first;
 }

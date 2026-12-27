@@ -4,7 +4,7 @@ import type { StageView } from "@/agent/trace/stage";
 import { QuietChat, StoreEmblem } from "@/ui/art/scenes";
 import { Avatar } from "@/ui/avatar";
 import { Composer, type ComposerProps } from "./composer";
-import { ChatMessage, Typing } from "./message";
+import { ChatMessage, ExampleMessage, Typing } from "./message";
 import { FixedRole, QuickRoles, RolePicker, type Role } from "./role";
 
 type Props = ComposerProps & {
@@ -15,12 +15,13 @@ type Props = ComposerProps & {
   isLoading: boolean;
   isSlow: boolean;
   emptyHint?: string;
+  example?: { text: string; onUse: () => void }; // Ditawarkan selama obrolannya masih kosong.
   role?: Role; // Tanpa ini pelanggannya tidak bisa diganti, seperti di Mode Tur.
 };
 
 // Ponsel pelanggan (PRD §7.9). Di laptop tergeletak di atas meja lengkap dengan bingkainya. Di ponsel sungguhan bingkainya
 // dilepas dan obrolannya memenuhi layar: kepala tokonya di kiri, dan siapa kamu di kanan.
-export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlow, emptyHint = "Tekan langkah di atas untuk mengisi teksnya, atau tulis pesanmu sendiri.", role, ...composer }: Props) {
+export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlow, emptyHint = "Tulis pesanmu seperti di aplikasi chat.", example, role, ...composer }: Props) {
   const { customerName } = composer;
   return (
     <section aria-label={`Ponsel ${customerName}`} className="@container flex h-full min-h-0 flex-col">
@@ -49,10 +50,13 @@ export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlo
           {/* Dibalik supaya selalu menempel ke pesan terbaru tanpa JavaScript. */}
           <div className="panel-gulung flex min-h-0 flex-1 flex-col-reverse max-lg:col-span-full" tabIndex={0} role="log" aria-label="Percakapan">
             {chat.length === 0 ? (
-              <div className="m-auto max-w-68 px-3 py-4 text-center">
-                <QuietChat className="mx-auto w-40" />
-                <p className="mt-3 font-bold">{isLoading ? "Membuka percakapan…" : "Belum ada percakapan."}</p>
-                {!isLoading && <p className="mt-0.5 text-sm text-tinta-2">{emptyHint}</p>}
+              <div className="flex shrink-0 grow flex-col px-3 py-3">
+                <div className="m-auto max-w-68 py-2 text-center">
+                  <QuietChat className="mx-auto w-40" />
+                  <p className="mt-3 font-bold">{isLoading ? "Membuka percakapan…" : "Belum ada percakapan."}</p>
+                  {!isLoading && <p className="mt-0.5 text-sm text-tinta-2">{example ? "Pakai contoh di bawah, atau tulis pesanmu sendiri." : emptyHint}</p>}
+                </div>
+                {example && !isLoading && <ExampleMessage {...example} />}
               </div>
             ) : (
               <div className="flex shrink-0 flex-col px-3 py-3 text-[0.9375rem] leading-snug">

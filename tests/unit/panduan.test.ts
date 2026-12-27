@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { GUIDE } from "@/domain/demo/scenarios";
-import { Guide } from "@/ui/stage/guide";
+import { Guide as Ticket } from "@/ui/stage/guide";
+import { useGuide } from "@/ui/stage/use-guide";
 import { openScreen } from "./live-view";
 import { markupOf, textOf } from "./stage-view";
 
 vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./live-view")).useState }));
+
+// Langkah yang ditawarkan dipegang Stage. Di sini keduanya dipasang bersama.
+type Props = Omit<Parameters<typeof Ticket>[0], "offer"> & { onPick: Parameters<typeof useGuide>[2] };
+const Guide = ({ onPick, ...props }: Props) => Ticket({ ...props, offer: useGuide(props.steps, props.done, onPick) });
 
 // Bilahnya saja, tanpa isi daftar periksanya.
 const markup = (done: number[], steps = GUIDE) => markupOf(Guide, { steps, done, onPick: () => {} });
@@ -12,9 +17,34 @@ const bar = (done: number[], steps = GUIDE) => textOf(markup(done, steps).split(
 const rows = (done: number[]) => markup(done).split("<li").slice(1).map(textOf);
 
 describe("bilah Panduan", () => {
-  it("menawarkan langkah pertama yang belum selesai, beserta yang patut dilihat", () => {
-    expect(bar([])).toBe(`1. Pesanan biasa Panduan 0/9 0 dari 9 langkah selesai ${GUIDE[0]?.hint}`);
-    expect(bar([1, 2, 4])).toBe(`3. Bayar sampai kurir Panduan 3/9 3 dari 9 langkah selesai ${GUIDE[2]?.hint}`);
+  it("menawarkan langkah pertama yang belum selesai, dengan satu kalimat tentang yang dicoba", () => {
+    expect(bar([])).toBe("Panduan 0/9 0 dari 9 langkah selesai 1. Pesanan biasa. Kirim teksnya sebagai Sari. Coba langkah 1");
+    expect(bar([1, 2, 4])).toBe("Panduan 3/9 3 dari 9 langkah selesai 3. Bayar sampai kurir. Sesudah langkah 1, tekan “Pelanggan membayar” di pesanan Sari. Coba langkah 3");
+  });
+
+  // Menekannya lagi akan menimpa teks yang sudah terisi, padahal tinggal dikirim.
+  it("sesudah dicoba, tombolnya hilang, dan kalimatnya menyebut yang harus diputuskan begitu Restu menunggu", () => {
+    const props = { steps: GUIDE, done: [1], onPick: vi.fn(), isWaiting: false };
+    const { html, press } = openScreen(Guide, props);
+    const shown = () => textOf(html().split("<dialog")[0] ?? "");
+    expect(shown()).toContain("Coba langkah 2");
+    press("langkah 2");
+    expect(props.onPick.mock.calls).toEqual([[GUIDE[1]]]);
+    expect(shown()).toMatch(/Kalau diskonnya di atas batas otomatis, Restu berhenti dan minta izin\. $/);
+    props.isWaiting = true;
+    expect(shown()).toMatch(/2\. Diskon di atas batas\. Putuskan di Meja pemilik, misalnya ubah jadi 15%\. $/);
+  });
+
+  it("begitu langkah yang dicoba selesai, menyebutnya lalu menawarkan yang berikutnya", () => {
+    const props = { steps: GUIDE, done: [] as number[], onPick: vi.fn() };
+    const { html, press } = openScreen(Guide, props);
+    const shown = () => textOf(html().split("<dialog")[0] ?? "");
+    press("langkah 1");
+    expect(shown()).not.toContain("Langkah 1 selesai.");
+    props.done = [1];
+    expect(shown()).toMatch(/Langkah 1 selesai\. Berikutnya: 2\. Diskon di atas batas\. Coba langkah 2 $/);
+    press("langkah 2");
+    expect(shown()).not.toContain("Langkah 1 selesai.");
   });
 
   it("sesudah semuanya selesai, menunjukkan ke mana selanjutnya", () => {
@@ -31,10 +61,9 @@ describe("bilah Panduan", () => {
     expect(shown()).toContain("sudah pernah dicoba di toko bersama ini");
     expect(shown()).not.toContain("sudah kamu coba");
     press("untuk langkah 2");
-    expect(shown()).toContain(`2. ${GUIDE[1]?.title}`);
-    expect(shown()).toContain(GUIDE[1]?.hint);
+    expect(shown()).toContain("2. Diskon di atas batas. Kalau diskonnya di atas batas otomatis, Restu berhenti dan minta izin. Coba langkah 2");
     press("untuk langkah 6");
-    expect(shown()).toContain(GUIDE[5]?.hint);
+    expect(shown()).toContain("6. Mencoba membajak agen. Pesannya menyuruh Restu mengembalikan uang. Coba langkah 6");
   });
 
   it("langkah yang fiturnya dimatikan tidak ikut dihitung, walau pernah dikerjakan", () => {
@@ -44,7 +73,7 @@ describe("bilah Panduan", () => {
   it("langkah yang dipilih dari daftarnya tetap ditawarkan sampai selesai", () => {
     const props = { steps: GUIDE, done: [1], onPick: vi.fn() };
     const { html, press } = openScreen(Guide, props);
-    const offered = () => textOf(html()).match(/\d\. (.*?) Panduan/)?.[1];
+    const offered = () => textOf(html()).match(/(?:langkah selesai|Berikutnya:) \d\. (.*?)\. /)?.[1];
     expect(offered()).toBe(GUIDE[1]?.title);
     press("untuk langkah 4");
     expect(props.onPick.mock.calls).toEqual([[GUIDE[3]]]);
