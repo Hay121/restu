@@ -24,7 +24,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/restu"
   const opened = await readPage((tx) => readTab(tx, tab));
   if (!opened) return <NoStore />;
 
-  const { store, agent, content } = opened;
+  const { store, agent, needsYou, content } = opened;
   return (
     <Page title="Kotak Restu">
       <Tabs
@@ -40,7 +40,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/restu"
           <h2 className="sr-only">Menunggu keputusanmu</h2>
           <DecisionDeck cards={content.cards} ownerName={store.ownerName} customerId={store.customerId} history={content.decisions}>
             <div className="col-span-full">
-              <NothingToDecide isPaused={agent.isPaused} />
+              <NothingToDecide isPaused={agent.isPaused} awaiting={needsYou.length} />
             </div>
           </DecisionDeck>
         </Board>

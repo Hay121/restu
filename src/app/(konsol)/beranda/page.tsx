@@ -48,9 +48,11 @@ export default async function HomePage() {
         isPaused={agent.isPaused}
       >
         <p>
-          Omzet hari ini <strong className="font-extrabold">{formatRupiah(today.incomeIdr)}</strong>.
-          {/* Di ponsel, jumlahnya sudah tertulis di menu Chat di dekat ibu jarinya. */}
-          {pending.length > 0 && awaiting.length > 0 && <span className="max-sm:hidden"> {awaiting.length} pelanggan juga menunggumu.</span>}
+          {/* Di ponsel, selama ada kartu, omzetnya cukup di nota Hari ini, supaya tombol kartunya terlihat tanpa menggulung. */}
+          <span className={pending.length > 0 ? "max-sm:hidden" : ""}>
+            Omzet hari ini <strong className="font-extrabold">{formatRupiah(today.incomeIdr)}</strong>.{" "}
+          </span>
+          {pending.length > 0 && awaiting.length > 0 && `${awaiting.length} pelanggan juga menunggumu.`}
         </p>
         {pending.length > 0 || agent.isPaused ? null : firstAwaiting ? (
           <ConsoleLink href={`/percakapan/${firstAwaiting.id}`} className="tombol tombol-kecil mt-3">
@@ -63,13 +65,13 @@ export default async function HomePage() {
         )}
       </Greeting>
 
-      {/* Di layar sempit semuanya satu kolom, dengan urutan order-*. Di layar lebar, kartu yang kurang dari satu baris disusul
+      {/* Di layar sempit semuanya satu kolom, dengan urutan order-*: pelanggan yang menunggu didahulukan. Di layar lebar, kartu yang kurang dari satu baris disusul
           rinciannya di baris yang sama, dan aktivitas mengisi sisa kolom terakhirnya. */}
       <Board>
         <h2 className="sr-only">Perlu restu</h2>
         <DecisionDeck cards={cards} ownerName={store.ownerName} customerId={store.customerId} limit={CARDS_SHOWN} />
         <div className={COLUMN}>
-          <Section title="Hari ini" order="order-1">
+          <Section title="Hari ini" order={awaiting.length > 0 ? "order-2" : "order-1"}>
             <TodayNote today={today} parcels={parcels} now={now} storeSlug={store.slug} billingCommand={BILLING_COMMAND} />
           </Section>
           <Section title="Sedang dikerjakan Restu" order="order-3">
@@ -77,7 +79,7 @@ export default async function HomePage() {
           </Section>
         </div>
         <div className={COLUMN}>
-          <Section title="Perlu kamu balas" order="order-2">
+          <Section title="Perlu kamu balas" order={awaiting.length > 0 ? "order-1" : "order-2"}>
             {awaiting.length > 0 ? <HeldList chats={awaiting} /> : <NobodyWaiting />}
             {inHand > 0 && <TextLink href="/percakapan">{`${inHand} percakapan masih kamu pegang`}</TextLink>}
           </Section>

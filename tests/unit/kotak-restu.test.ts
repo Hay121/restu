@@ -4,6 +4,7 @@ import { DecisionDeck } from "@/ui/console/decision-deck";
 import { DecisionHistory } from "@/ui/console/decision-history";
 import { DecisionStack } from "@/ui/console/decision-stack";
 import { layOut, nextAfter } from "@/ui/console/lay-out";
+import { NothingToDecide } from "@/ui/console/nothing-to-decide";
 import { markupOf, textOf } from "./stage-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -85,6 +86,22 @@ describe("kartu yang berjajar", () => {
   it("tanpa kartu yang menunggu, yang tampil keadaan kosong dari halamannya", () => {
     expect(textOf(deck([])).trim()).toBe("Belum ada yang perlu kamu putuskan.");
     expect(textOf(deck([{ ...pending, status: "approved", decidedAt: "14.02" }])).trim()).toBe("Belum ada yang perlu kamu putuskan.");
+  });
+});
+
+describe("Kotak Restu yang kosong", () => {
+  const show = (state: { isPaused: boolean; awaiting: number }) => markupOf(NothingToDecide, state);
+
+  it("mengantar ke pelanggan yang menunggu, atau ke Panggung Demo bila tidak ada", () => {
+    expect(show({ isPaused: false, awaiting: 2 })).toMatch(/<a[^>]*href="\/percakapan"[^>]*>2 pelanggan menunggumu di Percakapan/);
+    expect(show({ isPaused: false, awaiting: 2 })).not.toContain('href="/demo"');
+    expect(show({ isPaused: false, awaiting: 0 })).toMatch(/<a[^>]*href="\/demo"[^>]*>Coba minta diskon sebagai pelanggan/);
+  });
+
+  it("selama dijeda tidak menawarkan demo, karena pesannya tidak akan dikerjakan", () => {
+    const html = show({ isPaused: true, awaiting: 0 });
+    expect(textOf(html)).toContain("Restu sedang dijeda.");
+    expect(html).not.toContain("<a");
   });
 });
 

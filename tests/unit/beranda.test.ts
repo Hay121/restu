@@ -27,6 +27,7 @@ describe("sapaan Restu", () => {
     ["baru memutuskan, masih ada sisanya", { hasDecided: true, pending: 2 }, "happy", "Terima kasih, Rina. Tinggal 2 lagi."],
     // Sisanya bisa saja kedaluwarsa atau ditarik, jadi sapaannya tidak mengaku semuanya sudah diputuskan.
     ["baru memutuskan, tidak ada sisanya", { hasDecided: true }, "happy", "Terima kasih, Rina. Tidak ada lagi yang menunggu restumu."],
+    ["baru memutuskan, masih ada pelanggan yang menunggu", { hasDecided: true, awaiting: 2 }, "happy", "Terima kasih, Rina. Tinggal 2 pelanggan yang menunggumu."],
     ["baru memutuskan, lalu dijeda", { hasDecided: true, isPaused: true }, "asleep", "Belum ada yang perlu kamu putuskan. Aku sedang dijeda."],
   ])("%s", (_case, change, mood, text) => {
     expect(greet(change)).toEqual({ mood, text });
