@@ -1,0 +1,67 @@
+import type { StageView } from "@/agent/trace/stage";
+import { formatRupiah } from "@/lib/money";
+import type { Mood } from "@/ui/art/restu";
+import type { CardApproval } from "./card-frame";
+import { eventsAfter } from "./results";
+
+type News = Pick<StageView, "activity"> & { run: StageView["runs"][number] | undefined };
+type Moment = { stage: StageView; news: News; customerName: string; isLoading: boolean; freshId: string | null };
+export type Speech = { mood: Mood; text: string };
+
+// Yang dikabarkan: percakapan yang dibuka selama urusannya belum beres, selain itu run teratas di Jejak, termasuk misi.
+export function newsworthy({ activity, runs, stuckRun, agent }: StageView): News {
+  const [latest] = runs;
+  if (activity === "stuck") return { activity, run: stuckRun ?? undefined };
+  if (activity !== "idle" && activity !== "waiting") return { activity, run: runs.find(({ trigger }) => trigger !== "owner_mission") };
+  if (latest?.status === "running") return { activity: agent.isPaused ? "stopping" : "working", run: latest };
+  return { activity, run: latest };
+}
+
+// Yang diucapkan sosok Restu di kepala Meja pemilik, dan wajahnya. Hanya di sini ia menyebut dirinya "aku".
+export function speechOf({ stage, news: { activity, run }, customerName, isLoading, freshId }: Moment): Speech {
+  const { agent, conversation, approvals } = stage;
+  const name = calledAs(customerName);
+  const asked = approvals.find(({ status }) => status === "pending");
+  if (isLoading) return { mood: "calm", text: `Sebentar, kubuka dulu catatan ${name}.` };
+  if (activity === "stopping") return { mood: "calm", text: "Sebentar, kututup dulu satu langkah ini." };
+  if (agent.isPaused) return { mood: "asleep", text: agent.blownBecause ? "Sekringnya putus, jadi aku berhenti dulu." : "Aku sedang dijeda, jadi diam dulu." };
+  if (asked) return { mood: "asking", text: `Permisi, ${requestOf(asked)}` };
+  if (conversation?.isTakenOver) return { mood: "calm", text: `Kamu yang melayani ${name}. Aku diam dulu.` };
+  if (activity === "stuck") return { mood: "puzzled", text: "Maaf, yang ini belum beres." };
+
+  // Terima kasihnya berhenti begitu ada pekerjaan baru sesudah keputusan itu. Usulan batas baru tidak punya run.
+  const fresh = approvals.find(({ id }) => id === freshId);
+  const isRecent = fresh && (fresh.isProposal ? activity !== "working" : eventsAfter(fresh, stage.runs.slice(0, 1)) !== undefined);
+  if (isRecent) return replyTo(fresh, stage.runs[0]?.status === "completed");
+  if (activity === "working") return { mood: "calm", text: run?.trigger === "owner_mission" ? "Siap, perintahmu sedang kukerjakan." : `Sebentar, kuurus dulu ${name}.` };
+  if (!conversation) return { mood: "calm", text: `Begitu ${name} menulis, langsung kujawab.` };
+  if (conversation.isBlocked) return { mood: "calm", text: `Pesan ${name} tidak kubalas, karena kamu blokir.` };
+  return { mood: "calm", text: `Chat ${name} kujaga. Yang penting kutanyakan dulu ke kamu.` };
+}
+
+function requestOf({ customerName, isQuestion, isProposal, card: { form } }: CardApproval): string {
+  const name = customerName && calledAs(customerName);
+  if (isProposal) return "aku mengusulkan batas baru. Boleh?";
+  if (isQuestion) return `aku mau tanya soal ${name ?? "misimu"}.`;
+  if (form?.field === "percent") return `${name ?? "pelanggan"} minta diskon ${form.value}%. Boleh?`;
+  if (form?.field === "amount_idr") return `boleh kukembalikan ${formatRupiah(form.value)}${name ? ` ke ${name}` : ""}?`;
+  if (form?.field === "messages") return `boleh kukirim ${form.value.length} pesan ini?`;
+  return `boleh kukerjakan ini untuk ${name ?? "misimu"}?`;
+}
+
+function replyTo({ customerName, isQuestion, isProposal, status }: CardApproval, isFinished: boolean): Speech {
+  const name = customerName && calledAs(customerName);
+  const isRejected = status === "rejected";
+  if (isProposal) return isRejected ? { mood: "calm", text: "Baik, batasnya tetap seperti sekarang." } : { mood: "happy", text: "Terima kasih. Batas barunya langsung kupakai." };
+  if (isFinished) return { mood: "happy", text: `Beres, ${name ? `urusan ${name}` : "misimu"} sudah kuselesaikan.` };
+  if (isRejected) {
+    if (isQuestion) return { mood: "calm", text: "Baik, kulanjutkan tanpa jawabanmu." };
+    return { mood: "calm", text: name ? `Baik, kucarikan pilihan lain untuk ${name}.` : "Baik, misinya kulanjutkan tanpa itu." };
+  }
+  return { mood: "happy", text: `Terima kasih. ${name ? `${name} langsung kukabari.` : "Langsung kukerjakan."}` };
+}
+
+const TITLES = /^(bapak|bu|ibu|kak|mas|mbak|pak|pembeli)\s/i;
+
+// "Dimas Aryo" dipanggil Dimas, sedangkan "Mbak Intan" tetap dengan sapaannya.
+export const calledAs = (name: string) => (TITLES.test(name) ? name : name.split(" ")[0]!);

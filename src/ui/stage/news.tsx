@@ -25,22 +25,17 @@ export function News({ onRetry, ...subject }: Props) {
   }
 
   return (
-    <div className="mt-3 rounded-m border border-garis bg-kertas p-4 shadow-kertas @max-3xs:p-2">
-      <h3 ref={heading} tabIndex={-1} className={`flex flex-wrap items-center gap-2 font-semibold ${tone}`}>
-        <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden /> {title}
-        {time && <span className="ml-auto text-xs font-normal text-tinta-2">{time}</span>}
+    <div className="bg-arsip px-5 py-4 shadow-kertas @max-3xs:px-3">
+      <h3 ref={heading} tabIndex={-1} className={`flex flex-wrap items-center gap-x-2 text-sm font-extrabold ${tone}`}>
+        <Icon size={18} strokeWidth={2.1} className={`shrink-0 ${subject.activity === "working" ? "motion-safe:animate-spin" : ""}`} aria-hidden /> {title}
+        {time && <span className="ml-auto font-semibold text-arsip-teks tabular-nums">{time}</span>}
       </h3>
-      <p className="mt-1">{text}</p>
+      <p className="mt-1 wrap-anywhere">{text}</p>
       {subject.run?.finishedAt && <FileLinks files={subject.run.files} />}
       {subject.activity === "stuck" && (
         <>
           <Problem text={problem} />
-          <button
-            type="button"
-            aria-disabled={isSending}
-            onClick={retry}
-            className="mt-3 min-h-11 w-full cursor-pointer rounded-m border border-garis-kuat px-4 font-semibold hover:bg-air aria-disabled:cursor-default aria-disabled:opacity-60"
-          >
+          <button type="button" aria-disabled={isSending} onClick={retry} className="tombol mt-3 w-full">
             {isSending ? "Mencoba lagi…" : "Coba lagi"}
           </button>
         </>
@@ -60,7 +55,8 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
   }
   if (!run || activity === "working" || activity === "stopping") {
     const lastCall = run?.finishedAt ? undefined : latestStep(calls);
-    const text = lastCall?.sentence ?? (run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
+    const isPlanning = activity === "working" && run?.trigger === "owner_mission"; // Perintahnya sendiri sudah tertulis di atasnya.
+    const text = lastCall?.sentence ?? (isPlanning ? "Restu menyusun rencananya." : run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
     if (activity === "stopping") return { icon: Hand, tone: "text-manual", title: "Sedang berhenti", text: `Tinggal menutup satu langkah: ${text}` };
     return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text };
   }
