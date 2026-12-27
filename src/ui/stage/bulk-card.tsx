@@ -26,6 +26,7 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
   const [isRejecting, setRejecting] = useState(false);
   const [hasTurnedBack, setTurnedBack] = useState(false);
   const kept = items.filter(({ isDropped }) => !isDropped);
+  const names = [...new Set(kept.flatMap((item) => recipientOf(form, item)?.customerName ?? []))];
 
   function change(code: string, next: Partial<BulkItem>) {
     save(JSON.stringify({ ...changes, [code]: { ...changes[code], ...next } }));
@@ -42,7 +43,7 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
   }
 
   function approve() {
-    if (kept.length === 0) return setProblem("Semua penerimanya sudah kamu keluarkan. Tekan Tetap kirim di salah satunya, atau Tolak semuanya.");
+    if (kept.length === 0) return setProblem("Semua penerimanya sudah kamu keluarkan. Tekan Tetap kirim di salah satunya, atau Tolak.");
     const empty = kept.find(({ text }) => !text.trim());
     if (empty) return setProblem(`Pesan untuk ${recipientOf(form, empty)?.customerName} masih kosong. Tulis isinya, atau pilih Jangan kirim.`);
     const value = kept.map(({ order_code, text, payment_link }) => ({ order_code, text: text.trim(), payment_link }));
@@ -55,10 +56,12 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
       canSaveNote={canSaveNote}
       reader={readerOf(frame.approval)}
       isSending={isSending}
+      problem={problem}
       draftKey={id}
       onReject={(given) => decide({ kind: "reject", ...given })}
       onCancel={() => {
         setRejecting(false);
+        setProblem(null);
         setTurnedBack(true);
       }}
     />
@@ -70,13 +73,19 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
       </button>
       {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}
       <button type="button" autoFocus={hasTurnedBack} onClick={reject} className="tombol tombol-polos min-h-14 grow">
-        Tolak semuanya
+        Tolak
       </button>
     </div>
   );
 
   return (
-    <CardFrame {...frame} badge="Perlu restu" problem={problem} actions={actions}>
+    <CardFrame
+      {...frame}
+      badge="Perlu restu"
+      problem={isRejecting ? null : problem}
+      amount={!isRejecting && names.length > 0 && <p className="leading-snug font-bold">Untuk {listNames(names)}</p>}
+      actions={actions}
+    >
       <ul className="mt-3 grid grid-cols-1 border-t-[1.5px] border-garis">
         {items.map((item) => {
           const recipient = recipientOf(form, item);
@@ -85,6 +94,14 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
       </ul>
     </CardFrame>
   );
+}
+
+const NAMES_SHOWN = 3;
+
+// Penerimanya, supaya tetap terbaca saat menekan tombolnya walau daftar pesannya panjang.
+function listNames(names: string[]) {
+  const others = names.length - NAMES_SHOWN;
+  return new Intl.ListFormat("id-ID").format(others > 0 ? [...names.slice(0, NAMES_SHOWN), `${others} lainnya`] : names);
 }
 
 const recipientOf = ({ recipients }: MessagesForm, { order_code: code }: BulkMessage) => recipients.find(({ orderCode }) => orderCode === code);

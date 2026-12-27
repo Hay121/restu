@@ -40,7 +40,7 @@ export function DecisionStack({ cards, ownerName, customerId, isAtOrigin = false
         {pending.map((card, index) => (
           <PendingCard
             key={card.id}
-            approval={card}
+            approval={isAtOrigin && !card.customerName ? { ...card, card: { ...card.card, quote: null } } : card} // Perintahnya sudah menjadi judul misinya.
             isFirst={index === 0}
             onDecide={(decision) => decide(card.id, decision)}
             source={isAtOrigin ? null : <Origin {...card} />}

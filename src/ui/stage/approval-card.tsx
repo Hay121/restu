@@ -33,6 +33,12 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
     void decide({ kind: "approve", value: form ? value : undefined, messagesSeen: newMessages.length });
   }
 
+  function reject() {
+    if (isProposal) return void decide({ kind: "reject" }); // Tidak ada yang membaca alasannya.
+    setRejecting(true);
+    setProblem(null); // Sebab tadi tentang persetujuannya.
+  }
+
   function change(next: number) {
     setValue(next);
     setProblem(null);
@@ -44,10 +50,12 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
       canSaveNote={canSaveNote}
       reader={readerOf(frame.approval)}
       isSending={isSending}
+      problem={problem}
       draftKey={id}
       onReject={(given) => decide({ kind: "reject", ...given })}
       onCancel={() => {
         setRejecting(false);
+        setProblem(null);
         setTurnedBackFrom("reject");
       }}
     />
@@ -78,12 +86,11 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
             {EDIT[form.field]}
           </button>
         )}
-        {/* Usulan batas langsung ditolak, karena tidak ada yang membaca alasannya. */}
         {!isEditing && (
           <button
             type="button"
             autoFocus={turnedBackFrom === "reject"}
-            onClick={() => (isProposal ? void decide({ kind: "reject" }) : setRejecting(true))}
+            onClick={reject}
             className={`tombol tombol-polos grow ${form ? "basis-0 px-3" : "min-h-14 px-4"}`}
           >
             Tolak
@@ -103,7 +110,7 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
   );
 
   return (
-    <CardFrame {...frame} badge="Perlu restu" problem={problem} amount={isLoose || isRejecting ? null : amount} actions={actions}>
+    <CardFrame {...frame} badge="Perlu restu" problem={isRejecting ? null : problem} amount={isLoose || isRejecting ? null : amount} actions={actions}>
       {card.picture && <SentPicture {...card.picture} />}
       {form?.field === "percent" ? (
         <DiscountNote form={form} percent={value}>

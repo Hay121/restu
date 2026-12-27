@@ -54,6 +54,11 @@ describe("misi yang dibuka", () => {
     expect(html).not.toMatch(/Buka misinya|Sedang dikerjakan/);
   });
 
+  it("perintahnya sudah menjadi judul misinya, jadi tidak dikutip lagi di kartunya", () => {
+    const text = textOf(sheet({ status: "waiting_approval" }, [{ ...pending, card: { ...pending.card, quote: mission.goal } }]));
+    expect(text.split(mission.goal)).toHaveLength(2);
+  });
+
   it("yang selesai menampilkan keputusan yang pernah diambil, lalu laporannya", () => {
     const html = sheet(finished, [], [decision]);
     expect(textOf(html)).toMatch(/Selesai dalam 42,0 detik\. .*DIRESTUI .*Laporan Dua pelanggan sudah diingatkan\. KTH-1011 ternyata sudah lunas\./);

@@ -114,6 +114,14 @@ describe("kartu yang menunggu", () => {
     }
   });
 
+  // Di ponsel yang pendek isi kartunya tertutup kakinya, tetapi sebab bertanyanya harus tetap terbaca.
+  it("sebab bertanyanya tepat di bawah judulnya, hanya sekali, dan bukan untuk pertanyaan", () => {
+    const shown = show([pending]);
+    expect(shown).toMatch(/pesanan KTH-1016 Di atas batas diskon otomatis 10%\. .*Diskon 20% dong/);
+    expect(shown.split("Di atas batas diskon otomatis 10%.")).toHaveLength(2);
+    expect(show([question])).not.toContain("Hanya kamu yang bisa menjawabnya.");
+  });
+
   // Kartunya masih terlihat sebentar, sampai penyapunya membatalkan aksinya.
   it("yang waktunya sudah habis tidak ditulis bersisa 0 menit", () => {
     expect(show([{ ...pending, minutesLeft: 0 }])).toMatch(/Perlu restu waktunya habis Beri/);
@@ -261,7 +269,7 @@ describe("kartu yang sudah diputuskan", () => {
     ["disetujui, belum dikerjakan", decided({}), ["DIRESTUI", "Rina, 14.02", "Direstui. Restu melanjutkan."]],
     ["diubah lalu disetujui", decided({ status: "edited_approved", asked: "20%", change: "15%" }), ["DIRESTUI", "Kamu mengubahnya dari 20% jadi 15%."]],
     ["refund yang jumlahnya diubah", decided({ card: refund, status: "edited_approved", asked: "Rp148.000", change: "Rp65.000" }), ["DIRESTUI", "Kamu mengubahnya dari Rp148.000 jadi Rp65.000."]],
-    ["sudah dikerjakan", decided({ outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" } }), ["DIRESTUI", "Total jadi Rp362.000"]],
+    ["refund yang sudah dikerjakan", decided({ card: refund, outcome: { isDone: true, text: "Rp148.000 dikembalikan ke Dimas Aryo" } }), ["DIRESTUI", "Rp148.000 dikembalikan ke Dimas Aryo"]],
     ["pertanyaan dijawab", decided({ ...question, status: "approved", change: "Boleh, pakai pita" }), ["Jawabanmu: Boleh, pakai pita", "Restu melanjutkan dengan jawabanmu."]],
     ["pertanyaan kedaluwarsa", decided({ ...question, status: "expired" }), ["Waktu habis sebelum kamu menjawab."]],
     ["pertanyaan dilewati", decided({ ...question, status: "rejected" }), ["Dilewati. Restu membalas pelanggan tanpa jawabanmu."]],
@@ -280,6 +288,12 @@ describe("kartu yang sudah diputuskan", () => {
     const shown = show([decided({ status })]);
     expect(shown).toContain(text);
     expect(shown).not.toMatch(/DIRESTUI|DITOLAK/);
+  });
+
+  it("diskon yang sudah dipasang tidak mengulang total yang sudah tertulis besar", () => {
+    const shown = show([decided({ outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" } })]);
+    expect(shown.split("Rp362.000")).toHaveLength(2);
+    expect(shown).toContain("Direstui. Restu melanjutkan.");
   });
 
   it("yang tidak jadi dikerjakan menyebut sebabnya, bukan total yang tidak pernah berlaku", () => {
@@ -335,6 +349,14 @@ it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan",
   expect(showDesk({ conversation: null }, { isLoading: true })).not.toMatch(/Belum ada|[Bb]elum pernah/);
 });
 
+it("sesudah pelanggannya dibalas, kartunya menunjukkan jalan ke balasan itu", () => {
+  const sent = { kind: "tool", name: "send_customer_message", state: "done", sentence: "Mengirim balasan ke pelanggan" };
+  const asking = { kind: "tool", name: "apply_discount", state: "done", sentence: "Diskon 20%", approval: { id: "a1" } };
+  const runs = (...after: object[]) => ({ runs: [{ status: "completed", trigger: "customer_message", events: [asking, ...after], plan: [], summary: null }] as unknown as Trace[] });
+  expect(show([decided({})], runs(sent))).toContain("Lihat balasan ke Dimas");
+  expect(show([decided({})], runs())).not.toContain("Lihat balasan");
+});
+
 describe("formulir penolakan", () => {
   const form = (change: Partial<Parameters<typeof RejectForm>[0]> = {}) =>
     markupOf(RejectForm, { isAboutPrice: true, canSaveNote: true, reader: "Dibaca AI untuk membalas pelanggan.", isSending: false, onReject: () => {}, onCancel: () => {}, ...change });
@@ -342,6 +364,10 @@ describe("formulir penolakan", () => {
   it("alasan cepatnya sesuai dengan yang ditolak", () => {
     expect(textOf(form())).toContain("Harganya sudah pas Stok menipis Pelanggan baru Belum bisa sekarang");
     expect(textOf(form({ isAboutPrice: false }))).not.toMatch(/Harganya|Stok|Pelanggan baru/);
+  });
+
+  it("sebab penolakannya gagal tepat di atas tombolnya", () => {
+    expect(textOf(form({ problem: "Belum terkirim. Periksa sambunganmu, lalu coba lagi." }))).toContain("coba lagi. Tolak permintaan ini");
   });
 
   it("menawarkan menyimpannya sebagai catatan, tetapi tidak memilihkannya", () => {
@@ -437,14 +463,22 @@ describe("kartu dari misi, yang tidak punya pelanggan", () => {
     for (const { customerName, about } of recipients) expect(shown).toContain(`${customerName} ${about}`);
     expect(shown).toContain("Terakhir dihubungi 3 jam lalu");
     expect(shown.match(/Tautan bayar KTH-\d+ ditempelkan/g)).toEqual(["Tautan bayar KTH-1012 ditempelkan"]);
-    expect(shown).toContain("Kirim 2 pesan Tolak semuanya");
+    expect(shown).toContain("Untuk Bu Ratna dan Fajar Nugroho Kirim 2 pesan Tolak");
     expect(shown).not.toMatch(/null|undefined|Ubah/);
     expect(html).toContain('aria-label="Jangan kirim ke Fajar Nugroho"');
     // Di deretan, pesannya dibuka satu per satu, tetapi tidak ada yang hilang dari kartunya.
     const loose = textOf(markupOf(PendingCard, { approval: { ...reminder, card }, ...frame, isLoose: true }));
     for (const { text } of value) expect(loose).toContain(text);
     for (const { customerName, about } of recipients) expect(loose).toContain(`${customerName} ${about}`);
-    expect(loose).toContain("Kirim 2 pesan Tolak semuanya");
+    expect(loose).toContain("Kirim 2 pesan Tolak");
+  });
+
+  it("banyak pesan: penerima yang keempat dan seterusnya cukup disebut jumlahnya", () => {
+    const names = ["Bu Ratna", "Fajar Nugroho", "Lia Kusuma", "Mbak Intan", "Dimas Aryo"];
+    const value = names.map((_name, index) => ({ order_code: `KTH-101${index}`, text: "Halo, pesanannya masih kami simpan.", payment_link: false }));
+    const recipients = names.map((customerName, index) => ({ orderCode: `KTH-101${index}`, customerName, about: "", lastContact: null, status: "awaiting_payment" as const, totalIdr: 1_000 }));
+    const card = { ...reminder.card, impact: [], form: { field: "messages" as const, value, recipients } };
+    expect(textOf(markupOf(PendingCard, { approval: { ...reminder, card }, ...frame }))).toContain("Untuk Bu Ratna, Fajar Nugroho, Lia Kusuma, dan 2 lainnya Kirim");
   });
 
   it("sesudah ditolak, yang disebut misinya, bukan tawaran ke pelanggan", () => {

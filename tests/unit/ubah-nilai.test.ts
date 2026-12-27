@@ -22,13 +22,23 @@ const pending: ApprovalView = {
   id: "a1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", card, isQuestion: false, isProposal: false, canSaveNote: true, reason: null, ruleId: "MND-DISC",
   policyReason: "Di atas batas diskon otomatis 10%.", minutesLeft: 28, minutesGiven: 30, newMessages: [], decidedAt: null, asked: null, change: null, note: null, outcome: null,
 };
-const onDecide = vi.fn(async () => null);
+const onDecide = vi.fn(async (): Promise<string | null> => null);
 
 function open(shown = card) {
   const screen = openScreen(ApprovalCard, { approval: { ...pending, card: shown }, form: shown.form as NumberForm, isFirst: true, source: null, onDecide });
   const foot = () => screen.html().split("sticky bottom-(--dasar-lekat)")[1]!;
   return { ...screen, foot, shown: () => textOf(foot()) };
 }
+
+it("sebab gagalnya persetujuan tidak ikut terbawa ke formulir penolakan", async () => {
+  onDecide.mockResolvedValueOnce("Belum terkirim.");
+  const { shown, press } = open();
+  await press("Setujui diskon 20%");
+  expect(shown()).toContain("Belum terkirim.");
+  press("Tolak");
+  expect(shown()).toContain("Tolak permintaan ini");
+  expect(shown()).not.toContain("Belum terkirim.");
+});
 
 describe("mengubah nilainya sebelum menyetujui", () => {
   // Di ponsel yang pendek, yang tidak ikut menempel tertutup oleh yang menempel.

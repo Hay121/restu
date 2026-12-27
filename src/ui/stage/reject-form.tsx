@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { Problem } from "@/ui/problem";
 import { useDraft } from "@/ui/use-draft";
 import { QuickText } from "./quick-text";
+import { keepWhole } from "./scroller";
 
 const PRICE_REASONS = ["Harganya sudah pas", "Stok menipis", "Pelanggan baru", "Belum bisa sekarang"];
 const OTHER_REASONS = ["Belum bisa sekarang", "Isinya kurang tepat"];
@@ -12,21 +14,22 @@ type Props = {
   canSaveNote: boolean;
   reader: string; // Untuk apa alasannya dibaca AI.
   isSending: boolean;
+  problem?: string | null; // Sebab penolakannya belum tersimpan.
   draftKey?: string; // Untuk menyimpan ketikannya, lihat useDraft.
   onReject: (reason: { note?: string; saveAsNote?: boolean }) => void;
   onCancel: () => void;
 };
 
 // Menolak tidak wajib beralasan.
-export function RejectForm({ isAboutPrice, canSaveNote, reader, isSending, draftKey, onReject, onCancel }: Props) {
+export function RejectForm({ isAboutPrice, canSaveNote, reader, isSending, problem = null, draftKey, onReject, onCancel }: Props) {
   const [typed, setTyped] = useDraft(draftKey);
   const note = typed.trim();
   const [isKept, setKept] = useState(false);
   // Formulirnya lebih tinggi daripada tombol yang digantikannya, jadi di layar pendek tombolnya perlu digulung ke dalam layar.
   const buttons = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    buttons.current?.scrollIntoView({ block: "nearest" });
-  }, []);
+    if (!keepWhole(buttons.current)) buttons.current?.scrollIntoView({ block: "nearest" });
+  }, [problem]);
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -64,6 +67,7 @@ export function RejectForm({ isAboutPrice, canSaveNote, reader, isSending, draft
           </span>
         </label>
       )}
+      <Problem text={problem} />
       <div ref={buttons} className="mt-3 flex scroll-mb-3 flex-wrap gap-x-3 gap-y-2">
         <button
           aria-disabled={isSending}
