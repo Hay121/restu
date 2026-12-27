@@ -25,6 +25,14 @@ describe("daftar Jejak", () => {
     expect(mission).toContain("Perintahmu, 24 Des. Berjalan.");
   });
 
+  it("yang sedang menunggu kartu berikutnya tidak disebut sudah direstui", () => {
+    const decided = { status: "approved", isQuestion: false } as const, waiting = { status: "pending", isQuestion: false } as const;
+    const first = (approvals: RunRow["approvals"]) => textOf(list({ status: "waiting_approval", finishedAt: null, approvals }));
+    expect(first([decided, waiting])).toMatch(/14\.00\. Perlu restu Direstui/);
+    expect(first([{ ...decided, status: "rejected" }, waiting])).toMatch(/14\.00\. Perlu restu Ditolak/);
+    expect(first([decided]), "kartunya baru saja diputuskan").toMatch(/14\.00\. Menunggu restu\. Direstui/);
+  });
+
   it("menandai restu dan larangan dengan warna kendalinya, dan yang gagal dengan sebabnya", () => {
     expect(textOf(list({ approvals: [{ status: "approved", isQuestion: false }], isDenied: true }))).toMatch(/Direstui .*Dilarang aturan/);
     expect(textOf(list({ approvals: [{ status: "pending", isQuestion: true }] }))).toContain("Perlu jawaban");

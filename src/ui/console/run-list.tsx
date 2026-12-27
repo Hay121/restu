@@ -26,8 +26,11 @@ export const RunList = ({ runs, now }: { runs: RunRow[]; now: Date }) => (
 // Keadaannya sekarang, lalu siapa yang ikut menentukan. Di tempat yang lebar keduanya punya kolom sendiri, supaya mudah
 // dibandingkan.
 function Outcome(run: RunRow) {
-  const marks = looksOf(run).map((look) => <ControlBadge key={look.label} {...look} />);
-  const state = run.status === "completed" ? endingOf(run) : run.status === "waiting_approval" ? marks.shift() : <RunStatus status={run.status} text={endingOf(run)} />;
+  const looks = looksOf(run);
+  // Satu pekerjaan bisa meminta beberapa restu. Selama menunggu, keadaannya kartu yang masih terbuka, bukan yang sudah diputuskan.
+  const asked = run.status === "waiting_approval" ? looks.find(({ control }) => control === "ask") : undefined;
+  const marks = looks.filter((look) => look !== asked).map((look) => <ControlBadge key={look.label} {...look} />);
+  const state = asked ? <ControlBadge {...asked} /> : run.status === "completed" ? endingOf(run) : <RunStatus status={run.status} text={endingOf(run)} />;
   return (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm @4xl:grid @4xl:w-88 @4xl:grid-cols-[11.5rem_minmax(0,1fr)] @6xl:w-128 @6xl:grid-cols-[16rem_minmax(0,1fr)]">
       <span>{state}</span> <span className="flex flex-wrap gap-x-4 gap-y-1 empty:hidden">{marks}</span>
