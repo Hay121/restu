@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
+import { changesBetween } from "@/agent/mandate/changes";
 import type { MandateView } from "@/agent/mandate/view";
 import { decide, standingRule } from "@/agent/policy/engine";
 import { ACTIONS, DEFAULT_ACTIONS, LEVELS, ownerSettingsOf, parseMandate, type Action, type OwnerSettings } from "@/agent/policy/mandate";
 import { discountRule, orderRule, refundRule } from "@/agent/policy/rules";
 import { findTool, TOOLS } from "@/agent/tools/registry";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
+import { changesOf } from "@/ui/mandate/changes";
 import { MandateForm } from "@/ui/mandate/mandate-form";
+import { readBack } from "@/ui/mandate/read-back";
+import { SaveBar } from "@/ui/mandate/save-bar";
+import { TryDiscount } from "@/ui/mandate/try-discount";
 import { controlOf, sentenceOf, zonesOf, type RangedAction } from "@/ui/mandate/zones";
 import { markupOf, textOf } from "./stage-view";
 
@@ -94,6 +99,58 @@ it("tingkat yang lebih ketat menang atas pilihan Otomatis, tetapi tidak melongga
   expect([at("mandat", "auto"), at("dampingi", "auto"), at("pantau", "deny")]).toEqual(["auto", "ask", "deny"]);
 });
 
+describe("Restu mengulangi aturannya", () => {
+  const said = (change: Partial<OwnerSettings> = {}) => readBack(actions, { ...bundled, ...change });
+
+  it("menyebut yang ia kerjakan, tanyakan, dan tidak pernah lakukan", () => {
+    expect(said()).toEqual({
+      auto: ["membalas pelanggan", "mencatat pesanan", "memberi diskon sampai 10%", "menagih sampai Rp2.000.000", "memesan kurir", "membatalkan pesanan yang belum dibayar", "membuat kuitansi"],
+      ask: ["diskon 10–30%", "tagihan di atas Rp2.000.000", "ongkir yang naik lebih dari Rp5.000", "refund", "pesan massal"],
+      deny: ["memberi diskon di atas 30%", "percaya foto bukti transfer"],
+    });
+  });
+
+  it("di tingkat Pantau tidak ada yang ia kerjakan sendiri", () => {
+    expect(said({ autonomy_level: "pantau" }).auto).toEqual([]);
+    expect(said({ autonomy_level: "pantau" }).ask).toHaveLength(ACTIONS.length);
+  });
+
+  it("mengikuti mistar dan sakelarnya", () => {
+    expect(said({ discount: { auto_max_pct: 0, hard_max_pct: 25 } })).toMatchObject({ ask: expect.arrayContaining(["diskon sampai 25%"]), deny: expect.arrayContaining(["memberi diskon di atas 25%"]) });
+    expect(said({ discount: { auto_max_pct: 20, hard_max_pct: 20 } }).ask).not.toEqual(expect.arrayContaining([expect.stringContaining("diskon")]));
+    expect(said({ shipping: { ...bundled.shipping, cost_tolerance_idr: 0 } }).ask).toContain("ongkir yang naik");
+    expect(said({ refund: { auto_max_idr: 50_000 } })).toMatchObject({ auto: expect.arrayContaining(["mengembalikan uang sampai Rp50.000"]), ask: expect.arrayContaining(["refund di atas Rp50.000"]) });
+  });
+
+  // Setiap aksi disebut di bawah kendali yang benar, juga di tingkat yang menahannya.
+  it.each(LEVELS.flatMap((level) => (["auto", "ask", "deny"] as const).map((choice) => [level, choice] as const)))("tingkat %s, semua %s: tiap aksi disebut sekali di kendalinya", (level, choice) => {
+    for (const row of actions) {
+      if (row.name === "send_customer_message" || row.name === "send_bulk_messages" || row.name === "apply_discount" || row.name === "issue_refund") continue; // Pilihannya lebih sedikit, atau terbagi menurut nilainya.
+      const settings = { ...bundled, autonomy_level: level, actions: { ...bundled.actions, [row.name]: choice } };
+      const alone = readBack([row], settings);
+      const control = controlOf(row, settings);
+      expect(alone[control].filter((phrase) => phrase !== "percaya foto bukti transfer"), row.name).toHaveLength(1);
+    }
+  });
+});
+
+// Daftar di bilah simpannya ditulis di peramban, riwayatnya di server.
+it("yang belum disimpan disebut dengan kata yang sama seperti nanti di riwayatnya", () => {
+  const after: OwnerSettings = {
+    autonomy_level: "dampingi",
+    actions: { ...bundled.actions, apply_discount: "deny", create_document: "ask" },
+    discount: { auto_max_pct: 5, hard_max_pct: 25 },
+    order: { auto_max_idr: 100_000 },
+    refund: { auto_max_idr: 10_000 },
+    shipping: { ...bundled.shipping, cost_tolerance_idr: 1_000 },
+    approval: { ttl_minutes: 10 },
+    breaker: { agent_messages_per_conversation_per_hour: 1, discount_total_per_day_idr: 50_000, refunds_per_day: 1, bulk_recipients_per_day: 1, runs_per_day: 10 },
+  };
+  expect(changesOf(actions, bundled, after)).toEqual(changesBetween(bundled, after));
+  expect(changesOf(actions, bundled, after)).toHaveLength(14); // Semua yang bisa diubah, kecuali tujuh aksi lainnya.
+  expect(changesOf(actions, bundled, bundled)).toEqual([]);
+});
+
 describe("halamannya", () => {
   const view: MandateView = {
     version: 2,
@@ -176,6 +233,28 @@ describe("halamannya", () => {
 
   const slidersIn = (html: string) => [...html.matchAll(/aria-valuetext="([^"]+)"/g)].map(([, value]) => value);
 
+  it("Restu mengulangi aturannya dengan menyebut nama pemiliknya, dan kalimat tingkatnya ikut berganti", () => {
+    const shown = textOf(markupOf(MandateForm, { initial: view, ownerName: "Rina" }));
+    expect(shown).toContain("Kuulangi ya, Rina.");
+    expect(shown).toMatch(/Kukerjakan sendiri: membalas pelanggan , mencatat pesanan .* dan membuat kuitansi \./);
+    expect(shown).toMatch(/Tidak pernah: memberi diskon di atas 30% atau percaya foto bukti transfer \./);
+    expect(textOf(htmlOf({ autonomy_level: "dampingi" }))).toContain("Restu hanya membalas pelanggan sendiri. 1 dari 9 aksi bisa otomatis.");
+    expect(textOf(htmlOf({ autonomy_level: "pantau" }))).toMatch(/Tidak ada aksi yang otomatis\. .*Kukerjakan sendiri: tidak ada\./);
+  });
+
+  it("batas otomatis yang masih nol menjelaskan cara menaikkannya", () => {
+    const hint = "Geser penandanya ke kanan kalau Restu boleh memutuskan sendiri.";
+    expect(textOf(htmlOf())).toContain(`Semua refund minta restu. ${hint}`);
+    expect(textOf(htmlOf({ refund: { auto_max_idr: 10_000 } }))).not.toContain(hint);
+    expect(textOf(htmlOf({ autonomy_level: "dampingi" }))).not.toContain(hint); // Penandanya tidak ada.
+  });
+
+  it("sekring yang batasnya di bawah pemakaiannya disebut sudah terlewati", () => {
+    const at = (runs_per_day: number) => textOf(htmlOf({ breaker: { ...bundled.breaker, runs_per_day } }));
+    expect(at(10)).toContain("Hari ini: 12 kali. Sudah melewati batas ini.");
+    expect(at(20)).not.toContain("Sudah melewati batas ini.");
+  });
+
   it("tiap sekring punya batas yang bisa digeser dan pemakaiannya", () => {
     expect(slidersIn(htmlOf()).slice(-5)).toEqual(["30 pesan", "Rp500.000", "5 kali", "100 pesan", "500 kali"]);
     const shown = textOf(htmlOf());
@@ -184,8 +263,35 @@ describe("halamannya", () => {
 
   it("penggeser batas otomatis hanya ada selama batas itu berpengaruh", () => {
     const limitsIn = (html: string) => slidersIn(html).slice(0, -5);
-    expect(limitsIn(htmlOf())).toEqual(["10%", "30%", "Rp2.000.000", "Rp5.000", "Rp0", "30 menit"]);
-    expect(limitsIn(htmlOf({ autonomy_level: "pantau" }))).toEqual(["30%", "30 menit"]);
-    expect(limitsIn(htmlOf({ actions: { ...bundled.actions, apply_discount: "deny" } }))).toEqual(["Rp2.000.000", "Rp5.000", "Rp0", "30 menit"]);
+    // Sesudah mistar diskon selalu ada contoh Dimas, yang tidak mengubah batas apa pun.
+    expect(limitsIn(htmlOf())).toEqual(["10%", "30%", "20 persen, minta restumu", "Rp2.000.000", "Rp5.000", "Rp0", "30 menit"]);
+    expect(limitsIn(htmlOf({ autonomy_level: "pantau" }))).toEqual(["30%", "20 persen, minta restumu", "30 menit"]);
+    expect(limitsIn(htmlOf({ actions: { ...bundled.actions, apply_discount: "deny" } }))).toEqual(["20 persen, ditolak", "Rp2.000.000", "Rp5.000", "Rp0", "30 menit"]);
+  });
+});
+
+it.each([
+  [{}, "Diskon 20% dari Dimas: minta restumu"],
+  [{ auto_max_pct: 20 }, "Diskon 20% dari Dimas: otomatis"],
+  [{ hard_max_pct: 19 }, "Diskon 20% dari Dimas: ditolak"],
+])("contoh Dimas mengikuti mistarnya: %j", (discount, answer) => {
+  const zones = zonesOf(rowOf("apply_discount"), { ...bundled, discount: { ...bundled.discount, ...discount } });
+  expect(textOf(markupOf(TryDiscount, { zones, max: 50 }))).toContain(answer);
+});
+
+describe("bilah simpan", () => {
+  const nothing = { current: null };
+  const barOf = (changes: string[], savedVersion: number | null = null) =>
+    textOf(markupOf(SaveBar, { changes, savedVersion, nextVersion: 3, isSending: false, problem: null, statusLine: nothing, saveButton: nothing, onDiscard: () => {}, onSave: () => {} }));
+
+  it("menyebut apa yang berubah, paling banyak dua, dan sisanya dihitung", () => {
+    expect(barOf(["Tingkat: Mandat jadi Dampingi"])).toMatch(/Belum berlaku sebelum disimpan\. Tingkat: Mandat jadi Dampingi\. Batalkan Simpan sebagai versi 3/);
+    expect(barOf(["Tingkat: Mandat jadi Dampingi", "Diskon otomatis: 10% jadi 5%", "Refund: Otomatis jadi Dilarang", "Buat dokumen: Otomatis jadi Dilarang"])).toMatch(/Diskon otomatis: 10% jadi 5%\. Dan 2 lagi\./);
+  });
+
+  it("sesudah disimpan menyebut versinya, dan kosong selama tidak ada apa-apa", () => {
+    expect(barOf([], 2)).toContain("Versi 2 tersimpan, berlaku mulai langkah Restu berikutnya.");
+    expect(barOf([], 2)).not.toContain("Batalkan");
+    expect(barOf([]).trim()).toBe("");
   });
 });

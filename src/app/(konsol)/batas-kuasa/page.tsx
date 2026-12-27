@@ -1,7 +1,9 @@
+import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { readMandate } from "@/agent/mandate/view";
 import { readTrust } from "@/agent/trust/view";
 import { listNotes, MAX_NOTES, NOTE_LENGTH } from "@/domain/notes/owner-notes";
+import { Page } from "@/ui/console/page";
 import { MandateForm } from "@/ui/mandate/mandate-form";
 import { OwnerNotes } from "@/ui/mandate/owner-notes";
 import { Trust } from "@/ui/mandate/trust";
@@ -16,8 +18,16 @@ export default async function MandatePage() {
   const { store, content } = opened;
   const { mandate, trust, notes } = content;
   return (
-    <main id="isi" tabIndex={-1} className="@container mx-auto w-full max-w-6xl px-5 pt-3 outline-none lg:px-8">
-      <MandateForm initial={mandate}>
+    <Page
+      title="Batas Kuasa"
+      note="Kamu yang menentukan sampai mana Restu boleh bekerja sendiri."
+      action={
+        <p className="flex items-center gap-2 font-bold">
+          <CircleCheck size={20} strokeWidth={2} aria-hidden /> Versi {mandate.version} sedang berlaku
+        </p>
+      }
+    >
+      <MandateForm initial={mandate} ownerName={store.ownerName}>
         {/* FEATURE_TRUST mematikan keduanya sekaligus. */}
         {trust && (
           <>
@@ -26,6 +36,6 @@ export default async function MandatePage() {
           </>
         )}
       </MandateForm>
-    </main>
+    </Page>
   );
 }

@@ -1,25 +1,27 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MandateView, OwnerSettings } from "@/agent/mandate/view";
-import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 import { ActionRow } from "./action-row";
+import { changesOf } from "./changes";
+import { DecisionTime } from "./decision-time";
 import { Fuses } from "./fuses";
 import { History } from "./history";
-import { LevelPicker } from "./level-picker";
+import { LevelKnob } from "./level-knob";
 import { LockedRules } from "./locked-rules";
-import { Slider } from "./slider";
-import { controlOf } from "./zones";
+import { RestuSays } from "./restu-says";
+import { SaveBar } from "./save-bar";
+import { controlOf, isRanged } from "./zones";
 
 const UNSAVED = "Perubahanmu belum disimpan. Simpan atau batalkan dulu.";
-const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-m px-4 font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
+
+type Props = { initial: MandateView; ownerName?: string; children?: ReactNode };
 
 // Batas Kuasa (PRD §7.5 S8). Perubahan baru berlaku sesudah disimpan, dan tiap simpanan menjadi versi baru.
 // children: bagian yang tidak ikut disimpan bersama batasnya.
-export function MandateForm({ initial, children }: { initial: MandateView; children?: ReactNode }) {
+export function MandateForm({ initial, ownerName, children }: Props) {
   const [saved, setSaved] = useState(initial);
   const [settings, setSettings] = useState(initial.settings);
   const [openedVersion] = useState(initial.version);
@@ -74,78 +76,76 @@ export function MandateForm({ initial, children }: { initial: MandateView; child
     router.refresh(); // Halaman ini disimpan browser. Tanpa ini, tombol Kembali membuka versi yang lama.
   }
 
-  const isSaved = saved.version > openedVersion;
-  const status = isChanged ? "Belum berlaku sebelum disimpan." : isSaved ? `Versi ${saved.version} tersimpan, berlaku mulai langkah Restu berikutnya.` : "";
-  const isToldAutomatically = saved.actions.some((row) => row.name === "send_customer_message" && controlOf(row, settings) === "auto");
+  const { actions } = saved;
+  const [discount, ...amounts] = actions.filter(({ name }) => isRanged(name));
+  const others = actions.filter(({ name }) => !isRanged(name));
+  const isToldAutomatically = actions.some((row) => row.name === "send_customer_message" && controlOf(row, settings) === "auto");
+  const sheetOf = (rows: typeof actions) => (
+    <ul className="@container bg-kertas px-5 shadow-kertas @3xl:px-7">
+      {rows.map((row) => (
+        <li key={row.name} className="border-garis py-6 not-first:border-t-[1.5px]">
+          <ActionRow row={row} settings={settings} onChange={change} />
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <>
-      <Link href="/demo" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-        Kembali ke Panggung Demo
-      </Link>
-      <h1 className="mt-4 text-2xl font-bold md:text-3xl">Batas Kuasa</h1>
-      <p className="mt-2 max-w-2xl text-lg text-tinta-2">Kamu yang menentukan apa yang boleh dikerjakan Restu sendiri, apa yang harus ia tanyakan dulu, dan apa yang dilarang.</p>
-
-      <div className="mt-8 grid grid-cols-1 gap-x-12 gap-y-12 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="grid min-w-0 grid-cols-1 gap-12">
-          <LevelPicker actions={saved.actions} settings={settings} onChange={(autonomy_level) => change({ ...settings, autonomy_level })} />
-
-          <section aria-labelledby="aksi">
-            <h2 id="aksi" className="text-xl font-bold">
-              Batas tiap aksi
-            </h2>
-            <ul className="mt-4">
-              {saved.actions.map((row) => (
-                <ActionRow key={row.name} row={row} settings={settings} saved={saved.settings} onChange={change} />
-              ))}
-            </ul>
-          </section>
-
-          <section aria-labelledby="waktu">
-            <h2 id="waktu" className="mb-2 text-xl font-bold">
-              Waktu untuk memutuskan
-            </h2>
-            <Slider
-              label="Kartu Restu berlaku"
-              value={settings.approval.ttl_minutes}
-              saved={saved.settings.approval.ttl_minutes}
-              min={1}
-              max={60}
-              step={1}
-              format={(minutes) => `${minutes} menit`}
-              onChange={(ttl_minutes) => change({ ...settings, approval: { ttl_minutes } })}
-            />
-            <p>Lewat dari itu, aksinya batal dengan aman{isToldAutomatically ? " dan pelanggan dikabari" : ""}.</p>
-          </section>
-
-          <Fuses settings={settings} saved={saved} onChange={change} />
+      <div className="mt-6 grid gap-x-11 gap-y-10 @3xl:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <h2 id="tingkat" className="mb-3 text-xl font-extrabold">
+            Seberapa bebas Restu bekerja
+          </h2>
+          {/* Keduanya ikut turun selama halamannya digulung. Di layar pendek tidak muat, jadi yang ikut hanya Restu. */}
+          <div className="@3xl:sticky @3xl:top-19 @3xl:[@media(max-height:50rem)]:contents">
+            <LevelKnob labelledBy="tingkat" actions={actions} settings={settings} onChange={(autonomy_level) => change({ ...settings, autonomy_level })} />
+            <div className="mt-5 @3xl:[@media(max-height:50rem)]:sticky @3xl:[@media(max-height:50rem)]:top-19">
+              <RestuSays actions={actions} settings={settings} saved={saved.settings} ownerName={ownerName} />
+            </div>
+          </div>
         </div>
-        <div className="grid min-w-0 grid-cols-1 content-start gap-12">
-          <LockedRules />
+        <div className="grid min-w-0 content-start gap-10">
+          <section aria-labelledby="uang">
+            <h2 id="uang" className="mb-3 text-xl font-extrabold">
+              Soal uang
+            </h2>
+            <div className="grid gap-6">
+              {discount && sheetOf([discount])}
+              {sheetOf(amounts)}
+            </div>
+          </section>
+          <section aria-labelledby="pekerjaan">
+            <h2 id="pekerjaan" className="mb-3 text-xl font-extrabold">
+              Pekerjaan lainnya
+            </h2>
+            {sheetOf(others)}
+          </section>
+          <DecisionTime minutes={settings.approval.ttl_minutes} isToldAutomatically={isToldAutomatically} onChange={(ttl_minutes) => change({ ...settings, approval: { ttl_minutes } })} />
+        </div>
+      </div>
+
+      <div className="mt-12 grid grid-cols-1 gap-y-12">
+        <Fuses settings={settings} saved={saved} onChange={change} />
+        <LockedRules />
+        {/* Yang pertama, catatannya, setinggi kedua bagian di sebelahnya. */}
+        <div className="grid grid-cols-1 items-start gap-x-11 gap-y-10 @3xl:grid-cols-2 @3xl:[&>:first-child:not(:last-child)]:row-span-2 [&>:only-child]:col-span-full">
           {children}
           <History versions={saved.history} />
         </div>
       </div>
 
-      {/* Muncul begitu ada yang diubah. Tempat kalimatnya selalu ada, supaya pembaca layar membacakan isinya. */}
-      <div className={`sticky bottom-(--dasar-lekat) z-10 -mx-5 mt-12 px-5 ${status ? "border-t border-garis-kuat bg-meja py-3" : ""}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <p ref={statusLine} tabIndex={-1} role="status" className="grow font-semibold max-sm:basis-full">
-            {status}
-          </p>
-          {isChanged && (
-            <>
-              <button type="button" onClick={discard} className={`${BUTTON} border border-garis-kuat bg-kertas hover:bg-air max-sm:grow`}>
-                Batalkan
-              </button>
-              <button ref={saveButton} type="button" aria-disabled={isSending} onClick={save} className={`${BUTTON} bg-tinta text-kertas max-sm:grow`}>
-                {isSending ? "Menyimpan…" : `Simpan sebagai versi ${saved.version + 1}`}
-              </button>
-            </>
-          )}
-        </div>
-        <Problem text={problem} />
-      </div>
+      <SaveBar
+        changes={isChanged ? changesOf(actions, saved.settings, settings) : []}
+        savedVersion={saved.version > openedVersion ? saved.version : null}
+        nextVersion={saved.version + 1}
+        isSending={isSending}
+        problem={problem}
+        statusLine={statusLine}
+        saveButton={saveButton}
+        onDiscard={discard}
+        onSave={save}
+      />
     </>
   );
 }
