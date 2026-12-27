@@ -167,11 +167,16 @@ async function pickStep(page: Page, button: string) {
 const fillStep = (page: Page, number: number) => pickStep(page, `Isi teksnya untuk langkah ${number}`);
 const send = (page: Page) => page.getByRole("button", { name: "Kirim", exact: true }).click();
 
-// Satu panel di Panggung. Di ponsel hanya satu yang tampil, jadi tabnya ditekan dulu.
+// Satu panel di Panggung. Di ponsel hanya satu yang tampil, jadi tabnya ditekan dulu. Diulang sampai terbuka, karena tekanan
+// yang datang sebelum halamannya siap tidak didengar siapa pun.
 async function panel(page: Page, name: keyof typeof PANELS) {
   const tab = page.getByRole("group", { name: "Pilih panel" }).getByRole("button", { name });
-  if (await tab.isVisible()) await tab.click();
-  return page.getByRole("region", { name: PANELS[name] });
+  const region = page.getByRole("region", { name: PANELS[name] });
+  await expect(async () => {
+    if (await tab.isVisible()) await tab.click();
+    await expect(region).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  return region;
 }
 
 // Yang dipakai memutuskan utuh di layar tanpa menggulung, juga di layar yang pendek.
