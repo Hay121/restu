@@ -7,7 +7,7 @@ import type { GuideStep } from "@/domain/demo/scenarios";
 import { Unbroken } from "@/ui/unbroken";
 import { GuideList } from "./guide-list";
 import { calledAs } from "./speech";
-import type { GuideOffer, Phase } from "./use-guide";
+import type { GuideOffer, Obstacle, Phase } from "./use-guide";
 
 type Props = {
   steps: GuideStep[];
@@ -15,7 +15,7 @@ type Props = {
   offer: GuideOffer;
   isPresenting?: boolean;
   isShared?: boolean;
-  obstacle?: string | null; // Yang harus dibereskan dulu sebelum langkahnya bisa jalan.
+  obstacle?: Obstacle | null; // Yang harus dibereskan dulu sebelum langkahnya bisa jalan.
   live?: string | null; // Yang sedang dikerjakan Restu. Untuk layar sempit, karena Jejaknya sedang tidak terlihat.
   ownerName?: string; // Wajah untuk langkah yang dikerjakan sebagai pemilik.
 };
@@ -29,6 +29,8 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
   const count = steps.filter(({ number }) => done.includes(number)).length;
   const progress = `${count} dari ${steps.length} langkah selesai`;
   const isRunning = phase === "arriving" || phase === "working" || phase === "waiting";
+  const first = isPicked && !isRunning ? steps.find(({ number }) => number === obstacle?.first) : undefined;
+  const offered = first ?? (!isPicked || phase === "idle" ? step : undefined);
 
   return (
     <section aria-label="Panduan tiga menit" className="@container flex min-h-16 min-w-0 flex-wrap items-stretch bg-kertas shadow-kertas max-lg:order-last max-lg:basis-full lg:min-h-[4.125rem] lg:flex-1">
@@ -78,7 +80,10 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
                       </span>
                     </>
                   ) : !isRunning && obstacle ? (
-                    obstacle
+                    <>
+                      {obstacle.text}
+                      {first && <span className="max-sm:sr-only"> Kerjakan langkah {first.number} dulu.</span>}
+                    </>
                   ) : (
                     sentenceOf(step, phase)
                   )}
@@ -109,9 +114,9 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
             <span className="sr-only">Buka</span> Uji Batas
           </Link>
         )}
-        {step && (!isPicked || phase === "idle") && (
-          <button type="button" onClick={() => pick(step)} className="tombol tombol-kecil shrink-0">
-            {isPicked ? "Coba lagi" : "Coba"} <span className="sr-only">langkah {step.number}</span>
+        {offered && (
+          <button type="button" onClick={() => pick(offered)} className="tombol tombol-kecil shrink-0">
+            {isPicked && !first ? "Coba lagi" : "Coba"} <span className={first ? "" : "sr-only"}>langkah {offered.number}</span>
           </button>
         )}
       </div>

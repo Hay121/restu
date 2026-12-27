@@ -208,11 +208,21 @@ describe("bilah Panduan", () => {
   });
 
   it("yang menghalangi langkahnya disebut lebih dulu daripada petunjuknya", () => {
-    const { html, press } = openScreen(Guide, { steps: GUIDE, done: [], onPick: vi.fn(), obstacle: "Restu masih dijeda. Tekan “Nyalakan lagi” dulu." });
+    const { html, press } = openScreen(Guide, { steps: GUIDE, done: [], onPick: vi.fn(), obstacle: { text: "Restu masih dijeda. Tekan “Nyalakan lagi” dulu." } });
     const shown = () => textOf(html().split("<dialog")[0] ?? "");
     expect(shown()).toContain("Kirim teksnya sebagai Sari.");
     press("langkah 1");
     expect(shown()).toMatch(/1\. Pesanan biasa\. Restu masih dijeda\. Tekan “Nyalakan lagi” dulu\. $/);
+  });
+
+  it("yang butuh langkah lain dulu langsung menawarkan langkah itu", () => {
+    const props: Props = { steps: GUIDE, done: [], onPick: vi.fn(), obstacle: { text: "Belum ada tagihan Sari.", first: 1 } };
+    const { html, press } = openScreen(Guide, props);
+    const shown = () => textOf(html().split("<dialog")[0] ?? "");
+    press("untuk langkah 3");
+    expect(shown()).toMatch(/3\. Bayar sampai kurir\. Belum ada tagihan Sari\. Kerjakan langkah 1 dulu\. Coba langkah 1 $/);
+    press("Coba");
+    expect(props.onPick).toHaveBeenLastCalledWith(GUIDE[0]);
   });
 
   // Restu baru mulai beberapa detik sesudah pesannya masuk. Jeda yang ditekan sebelum itu tidak menghentikan apa pun.
@@ -333,7 +343,8 @@ describe("yang menghalangi langkahnya", () => {
   const [chat] = GUIDE;
   const mission = GUIDE.find(({ customer }) => !customer);
   const proof = GUIDE.find(({ hasProof }) => hasProof);
-  const obstacle = (...[stage, step, customerName]: Partial<Parameters<typeof obstacleOf>>) => obstacleOf(stage ?? calmStage, step, customerName ?? "Sari Wulandari", false);
+  const met = (...[stage, step, customerName]: Partial<Parameters<typeof obstacleOf>>) => obstacleOf(stage ?? calmStage, step, customerName ?? "Sari Wulandari", false);
+  const obstacle = (...args: Parameters<typeof met>) => met(...args)?.text ?? null;
   const held = { ...calmStage, conversation: { id: "c1", isBlocked: false, isTakenOver: true, unanswered: [], openTask: null } };
   const paused = { ...calmStage, agent: { ...calmStage.agent, isPaused: true } };
 
@@ -357,7 +368,7 @@ describe("yang menghalangi langkahnya", () => {
   it("membayar butuh pesanan dari langkah 1, dan yang baru dibayar tidak dianggap terlambat", () => {
     const pay = GUIDE.find(({ text }) => !text);
     const having = (...statuses: StageView["orders"][number]["status"][]) => ({ ...calmStage, orders: statuses.map((status) => ({ status }) as StageView["orders"][number]) });
-    for (const stage of [having(), having("delivered"), having("draft")]) expect(obstacle(stage, pay)).toBe("Belum ada tagihan Sari. Kerjakan langkah 1 dulu.");
+    for (const stage of [having(), having("delivered"), having("draft")]) expect(met(stage, pay)).toEqual({ text: "Belum ada tagihan Sari.", first: 1 });
     for (const status of ["awaiting_payment", "paid", "processing"] as const) expect(obstacle(having("delivered", status), pay), status).toBeNull();
     expect(obstacle(having(), chat)).toBeNull();
   });
