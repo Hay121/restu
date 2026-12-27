@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { SiteFooter } from "@/ui/site-footer";
+import { InkFilter } from "@/ui/stamp/ink-filter";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
@@ -15,10 +16,13 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Restu", locale: "id_ID", type: "website" },
 };
 
+export const viewport: Viewport = { themeColor: "#63baab", viewportFit: "cover" }; // Bilah peramban ponsel sewarna mejanya.
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id" className={`${jakarta.variable} ${jetbrains.variable}`}>
       <body className="flex min-h-dvh flex-col">
+        <InkFilter />
         {children}
         <SiteFooter />
       </body>

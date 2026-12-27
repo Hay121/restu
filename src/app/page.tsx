@@ -5,7 +5,7 @@ import { DemoVideo } from "@/ui/demo-video";
 import { JudgeCodeForm } from "@/ui/judge-code-form";
 import { LandingCaption } from "@/ui/landing-caption";
 import { Logo } from "@/ui/logo";
-import { StampMark } from "@/ui/stamp-mark";
+import { StampMark } from "@/ui/stamp/stamp-mark";
 import { StartDemoButton } from "@/ui/start-demo-button";
 
 export default function HomePage() {
@@ -72,7 +72,7 @@ function Room({ title, text, children }: { title: string; text: string; children
 // Tiga contoh di bawah memakai rasa visual tiga ruang di PRD §7.1: chat pelanggan, meja pemilik, dan Jejak.
 function CustomerChat() {
   return (
-    <div className="flex grow flex-col gap-3 rounded-l border border-garis bg-permukaan p-4">
+    <div className="flex grow flex-col gap-3 rounded-l border border-garis bg-kertas p-4">
       <p className="mr-8 self-start rounded-l rounded-bl-none bg-manual-lembut px-4 py-2">
         Kak, Halimun 2 bungkus ya, kirim ke Tebet
       </p>
@@ -88,11 +88,11 @@ function CustomerChat() {
 
 function ApprovalSlip() {
   return (
-    <div className="relative grow rounded-m border border-garis bg-permukaan p-4 pb-20 shadow-kartu">
+    <div className="relative grow rounded-m border border-garis bg-kertas p-4 pb-20 shadow-kertas">
       <p className="text-lg font-semibold">Restu minta izin: beri diskon 20% untuk Dimas</p>
       <p className="mt-2 text-tinta-2">Harga barang turun dari Rp425.000 menjadi Rp340.000. Batas otomatismu 10%.</p>
       <div className="absolute right-4 -bottom-3">
-        <StampMark isApproved name="Rina" time="14.02 WIB" animation="later" />
+        <StampMark isApproved name="Rina" time="14.02" />
       </div>
     </div>
   );
@@ -106,10 +106,10 @@ function Trail() {
     ["14.02", "Balasan terkirim ke Dimas"],
   ];
   return (
-    <ol className="grow space-y-2 rounded-s bg-jejak-latar p-4 @max-3xs:p-2 font-mono text-sm text-jejak-teks">
+    <ol className="grow space-y-2 rounded-s bg-tinta p-4 @max-3xs:p-2 font-mono text-sm text-kertas">
       {steps.map(([time, text]) => (
         <li key={text} className="flex gap-3">
-          <span className="text-jejak-redup">{time}</span>
+          <span className="text-tinta-pudar">{time}</span>
           {text}
         </li>
       ))}
