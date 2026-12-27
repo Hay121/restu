@@ -64,14 +64,14 @@ export function RejectForm({ isAboutPrice, canSaveNote, reader, isSending, draft
           </span>
         </label>
       )}
-      <div ref={buttons} className="mt-3 flex scroll-mb-3 flex-wrap gap-2">
+      <div ref={buttons} className="mt-3 flex scroll-mb-3 flex-wrap gap-x-3 gap-y-2">
         <button
           aria-disabled={isSending}
-          className="min-h-11 grow cursor-pointer rounded-m bg-tolak px-4 py-2 font-semibold text-permukaan aria-disabled:cursor-default aria-disabled:opacity-60"
+          className="tombol tombol-tolak grow"
         >
           {isSending ? "Menyimpan keputusanmu…" : "Tolak permintaan ini"}
         </button>
-        <button type="button" onClick={cancel} className="min-h-11 grow cursor-pointer rounded-m border border-garis-kuat px-4 font-semibold hover:bg-manual-lembut">
+        <button type="button" onClick={cancel} className="tombol tombol-polos grow">
           Batal
         </button>
       </div>

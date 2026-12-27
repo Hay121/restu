@@ -2,7 +2,7 @@
 
 import { useId, type SubmitEvent } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
-import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardProps } from "./card-frame";
+import { CardFrame, Reason, readerOf, type CardProps } from "./card-frame";
 import { QuickText } from "./quick-text";
 import { useAction } from "@/ui/use-action";
 import { forgetDraft, useDraft } from "@/ui/use-draft";
@@ -26,11 +26,11 @@ export function QuestionCard({ onDecide, ...frame }: CardProps) {
   }
 
   const actions = (
-    <div className="flex flex-wrap gap-2">
-      <button form={formId} aria-disabled={isSending} className={`${MAIN_BUTTON} grow`}>
+    <div className="flex flex-wrap gap-x-3 gap-y-2">
+      <button form={formId} aria-disabled={isSending} className="tombol min-h-14 grow-5 px-4 text-lg">
         {isSending ? "Menyimpan jawabanmu…" : card.button}
       </button>
-      <button type="button" onClick={() => decide({ kind: "reject" })} className={PLAIN_BUTTON}>
+      <button type="button" onClick={() => decide({ kind: "reject" })} className="tombol tombol-polos min-h-14 grow px-4">
         Lewati
       </button>
     </div>
@@ -39,7 +39,7 @@ export function QuestionCard({ onDecide, ...frame }: CardProps) {
   return (
     <CardFrame {...frame} badge="Perlu jawaban" problem={problem} actions={actions}>
       <Reason title="Alasan Restu" text={reason} />
-      <form id={formId} onSubmit={handleSubmit} className="mt-3">
+      <form id={formId} onSubmit={handleSubmit} className="mt-4">
         <QuickText
           label="Jawabanmu"
           hint={`${readerOf(frame.approval)} Harga tetap dari katalog.`}

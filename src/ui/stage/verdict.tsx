@@ -48,10 +48,11 @@ function nextOf(approval: Decided): string {
 // Yang dicap hanya izin yang benar-benar diputuskan pemilik, bukan pertanyaan atau kartu yang tidak sempat diputuskan.
 export const isStamped = (approval: Decided) => !approval.isQuestion && ["approved", "edited_approved", "rejected"].includes(approval.status);
 
-export const Verdict = (approval: Decided) => (
-  <div className="text-sm text-tinta-2">
+// isLarge: di kartu yang baru diputuskan, akibatnya yang perlu terbaca dulu.
+export const Verdict = ({ isLarge = false, ...approval }: Decided & { isLarge?: boolean }) => (
+  <div className={isLarge ? "" : "text-sm text-tinta-2"}>
     {approval.change && <p className="mt-1">{approval.isQuestion ? `Jawabanmu: ${approval.change}` : `Kamu mengubahnya jadi ${approval.change}.`}</p>}
     {approval.note && <p className="mt-1">Alasanmu: {approval.note}</p>}
-    <p className="mt-1">{approval.outcome?.text ?? nextOf(approval)}</p>
+    <p className={`mt-1 ${isLarge ? "text-lg leading-snug font-bold" : ""}`}>{approval.outcome?.text ?? nextOf(approval)}</p>
   </div>
 );

@@ -1,42 +1,43 @@
 "use client";
 
 import { useId } from "react";
-import type { ApprovalForm } from "@/db/schema";
+import type { ApprovalForm, DiscountForm } from "@/db/schema";
 import { formatRupiah } from "@/lib/money";
+import { Ruler, type Zone } from "@/ui/ruler";
 
 export type NumberForm = Extract<ApprovalForm, { value: number }>;
-type Props = { form: NumberForm; value: number; onChange: (value: number) => void };
+type Props<Form = NumberForm> = { form: Form; value: number; onChange: (value: number) => void };
 
 export const isWithinLimit = ({ max }: NumberForm, value: number) => value >= 1 && value <= max;
 
 // Isian yang boleh diubah pemilik sebelum menyetujui. Batasnya diperiksa lagi di server.
-export const EditField = (props: Props) => (props.form.field === "percent" ? <Percent {...props} /> : <Amount {...props} />);
+export const EditField = ({ form, ...props }: Props) => (form.field === "percent" ? <Percent form={form} {...props} /> : <Amount form={form} {...props} />);
 
-const LABEL = "mt-3 block text-sm font-semibold";
-
-// scroll-mb: tombol yang menempel di dasar kartu tidak boleh menutupi isiannya.
-const Percent = ({ form, value, onChange }: Props) => (
-  <label className={LABEL}>
-    Diskon {value}%
-    <input
-      type="range"
-      autoFocus
-      min={1}
-      max={form.max}
-      value={value}
-      aria-valuetext={`${value} persen`}
-      onChange={(event) => onChange(event.target.valueAsNumber)}
-      className="mt-1 block min-h-11 w-full scroll-mb-44 cursor-pointer accent-tinta"
+// Mistarnya tergeletak melintang di atas notanya, jadi sedikit lebih lebar daripada kertasnya.
+function Percent({ form: { autoMax = 0, max }, value, onChange }: Props<DiscountForm>) {
+  const zones: Zone[] = [
+    ...(autoMax > 0 ? [{ control: "auto" as const, from: 0, upTo: Math.min(autoMax, max) }] : []),
+    ...(autoMax < max ? [{ control: "ask" as const, from: autoMax, upTo: max }] : []),
+  ];
+  return (
+    <Ruler
+      zones={zones}
+      max={max}
+      step={1}
+      scale={(percent) => `${percent}%`}
+      upper={{ label: "Diskon", value, text: `${value}%`, spokenText: `${value} persen`, min: 1, isFocused: true, onChange }}
+      className="-mx-7 mt-5 mb-3 motion-safe:animate-taruh @max-3xs:-mx-4"
     />
-  </label>
-);
+  );
+}
 
 // Yang diketik hanya angkanya; titik ribuannya terbaca di label dan di tombol, supaya kursornya tidak melompat.
+// scroll-mb: tombol yang menempel di dasar kartu tidak boleh menutupi isiannya.
 function Amount({ form, value, onChange }: Props) {
   const id = useId();
   return (
     <>
-      <label className={LABEL}>
+      <label className="mt-4 block text-sm font-bold">
         Dikembalikan {formatRupiah(value)}
         <input
           type="text"
@@ -48,10 +49,10 @@ function Amount({ form, value, onChange }: Props) {
           aria-invalid={!isWithinLimit(form, value)}
           aria-describedby={id}
           onChange={(event) => onChange(Number(event.target.value.replaceAll(/\D/g, "")))}
-          className="mt-1 block min-h-11 w-full scroll-mb-52 rounded-m border border-garis-kuat bg-permukaan px-3 font-normal"
+          className="isian mt-1.5 block min-h-13 w-full scroll-mb-52 text-xl font-bold tabular-nums"
         />
       </label>
-      <p id={id} className="mt-1 text-xs text-tinta-2">
+      <p id={id} className="mt-1 text-sm text-tinta-2">
         Paling banyak {formatRupiah(form.max)}.
       </p>
     </>

@@ -1,12 +1,14 @@
 "use client";
 
+import { Stamp } from "lucide-react";
 import { useState } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { ApprovalForm, BulkMessage, Recipient } from "@/db/schema";
 import { formatField } from "@/lib/money";
+import { Avatar } from "@/ui/avatar";
 import { useAction } from "@/ui/use-action";
 import { forgetDraft, useDraft } from "@/ui/use-draft";
-import { CardFrame, MAIN_BUTTON, PLAIN_BUTTON, Reason, readerOf, type CardProps } from "./card-frame";
+import { CardFrame, Reason, readerOf, type CardProps } from "./card-frame";
 import { RejectForm } from "./reject-form";
 
 type MessagesForm = Extract<ApprovalForm, { field: "messages" }>;
@@ -57,12 +59,13 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
       }}
     />
   ) : (
-    <div className="flex flex-wrap gap-2">
-      <button type="button" aria-disabled={isSending} onClick={approve} className={`${MAIN_BUTTON} w-full`}>
+    <div className="flex flex-wrap gap-x-3 gap-y-2">
+      <button type="button" aria-disabled={isSending} onClick={approve} className="tombol tombol-setuju min-h-14 grow-5 px-4 text-lg">
+        <Stamp size={22} strokeWidth={2} className={isSending ? "motion-safe:animate-bounce" : ""} aria-hidden />
         {isSending ? "Menyimpan keputusanmu…" : `${card.button} ${formatField(form.field, kept)}`}
       </button>
       {/* Fokus kembali ke sini hanya sesudah penolakannya diurungkan, bukan saat kartunya baru muncul. */}
-      <button type="button" autoFocus={hasTurnedBack} onClick={() => setRejecting(true)} className={PLAIN_BUTTON}>
+      <button type="button" autoFocus={hasTurnedBack} onClick={() => setRejecting(true)} className="tombol tombol-polos min-h-14 grow">
         Tolak semuanya
       </button>
     </div>
@@ -70,7 +73,7 @@ export function BulkCard({ form, onDecide, ...frame }: CardProps & { form: Messa
 
   return (
     <CardFrame {...frame} badge="Perlu restu" problem={problem} actions={actions}>
-      <ul className="mt-3 grid gap-3">
+      <ul className="mt-3 grid border-t-[1.5px] border-garis">
         {items.map((item) => {
           const recipient = recipientOf(form, item);
           return recipient && <MessageItem key={item.order_code} item={item} recipient={recipient} onChange={(next) => change(item.order_code, next)} />;
@@ -98,8 +101,8 @@ function MessageItem({ item, recipient: { customerName, orderCode, about, lastCo
 
   if (item.isDropped) {
     return (
-      <li className="flex flex-wrap items-center justify-between gap-x-3 rounded-m border border-dashed border-garis-kuat px-3 py-1 text-sm">
-        <span>{customerName} tidak dikirimi.</span>
+      <li className="flex flex-wrap items-center justify-between gap-x-3 border-b-[1.5px] border-garis py-1.5 text-sm">
+        <span className="text-tinta-2">{customerName} tidak dikirimi.</span>
         <button type="button" autoFocus={isPressed} onClick={() => drop(false)} className={SMALL_BUTTON}>
           Kirimi lagi
         </button>
@@ -107,10 +110,15 @@ function MessageItem({ item, recipient: { customerName, orderCode, about, lastCo
     );
   }
   return (
-    <li className="rounded-m border border-garis px-3 pt-3">
-      <h4 className="font-semibold">{customerName}</h4>
-      <p className="text-sm text-tinta-2">{about}</p>
-      {lastContact && <p className="text-sm font-semibold text-tunggu">{lastContact}</p>}
+    <li className="border-b-[1.5px] border-garis pt-3">
+      <div className="flex items-center gap-3">
+        <Avatar name={customerName} />
+        <div className="min-w-0">
+          <h4 className="leading-snug font-bold">{customerName}</h4>
+          <p className="text-sm text-tinta-2">{about}</p>
+          {lastContact && <p className="text-sm font-semibold text-tunggu">{lastContact}</p>}
+        </div>
+      </div>
       {isEditing ? (
         <textarea
           aria-label={`Pesan untuk ${customerName}`}
@@ -119,12 +127,12 @@ function MessageItem({ item, recipient: { customerName, orderCode, about, lastCo
           maxLength={600}
           value={item.text}
           onChange={(event) => onChange({ text: event.target.value })}
-          className="mt-2 block w-full scroll-mb-44 resize-none rounded-m border border-garis-kuat bg-permukaan px-3 py-2 text-sm"
+          className="isian mt-2.5 block w-full scroll-mb-44 resize-none text-sm"
         />
       ) : (
-        <p className="mt-2 rounded-m bg-agen-lembut px-3 py-2 text-sm wrap-anywhere whitespace-pre-line">{item.text}</p>
+        <p className="mt-2.5 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm wrap-anywhere whitespace-pre-line">{item.text}</p>
       )}
-      {item.payment_link && <p className="mt-1 text-xs text-tinta-2">Tautan bayar {orderCode} ditempelkan di akhir pesan.</p>}
+      {item.payment_link && <p className="mt-1 text-sm text-tinta-2">Tautan bayar {orderCode} ditempelkan di akhir pesan.</p>}
       <div className="flex flex-wrap gap-x-4">
         <button type="button" aria-label={`${isEditing ? "Selesai menyunting" : "Sunting"} pesan untuk ${customerName}`} onClick={() => setEditing(!isEditing)} className={SMALL_BUTTON}>
           {isEditing ? "Selesai menyunting" : "Sunting"}
@@ -138,4 +146,4 @@ function MessageItem({ item, recipient: { customerName, orderCode, about, lastCo
 }
 
 // scroll-mb: yang difokus lewat Tab tidak bersembunyi di balik tombol yang menempel di dasar kartu.
-const SMALL_BUTTON = "min-h-11 scroll-mb-44 cursor-pointer text-sm font-semibold underline underline-offset-4";
+const SMALL_BUTTON = "min-h-11 scroll-mb-44 cursor-pointer text-sm font-bold underline decoration-[1.5px] underline-offset-4";

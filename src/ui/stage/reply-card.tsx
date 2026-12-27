@@ -1,7 +1,8 @@
 "use client";
 
-import { User } from "lucide-react";
+import { SendHorizontal, User } from "lucide-react";
 import { useId, type SubmitEvent } from "react";
+import { Avatar } from "@/ui/avatar";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 import { openTaskNote } from "./sentences";
@@ -13,18 +14,25 @@ type FormProps = { label: string; text: string; onText: (text: string) => void; 
 // Balasan pemilik sendiri, selama percakapannya ia ambil alih (PRD §7.5, S4).
 type CardProps = Omit<FormProps, "label"> & { customerName: string; unanswered: string[]; openTask: string | null };
 export const ReplyCard = ({ customerName, unanswered, openTask, ...form }: CardProps) => (
-  <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu @max-3xs:p-2">
-    <h3 className="flex items-center gap-2 font-semibold text-manual">
-      <User size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
+  <div className="shadow-kertas">
+    <h3 className="flex min-h-11 items-center gap-2 bg-manual px-5 py-1.5 font-extrabold text-kertas @max-3xs:px-3">
+      <User size={19} strokeWidth={2.1} className="shrink-0" aria-hidden />
       {unanswered.length > 0 ? `${customerName} menunggu balasanmu` : `Kamu yang melayani ${customerName}`}
     </h3>
-    {unanswered.slice(-QUOTES_SHOWN).map((message, index) => (
-      <p key={index} className="mt-1 line-clamp-4 text-sm wrap-anywhere">
-        “{message}”
-      </p>
-    ))}
-    {openTask && <p className="mt-1 text-sm">{openTaskNote(openTask, true)}</p>}
-    <div className="mt-3">
+    <div className="bg-kertas px-5 pt-4 pb-4 @max-3xs:px-3">
+      {unanswered.length > 0 && (
+        <div className="mb-3 flex items-start gap-2.5">
+          <Avatar name={customerName} size="s" />
+          <div className="grid min-w-0 gap-1.5">
+            {unanswered.slice(-QUOTES_SHOWN).map((message, index) => (
+              <p key={index} className="line-clamp-4 w-fit rounded-m rounded-tl-none bg-air px-3 py-2 text-sm wrap-anywhere">
+                “{message}”
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
+      {openTask && <p className="mb-3 text-sm">{openTaskNote(openTask, true)}</p>}
       <ReplyForm label="Balasanmu" {...form} />
     </div>
   </div>
@@ -42,7 +50,7 @@ export function ReplyForm({ label, text, onText, onReply }: FormProps) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <label htmlFor={id} className="block text-sm font-semibold">
+      <label htmlFor={id} className="block text-sm font-bold">
         {label}
       </label>
       <textarea
@@ -60,11 +68,11 @@ export function ReplyForm({ label, text, onText, onReply }: FormProps) {
           event.preventDefault();
           event.currentTarget.form?.requestSubmit();
         }}
-        className="mt-1 w-full resize-none rounded-m border border-garis-kuat bg-permukaan px-3 py-2"
+        className="isian mt-1.5 block w-full resize-none"
       />
       <Problem text={problem} />
-      <button aria-disabled={isSending} className="mt-1 min-h-11 w-full cursor-pointer rounded-m bg-tinta px-4 font-semibold text-kertas aria-disabled:cursor-default aria-disabled:opacity-60">
-        {isSending ? "Mengirim balasanmu…" : "Kirim balasan"}
+      <button aria-disabled={isSending} className="tombol mt-2.5 w-full">
+        <SendHorizontal size={19} strokeWidth={2} aria-hidden /> {isSending ? "Mengirim balasanmu…" : "Kirim balasan"}
       </button>
     </form>
   );

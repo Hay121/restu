@@ -15,7 +15,7 @@ export function QuickText({ label, hint, options, maxLength, value, isFocused = 
   const id = useId();
   return (
     <>
-      <label htmlFor={id} className="text-sm font-semibold">
+      <label htmlFor={id} className="text-sm font-bold">
         {label}
       </label>
       <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
@@ -25,7 +25,7 @@ export function QuickText({ label, hint, options, maxLength, value, isFocused = 
             type="button"
             autoFocus={isFocused && index === 0}
             onClick={() => onChange(text)}
-            className="min-h-11 cursor-pointer rounded-m border border-garis-kuat px-3 text-sm hover:bg-manual-lembut"
+            className={`min-h-11 cursor-pointer rounded-m border-[1.5px] px-3.5 text-sm font-bold ${text === value ? "border-tinta bg-tinta text-kertas" : "border-garis-kuat bg-kertas hover:bg-air"}`}
           >
             {text}
           </button>
@@ -39,9 +39,9 @@ export function QuickText({ label, hint, options, maxLength, value, isFocused = 
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-describedby={`${id}-petunjuk`}
-        className="mt-2 min-h-11 w-full scroll-mb-44 rounded-m border border-garis-kuat bg-permukaan px-3"
+        className="isian mt-2.5 w-full scroll-mb-44"
       />
-      <p id={`${id}-petunjuk`} className="mt-1 text-xs text-tinta-2">
+      <p id={`${id}-petunjuk`} className="mt-1 text-sm text-tinta-2">
         {hint}
       </p>
     </>
