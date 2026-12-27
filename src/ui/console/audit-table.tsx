@@ -58,7 +58,7 @@ export const AuditTable = ({ entries, caption, check = null }: Props) => (
 
 // Lipatan kertasnya: catatan hari lain dimulai di lembar berikutnya.
 const DayRow = ({ day, caption }: { day: string; caption?: string }) => (
-  <tr role="row" className="-mx-9 flex flex-wrap items-baseline justify-between gap-x-4 border-t-2 border-dashed border-arsip-garis bg-arsip px-9 pt-3 pb-2.5 first:border-t-0 first:pt-0">
+  <tr role="row" className="-mx-(--jarak-tepi) flex flex-wrap items-baseline justify-between gap-x-4 border-t-2 border-dashed border-arsip-garis bg-arsip px-(--jarak-tepi) pt-3 pb-2.5 first:border-t-0 first:pt-0">
     <th role="rowheader" scope="row" className="text-left text-base font-extrabold">
       {day}
     </th>

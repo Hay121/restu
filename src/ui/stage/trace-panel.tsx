@@ -37,7 +37,7 @@ export function TracePanel({ runs, activity, chat, isLoading }: Props) {
             {latest && <RunSheet key={latest.id} run={latest} isTechnical={isTechnical} delays={delays} pinned={isHeadTall ? "progress" : "head"} sheetRef={newest} headRef={head} />}
             {!latest && (isLoading ? <LoadingTrace /> : <BlankTrace isArriving={hasNewMessage} />)}
             {earlier.map((run) => (
-              <details key={run.id} className="group -mx-9 border-t-2 border-dashed border-arsip-garis px-9 py-1">
+              <details key={run.id} className="group -mx-(--jarak-tepi) border-t-2 border-dashed border-arsip-garis px-(--jarak-tepi) py-1">
                 <summary className="-mx-2 flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-2 text-sm font-semibold hover:bg-arsip-tua [&::-webkit-details-marker]:hidden">
                   <ChevronRight size={18} strokeWidth={2} className="shrink-0 group-open:rotate-90 motion-safe:transition-transform" aria-hidden />
                   <span className="line-clamp-3 min-w-0 grow wrap-anywhere">

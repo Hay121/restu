@@ -584,9 +584,10 @@
    tepinya (--tepi) juga tidak: tulisannya yang butuh tempat. */
 @utility kertas-sambung {
   --tepi: 28px;
+  --jarak-tepi: calc(var(--tepi) + 8px); /* Yang di dalamnya memakai ini bila harus selebar kertasnya. */
   position: relative;
   background-color: var(--color-arsip);
-  padding-inline: calc(var(--tepi) + 8px);
+  padding-inline: var(--jarak-tepi);
   &::before,
   &::after {
     content: "";
