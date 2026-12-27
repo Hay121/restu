@@ -7,7 +7,7 @@ import { RunSteps } from "./steps";
 type Props = {
   run: Trace;
   isTechnical: boolean;
-  delays: Record<string, number>;
+  delays?: Record<string, number>; // Hanya untuk run terbaru. Baris run lama tidak tercetak lagi saat lipatannya dibuka.
   // Yang diam selama langkahnya bergulung: seluruh kepalanya, atau hanya kemajuan rencananya. Kosong untuk run lama yang
   // dibuka dari lipatannya. Judulnya sudah tertulis di lipatan itu, jadi di sini tinggal untuk pembaca layar.
   pinned?: "head" | "progress";

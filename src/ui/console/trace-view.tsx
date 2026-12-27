@@ -14,7 +14,7 @@ import { TextLink } from "./link";
 // selama langkahnya digulir.
 export function TraceView({ trace }: { trace: OpenedTrace }) {
   const [isTechnical, setTechnical] = useState(false);
-  const delays = usePrinting(trace.events.map((event) => event.id));
+  const delays = usePrinting([trace]);
   const { plan, status, conversationId, customerName } = trace;
   return (
     <section aria-label="Jejak" className="mt-2">

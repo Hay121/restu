@@ -25,7 +25,7 @@ export function TracePanel({ runs, activity, chat, isLoading }: Props) {
   const [latest, ...earlier] = runs;
   const hasNewMessage = isArriving({ runs, activity, chat });
   const { panel, newest, head, isBehind, isHeadTall, goToNewest } = useFollowedPanel(latest);
-  const delays = usePrinting(runs.flatMap((run) => run.events.map((event) => event.id)), isLoading);
+  const delays = usePrinting(runs, isLoading);
   return (
     <section aria-label="Jejak" className="flex h-full min-h-0 flex-col">
       <TraceHead isTechnical={isTechnical} onTechnical={setTechnical} />
@@ -45,7 +45,7 @@ export function TracePanel({ runs, activity, chat, isLoading }: Props) {
                   </span>
                   {run.status === "waiting_approval" && <Hourglass size={24} strokeWidth={2} className="shrink-0 rounded-s bg-tunggu-isi p-1" aria-hidden />}
                 </summary>
-                <RunSheet run={run} isTechnical={isTechnical} delays={delays} />
+                <RunSheet run={run} isTechnical={isTechnical} />
               </details>
             ))}
           </Printout>

@@ -2,12 +2,13 @@ import type { Trace } from "@/agent/trace/read";
 import { TypingDots } from "@/ui/typing-dots";
 import { lookOf } from "./look";
 import { StepLine } from "./step";
+import { lineKey } from "./use-printing";
 
-type Props = Pick<Trace, "events" | "status" | "finishedAt" | "summary"> & { isTechnical: boolean; delays?: Record<string, number> }; // delays: jeda baris yang baru tercetak, menurut id-nya.
+type Props = Pick<Trace, "id" | "events" | "status" | "finishedAt" | "summary"> & { isTechnical: boolean; delays?: Record<string, number> }; // delays: dari usePrinting.
 
 // Yang dikerjakan agen, berurutan, lalu hasilnya. Langkah berturut-turut di bawah kendali yang sama cukup disebut kendalinya
 // sekali. Pembaruan rencana hanya tampil di tampilan teknis, karena daftar centangnya sudah menceritakannya.
-export function RunSteps({ events, status, finishedAt, summary, isTechnical, delays = {} }: Props) {
+export function RunSteps({ id, events, status, finishedAt, summary, isTechnical, delays = {} }: Props) {
   const [opening, ...rest] = events; // Catatan pembukanya sudah ditulis sebagai pemicu di kepala Jejak.
   const lines = (opening?.kind === "note" ? rest : events).filter((event) => event.id !== "hasil" && (isTechnical || event.kind === "note" || event.name !== "update_plan"));
   const looks = lines.map((line) => (line.kind === "tool" ? lookOf(line) : undefined));
@@ -25,7 +26,7 @@ export function RunSteps({ events, status, finishedAt, summary, isTechnical, del
               isStriped={index % 2 === 0}
               isRunOver={finishedAt !== null}
               isTechnical={isTechnical}
-              delayMs={delays[line.id]}
+              delayMs={delays[lineKey(id, line.id)]}
             />
           ) : (
             <li key={line.id} className="mx-2 my-3 flex items-center gap-3 text-sm font-semibold text-arsip-teks before:grow before:border-t before:border-dashed before:border-arsip-teks after:grow after:border-t after:border-dashed after:border-arsip-teks">
