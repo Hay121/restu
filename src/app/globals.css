@@ -249,6 +249,24 @@
   filter: drop-shadow(0 1px 0 rgb(12 42 38 / 0.22)) drop-shadow(2px 3px 3px rgb(12 42 38 / 0.16));
 }
 
+/* Kertas yang seluruhnya bisa disentuh, misalnya kartu barang: terangkat sedikit saat ditunjuk. */
+@utility bisa-diangkat {
+  transition:
+    translate 150ms ease-out,
+    box-shadow 150ms ease-out;
+  &:hover {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-angkat);
+  }
+  &:active {
+    translate: 0 0;
+    box-shadow: var(--shadow-kertas);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    translate: none !important;
+  }
+}
+
 /* Isian di atas kertas. */
 @utility isian {
   min-height: 2.75rem;
