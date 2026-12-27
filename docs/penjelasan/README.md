@@ -38,6 +38,6 @@ Dua istilah dipakai di semua halaman:
 | Pekerjaan agen | [Pembayaran masuk sampai paket tiba](pengiriman.md), [Misi pemilik](misi.md), [Kuitansi, rekap, dan stok dari berkas](berkas.md), [Tindak lanjut](tindak-lanjut.md), [Evaluasi agen](evaluasi.md), [Uji Batas](uji-batas.md) |
 | Aturan toko | [Pesanan, ongkir, dan stok](pesanan-dan-stok.md), [Tagihan dan pembayaran](pembayaran.md), [Bukti transfer](bukti-transfer.md) |
 | Layanan luar | [Xendit dan Biteship](integrasi.md), [Restu lewat Telegram](telegram.md) |
-| Layar | [Halaman depan](halaman-depan.md), [Panggung Demo](panggung-demo.md), [Konsol pemilik](konsol.md) |
+| Layar | [Tampilan](tampilan.md), [Halaman depan](halaman-depan.md), [Panggung Demo](panggung-demo.md), [Konsol pemilik](konsol.md) |
 
 Gambaran seluruh sistem dalam dua diagram ada di [ARSITEKTUR.md](../ARSITEKTUR.md). Alasan di balik keputusan besar ada di [docs/adr](../adr/README.md).
