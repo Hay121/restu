@@ -1,9 +1,10 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import type { ApprovalForm, DiscountForm } from "@/db/schema";
 import { formatRupiah } from "@/lib/money";
 import { Ruler, type Zone } from "@/ui/ruler";
+import { keepWhole } from "./scroller";
 
 export type NumberForm = Extract<ApprovalForm, { value: number }>;
 type Props<Form = NumberForm> = { form: Form; value: number; onChange: (value: number) => void; onCancel: () => void };
@@ -11,7 +12,17 @@ type Props<Form = NumberForm> = { form: Form; value: number; onChange: (value: n
 export const isWithinLimit = ({ max }: NumberForm, value: number) => value >= 1 && value <= max;
 
 // Isian yang boleh diubah pemilik sebelum menyetujui. Batasnya diperiksa lagi di server.
-export const EditField = ({ form, ...props }: Props) => (form.field === "percent" ? <Percent form={form} {...props} /> : <Amount form={form} {...props} />);
+export function EditField({ form, ...props }: Props) {
+  const field = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    keepWhole(field.current);
+  }, []);
+  return (
+    <div ref={field} className="mb-3 motion-safe:animate-taruh">
+      {form.field === "percent" ? <Percent form={form} {...props} /> : <Amount form={form} {...props} />}
+    </div>
+  );
+}
 
 // Mistarnya tergeletak melintang di atas notanya, jadi sedikit lebih lebar daripada kertasnya. Saat difokus, total di atasnya
 // dan tombol setuju di bawahnya ikut tampak. Jumlah kedua scroll-m-nya harus muat di panel ponsel; kalau tidak, halaman di
@@ -22,7 +33,7 @@ function Percent({ form: { autoMax = 0, max }, value, onChange, onCancel }: Prop
     ...(autoMax < max ? [{ control: "ask" as const, from: autoMax, upTo: max }] : []),
   ];
   return (
-    <div className="mb-3 motion-safe:animate-taruh">
+    <>
       <Ruler
         zones={zones}
         max={max}
@@ -47,7 +58,7 @@ function Percent({ form: { autoMax = 0, max }, value, onChange, onCancel }: Prop
         </div>
         <Cancel onCancel={onCancel} />
       </div>
-    </div>
+    </>
   );
 }
 
@@ -71,7 +82,7 @@ export function quickPercents(max: number): number[] {
 function Amount({ form, value, onChange, onCancel }: Props) {
   const id = useId();
   return (
-    <div className="mb-3 motion-safe:animate-taruh">
+    <>
       <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
         <label htmlFor={id} className="font-bold">
           Jumlah yang dikembalikan
@@ -96,6 +107,6 @@ function Amount({ form, value, onChange, onCancel }: Props) {
         />
         <Cancel onCancel={onCancel} />
       </div>
-    </div>
+    </>
   );
 }

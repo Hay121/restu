@@ -21,7 +21,7 @@ type FormProps = {
 // Balasan pemilik sendiri, selama percakapannya ia ambil alih (PRD §7.5, S4).
 type CardProps = Omit<FormProps, "label" | "fieldRef" | "isInChat"> & { customerName: string; unanswered: string[]; openTask: string | null };
 export const ReplyCard = ({ customerName, unanswered, openTask, ...form }: CardProps) => (
-  <div className="shadow-kertas">
+  <div data-kartu className="shadow-kertas">
     <h3 className="flex min-h-11 items-center gap-2 bg-manual px-5 py-1.5 font-extrabold text-kertas @max-3xs:px-3">
       <User size={19} strokeWidth={2.1} className="shrink-0" aria-hidden />
       {unanswered.length > 0 ? `${customerName} menunggu balasanmu` : `Kamu yang melayani ${customerName}`}

@@ -13,6 +13,9 @@ export function eventsAfter({ id }: Decided, runs: Runs) {
   return undefined;
 }
 
+// Pelanggannya sudah dibalas sesudah keputusan itu.
+export const hasReplied = (approval: Decided, runs: Runs) => (eventsAfter(approval, runs) ?? []).some((event) => event.kind === "tool" && event.name === "send_customer_message" && event.state === "done");
+
 const ORDER_CODE = / (untuk )?[A-Z]{3}-\d{4}\b/g;
 
 // Kalimat langkah Restu sesudah keputusan itu, untuk ditulis di kartunya. Kode pesanannya dilepas, karena judul kartunya sudah

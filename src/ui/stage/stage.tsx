@@ -158,7 +158,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
     <>
       {/* Tepat satu layar, jadi semuanya terlihat dalam satu bingkai. Tinggi terkecilnya bertambah lebih cepat daripada
           hurufnya, supaya panelnya tetap kebagian tempat saat hurufnya dibesarkan. */}
-      <div ref={frame} className="flex h-dvh min-h-[calc(70rem-560px)] flex-col lg:max-h-240 lg:min-h-160">
+      <div ref={frame} className="flex h-dvh min-h-[calc(70rem-600px)] flex-col lg:max-h-240 lg:min-h-160">
         {children}
         <div className={`${WIDTH} flex min-h-0 flex-1 flex-col lg:pb-5`}>
           <div className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-2 pt-2 pb-2 max-lg:-mx-1.5 lg:flex-nowrap lg:gap-3 lg:pt-3 lg:pb-1.5">
@@ -180,8 +180,11 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
             onAnswer={(id) => {
               if (id) open(id);
               openTab("desk");
-              // Tombol yang ditekan hilang bersama bilahnya, jadi fokusnya pindah ke mejanya.
-              requestAnimationFrame(() => document.getElementById("meja-pemilik")?.focus({ preventScroll: true }));
+              // Tombol yang ditekan hilang bersama bilahnya, jadi fokusnya pindah ke kartunya, atau ke mejanya.
+              requestAnimationFrame(() => {
+                const desk = document.getElementById("meja-pemilik");
+                (desk?.querySelector<HTMLElement>("summary[data-kepala]") ?? desk)?.focus({ preventScroll: true });
+              });
             }}
           >
             {problem && <Problem text={problem} />}

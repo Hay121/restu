@@ -1,24 +1,28 @@
 import { useEffect, type RefObject } from "react";
+import { scrollerOf } from "./scroller";
 
 // Selama yang dilihat pengunjung ada di bawah bagian ini, isinya yang berganti panjang tidak ikut menggesernya. Peramban hanya
 // menjaga sebagian kasusnya, dan Safari tidak sama sekali.
-export function useSteady(panel: RefObject<HTMLElement | null>, above: RefObject<HTMLElement | null>) {
+export function useSteady(above: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const { current: board } = panel, { current: part } = above;
-    if (!board || !part) return;
-    const edge = () => part.getBoundingClientRect().bottom - board.getBoundingClientRect().top; // Batasnya dari puncak panel.
+    const { current: part } = above;
+    const desk = part?.closest("section");
+    if (!part || !desk) return;
+    const edge = () => part.getBoundingClientRect().bottom - scrollerOf(part).getBoundingClientRect().top; // Batasnya dari puncak panel.
     let kept: number | null = null;
     const remember = () => {
-      kept = board.scrollTop > 0 && edge() < board.clientHeight / 2 ? edge() : null;
+      const { scrollTop, clientHeight } = scrollerOf(part);
+      kept = scrollTop > 0 && edge() < clientHeight / 2 ? edge() : null;
     };
     const observer = new ResizeObserver(() => {
-      if (kept !== null) board.scrollTop += edge() - kept;
+      if (kept !== null) scrollerOf(part).scrollTop += edge() - kept;
     });
     observer.observe(part);
-    board.addEventListener("scroll", remember, { passive: true });
+    // capture: yang menggulung bisa mejanya sendiri atau bagian tengahnya, tergantung lebar layarnya.
+    desk.addEventListener("scroll", remember, { passive: true, capture: true });
     return () => {
       observer.disconnect();
-      board.removeEventListener("scroll", remember);
+      desk.removeEventListener("scroll", remember, { capture: true });
     };
-  }, [panel, above]);
+  }, [above]);
 }

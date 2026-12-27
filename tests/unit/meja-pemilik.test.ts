@@ -46,7 +46,7 @@ describe("hasil yang ditulis di kartu sesudah diputuskan", () => {
   });
 
   it("tampil di kartunya di meja", () => {
-    expect(showDesk({ approvals: [approved], runs: [run()] })).toMatch(/DIRESTUI .*Diskon 20% untuk KTH-1016 Mengirim pesan beserta tautan bayar /);
+    expect(showDesk({ approvals: [approved], runs: [run()] })).toMatch(/DIRESTUI .*Direstui\. Restu melanjutkan\. Mengirim pesan beserta tautan bayar /);
   });
 });
 

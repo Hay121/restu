@@ -44,15 +44,17 @@ function FoldingCard({ approval, isFirst, source, badge, problem, amount, action
     if (isFirst && frame.current) frame.current.open = true;
   }, [isFirst]);
   return (
-    <div className="relative isolate mr-2.5 mb-3 self-start">
+    <div data-kartu className="relative isolate mr-2.5 mb-3 self-start">
       <CarbonCopies />
       <details ref={frame} name="kartu-restu" open={isFirst} className="group shadow-kertas">
-        <summary className="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <summary data-kepala className="block cursor-pointer list-none [&::-webkit-details-marker]:hidden">
           <CardStrip {...approval} badge={badge} />
           <span className="block bg-kertas px-5 pt-1.5 pb-4 group-open:pb-0 @max-3xs:px-3">
             <h3 className="text-xl leading-snug font-bold">
               <Unbroken text={card.title} />
             </h3>
+            {/* Alasan bertanya ikut kepalanya, jadi tetap terbaca walau isinya tertutup kaki kartunya. */}
+            {badge === "Perlu restu" && <span className="mt-1 block text-sm leading-snug">{approval.policyReason}</span>}
             <span className="mt-1 inline-block text-sm font-bold underline decoration-[1.5px] underline-offset-4 group-open:hidden">Baca {customerName ? `permintaan ${customerName}` : "permintaannya"}</span>
           </span>
         </summary>
@@ -61,12 +63,7 @@ function FoldingCard({ approval, isFirst, source, badge, problem, amount, action
         <div className="@container relative bg-kertas px-5 pb-3 @max-3xs:px-3">
           <Quote {...approval} />
           {children}
-          {badge === "Perlu restu" && (
-            <>
-              <Reason title="Alasan Restu" text={approval.reason} />
-              <Reason title="Kenapa ditanyakan" text={approval.policyReason} />
-            </>
-          )}
+          {badge === "Perlu restu" && <Reason title="Alasan Restu" text={approval.reason} />}
           <ul className="mt-3 grid gap-1 border-t-[1.5px] border-garis pt-3 text-sm text-tinta-2">
             {card.evidence.map((line, index) => (
               <li key={index}>{line}</li>
@@ -83,7 +80,7 @@ function FoldingCard({ approval, isFirst, source, badge, problem, amount, action
             ditentukan layar yang memuat kartunya: dasar panel di Panggung Demo, navigasi bawah di konsol. Di layar yang pendek
             sekali ia tidak menempel, supaya isinya kebagian tempat. Bayangannya jatuh ke isi yang lewat di baliknya, tanda
             masih ada yang bisa dibaca. */}
-        <div className="@container sticky bottom-(--dasar-lekat) z-10 bg-kertas px-5 pt-3 pb-4 shadow-[0_-8px_8px_-6px_rgb(12_42_38/0.35)] @max-3xs:px-3 [@media(max-height:34rem)]:static">
+        <div data-kaki className="@container sticky bottom-(--dasar-lekat) z-10 bg-kertas px-5 pt-3 pb-4 shadow-[0_-8px_8px_-6px_rgb(12_42_38/0.35)] @max-3xs:px-3 [@media(max-height:34rem)]:static">
           {amount && <div className="mb-3 empty:hidden">{amount}</div>}
           <BeforeDeciding {...approval} problem={problem} />
           {actions}

@@ -30,9 +30,9 @@ export function StagePanels({ stage, panels, tab, onTab, countsFrom, caption, on
   const { agent, chat, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   return (
-    // Di ponsel setinggi layar, atau menyusut bila berbagi layar dengan kepala halamannya. Tinggi terkecilnya 400 px, dan
+    // Di ponsel setinggi layar, atau menyusut bila berbagi layar dengan kepala halamannya. Tinggi terkecilnya 370 px, dan
     // bertambah lebih cepat daripada hurufnya, supaya isi panelnya tetap kebagian tempat saat hurufnya dibesarkan.
-    <div className="@container flex h-dvh min-h-[calc(60rem-560px)] flex-col wrap-break-word max-lg:-mx-5 lg:h-auto lg:min-h-0 lg:flex-1">
+    <div className="@container flex h-dvh min-h-[calc(60rem-590px)] flex-col wrap-break-word max-lg:-mx-5 lg:h-auto lg:min-h-0 lg:flex-1">
       <div className="grid shrink-0 grid-cols-1 gap-2 pb-2 empty:hidden max-lg:px-3.5 lg:pt-1.5">
         {children}
         {agent.isPaused && caption === null && <PausedNote {...agent} />}

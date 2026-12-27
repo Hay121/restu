@@ -18,7 +18,8 @@ import { OrderCard } from "./order-card";
 import { PendingCard } from "./pending-card";
 import { ReplyCard } from "./reply-card";
 import { RestuSays } from "./restu-says";
-import { eventsAfter, resultsOf } from "./results";
+import { eventsAfter, hasReplied, resultsOf } from "./results";
+import { scrollerOf, useWholeCard } from "./scroller";
 import { newsworthy, speechOf } from "./speech";
 import { useSteady } from "./use-steady";
 
@@ -35,7 +36,7 @@ type Props = {
 };
 
 // Meja pemilik: yang harus ia putuskan di seluruh toko, lalu balasan, kabar, dan pesanan pelanggan yang sedang dibuka. Kotak
-// perintahnya tetap di dasar meja.
+// perintahnya tetap di dasar meja. Di ponsel seluruh mejanya yang menggulung, supaya layar yang pendek cukup untuk satu kartu.
 export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, isGuideDone = false, mission }: Props) {
   const { customerId, conversation, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
@@ -61,45 +62,50 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   const earlier = decided.filter((approval) => approval !== stamped);
   const isFresh = stamped !== undefined && stamped.id === freshId;
   const isStampFirst = isFresh || stamped?.customerId === null; // Capnya jatuh di tempat kartunya tadi, juga selama misinya berjalan.
-  const stampedCard = stamped && <DecidedCard key={stamped.id} approval={stamped} ownerName={ownerName} isFresh={isFresh} results={resultsOf(stamped, runs)} />;
-  // Kartu yang menunggu dan cap yang baru jatuh memakai seluruh mejanya bila layarnya ponsel atau laptop yang pendek.
+  const stampedCard = stamped && (
+    <DecidedCard key={stamped.id} approval={stamped} ownerName={ownerName} isFresh={isFresh} results={resultsOf(stamped, runs)} onOpenChat={hasReplied(stamped, runs) ? onOpenChat : undefined} />
+  );
+  // Kartu yang menunggu dan cap yang baru jatuh memakai seluruh mejanya: di laptop yang pendek kotak perintahnya hilang dulu, di
+  // ponsel ia menunggu di bawah pesanannya.
   const isDeciding = pending.length > 0 || (isFresh && (activity === "working" || activity === "stopping"));
+  const isBoxLast = pending.length > 0 || isFresh;
   async function decide(approvalId: string, decision: OwnerDecision) {
     const refusal = await act(`approvals/${approvalId}/decide`, { decision });
     if (refusal === null) setFreshId(approvalId);
     return refusal;
   }
 
-  const panel = useRef<HTMLDivElement>(null);
+  const aboveOrders = useRef<HTMLDivElement>(null);
+  useSteady(aboveOrders);
   const firstPendingId = pending[0]?.id;
-  useEffect(() => {
-    if (firstPendingId || isTakenOver || freshId) panel.current?.scrollTo({ top: 0 });
-  }, [firstPendingId, isTakenOver, freshId]);
+  // Kartu yang dicap punya id yang sama dengan yang tadi menunggu, jadi keduanya dibedakan.
+  useWholeCard(aboveOrders, firstPendingId || isTakenOver || freshId ? `${firstPendingId} ${isTakenOver} ${freshId}` : null);
 
   // Menunggu sampai pesanannya terbaca, dan hanya sekali: berpindah pelanggan sesudahnya tidak ikut menggeser panelnya.
   // Judulnya ke puncak panel, atau lebih jauh bila tombol alat demonya belum terlihat: itulah yang disuruh tekan Panduan. Yang
   // digulung hanya panel ini. scrollIntoView ikut menggulung halamannya.
   const ordersTitle = useRef<HTMLHeadingElement>(null);
-  const aboveOrders = useRef<HTMLDivElement>(null);
-  useSteady(panel, aboveOrders);
+  const missionBox = useRef<HTMLDivElement>(null);
   const shown = useRef(ordersWanted);
   useEffect(() => {
     if (ordersWanted === shown.current || isLoading) return;
     shown.current = ordersWanted;
-    const { current: title } = ordersTitle, { current: board } = panel;
-    if (!title || !board) return;
+    const { current: title } = ordersTitle;
+    if (!title) return;
     title.focus({ preventScroll: true });
-    const edge = board.getBoundingClientRect(), tools = title.nextElementSibling?.querySelector("[role=group]")?.getBoundingClientRect();
-    board.scrollBy({ top: Math.max(title.getBoundingClientRect().top - edge.top - 12, tools ? tools.bottom - edge.bottom + 12 : 0) });
+    const board = scrollerOf(title), edge = board.getBoundingClientRect();
+    const floor = Math.min(edge.bottom, missionBox.current?.getBoundingClientRect().top ?? edge.bottom); // Di ponsel kotaknya menempel di dasar.
+    const tools = title.nextElementSibling?.querySelector("[role=group]")?.getBoundingClientRect();
+    board.scrollBy({ top: Math.max(title.getBoundingClientRect().top - edge.top - 12, tools ? tools.bottom - floor + 12 : 0) });
   }, [ordersWanted, isLoading]);
 
   return (
-    <section aria-label="Meja pemilik" className="@container flex h-full flex-col">
+    <section aria-label="Meja pemilik" className="@container flex h-full flex-col max-lg:panel-gulung max-lg:overflow-x-hidden">
       <DeskHead key={customerId} conversation={conversation} customerName={customerName} act={act} />
       {/* Tombol kartunya menempel di dasar panel, jadi jarak bawah panelnya ikut ditutup. Jarak sampingnya untuk bayangan
           kertas dan garis fokus, yang terpotong di tepi panel. */}
-      <div ref={panel} id="meja-pemilik" className="panel-gulung min-h-0 flex-1 overflow-x-hidden px-3.5 pb-4 [--dasar-lekat:-1rem] lg:-mx-1.5 lg:px-1.5" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
-        <div ref={aboveOrders}>
+      <div id="meja-pemilik" className="px-3.5 pb-4 [--dasar-lekat:0px] lg:panel-gulung lg:-mx-1.5 lg:min-h-0 lg:flex-1 lg:overflow-x-hidden lg:px-1.5 lg:[--dasar-lekat:-1rem]" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
+        <div ref={aboveOrders} data-meja>
           <RestuSays {...speechOf({ stage, news, customerName, isLoading, freshId, isGuideDone })} stage={stage} run={run} customerName={customerName} isLoading={isLoading} isBrief={pending.length > 0 || isFresh} />
           <div className="grid grid-cols-1 gap-4">
             {pending.map((approval) => (
@@ -148,7 +154,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
           </ul>
         )}
       </div>
-      <div className={`shrink-0 pt-2 max-lg:px-3.5 max-lg:pb-2.5 ${isDeciding && mission.text === "" ? "max-lg:hidden [@media(max-height:46rem)]:hidden" : ""}`}>
+      <div ref={missionBox} className={`shrink-0 pt-2 max-lg:mt-auto max-lg:px-3.5 max-lg:pb-2.5 ${isBoxLast ? "" : "max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:bg-meja"} ${isDeciding && mission.text === "" ? "lg:[@media(max-height:46rem)]:hidden" : ""}`}>
         <MissionBox {...mission} isSlim isBusy={stage.isMissionActive} onSend={(text) => act("missions", { text })} />
       </div>
     </section>
