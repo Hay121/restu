@@ -1,29 +1,23 @@
 import type { MandateView } from "@/agent/mandate/view";
+import { Section } from "@/ui/console/page";
+import { Printout, PrintLine } from "@/ui/paper/printout";
 
-export function History({ versions }: { versions: MandateView["history"] }) {
-  return (
-    <section aria-labelledby="riwayat">
-      <h2 id="riwayat" className="text-xl font-bold">
-        Riwayat perubahan
-      </h2>
-      <ol className="mt-4">
+export const History = ({ versions }: { versions: MandateView["history"] }) => (
+  <Section title="Riwayat perubahan">
+    <Printout className="mt-6">
+      <ol>
         {versions.map(({ version, time, isByOwner, changes }) => (
-          <li key={version} className="border-t border-garis py-3">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="font-semibold">Versi {version}</span> <span className="text-sm text-tinta-2">{time}</span>
-            </p>
-            {isByOwner ? (
-              <ul className="mt-1 text-sm">
-                {changes.map((change) => (
-                  <li key={change}>{change}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-sm">Batas bawaan toko demo.</p>
-            )}
-          </li>
+          <PrintLine
+            key={version}
+            title={
+              <span className="flex flex-wrap justify-between gap-x-4">
+                <span>Versi {version}</span> <span className="font-medium text-arsip-teks">{time}</span>
+              </span>
+            }
+            detail={isByOwner ? changes.map((change) => <p key={change}>{change}</p>) : "Batas bawaan toko demo."}
+          />
         ))}
       </ol>
-    </section>
-  );
-}
+    </Printout>
+  </Section>
+);

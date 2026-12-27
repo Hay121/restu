@@ -9,22 +9,28 @@ const RULES = [
   ["Mengubah halaman ini atau menyetujui permintaannya sendiri", "Keduanya hanya bisa dilakukan lewat tombolmu."],
 ];
 
-// Invarian (PRD §5.5): ditegakkan kode dan tidak punya tombol, termasuk untuk pemilik.
+// Invarian (PRD §5.5): ditegakkan kode dan tidak punya tombol, termasuk untuk pemilik. Karena itu kertasnya di bawah
+// lembar kaca yang disekrup ke meja: terbaca, tetapi tidak bisa disentuh.
 export function LockedRules() {
   return (
-    <section aria-labelledby="terkunci">
-      <h2 id="terkunci" className="text-xl font-bold">
-        Selalu dilarang
-      </h2>
-      <p className="mt-1 text-tinta-2">Aturan ini terkunci untuk siapa pun, termasuk kamu.</p>
-      <ul className="mt-4">
+    <section aria-labelledby="terkunci" className="lembar-kaca relative isolate rounded-m px-9 py-9 @3xl:px-14 @3xl:py-11">
+      <span aria-hidden className="absolute inset-4 -z-10 -rotate-[0.35deg] bg-[#d6ebe6] shadow-kertas @3xl:inset-5" />
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="grow basis-40">
+          <h2 id="terkunci" className="text-xl font-extrabold">
+            Selalu dilarang
+          </h2>
+          <p>Aturan ini terkunci untuk siapa pun, termasuk kamu.</p>
+        </div>
+        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-tinta text-kertas">
+          <Lock size={24} strokeWidth={2} />
+        </span>
+      </div>
+      <ul className="mt-4 grid gap-x-10 gap-y-4 @3xl:grid-cols-2">
         {RULES.map(([title, text]) => (
-          <li key={title} className="flex gap-3 border-t border-garis py-3">
-            <Lock size={20} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0 text-tolak" />
-            <div>
-              <p className="font-semibold">{title}</p>
-              <p className="text-sm text-tinta-2">{text}</p>
-            </div>
+          <li key={title}>
+            <p className="font-bold">{title}</p>
+            <p className="text-sm text-tinta-2">{text}</p>
           </li>
         ))}
       </ul>
