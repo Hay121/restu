@@ -1,15 +1,18 @@
 # Halaman depan dan bukti versi
 
-Berkas: `src/app/page.tsx`, `src/app/opengraph-image.tsx`, `src/app/tertunda/page.tsx`, `src/lib/demo-video.ts`, `src/ui/`, `next.config.ts`. Tes: `halaman-depan`, `video-demo`, dan `gambar-pratinjau` di `tests/unit/`, dan `scripts/smoke.ts`.
+Berkas: `src/app/page.tsx`, `src/ui/landing/`, `src/app/opengraph-image.tsx`, `src/app/tertunda/page.tsx`, `src/lib/demo-video.ts`, `src/ui/`, `next.config.ts`. Tes: `halaman-depan`, `video-demo`, dan `gambar-pratinjau` di `tests/unit/`, dan `scripts/smoke.ts`.
 
 ## Apa
 
-Halaman depan menjelaskan Restu dan punya satu tombol, **Coba demo**. Tombol itu membuat toko untuk pengunjung, atau membuka lagi toko yang masih ia punya ([sesi-sandbox.md](sesi-sandbox.md)). Sesudah itu Panggung Demo terbuka ([panggung-demo.md](panggung-demo.md)).
+Halaman depan menjelaskan Restu lewat satu permintaan yang bisa dimainkan: Dimas minta diskon 20%. Pengunjung menggeser mistarnya, menekan **Setujui** atau **Tolak**, lalu melihat capnya, balasan di ponsel Dimas, dan baris barunya di Jejak. Semuanya berjalan di peramban tanpa memanggil server, dan totalnya dihitung `applyDiscount`, fungsi yang juga dipakai server untuk pesanan sungguhan.
 
-Kalau `DEMO_VIDEO_URL` diisi, di sampingnya ada sampul video demo. Pemutar YouTube baru dimuat sesudah sampulnya ditekan, jadi pengunjung lain tidak menunggu dan tidak menghubungi YouTube. Tanpa JavaScript, sampulnya tetap tautan biasa.
+Tombol **Coba demo** membuat toko untuk pengunjung, atau membuka lagi toko yang masih ia punya ([sesi-sandbox.md](sesi-sandbox.md)). Sesudah itu Panggung Demo terbuka ([panggung-demo.md](panggung-demo.md)).
+
+Kalau `DEMO_VIDEO_URL` diisi, di bawah mejanya ada sampul video demo. Pemutar YouTube baru dimuat sesudah sampulnya ditekan, jadi pengunjung lain tidak menunggu dan tidak menghubungi YouTube. Tanpa JavaScript, sampulnya tetap tautan biasa.
 
 ## Kenapa
 
+- Orang lebih cepat paham dengan memutuskan sendiri daripada membaca penjelasannya. Contohnya tidak memakai jatah AI.
 - Halaman depan dibuat statis saat *build*, jadi tetap tampil walau basis data mati.
 - Saat tautannya dibagikan di WhatsApp atau Telegram, yang tampil gambar pratinjau, bukan alamat telanjang. Gambarnya dibuat Next saat *build* dari `opengraph-image.tsx`, tanpa mengunduh fon.
 - *Footer* menampilkan *commit* dan waktu *build*. Panitia bisa mencocokkannya dengan repositori.
@@ -36,7 +39,7 @@ Jalankan `pnpm build`, `pnpm start`, lalu `pnpm smoke` di terminal lain. Uji asa
 
 ## Pertanyaan yang mungkin diajukan juri
 
-- **Bagaimana kami tahu ini bukan data tempelan?** Di Panggung Demo, umur pesanan dihitung dari saat tokomu dibuat, dan kode tokonya berbeda untuk tiap pengunjung. Mengubah satu baris di basis data mengubah isinya. Tiga contoh di halaman depan memang ditulis tetap di kode.
+- **Bagaimana kami tahu ini bukan data tempelan?** Di Panggung Demo, umur pesanan dihitung dari saat tokomu dibuat, dan kode tokonya berbeda untuk tiap pengunjung. Mengubah satu baris di basis data mengubah isinya. Contoh di halaman depan memang ditulis tetap, di `src/ui/landing/story.ts`. Tes `halaman-depan` memastikan pesan, harga, modal, dan batasnya sama dengan toko demo.
 - **Apakah semua janji di halaman depan sudah jalan?** Ya, dengan pembayaran dan kurir simulasi. Uji asap mencoba di aplikasi yang berjalan: agen membalas, membuat tagihan, dan berhenti di Kartu Restu untuk diskon besar. Pemesanan kurir dan pengembalian uang diuji di `tests/integration/kurir.test.ts` dan `refund.test.ts`. Xendit dan Biteship yang asli belum pernah dicoba.
 - **Kenapa video dari Google Drive tidak diputar di halaman?** Cara menyematkannya tidak ada di dokumentasi resmi Google, dan sebagian orang melaporkan sematannya ditolak. Tautannya dibuka di Drive.
 - **Apa arti lencana di *footer*?** Keadaan layanan saat ini, dari [`/api/health`](status-layanan.md). Lencananya bertanya sesudah halaman tampil, jadi halaman depan tidak menunggunya.
