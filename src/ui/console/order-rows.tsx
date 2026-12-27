@@ -23,7 +23,7 @@ export const OrderRows = ({ orders, now }: { orders: OrderRow[]; now: Date }) =>
             <span className="self-end text-lg leading-snug font-extrabold tracking-[-0.02em] whitespace-nowrap [grid-area:total] @min-[19rem]:text-right">{formatRupiah(totalIdr)}</span>
             <span className="self-start text-sm text-pretty text-tinta-2 [grid-area:isi] @min-[19rem]:line-clamp-2">{goods}</span>
             <span className="mt-1 flex flex-wrap items-center gap-x-2 [grid-area:status] @2xl:block">
-              <OrderStatusLabel status={status} /> <span className="text-sm text-tinta-2 @2xl:block">{formatAge(createdAt, now)}</span>
+              <OrderStatusLabel status={status} /> <span className="text-sm text-tinta-2 @2xl:block">{`dipesan ${formatAge(createdAt, now)}`}</span>
             </span>
           </ConsoleLink>
         </li>

@@ -7,6 +7,7 @@ import { DeliveryNote } from "@/ui/console/delivery-note";
 import { ConsoleLink } from "@/ui/console/link";
 import { OrderJourney } from "@/ui/console/order-journey";
 import { OrderNote } from "@/ui/console/order-note";
+import { PACKING } from "@/ui/console/order-groups";
 import { stepsOf, TASKS } from "@/ui/console/order-steps";
 import { OrderTimeline } from "@/ui/console/order-timeline";
 import { Page, Section } from "@/ui/console/page";
@@ -25,6 +26,16 @@ export default async function OrderPage({ params }: PageProps<"/pesanan/[kode]">
   if (!order) notFound();
   const { code, status, customer, conversationId, timeline, followUp } = order;
   const task = TASKS[status];
+  const note = (
+    <section key="nota" className="@4xl:col-start-1 @4xl:row-span-2 @4xl:row-start-1">
+      <OrderNote order={order} storeName={store.name} />
+    </section>
+  );
+  const delivery = (
+    <Section key="pengiriman" title="Pengiriman">
+      <DeliveryNote order={order} />
+    </Section>
+  );
   return (
     <Page
       title={code}
@@ -44,18 +55,12 @@ export default async function OrderPage({ params }: PageProps<"/pesanan/[kode]">
     >
       <OrderJourney steps={stepsOf(order)} now={now} />
       {task && <p className="mt-6 text-lg font-bold">{task}</p>}
-      <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-8 @4xl:grid-cols-[1.1fr_1fr] @4xl:items-start">
-        <section>
-          <OrderNote order={order} storeName={store.name} />
-        </section>
-        <div className="grid min-w-0 grid-cols-1 gap-8">
-          <Section title="Pengiriman">
-            <DeliveryNote order={order} />
-          </Section>
-          <Section title="Perjalanan pesanan">
-            <OrderTimeline events={timeline} followUp={followUp} />
-          </Section>
-        </div>
+      {/* Selama barangnya harus dikemas, yang dicari pemilik di ponsel alamatnya. Di laptop keduanya berdampingan. */}
+      <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-8 @4xl:grid-cols-[1.1fr_1fr] @4xl:grid-rows-[auto_1fr] @4xl:items-start">
+        {PACKING.statuses.includes(status) ? [delivery, note] : [note, delivery]}
+        <Section title="Perjalanan pesanan">
+          <OrderTimeline events={timeline} followUp={followUp} />
+        </Section>
       </div>
     </Page>
   );

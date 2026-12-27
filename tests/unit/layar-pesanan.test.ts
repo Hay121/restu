@@ -193,13 +193,13 @@ describe("bagian daftar pesanan", () => {
   it("yang perlu dikemas tampil dari yang paling lama menunggu, dengan isi dan tautannya", () => {
     const html = section(PACKING, [row({ code: "KTH-9", status: "processing", goods: "1 Keripik Talas 150 g, 2 Cold Brew 1 liter" }), row({ code: "KTH-8" }), row({ code: "KTH-7", status: "shipped" })]);
     expect(html).toMatch(/href="\/pesanan\/KTH-8".*href="\/pesanan\/KTH-9"/);
-    expect(textOf(html)).toMatch(/Perlu dikemas .*2 Cold Brew 1 liter Lunas baru saja KTH-8 .*1 Keripik Talas 150 g 2 Cold Brew 1 liter Disiapkan baru saja KTH-9/);
+    expect(textOf(html)).toMatch(/Perlu dikemas .*2 Cold Brew 1 liter Lunas dipesan baru saja KTH-8 .*1 Keripik Talas 150 g 2 Cold Brew 1 liter Disiapkan dipesan baru saja KTH-9/);
     expect(html).not.toContain("KTH-7");
   });
 
   it("yang belum dibayar menjumlahkan tagihannya saja, dan bisa langsung minta ditagihkan", () => {
     const shown = textOf(section(UNPAID, [row({ status: "awaiting_payment" }), row({ code: "KTH-2", status: "awaiting_payment", totalIdr: 41_000 }), row({ code: "KTH-3", status: "draft", totalIdr: 900_000 })]));
-    expect(shown).toMatch(/Minta Restu menagih .*Rp141\.000 ditunggu dari 2 pesanan\./);
+    expect(shown).toMatch(/Minta Restu menagih .*Rp141\.000 ditunggu dari 2 pesanan\. 1 lagi masih draf, belum ditagih\./);
     expect(shown).toContain("KTH-3");
     expect(textOf(section(UNPAID, [row({ status: "draft" })]))).not.toMatch(/menagih|ditunggu/);
   });
@@ -220,5 +220,5 @@ describe("bagian daftar pesanan", () => {
 it("baris daftar menuju rinciannya, dengan isi dan statusnya", () => {
   const html = markupOf(OrderRows, { orders: [{ code: "KTH-1016", status: "awaiting_payment", totalIdr: 350_000, createdAt: new Date("2026-12-23T07:02:00Z"), customerName: "Dimas Aryo", goods: "5 Kopi Halimun 200 gr" }], now: at });
   expect(html).toContain('href="/pesanan/KTH-1016"');
-  for (const text of ["KTH-1016", "Dimas Aryo", "5 Kopi Halimun 200 gr", "Rp350.000", "Belum dibayar", "48 jam lalu"]) expect(textOf(html)).toContain(text);
+  for (const text of ["KTH-1016", "Dimas Aryo", "5 Kopi Halimun 200 gr", "Rp350.000", "Belum dibayar dipesan 48 jam lalu"]) expect(textOf(html)).toContain(text);
 });

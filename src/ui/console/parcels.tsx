@@ -42,7 +42,7 @@ function Parcel({ code, status, customerName, goods, createdAt, now }: OrderRow 
             {items.length > LISTED && <span>dan {items.length - LISTED} barang lain</span>}
           </span>
           <span className="mt-auto flex flex-wrap items-center gap-x-2 border-t-[1.5px] border-tinta/20 pt-2">
-            <OrderStatusLabel status={status} /> <span className="text-sm">{formatAge(createdAt, now)}</span>
+            <OrderStatusLabel status={status} /> <span className="text-sm">{`dipesan ${formatAge(createdAt, now)}`}</span>
           </span>
           <span className="text-sm">{code}</span>
         </span>

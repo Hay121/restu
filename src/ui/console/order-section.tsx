@@ -24,7 +24,8 @@ type Props = {
 export function OrderSection({ group, orders, total, isAlone, now, storeSlug, billingCommand }: Props) {
   const all = orders.filter(({ status }) => group.statuses.includes(status));
   const shown = group === FINISHED && !isAlone ? all.slice(0, FINISHED_SHOWN) : all;
-  const bills = all.filter(({ status }) => status === "awaiting_payment"); // Draf belum ditagih, jadi tidak ikut.
+  const bills = all.filter(({ status }) => status === "awaiting_payment");
+  const drafts = all.filter(({ status }) => status === "draft").length; // Belum ditagih, jadi tidak ikut dijumlahkan.
   return (
     <Section
       title={group.title}
@@ -40,6 +41,7 @@ export function OrderSection({ group, orders, total, isAlone, now, storeSlug, bi
       {bills.length > 0 && (
         <p>
           <strong className="font-extrabold">{formatRupiah(bills.reduce((sum, { totalIdr }) => sum + totalIdr, 0))}</strong> ditunggu dari {bills.length} pesanan.
+          {drafts > 0 && ` ${drafts} lagi masih draf, belum ditagih.`}
         </p>
       )}
       {group === PACKING ? <Parcels orders={shown.toReversed()} now={now} /> : <OrderRows orders={shown} now={now} />}
