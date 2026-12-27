@@ -152,7 +152,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
         ) : (
           <ul className="mt-2.5 grid grid-cols-1 gap-4">
             {orders.map((order) => (
-              <OrderCard key={order.code} order={order} act={act} />
+              <OrderCard key={order.code} order={order} isWorking={activity === "working"} act={act} />
             ))}
           </ul>
         )}

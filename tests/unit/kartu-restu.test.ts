@@ -338,7 +338,7 @@ describe("kurir dan alat demo di kartu pesanan", () => {
   it("tombolnya hanya untuk kejadian yang bisa terjadi berikutnya", () => {
     expect(show([], withOrder({ demoSteps: ["pay"] }))).toContain("Pelanggan membayar");
     const moving = show([], withOrder({ demoSteps: ["in_transit", "cancelled"] }));
-    for (const text of ["Kurir membawa paketnya", "Kurir batal"]) expect(moving).toContain(text);
+    for (const text of ["Paketnya diantar", "Kurir batal"]) expect(moving).toContain(text);
     expect(moving).not.toContain("Paketnya sampai");
     expect(show([], withOrder({}))).not.toContain("Alat demo");
   });

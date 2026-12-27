@@ -195,6 +195,25 @@
       transform: scale(1.16);
     }
   }
+  /* Skuternya berangkat dari tahap sebelumnya, sampai di rumah, lalu pulang ke tempatnya sebagai tahap yang sudah lewat. */
+  --animate-tiba: tiba 900ms cubic-bezier(0.5, 0, 0.3, 1);
+  @keyframes tiba {
+    0% {
+      visibility: visible;
+      transform: translateX(-100%);
+    }
+    78% {
+      visibility: visible;
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      visibility: visible;
+      opacity: 0;
+    }
+  }
+  --animate-pulang: cap 300ms 900ms backwards;
+
   /* Sobekan "Perlu restu" lepas begitu notanya diputuskan. */
   --animate-lepas: lepas 560ms cubic-bezier(0.4, 0, 0.8, 0.6) forwards;
   @keyframes lepas {

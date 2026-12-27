@@ -14,12 +14,15 @@ const FINISHED: Order["status"][] = ["delivered", "cancelled", "refunded"];
 
 // Satu pesanan sebagai nota kecil. Yang masih berjalan terbuka dengan tahapannya, yang sudah selesai terlipat jadi satu baris.
 // Yang selesai selagi dilihat tetap terbuka, supaya akhir ceritanya terbaca. Yang uangnya belum sampai juga tidak dilipat.
-export function OrderCard({ order, act }: { order: Order; act: Act }) {
+export function OrderCard({ order, isWorking, act }: { order: Order; isWorking: boolean; act: Act }) {
   const { code, status, demoSteps, refund } = order;
   const note = useRef<HTMLDivElement>(null);
   const isClosed = FINISHED.includes(status) && demoSteps.length === 0 && (!refund || refund.status === "succeeded");
-  const [wasClosed] = useState(isClosed);
-  if (wasClosed && isClosed) return <FoldedOrder {...order} />;
+  const [first] = useState({ status, isClosed });
+  // Sekali tampil, kotak alatnya tidak pergi lagi. Isinya yang berganti, jadi yang sedang dilihat tidak melompat.
+  const [hasTools, setHasTools] = useState(false);
+  if (demoSteps.length > 0 && !hasTools) setHasTools(true);
+  if (first.isClosed && isClosed) return <FoldedOrder {...order} />;
 
   // Tombol yang baru ditekan bisa hilang bersama fokusnya.
   const keepFocus = () => requestAnimationFrame(() => document.activeElement === document.body && note.current?.focus({ preventScroll: true }));
@@ -30,10 +33,11 @@ export function OrderCard({ order, act }: { order: Order; act: Act }) {
           <span className="font-extrabold">{code}</span>
           <OrderStatusLabel status={status} />
         </p>
-        <OrderPath status={status} />
-        <Contents {...order} />
+        <Contents {...order}>
+          <OrderPath status={status} isArriving={status === "delivered" && first.status !== "delivered"} />
+        </Contents>
       </div>
-      {demoSteps.length > 0 && <DemoTools code={code} steps={demoSteps} act={act} onPlayed={keepFocus} />}
+      {(hasTools || demoSteps.length > 0) && <DemoTools code={code} status={status} steps={demoSteps} isWorking={isWorking} act={act} onPlayed={keepFocus} />}
     </li>
   );
 }
@@ -61,7 +65,8 @@ const FoldedOrder = (order: Order) => (
   </li>
 );
 
-const Contents = ({ items, discountPct, discountIdr, shippingCostIdr, totalIdr, refund, delivery, shipment, payUrl, followUpAt }: Order) => (
+// children: jalan pesanannya, tepat di atas kurirnya dan alat demonya.
+const Contents = ({ items, discountPct, discountIdr, shippingCostIdr, totalIdr, refund, delivery, shipment, payUrl, followUpAt, children }: Order & { children?: ReactNode }) => (
   <>
     <dl className="mt-3 grid grid-cols-1 gap-1.5 border-t-[1.5px] border-garis pt-3">
       {items.map(({ name, qty, note, totalIdr: lineTotal }, index) => (
@@ -81,6 +86,7 @@ const Contents = ({ items, discountPct, discountIdr, shippingCostIdr, totalIdr, 
         <Line amountIdr={-refund.amountIdr}>{`${REFUND[refund.status]}: ${refund.goods}`}</Line>
       </dl>
     )}
+    {children}
     {shipment && (
       <p className="mt-2 text-sm">
         {`Kurir ${shipment.courier}${isStandIn(shipment) ? " (simulasi)" : ""}, resi `}
