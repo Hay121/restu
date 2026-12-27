@@ -31,7 +31,7 @@ export function Ruler({ zones, max, step, scale, upper, lower, className = "" }:
   return (
     <div className={`relative touch-pan-y select-none [--lebar-jari:3.25rem] ${upper ? "pt-9" : ""} ${lower ? "pb-9" : ""} ${className}`}>
       <div aria-hidden className="relative h-14 rounded-s bg-[#fff] bayang-kertas">
-        <Zones zones={zones} max={max} />
+        <Zones zones={zones} max={max} isCentred={lower !== undefined} />
         <Scale max={max} step={step} scale={scale} />
       </div>
       {upper && <Marker {...upper} max={max} step={step} isShared={lower !== undefined} side="upper" />}
@@ -41,11 +41,12 @@ export function Ruler({ zones, max, step, scale, upper, lower, className = "" }:
 }
 
 // Ketiga warnanya selalu dirender, supaya batasnya bergeser halus. Mistarnya setengah lebar penanda lebih panjang dari
-// garis ukurnya di tiap ujung, jadi wilayah pertama dan terakhir ikut dipanjangkan.
-function Zones({ zones, max }: Pick<Props, "zones" | "max">) {
+// garis ukurnya di tiap ujung, jadi wilayah pertama dan terakhir ikut dipanjangkan. isCentred: penandanya dua, jadi nama
+// wilayahnya di tengah dan ikonnya mengalah bila sempit, supaya tidak tertutup.
+function Zones({ zones, max, isCentred }: Pick<Props, "zones" | "max"> & { isCentred: boolean }) {
   const last = zones.at(-1)?.control;
   return (
-    <div className="flex h-[26px] overflow-hidden rounded-t-s text-xs font-bold">
+    <div className="flex h-6.5 overflow-hidden rounded-t-s text-xs font-bold">
       {ORDER.map((control) => {
         const zone = zones.find((other) => other.control === control);
         const part = zone ? (Math.min(zone.upTo ?? max, max) - Math.min(zone.from, max)) / max : 0;
@@ -58,8 +59,9 @@ function Zones({ zones, max }: Pick<Props, "zones" | "max">) {
             className={`@container shrink-0 grow-0 overflow-hidden motion-safe:transition-[flex-basis] motion-safe:duration-200 motion-safe:ease-out ${fill}`}
           >
             {/* Labelnya hanya tampil bila muat utuh. */}
-            <p className={`hidden h-full items-center gap-1.5 px-3 whitespace-nowrap @min-[1.75rem]:flex ${control === "auto" ? "" : "justify-end"}`}>
-              <Icon size={15} strokeWidth={2} /> <span className="hidden @min-[6.5rem]:inline">{label}</span>
+            <p className={`hidden h-full items-center gap-1.5 px-3 whitespace-nowrap @min-[1.75rem]:flex ${isCentred ? "justify-center" : control === "auto" ? "" : "justify-end"}`}>
+              <Icon size={15} strokeWidth={2} className={isCentred ? "@max-[3.75rem]:hidden @min-[6.5rem]:@max-[9.5rem]:hidden" : ""} />
+              <span className="hidden @min-[6.5rem]:inline">{label}</span>
             </p>
           </div>
         );
@@ -74,7 +76,7 @@ function Scale({ max, step, scale }: Pick<Props, "max" | "step" | "scale">) {
   const marks = Array.from({ length: count + 1 }, (_, index) => index);
   const lines = (isLong: boolean) => marks.filter((index) => (index % 5 === 0) === isLong).map((index) => `M${index} 0v1`).join("");
   return (
-    <div className="absolute inset-x-[calc(var(--lebar-jari)/2)] top-[26px] bottom-0">
+    <div className="@container absolute inset-x-[calc(var(--lebar-jari)/2)] top-6.5 bottom-0">
       <svg viewBox={`0 0 ${count} 1`} preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-1.5 w-full overflow-visible stroke-garis-kuat">
         <path d={lines(false)} vectorEffect="non-scaling-stroke" />
       </svg>
@@ -84,7 +86,12 @@ function Scale({ max, step, scale }: Pick<Props, "max" | "step" | "scale">) {
       {marks
         .filter((index) => index % every === 0)
         .map((index) => (
-          <span key={index} style={{ left: `${(index / count) * 100}%` }} className="absolute top-2.5 -translate-x-1/2 text-xs font-bold tabular-nums">
+          // Di mistar yang sempit angkanya selang-seling, supaya tidak bertumpuk saat hurufnya dibesarkan.
+          <span
+            key={index}
+            style={{ left: `${(index / count) * 100}%` }}
+            className={`absolute top-2.5 -translate-x-1/2 text-xs font-bold tabular-nums ${(index / every) % 2 === 1 ? "@max-[12rem]:hidden" : ""}`}
+          >
             {scale(index * step)}
           </span>
         ))}
@@ -92,9 +99,10 @@ function Scale({ max, step, scale }: Pick<Props, "max" | "step" | "scale">) {
   );
 }
 
+// Bingkai penandanya menonjol 0,4375rem melewati mistar. Bila penandanya dua, ia berhenti sebelum label penanda satunya.
 const SIDE = {
-  upper: { input: "top-0", half: "h-16", whole: "h-full", frame: "top-0 -bottom-[7px]", box: "top-[34px] bottom-0 border-t-[5px] before:top-0", tab: "top-0 rounded-t-[6px]" },
-  lower: { input: "bottom-0", half: "h-16", whole: "h-full", frame: "bottom-0 -top-[7px]", box: "top-0 bottom-[34px] border-b-[5px] before:top-0", tab: "bottom-0 rounded-b-[6px]" },
+  upper: { input: "top-0", whole: "top-0 -bottom-[0.4375rem]", shared: "top-0 bottom-[1.8125rem]", box: "top-[2.125rem] bottom-0 border-t-[5px]", tab: "top-0 rounded-t-[6px]" },
+  lower: { input: "bottom-0", whole: "bottom-0 -top-[0.4375rem]", shared: "bottom-0 top-[1.8125rem]", box: "top-0 bottom-[2.125rem] border-b-[5px]", tab: "bottom-0 rounded-b-[6px]" },
 };
 
 // isShared: ada dua penanda, jadi masing-masing hanya menerima jari di paruhnya sendiri.
@@ -119,17 +127,17 @@ function Marker({ label, value, text, spokenText = text, min = 0, max, step, isF
         aria-valuetext={spokenText}
         onChange={(event) => onChange(event.target.valueAsNumber)}
         style={{ left: `calc(${start})`, width: `calc(100% - ${start})` }}
-        className={`geser peer absolute z-10 scroll-mt-64 scroll-mb-44 cursor-grab active:cursor-grabbing ${look.input} ${isShared ? look.half : look.whole}`}
+        className={`geser peer absolute z-10 scroll-mt-64 scroll-mb-44 cursor-grab active:cursor-grabbing ${look.input} ${isShared ? "h-16" : "h-full"}`}
       />
       <span
         aria-hidden
         style={{ left: `calc((100% - var(--lebar-jari)) * ${value / max})` }}
-        className={`pointer-events-none absolute w-(--lebar-jari) outline-offset-3 outline-tinta peer-focus-visible:[&>span:first-child]:outline-3 ${look.frame}`}
+        className={`pointer-events-none absolute w-(--lebar-jari) outline-offset-3 outline-tinta peer-focus-visible:[&>span:first-child]:outline-3 ${isShared ? look.shared : look.whole}`}
       >
         <span
-          className={`absolute inset-x-0 rounded-[5px] border-3 border-tinta outline-offset-2 outline-tinta before:absolute before:left-1/2 before:h-[34px] before:w-0.5 before:-translate-x-1/2 before:bg-tinta ${look.box}`}
+          className={`absolute inset-x-0 rounded-[5px] border-3 border-tinta outline-offset-2 outline-tinta before:absolute before:top-0 before:left-1/2 before:h-[2.125rem] before:w-0.5 before:-translate-x-1/2 before:bg-tinta ${look.box}`}
         />
-        <span className={`absolute left-1/2 h-[34px] min-w-[62px] -translate-x-1/2 bg-tinta px-2.5 text-center text-lg leading-[34px] font-extrabold tracking-[-0.03em] whitespace-nowrap text-kertas tabular-nums ${look.tab}`}>
+        <span className={`absolute left-1/2 h-[2.125rem] min-w-[3.875rem] -translate-x-1/2 bg-tinta px-2.5 text-center text-lg leading-[2.125rem] font-extrabold tracking-[-0.03em] whitespace-nowrap text-kertas tabular-nums ${look.tab}`}>
           {text}
         </span>
       </span>
