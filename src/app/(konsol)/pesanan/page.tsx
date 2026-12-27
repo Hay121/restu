@@ -35,8 +35,8 @@ export default async function OrdersPage({ searchParams }: PageProps<"/pesanan">
         <Tabs
           label="Saring pesanan"
           tabs={[
-            { href: "/pesanan", label: `Semua ${all}`, isCurrent: asked === null },
-            ...filled.map((group) => ({ href: hrefOf(group), label: `${group.tab} ${countIn(group, totals)}`, isCurrent: group === asked })),
+            { href: "/pesanan", label: "Semua", total: all, isCurrent: asked === null },
+            ...filled.map((group) => ({ href: hrefOf(group), label: group.tab, total: countIn(group, totals), isCurrent: group === asked })),
           ]}
         />
       )}

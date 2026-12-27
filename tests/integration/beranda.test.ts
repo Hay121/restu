@@ -81,7 +81,7 @@ describe("yang sedang dikerjakan", () => {
   it("pembayaran yang baru masuk belum ikut selama masih antre", async () => {
     await workOn({ tenantId: storeId(), ...(await say(FIRST_SCENARIO.text)) });
     await simulateStep(storeId(), { orderCode: "KTH-1016", step: "pay" });
-    expect((await inStore(listRuns))[0]).toMatchObject({ goal: "Mengurus pembayaran KTH-1016", status: "queued" });
+    expect((await inStore((tx) => listRuns(tx)))[0]).toMatchObject({ goal: "Mengurus pembayaran KTH-1016", status: "queued" });
     expect(await inStore(listActiveRuns)).toEqual([]);
   });
 });

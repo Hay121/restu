@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { agentRuns, agentSteps, approvals, conversations, customers, orders } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { formatSpan, formatWib } from "../../lib/time.ts";
@@ -39,9 +39,37 @@ export async function readStuckRun(tx: Tx, { id, activity, stuckRunId }: Convers
   return run ? readTrace(tx, run, knownSecrets) : null;
 }
 
-// Semua yang pernah dikerjakan agen, terbaru di atas, dengan hasilnya, restu yang diminta, dan larangan yang ditemuinya.
-export async function listRuns(tx: Tx) {
-  const runs = await tx.select().from(agentRuns).orderBy(desc(agentRuns.startedAt)).limit(RUNS_SHOWN);
+const HAS_CARD = sql`exists (select 1 from ${approvals} where ${approvals.runId} = ${agentRuns.id})`;
+const IS_DENIED = sql`exists (select 1 from ${agentSteps} where ${agentSteps.runId} = ${agentRuns.id} and ${agentSteps.type} = 'policy' and ${agentSteps.payload} ->> 'kind' = 'DENY')`;
+// Menurut siapa yang ikut menentukan hasilnya. Satu pekerjaan bisa masuk lebih dari satu.
+const GROUP = {
+  waiting: eq(agentRuns.status, "waiting_approval"),
+  // Yang kedaluwarsa tidak diputuskan siapa pun.
+  decided: sql`exists (select 1 from ${approvals} where ${approvals.runId} = ${agentRuns.id} and ${approvals.status} in ('approved', 'edited_approved', 'rejected'))`,
+  denied: IS_DENIED,
+  stopped: inArray(agentRuns.status, ["failed", "cancelled"]),
+};
+export type RunGroupKey = keyof typeof GROUP;
+
+// Dihitung dari semua yang pernah dikerjakan, bukan hanya yang tampil. unaided: selesai tanpa kartu restu dan tanpa larangan.
+export async function countRuns(tx: Tx) {
+  const countIf = (condition: SQL | undefined) => sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
+  const [totals] = await tx
+    .select({
+      all: count(),
+      unaided: countIf(and(eq(agentRuns.status, "completed"), sql`not ${HAS_CARD}`, sql`not ${IS_DENIED}`)),
+      waiting: countIf(GROUP.waiting),
+      decided: countIf(GROUP.decided),
+      denied: countIf(GROUP.denied),
+      stopped: countIf(GROUP.stopped),
+    })
+    .from(agentRuns);
+  return totals!;
+}
+
+// Yang pernah dikerjakan agen, terbaru di atas, dengan hasilnya, restu yang diminta, dan larangan yang ditemuinya.
+export async function listRuns(tx: Tx, group: RunGroupKey | null = null) {
+  const runs = await tx.select().from(agentRuns).where(group ? GROUP[group] : undefined).orderBy(desc(agentRuns.startedAt)).limit(RUNS_SHOWN);
   const secrets = await secretsOf(tx, undefined);
   const ids = runs.map(({ id }) => id);
   const cards = await tx.select({ runId: approvals.runId, status: approvals.status, card: approvals.card }).from(approvals).where(inArray(approvals.runId, ids));
@@ -56,7 +84,7 @@ export async function listRuns(tx: Tx) {
     status,
     startedAt,
     finishedAt,
-    approvals: cards.filter(({ runId }) => runId === id).map((card) => ({ status: card.status, isQuestion: isQuestion(card) })),
+    approvals: cards.filter(({ runId }) => runId === id).map((row) => ({ status: row.status, isQuestion: isQuestion(row), title: maskPrivate(row.card.title, secrets) })),
     isDenied: denials.some(({ runId }) => runId === id),
   }));
 }

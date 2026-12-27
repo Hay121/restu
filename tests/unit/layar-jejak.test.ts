@@ -1,66 +1,66 @@
 import { describe, expect, it } from "vitest";
 import type { ToolEvent } from "@/agent/trace/read";
 import type { OpenedTrace, RunRow } from "@/agent/trace/runs";
-import { isUnaided, RUN_GROUPS } from "@/ui/console/run-groups";
 import { RunList } from "@/ui/console/run-list";
 import { TraceView } from "@/ui/console/trace-view";
+import { looksOf } from "@/ui/trace/look";
 import { jsonLines } from "@/ui/trace/print-json";
 import { RunFacts } from "@/ui/trace/run";
 import { RunSteps } from "@/ui/trace/steps";
 import { markupOf, textOf } from "./stage-view";
 
-const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const row: RunRow = {
   id: "r1", goal: "Menjawab pesan Dimas Aryo", trigger: "customer_message", status: "completed", error: null, summary: null,
   startedAt: new Date("2026-12-25T07:00:00Z"), finishedAt: new Date("2026-12-25T07:00:04Z"), approvals: [], isDenied: false,
 };
 
 describe("daftar Jejak", () => {
-  const list = (change: Partial<RunRow> = {}) => markupOf(RunList, { runs: [{ ...row, ...change }], now });
+  const list = (change: Partial<RunRow> = {}) => markupOf(RunList, { runs: [{ ...row, ...change }] });
+  const approved: RunRow["approvals"][number] = { status: "approved", isQuestion: false, title: "Beri diskon 20%" };
+  const pending: RunRow["approvals"][number] = { status: "pending", isQuestion: false, title: "Batalkan pesanan KTH-1017" };
 
-  it("menyebut tujuan, pemicu, jam, akhirnya, dan lamanya", () => {
-    expect(textOf(list())).toContain("Menjawab pesan Dimas Aryo Pesan pelanggan, 14.00. Selesai dalam 4,0 detik.");
+  it("menyebut siapa yang dijawab, hasilnya, dan jamnya, di bawah harinya", () => {
+    expect(textOf(list({ summary: "Tagihan KTH-1016 terkirim." }))).toMatch(/Jumat, 25 Des 2026 Menjawab pesan Dimas Aryo Tagihan KTH-1016 terkirim\. 25 Des 14\.00/);
     expect(list()).toContain('href="/jejak/r1"');
-    const mission = textOf(list({ trigger: "owner_mission", status: "running", finishedAt: null, startedAt: new Date("2026-12-24T07:00:00Z") }));
-    expect(mission).toContain("Perintahmu, 24 Des. Berjalan.");
+    const mission = textOf(list({ trigger: "owner_mission", goal: "Tagih yang belum dibayar.", status: "running", finishedAt: null }));
+    expect(mission).toContain("Tagih yang belum dibayar Perintahmu. Berjalan");
+  });
+
+  it("tiap hari punya lembarnya sendiri", () => {
+    const at = (id: string, time: string) => ({ ...row, id, startedAt: new Date(time) });
+    const html = markupOf(RunList, { runs: [at("r3", "2026-12-25T07:00:00Z"), at("r2", "2026-12-25T01:00:00Z"), at("r1", "2026-12-24T16:59:00Z")] });
+    expect(html.match(/<h2[^>]*>[^<]*/g)?.map((heading) => heading.replace(/.*>/, ""))).toEqual(["Jumat, 25 Des 2026", "Kamis, 24 Des 2026"]);
   });
 
   // “Selesai” saja menyesatkan bila perintahnya ternyata tidak bisa dikerjakan.
   it("menyebut hasilnya, karena selesai belum tentu berarti dikerjakan", () => {
     const summary = "Perintah itu belum bisa kukerjakan. Tidak ada yang berubah.";
-    expect(textOf(list({ trigger: "owner_mission", goal: "Naikkan harga semua kopi", summary }))).toContain(`Naikkan harga semua kopi ${summary} Perintahmu, 14.00. Selesai dalam 4,0 detik.`);
+    expect(textOf(list({ trigger: "owner_mission", goal: "Naikkan harga semua kopi", summary }))).toContain(`Naikkan harga semua kopi Perintahmu. ${summary}`);
   });
 
-  it("yang sedang menunggu kartu berikutnya tidak disebut sudah direstui", () => {
-    const decided = { status: "approved", isQuestion: false } as const, waiting = { status: "pending", isQuestion: false } as const;
-    const first = (approvals: RunRow["approvals"]) => textOf(list({ status: "waiting_approval", finishedAt: null, approvals }));
-    expect(first([decided, waiting])).toMatch(/14\.00\. Perlu restu Direstui/);
-    expect(first([{ ...decided, status: "rejected" }, waiting])).toMatch(/14\.00\. Perlu restu Ditolak/);
-    expect(first([decided]), "kartunya baru saja diputuskan").toMatch(/14\.00\. Menunggu restumu\. Direstui/);
+  it("selama menunggu, yang disebut permintaannya, dan yang sudah direstui tidak didahulukan", () => {
+    const shown = (approvals: RunRow["approvals"]) => textOf(list({ status: "waiting_approval", finishedAt: null, approvals }));
+    expect(shown([approved, pending])).toMatch(/Dimas Aryo Batalkan pesanan KTH-1017 Perlu restu Direstui/);
+    expect(shown([{ ...approved, status: "rejected" }, pending])).toMatch(/Perlu restu Ditolak/);
+    expect(shown([{ ...pending, isQuestion: true }])).toContain("Perlu jawaban");
+    expect(shown([approved]), "kartunya baru saja diputuskan").not.toMatch(/Perlu restu|Beri diskon/);
   });
 
   it("menandai restu dan larangan dengan warna kendalinya, dan yang gagal dengan sebabnya", () => {
-    expect(textOf(list({ approvals: [{ status: "approved", isQuestion: false }], isDenied: true }))).toMatch(/Direstui .*Dilarang aturan/);
-    expect(textOf(list({ approvals: [{ status: "pending", isQuestion: true }] }))).toContain("Perlu jawaban");
-    expect(textOf(list({ status: "failed", error: "jatah AI habis" }))).toContain("Gagal setelah 4,0 detik karena jatah AI habis.");
-    expect(textOf(list())).not.toMatch(/Otomatis|Direstui|Dilarang/);
+    expect(textOf(list({ approvals: [approved], isDenied: true }))).toMatch(/Direstui .*Dilarang aturan/);
+    expect(textOf(list({ status: "failed", error: "jatah AI habis" }))).toMatch(/Berhenti karena jatah AI habis\. Gagal/);
+    expect(textOf(list())).not.toMatch(/Otomatis|Direstui|Dilarang|Selesai/);
   });
 });
 
-describe("saringan Jejak", () => {
-  const approved = { ...row, approvals: [{ status: "approved" as const, isQuestion: false }] };
-  const keysOf = (run: RunRow) => RUN_GROUPS.filter(({ holds }) => holds(run)).map(({ key }) => key);
+describe("kendali yang ditemui satu pekerjaan", () => {
+  const labels = (...calls: Parameters<typeof looksOf>[0]) => looksOf(calls).map(({ label }) => label);
+  const allowed = { decision: { kind: "ALLOW" as const }, approval: null }, denied = { decision: { kind: "DENY" as const }, approval: null };
+  const card = (status: "pending" | "approved") => ({ decision: { kind: "REQUIRE_APPROVAL" as const }, approval: { status, isQuestion: false } });
 
-  it("mengelompokkan menurut siapa yang ikut menentukan hasilnya", () => {
-    expect(keysOf(row)).toEqual([]);
-    expect(keysOf({ ...row, status: "waiting_approval", finishedAt: null, approvals: [{ status: "pending", isQuestion: false }] })).toEqual(["menunggu"]);
-    expect(keysOf({ ...approved, isDenied: true })).toEqual(["diputuskan", "larangan"]);
-    expect(keysOf({ ...row, status: "cancelled", approvals: [{ status: "expired", isQuestion: false }] })).toEqual(["terhenti"]);
-  });
-
-  it("yang disebut tidak menyita waktu pemilik hanya yang selesai tanpa kartu dan tanpa larangan", () => {
-    expect(isUnaided(row)).toBe(true);
-    for (const run of [approved, { ...row, isDenied: true }, { ...row, status: "failed" as const }, { ...row, status: "running" as const, finishedAt: null }]) expect(isUnaided(run)).toBe(false);
+  it("yang otomatis tidak disebut, yang sama cukup sekali, dan yang masih menunggu paling dulu", () => {
+    expect(labels(allowed, allowed)).toEqual([]);
+    expect(labels(allowed, denied, card("approved"), denied, card("pending"))).toEqual(["Perlu restu", "Dilarang aturan", "Direstui"]);
   });
 });
 

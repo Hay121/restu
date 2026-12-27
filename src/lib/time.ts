@@ -46,6 +46,10 @@ const shortDay = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "shor
 // Tanggalnya saja, misalnya 5 Jan 2027.
 export const formatDate = (date: Date) => day.format(date);
 
+// Dengan nama harinya, misalnya Minggu, 27 Des 2026.
+const longDay = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
+export const formatLongDay = (date: Date) => longDay.format(date);
+
 // Tanggal dan jam yang ringkas, misalnya 24 Des 09.12.
 export const formatStamp = (date: Date) => `${shortDay.format(date)} ${formatClock(date)}`;
 

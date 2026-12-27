@@ -1,7 +1,7 @@
 import { ChevronRight, ShieldAlert } from "lucide-react";
 import type { AuditEntry } from "@/domain/audit/entry";
 import type { AuditCheck, AuditProblem } from "@/domain/audit/verify";
-import { formatClock, formatStamp } from "@/lib/time";
+import { formatClock, formatLongDay, formatStamp } from "@/lib/time";
 import { Avatar } from "@/ui/avatar";
 import { Printout } from "@/ui/paper/printout";
 import { Unbroken } from "@/ui/unbroken";
@@ -18,7 +18,6 @@ const BROKEN: Partial<Record<AuditProblem["kind"], string>> = {
   unlinked: "Tidak menyambung ke catatan sebelumnya",
   unchained: "Ditulis tanpa rantai",
 };
-const longDay = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
 // Tiap baris ditata sebagai satu catatan yang dibaca, bukan deretan kolom. Perannya ditulis lagi, karena sebagian peramban
 // berhenti menganggapnya tabel begitu tampilannya diganti. Urutannya dari yang paling sempit: ponsel yang hurufnya dibesarkan,
@@ -58,9 +57,9 @@ export const AuditTable = ({ entries, caption, check = null }: Props) => (
       </thead>
       <tbody role="rowgroup" className="block">
         {entries.flatMap((entry, index) => {
-          const day = longDay.format(entry.createdAt), above = entries[index - 1];
+          const day = formatLongDay(entry.createdAt), above = entries[index - 1];
           const row = <AuditRow key={entry.id} entry={entry} next={entries[index + 1]} order={index} state={linkOf(entry, check)} problem={check?.problem?.kind} />;
-          return above && longDay.format(above.createdAt) === day ? [row] : [<DayRow key={day} day={day} caption={above ? undefined : caption} />, row];
+          return above && formatLongDay(above.createdAt) === day ? [row] : [<DayRow key={day} day={day} caption={above ? undefined : caption} />, row];
         })}
       </tbody>
     </table>

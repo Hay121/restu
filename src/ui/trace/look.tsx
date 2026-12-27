@@ -35,6 +35,13 @@ export function lookOf({ decision, approval }: Call): Look | null {
   return { ...LOOK[approval.status], ...(questionLabel && { label: questionLabel }) };
 }
 
+// Kendali yang ditemui satu pekerjaan, masing-masing sekali. Yang otomatis tidak disebut, dan yang masih menunggu paling dulu.
+export function looksOf(calls: Call[]): Look[] {
+  const looks = calls.flatMap((call) => lookOf(call) ?? []).filter(({ control }) => control !== "auto");
+  const known = looks.filter((look, index) => looks.findIndex(({ label }) => label === look.label) === index);
+  return known.sort((one, other) => Number(other.control === "ask") - Number(one.control === "ask"));
+}
+
 // Hanya yang menunggu manusia yang diberi warna penuh, jadi itu yang terlihat lebih dulu.
 export const ControlBadge = ({ control, label, icon: Icon }: Look) => (
   <span className={`inline-flex items-center gap-1.5 text-sm font-bold ${control === "ask" ? `rounded-s px-2 py-0.5 ${CONTROL.ask.fill}` : CONTROL[control].text}`}>
