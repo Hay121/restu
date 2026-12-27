@@ -5,6 +5,7 @@ import { changeBetween, viewAt } from "@/lib/recording";
 import { captionOf } from "@/ui/stage/caption";
 import { Phone } from "@/ui/stage/phone";
 import { TracePanel } from "@/ui/stage/trace-panel";
+import { TourControls } from "@/ui/tour/controls";
 import { RecordingNote } from "@/ui/tour/recording-note";
 import { calmStage, deskMarkup, markupOf, textOf } from "./stage-view";
 
@@ -93,6 +94,27 @@ describe("yang dikatakan tentang tayangannya", () => {
   it("sebab yang tidak dikenal diabaikan", () => {
     address.query = "sebab=constructor";
     expect(describeNote(["gemini-contoh"])).not.toContain("Pesan baru");
+  });
+});
+
+describe("pita rekamannya", () => {
+  const titles = ["1. Pesanan biasa", "2. Diskon di atas batas", "3. Bayar sampai kurir"];
+  const controlsAt = (chosen: number, done: number, isPlaying = true) =>
+    markupOf(TourControls, { titles, chosen, done, isPlaying, onPlay: () => {}, onChoose: () => {}, playRef: { current: null } });
+
+  it("mengisi ruas yang sudah dilewati, dan menandai yang sedang diputar", () => {
+    const html = controlsAt(1, 0.25);
+    expect([...html.matchAll(/width:([\d.]+)%/g)].map(([, width]) => Number(width))).toEqual([100, 25, 0]);
+    expect([...html.matchAll(/<button[^>]*aria-current="step"[^>]*>(.*?)<\/button>/g)].map(([, inside]) => textOf(inside ?? "").trim())).toEqual([titles[1]]);
+  });
+
+  it("tombolnya mengikuti keadaan, dan bagian berikutnya baru ditawarkan sesudah selesai", () => {
+    expect(textOf(controlsAt(1, 0.25))).toContain("Hentikan sebentar");
+    expect(textOf(controlsAt(1, 0.25, false))).toContain("Lanjutkan");
+    expect(textOf(controlsAt(1, 0.25))).not.toContain("Lanjut:");
+    expect(textOf(controlsAt(1, 1))).toContain("Putar lagi");
+    expect(textOf(controlsAt(1, 1))).toContain("Lanjut: 3. Bayar sampai kurir");
+    expect(textOf(controlsAt(2, 1))).not.toContain("Lanjut:");
   });
 });
 
