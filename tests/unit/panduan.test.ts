@@ -50,6 +50,20 @@ describe("bilah Panduan", () => {
     expect(shown()).not.toContain("Langkah 1 selesai.");
   });
 
+  // Misalnya pesanannya dibayar dari halaman bayar, bukan dari tombol di langkah 3.
+  it("langkah yang selesai tanpa dipilih dari karcisnya juga disebut, asal tidak ada langkah lain yang sedang dicoba", () => {
+    const props = { steps: GUIDE, done: [1], onPick: vi.fn() };
+    const { html, press } = openScreen(Guide, props);
+    const shown = () => textOf(html().split("<dialog")[0] ?? "");
+    expect(shown()).not.toContain("selesai.");
+    props.done = [1, 3];
+    expect(shown()).toMatch(/Langkah 3 selesai\. Berikutnya: 2\. Diskon di atas batas\./);
+    press("langkah 2");
+    props.done = [1, 3, 8];
+    expect(shown()).toContain("2. Diskon di atas batas. Kalau diskonnya");
+    expect(shown()).not.toContain("selesai.");
+  });
+
   it("selama Restu bekerja, tiap langkah menyebut yang sedang terjadi, tetapi hanya untuk langkah yang dicoba", () => {
     for (const step of GUIDE) {
       const props: Props = { steps: GUIDE, done: [], onPick: vi.fn(), phase: "working" };
