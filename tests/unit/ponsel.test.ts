@@ -1,15 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ChatWindow } from "@/ui/console/chat-window";
 import { Phone } from "@/ui/stage/phone";
+import { openScreen } from "./live-view";
 import { markupOf, textOf } from "./stage-view";
 
 type Props = Parameters<typeof Phone>[0];
 const sent = { id: "m1", sender: "customer" as const, text: "udah aku transfer ya kak", picture: "/api/files/f1", time: "14.02" };
-const show = (change: Partial<Props> = {}) =>
-  markupOf(Phone, {
-    storeName: "Kopi Tepi Hujan", customerName: "Fajar Nugroho", chat: [], isTakenOver: false, activity: "idle", isLoading: false, isSlow: false, problem: null,
-    sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false, proof: "unavailable", onProof: () => {}, ...change,
-  });
+const props: Props = {
+  storeName: "Kopi Tepi Hujan", customerName: "Fajar Nugroho", chat: [], isTakenOver: false, activity: "idle", isLoading: false, isSlow: false, problem: null,
+  sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false, proof: "unavailable", onProof: () => {},
+};
+const show = (change: Partial<Props> = {}) => markupOf(Phone, { ...props, ...change });
 
 describe("gambar dari pelanggan", () => {
   it.each([
@@ -29,10 +30,72 @@ describe("gambar dari pelanggan", () => {
 describe("bukti transfer contoh di ponsel pembeli", () => {
   it("hanya ditawarkan bila ada tagihan yang belum dibayar", () => {
     expect(textOf(show())).not.toContain("ukti transfer");
-    expect(textOf(show({ proof: "available" }))).toMatch(/Bukti transfer contoh Lampirkan/);
+    expect(textOf(show({ proof: "available" }))).toContain("Lampirkan bukti transfer contoh");
   });
 
   it("yang sudah terlampir bisa dilepas lagi", () => {
     expect(textOf(show({ proof: "attached" }))).toMatch(/Bukti transfer contoh terlampir Lepas/);
+  });
+});
+
+describe("rincian harga di obrolan", () => {
+  const message = (text: string, sender: "agent" | "customer" = "agent") => [{ id: text, sender, text, picture: null, time: "14.03" }];
+  const billIn = (text: string) => textOf(show({ chat: message(text) }).match(/<dl.*<\/dl>/s)?.[0] ?? "").trim();
+  const items = "2 Kopi Arabika Halimun 200 g (giling halus) Rp170.000\n1 Keripik Talas 150 g Rp22.000";
+
+  it("menjadi nota, dan kalimat lain di pesannya tetap ada", () => {
+    const text = `Pesanannya sudah kucatat ya:\n${items}\nOngkir Rp12.000, jadi totalnya Rp204.000.\nDikirim ke Tebet.`;
+    expect(billIn(text)).toBe("2 Kopi Arabika Halimun 200 g (giling halus) Rp170.000 1 Keripik Talas 150 g Rp22.000 Ongkir Rp12.000 Total Rp204.000");
+    expect(textOf(show({ chat: message(text) }))).toMatch(/Pesanannya sudah kucatat ya: .*Total Rp204\.000 Dikirim ke Tebet\./);
+  });
+
+  it("menerima potongan harga, dan total yang ditambahkan server di baris sendiri", () => {
+    expect(billIn(`${items}\nDiskon 10%: -Rp19.200\nOngkir: Rp12.000\nTotal: Rp184.800`)).toMatch(/Diskon 10% -Rp19\.200 Ongkir Rp12\.000 Total Rp184\.800$/);
+    expect(billIn(`- 1 Keripik Talas 150 g Rp22.000\n- Potongan Rp2.000\n\nTotal Rp20.000`)).toBe("1 Keripik Talas 150 g Rp22.000 Potongan -Rp2.000 Total Rp20.000");
+  });
+
+  // Nota yang salah hitung lebih berbahaya daripada teks biasa.
+  it.each<[string, string, ("agent" | "customer")?]>([
+    ["jumlahnya tidak cocok", `${items}\nTotal Rp204.000`],
+    ["hanya menyebut totalnya", "Pesanan KTH-1012 sebesar Rp204.000 belum dibayar ya, Kak."],
+    ["tidak ada totalnya", items],
+    ["ditulis pelanggan", `${items}\nTotal Rp192.000`, "customer"],
+  ])("tetap teks biasa bila %s", (_case, text, sender = "agent") => {
+    const html = show({ chat: message(text, sender) });
+    expect(html).not.toContain("<dl");
+    expect(textOf(html)).toContain(text.replaceAll("\n", " "));
+  });
+
+  it("tautan bayar dan kuitansinya menjadi tombol yang tetap menyebut alamatnya", () => {
+    const html = show({ chat: message("Totalnya Rp22.000.\n\nBayar di sini: https://toko.test/bayar/abc") });
+    expect(textOf(html.match(/<a href="https:\/\/toko\.test\/bayar\/abc".*?<\/a>/s)?.[0] ?? "")).toBe(" Bayar di sini https://toko.test/bayar/abc ");
+    expect(textOf(show({ chat: message("Lunas ya, Kak. Kuitansi: https://toko.test/kuitansi/abc") }))).toContain("Lunas ya, Kak. Buka kuitansi https://toko.test/kuitansi/abc");
+  });
+
+  it("nama pengirimnya ditulis sekali untuk pesan yang berturut-turut", () => {
+    const names = (html: string) => Array.from(html.matchAll(/<p class="([^"]*)"><svg[^>]*>(?:(?!<\/svg>).)*<\/svg> Restu, asisten AI</g), ([, look]) => look);
+    const [first, second] = names(show({ chat: [...message("Satu"), ...message("Dua")] }));
+    expect(first).toContain("text-agen");
+    expect(second).toBe("sr-only"); // Untuk pembaca layar tetap disebut di tiap pesan.
+  });
+});
+
+describe("berganti pelanggan", () => {
+  const customers = ["Fajar Nugroho", "Bu Ratna", "Sari Wulandari", "Dimas Aryo", "Yoga Pratama", "Pembeli Iseng"].map((name) => ({ id: name.split(" ")[0]!.toLowerCase(), name }));
+  const role = { customers, customerId: "dimas", cast: ["Sari Wulandari", "Dimas Aryo", "Yoga Pratama", "Pembeli Iseng", "Fajar Nugroho"], onPick: vi.fn() };
+
+  it("menawarkan tiga pemeran Panduan lain menurut urutannya, dan semua pelanggan di daftarnya", () => {
+    const html = show({ role });
+    expect(Array.from(html.matchAll(/aria-label="Jadi ([^"]+)"/g), ([, name]) => name)).toEqual(["Sari Wulandari", "Yoga Pratama", "Pembeli Iseng"]);
+    expect(Array.from(html.matchAll(/<option value="([^"]+)"/g), ([, id]) => id)).toEqual(customers.map(({ id }) => id));
+  });
+
+  it("sekali sentuh langsung berganti", () => {
+    openScreen(Phone, { ...props, role }).press("Jadi Yoga Pratama");
+    expect(role.onPick.mock.calls).toEqual([["yoga"]]);
+  });
+
+  it("tidak ditawarkan di rekaman Mode Tur", () => {
+    expect(show()).not.toMatch(/<select|aria-label="Jadi /);
   });
 });
