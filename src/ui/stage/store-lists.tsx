@@ -88,7 +88,7 @@ const Person = ({ name, detail, amountIdr, trail }: PersonProps) => (
   <li className="flex flex-wrap items-center gap-x-2.5 border-b-[1.5px] border-garis py-2.5 last:border-b-0">
     <Avatar name={name} />
     <div className="min-w-0 flex-1 basis-24">
-      <p className="leading-snug font-bold">{name}</p>
+      <p className="leading-snug font-bold wrap-anywhere">{name}</p>
       <p className="text-sm text-tinta-2">{detail}</p>
     </div>
     <div className="ml-auto text-right">

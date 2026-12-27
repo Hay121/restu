@@ -14,7 +14,7 @@ export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) =>
         <li key={id} className="not-first:border-t-[1.5px] not-first:border-garis">
           <ConsoleLink href={`/jejak/${id}`} className="group block border-l-4 border-agen py-3 pr-5 pl-4 hover:bg-air">
             <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="font-bold group-hover:underline">{goal}</span>
+              <span className="min-w-0 font-bold wrap-anywhere group-hover:underline">{goal}</span>
               <span className="text-sm text-tinta-2 tabular-nums">{`sejak ${formatMoment(startedAt, now)}`}</span>
             </p>
             <p className="mt-0.5 flex items-center gap-2 text-sm">
@@ -55,7 +55,7 @@ export const HeldList = ({ chats }: { chats: HeldChat[] }) => (
               <Avatar name={chat.customerName} />
               <div className="min-w-0 grow">
                 <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="font-bold group-hover:underline">{chat.customerName}</span>
+                  <span className="min-w-0 font-bold wrap-anywhere group-hover:underline">{chat.customerName}</span>
                   <span className="text-sm font-semibold">{stateOf(chat)}</span>
                 </p>
                 {said && (

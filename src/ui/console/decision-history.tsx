@@ -23,7 +23,7 @@ export const DecisionHistory = ({ decisions, ownerName, isAtOrigin = false }: Pr
               </h3>
               <p className="mt-0.5 text-sm text-tinta-2 first-letter:uppercase">
                 {!isAtOrigin && `${decision.customerName ?? (decision.isProposal ? "Naik Kepercayaan" : "Dari misimu")}, `}
-                {howOf(decision)} <span className="whitespace-nowrap">{decision.decidedAt}</span>
+                {howOf(decision)} <span className="inline-block">{decision.decidedAt}</span>
               </p>
             </div>
           </div>
