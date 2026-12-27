@@ -102,13 +102,13 @@ export function AuditFilter({ query, actions, today, children }: Props) {
           </Form>
         </FilterFold>
         {children}
+        {/* Pelakunya cukup dikembalikan lewat Semua. */}
+        {chosen && (
+          <ConsoleLink href="/audit" scroll={false} className="flex min-h-11 w-fit items-center font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
+            Hapus saringan
+          </ConsoleLink>
+        )}
       </div>
-      {/* Pelakunya cukup dikembalikan lewat Semua. */}
-      {chosen && (
-        <ConsoleLink href="/audit" scroll={false} className="flex min-h-11 w-fit items-center font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
-          Hapus saringan
-        </ConsoleLink>
-      )}
     </div>
   );
 }

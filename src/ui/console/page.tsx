@@ -45,13 +45,14 @@ export const Section = ({ title, id, order = "", action, children }: { title: st
   </section>
 );
 
-type EmptyProps = { text: string; scene?: (props: { className: string }) => ReactNode; children?: ReactNode };
+type EmptyProps = { text: string; scene?: (props: { className: string }) => ReactNode; isTextFirst?: boolean; children?: ReactNode };
 
 // Keadaan kosong: apa artinya, dan apa yang bisa dilakukan berikutnya. scene: gambar dari src/ui/art/scenes.tsx, yang
-// tergeletak langsung di atas meja.
-export const EmptyState = ({ text, scene: Scene, children }: EmptyProps) => (
-  <div className={`mt-4 flex max-w-xl flex-col items-start gap-3 ${Scene ? "py-4" : ""}`}>
-    {Scene && <Scene className="h-36 max-w-full" />}
+// tergeletak langsung di atas meja. isTextFirst: di ponsel gambarnya di bawah kalimatnya, untuk halaman yang tempat
+// kosongnya baru mulai di dekat dasar layar.
+export const EmptyState = ({ text, scene: Scene, isTextFirst = false, children }: EmptyProps) => (
+  <div className={`mt-4 flex max-w-xl flex-col items-start gap-3 ${!Scene ? "" : isTextFirst ? "max-sm:mt-0 sm:py-4" : "py-4"}`}>
+    {Scene && <Scene className={`h-36 max-w-full ${isTextFirst ? "max-sm:order-last" : ""}`} />}
     <p className="text-lg font-semibold">{text}</p>
     {children}
   </div>

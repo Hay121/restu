@@ -59,6 +59,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
         empty={
           <EmptyState
             scene={BlankNote}
+            isTextFirst
             text={
               isFiltered && since
                 ? `Tidak ada catatan yang cocok. Catatan toko ini mulai ${formatWib(since)}.`

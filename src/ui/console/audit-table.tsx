@@ -22,12 +22,11 @@ const BROKEN: Partial<Record<AuditProblem["kind"], string>> = {
 
 // Tiap baris ditata sebagai satu catatan yang dibaca, bukan deretan kolom. Perannya ditulis lagi, karena sebagian peramban
 // berhenti menganggapnya tabel begitu tampilannya diganti. Urutannya dari yang paling sempit: ponsel yang hurufnya dibesarkan,
-// ponsel kecil, ponsel biasa, lalu layar lebar.
+// ponsel biasa, lalu layar lebar.
 const ROW = [
   "group relative -mx-2 grid gap-x-2.5 px-2 py-3 text-sm @lg:gap-x-4",
   "grid-cols-[minmax(0,1fr)_auto] [grid-template-areas:'mata_waktu''pelaku_pelaku''aksi_aksi''isi_isi''tentang_tentang']",
   "@3xs:grid-cols-[3rem_minmax(0,1fr)_auto] @3xs:[grid-template-areas:'mata_pelaku_waktu''mata_aksi_aksi''mata_isi_isi''mata_tentang_tentang']",
-  "@[19rem]:[grid-template-areas:'mata_pelaku_waktu''mata_aksi_tentang''mata_isi_isi']",
   "@lg:grid-cols-[3rem_minmax(0,1fr)_auto_2.75rem]",
 ].join(" ");
 const WIDE = "@lg:[grid-template-areas:'mata_aksi_pelaku_waktu''mata_isi_tentang_tentang']";
@@ -119,7 +118,7 @@ function AuditRow({ entry, next, order, state, problem, forgery }: RowProps) {
       <td role="cell" className="text-base leading-snug font-bold wrap-anywhere [grid-area:aksi]">
         {isShort ? words : <Unbroken text={label} />}
       </td>
-      <td role="cell" className="font-semibold [grid-area:tentang] @[19rem]:max-w-40 @[19rem]:justify-self-end @[19rem]:text-right wrap-anywhere @lg:max-w-64">
+      <td role="cell" className="font-semibold wrap-anywhere [grid-area:tentang] @lg:max-w-64 @lg:justify-self-end @lg:text-right">
         <Subject {...entry} />
       </td>
       <td role="cell" className={`wrap-anywhere text-arsip-teks [grid-area:isi] ${isShort && !isBroken ? "@lg:[grid-area:aksi] @lg:self-end" : ""}`}>
