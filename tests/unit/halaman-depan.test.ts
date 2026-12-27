@@ -114,7 +114,7 @@ describe("nota yang bisa dimainkan di halaman depan", () => {
 
   it("total, potongan, dan tombolnya mengikuti mistar", () => {
     const actions = { onPercent: () => {}, onDecide: () => {}, onRestart: () => {}, onSeeReply: () => {} };
-    const text = textOf(markupOf(RequestNote, { play: { step: "asking", percent: 15, isApproved: true }, isReplay: false, stampRef: { current: null }, ...actions }));
+    const text = textOf(markupOf(RequestNote, { play: { step: "asking", percent: 15, isApproved: true }, isReplay: false, ...actions }));
     for (const part of ["Beri diskon 15% untuk pesanan KTH-1017", "-Rp63.750", "Rp371.250", "27,1%", "Setujui diskon 15%"]) expect(text).toContain(part);
   });
 

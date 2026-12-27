@@ -41,13 +41,14 @@ const FACE: Record<Mood, React.ReactNode> = {
   ),
 };
 
-// Hiasan saja: yang ia ucapkan selalu ditulis di sebelahnya. Perbandingan ukurannya 200 × 284.
+// Hiasan saja: yang ia ucapkan selalu ditulis di sebelahnya. Perbandingan ukurannya 200 × 284. data-sosok: dari sinilah ia
+// melompat saat mengecap, lihat src/ui/stamp.
 export function Restu({ mood = "calm", className = "h-40" }: { mood?: Mood; className?: string }) {
   const lean = LEAN[mood];
   const shift = Math.tan((lean * Math.PI) / 180) * HEAD_ABOVE_WAIST;
   const moving = "motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out";
   return (
-    <svg viewBox="0 0 200 284" aria-hidden className={`aspect-[200/284] w-auto shrink-0 overflow-visible ${className}`}>
+    <svg viewBox="0 0 200 284" aria-hidden data-sosok className={`aspect-[200/284] w-auto shrink-0 overflow-visible ${className}`}>
       <g style={{ transformOrigin: "100px 226px", transform: `skewX(${-lean}deg)` }} className={moving}>
         <path d="M100 102c33 0 47 17 54 43 7 27 12 53 15 81H31c3-28 8-54 15-81 7-26 21-43 54-43z" fill="#1d4d45" />
         <path d="M100 102c33 0 47 17 54 43 7 27 12 53 15 81h-33c4-46-5-92-36-124z" fill="#153b35" />

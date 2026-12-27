@@ -76,49 +76,65 @@
   --shadow-kertas: 0 1px 0 rgb(12 42 38 / 0.22), 2px 3px 6px rgb(12 42 38 / 0.16);
   --shadow-angkat: 1px 2px 0 rgb(12 42 38 / 0.3), 8px 14px 28px rgb(12 42 38 / 0.28);
 
-  /* Cap yang dihantamkan (src/ui/stamp). Alatnya menyentuh kertas di 40%, yaitu 340 ms: saat itu bekasnya tampak dan
-     kertasnya terhentak. */
-  --animate-hantam: hantam 850ms both;
+  /* Cap yang dihantamkan (src/ui/stamp): sosok Restu melompat dari tempatnya berdiri, mengecap dengan alas badannya, lalu
+     kembali. Ia digambar sebesar saat mengecap, jadi tempat asalnya ditulis sebagai geseran dan perbandingan ukuran, yang diukur
+     stamp-tool.tsx. Alasnya menyentuh kertas di 42%, yaitu 420 ms: saat itu bekasnya tampak, dan kertasnya terhentak. */
+  --animate-hantam: hantam 1s both;
   @keyframes hantam {
     0% {
-      visibility: visible;
-      opacity: 0;
-      transform: translate(70px, -150px) rotate(13deg) scale(1.75);
-      filter: drop-shadow(60px 120px 34px rgb(12 42 38 / 0.16));
-      animation-timing-function: ease-out;
+      transform: translate(var(--asal-x), var(--asal-y)) rotate(0) scale(var(--asal-besar), var(--asal-besar));
+      animation-timing-function: ease-in-out;
     }
-    14% {
-      opacity: 1;
-      transform: translate(34px, -74px) rotate(8deg) scale(1.46);
-      filter: drop-shadow(38px 78px 24px rgb(12 42 38 / 0.24));
-      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.55);
+    9% {
+      transform: translate(var(--asal-x), var(--asal-y)) rotate(0) scale(calc(var(--asal-besar) * 1.05), calc(var(--asal-besar) * 0.9));
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
     }
-    40%,
-    56% {
-      opacity: 1;
-      transform: none;
-      filter: drop-shadow(1px 2px 1px rgb(12 42 38 / 0.5));
-      animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+    33% {
+      transform: translate(0, -5.5rem) rotate(-8deg) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
     }
-    85% {
-      opacity: 1;
-      transform: translate(44px, -92px) rotate(8deg) scale(1.4);
-      filter: drop-shadow(40px 84px 24px rgb(12 42 38 / 0.22));
+    42%,
+    54% {
+      transform: translate(0, 0) rotate(-8deg) scale(1, 1);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    }
+    48% {
+      transform: translate(0, 0) rotate(-8deg) scale(1.02, 0.95);
     }
     100% {
-      visibility: visible;
-      opacity: 0;
-      transform: translate(92px, -190px) rotate(14deg) scale(1.7);
-      filter: drop-shadow(60px 130px 34px rgb(12 42 38 / 0.12));
+      transform: translate(var(--asal-x), var(--asal-y)) rotate(0) scale(var(--asal-besar), var(--asal-besar));
     }
   }
-  --animate-cap: cap 1ms 340ms backwards;
+  /* Bayangannya di atas kertas: makin dekat makin gelap dan makin rapat. */
+  --animate-bayang: bayang 1s both;
+  @keyframes bayang {
+    0%,
+    12% {
+      opacity: 0;
+      transform: translate(1.5rem, 4rem) rotate(-8deg) scale(0.86);
+    }
+    33% {
+      opacity: 0.4;
+      transform: translate(1.25rem, 3rem) rotate(-8deg) scale(0.92);
+    }
+    42%,
+    54% {
+      opacity: 1;
+      transform: translate(3px, 5px) rotate(-8deg);
+    }
+    74%,
+    100% {
+      opacity: 0;
+      transform: translate(1.25rem, 3rem) rotate(-8deg) scale(0.92);
+    }
+  }
+  --animate-cap: cap 1ms 420ms backwards;
   @keyframes cap {
     from {
       opacity: 0;
     }
   }
-  --animate-hentak: hentak 300ms 340ms ease-out;
+  --animate-hentak: hentak 300ms 420ms ease-out;
   @keyframes hentak {
     28% {
       transform: translate(1px, 5px) rotate(0.35deg) scale(0.992);
@@ -156,44 +172,14 @@
       translate: 0 32px;
     }
   }
-  /* Halaman depan (src/ui/landing): sosok Restu melompat ke notanya, mengecap dengan alas badannya, lalu kembali. Jaraknya
-     diukur use-jump.ts. Ia menyentuh kertas di 62%, yaitu 713 ms. */
-  --animate-mengecap: mengecap 1150ms;
-  @keyframes mengecap {
-    0% {
-      transform: translate(0, 0) rotate(0) scale(1, 1);
-      animation-timing-function: ease-in-out;
-    }
-    12% {
-      transform: translate(0, 0) rotate(0) scale(1.05, 0.9);
-      animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
-    }
-    50% {
-      transform: translate(var(--lompat-x), calc(var(--lompat-y) - var(--lompat-naik))) rotate(-8deg) scale(var(--lompat-besar), var(--lompat-besar));
-      filter: drop-shadow(16px 44px 14px rgb(12 42 38 / 0.28));
-      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
-    }
-    62%,
-    71% {
-      transform: translate(var(--lompat-x), var(--lompat-y)) rotate(-8deg) scale(var(--lompat-besar), var(--lompat-besar));
-      filter: drop-shadow(1px 2px 1px rgb(12 42 38 / 0.45));
-      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
-    }
-    67% {
-      transform: translate(var(--lompat-x), var(--lompat-y)) rotate(-8deg) scale(calc(var(--lompat-besar) * 1.02), calc(var(--lompat-besar) * 0.95));
-    }
-    100% {
-      transform: translate(0, 0) rotate(0) scale(1, 1);
-    }
-  }
   /* Benda lain di meja ikut terlonjak saat capnya mendarat. */
-  --animate-lonjak: lonjak 230ms 713ms ease-out;
+  --animate-lonjak: lonjak 230ms 420ms ease-out;
   @keyframes lonjak {
     40% {
       transform: translateY(-5px);
     }
   }
-  --animate-percik: percik 340ms 713ms cubic-bezier(0.1, 0.7, 0.3, 1) backwards;
+  --animate-percik: percik 340ms 420ms cubic-bezier(0.1, 0.7, 0.3, 1) backwards;
   @keyframes percik {
     0% {
       visibility: visible;
@@ -634,9 +620,9 @@
   html {
     @apply bg-meja;
   }
-  /* Alat cap yang sedang turun lebih lebar dari kertasnya. Halamannya jangan ikut bisa digeser ke samping. */
-  html:has([data-alat-cap]) {
-    overflow-x: clip;
+  /* Selama Restu mengecap, sosoknya yang berdiri di layar tidak digambar: ia sendirilah capnya. */
+  html:has([data-alat-cap]) [data-sosok]:not([data-alat-cap] *) {
+    visibility: hidden;
   }
   body {
     @apply bg-meja font-medium text-tinta;

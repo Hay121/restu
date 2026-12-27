@@ -5,7 +5,6 @@ import { CustomerPhone } from "./customer-phone";
 import { Figure } from "./figure";
 import { RequestNote } from "./request-note";
 import { TrailPaper } from "./trail-paper";
-import { useJump } from "./use-jump";
 import { isCalm, usePlay } from "./use-play";
 
 // Susunannya mengikuti lebar mejanya (@container) dalam rem, jadi ikut melonggar saat hurufnya dibesarkan. Di ponsel notanya
@@ -22,7 +21,6 @@ const PLACE = {
 // Meja yang bisa dimainkan tanpa server: satu keputusan, dan akibatnya di ponsel pelanggan dan di Jejak.
 export function Playground() {
   const { play, isReplay, setPercent, decide, restart } = usePlay();
-  const { figure, stamp, path } = useJump(play.step === "stamping");
   const phone = useRef<HTMLDivElement>(null);
   const hop = `h-full ${play.step === "stamping" ? "motion-safe:animate-lonjak" : ""}`;
   const showReply = () => phone.current?.scrollIntoView({ behavior: isCalm() ? "auto" : "smooth" });
@@ -31,8 +29,8 @@ export function Playground() {
     <div className="@container">
       <div className={DESK}>
         <Value place="middle" title="Minta restu" text="Yang melewati batasmu berhenti di sini sampai kamu memutuskan.">
-          <Figure play={play} path={path} figureRef={figure} />
-          <RequestNote play={play} isReplay={isReplay} stampRef={stamp} onPercent={setPercent} onDecide={decide} onRestart={restart} onSeeReply={showReply} />
+          <Figure play={play} />
+          <RequestNote play={play} isReplay={isReplay} onPercent={setPercent} onDecide={decide} onRestart={restart} onSeeReply={showReply} />
         </Value>
         <Value place="left" title="Bekerja mandiri" text="Pesanan biasa selesai tanpa menunggumu, dari ongkir sampai tautan bayar.">
           <div ref={phone} className="h-full scroll-mt-4 @6xl:mr-7 @6xl:-rotate-1">

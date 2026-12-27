@@ -1,13 +1,11 @@
 import { Hourglass, MoveHorizontal, RotateCcw, Stamp } from "lucide-react";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef } from "react";
 import { CarbonCopies, TearStrip } from "@/ui/paper/slip";
 import { Ruler } from "@/ui/ruler";
 import { DiscountNote, DiscountTotal } from "@/ui/stage/impact";
-import { StampMark } from "@/ui/stamp/stamp-mark";
+import { SHEET_HIT, Stamping } from "@/ui/stamp/stamping";
 import { FORM, ORDER_CODE, OWNER, verdictOf, type Play } from "./story";
-import { HIT_AT_MS } from "./use-play";
 
-const AT_HIT = { animationDelay: `${HIT_AT_MS}ms` };
 const ZONES = [
   { control: "auto" as const, from: 0, upTo: FORM.autoMax },
   { control: "ask" as const, from: FORM.autoMax, upTo: FORM.max },
@@ -18,7 +16,6 @@ const LINK = "inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-bold
 type Props = {
   play: Play;
   isReplay: boolean;
-  stampRef: RefObject<HTMLDivElement | null>;
   onPercent: (percent: number) => void;
   onDecide: (isApproved: boolean) => void;
   onRestart: () => void;
@@ -26,7 +23,7 @@ type Props = {
 };
 
 // Kartu Restu yang bisa dimainkan: nota, mistar, dan hitungannya sama dengan yang dipakai di dalam aplikasinya.
-export function RequestNote({ play, isReplay, stampRef, onPercent, onDecide, onRestart, onSeeReply }: Props) {
+export function RequestNote({ play, isReplay, onPercent, onDecide, onRestart, onSeeReply }: Props) {
   const { step, percent, isApproved } = play;
   const isAsking = step === "asking";
   const isStamped = !isAsking && step !== "stamping";
@@ -37,7 +34,7 @@ export function RequestNote({ play, isReplay, stampRef, onPercent, onDecide, onR
   }, [isAsking]);
 
   return (
-    <div className={`relative isolate mr-2.5 mb-2.5 ${step === "stamping" ? "motion-safe:animate-hentak" : ""}`} style={AT_HIT}>
+    <div className={`relative isolate mr-2.5 mb-2.5 ${step === "stamping" ? SHEET_HIT : ""}`}>
       <Copies step={step} />
       <div className={`relative ${isAsking ? "" : "z-10"}`}>
         <div aria-hidden={!isAsking} className={isAsking ? "" : "[clip-path:inset(0_0_0.625rem)] motion-safe:animate-lepas motion-reduce:invisible"}>
@@ -71,12 +68,7 @@ export function RequestNote({ play, isReplay, stampRef, onPercent, onDecide, onR
             <Controls percent={percent} isReplay={isReplay} onPercent={onPercent} onDecide={onDecide} />
           ) : (
             <div className="grid grow place-items-center py-3">
-              <div ref={stampRef} className="relative">
-                <div style={AT_HIT} className={step === "stamping" ? "motion-safe:animate-cap" : ""}>
-                  <StampMark isApproved={isApproved} {...OWNER} className="w-64 max-w-[74cqi]" />
-                </div>
-                {step === "stamping" && <Splash />}
-              </div>
+              <Stamping isApproved={isApproved} {...OWNER} isFresh={step === "stamping"} className="w-64 max-w-[74cqi]" />
             </div>
           )}
           <div className={isAsking ? "" : `flex flex-wrap items-center justify-between gap-x-4 border-t-[1.5px] pt-1.5 ${isStamped ? "border-garis" : "border-transparent"}`}>
@@ -136,13 +128,6 @@ function Controls({ percent, isReplay, onPercent, onDecide }: ControlsProps) {
     </>
   );
 }
-
-// Garis-garis hentakan di sekeliling capnya, sekejap saat ia mendarat.
-const Splash = () => (
-  <svg viewBox="0 0 270 124" aria-hidden style={AT_HIT} className="invisible absolute inset-0 size-full -rotate-8 overflow-visible motion-safe:animate-percik">
-    <path d="M-20 20-46 8M-24 62h-30M-20 104l-26 12M30 142l-8 24M100 144l-3 26M170 144l3 26M240 142l8 24M290 104l26 12M294 62h30M290 20l26-12" stroke="#0c2a26" strokeWidth="5" strokeLinecap="round" />
-  </svg>
-);
 
 const LEAVING = "absolute inset-0 shadow-kertas motion-safe:animate-antar motion-reduce:hidden";
 
