@@ -42,15 +42,15 @@ function Percent({ form: { autoMax = 0, max }, value, onChange, onCancel }: Prop
         upper={{ label: "Diskon", value, text: `${value}%`, spokenText: `${value} persen`, min: 1, isFocused: true, onChange }}
         className="-mx-7 @max-3xs:-mx-4 [&_input]:scroll-mt-18 [&_input]:scroll-mb-36"
       />
-      <div className="mt-3.5 flex gap-2">
-        <div role="group" aria-label="Pilihan cepat" className="grid grow grid-flow-col auto-cols-[minmax(0,1fr)] gap-2 empty:hidden">
+      <div className="mt-3.5 flex flex-wrap gap-2">
+        <div role="group" aria-label="Pilihan cepat" className="grid grow basis-50 grid-flow-col auto-cols-[minmax(0,1fr)] gap-2 empty:hidden">
           {quickPercents(max).map((percent) => (
             <button
               key={percent}
               type="button"
               aria-pressed={percent === value}
               onClick={() => onChange(percent)}
-              className="min-h-11 cursor-pointer rounded-m border-[1.5px] border-garis-kuat bg-kertas text-sm font-bold tabular-nums hover:bg-air aria-pressed:border-tinta aria-pressed:bg-tinta aria-pressed:text-kertas"
+              className="min-h-11 cursor-pointer rounded-m border-[1.5px] border-garis-kuat bg-kertas px-0 text-sm whitespace-nowrap font-bold tabular-nums hover:bg-air aria-pressed:border-tinta aria-pressed:bg-tinta aria-pressed:text-kertas"
             >
               {percent}%
             </button>
