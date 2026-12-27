@@ -207,7 +207,7 @@ Dijalankan 28 Desember 2026 di komputer pengembangan (Windows 11, basis data lok
 
 | Yang diuji | Hasil |
 |---|---|
-| Tes unit dan integrasi | 3.682 lulus |
+| Tes unit dan integrasi | 3.689 lulus |
 | Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik. Kesepuluh langkahnya juga lulus dengan Gemini asli |
 | Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,8 detik (P95) |
 | Latihan kebakaran, 25 Desember 2026: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
