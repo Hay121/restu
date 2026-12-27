@@ -8,12 +8,13 @@ import { TrailPaper } from "./trail-paper";
 import { isCalm, usePlay } from "./use-play";
 
 // Susunannya mengikuti lebar mejanya (@container) dalam rem, jadi ikut melonggar saat hurufnya dibesarkan. Di ponsel notanya
-// yang pertama, di layar lebar ponselnya di kiri dan Jejaknya di kanan.
+// yang pertama. Di tablet mendatar Restu pindah ke sebelah notanya, supaya tombolnya kelihatan tanpa menggulir. Di layar
+// lebar ponselnya di kiri dan Jejaknya di kanan.
 const DESK =
   "mt-4 grid grid-cols-1 gap-y-12 @2xl:grid-cols-2 @2xl:gap-x-10 @6xl:mt-4 @6xl:grid-cols-[1.06fr_2.55fr_1fr] @6xl:grid-rows-[auto_auto] @6xl:gap-x-7 @6xl:gap-y-0";
 const PLACE = {
   middle:
-    "z-10 @max-6xl:mx-auto @max-6xl:w-full @max-6xl:max-w-120 @2xl:col-span-2 @6xl:col-span-1 @6xl:col-start-2 @6xl:row-start-1 @6xl:grid-cols-[minmax(0,1fr)_25.5rem] @6xl:gap-x-2 @6xl:[&>:first-child]:col-start-2",
+    "z-10 @max-6xl:mx-auto @max-6xl:w-full @max-4xl:max-w-120 @2xl:col-span-2 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_25.5rem] @4xl:gap-x-2 @4xl:@max-6xl:max-w-184 @4xl:[&>:first-child]:col-start-2 @6xl:col-span-1 @6xl:col-start-2 @6xl:row-start-1",
   left: "@max-6xl:mx-auto @max-6xl:w-full @max-2xl:max-w-120 @2xl:@max-6xl:max-w-82 @6xl:col-start-1 @6xl:row-start-1 @6xl:-mr-7",
   right: "@max-6xl:mx-auto @max-6xl:w-full @max-2xl:max-w-120 @2xl:@max-6xl:max-w-82 @6xl:col-start-3 @6xl:row-start-1",
 };
@@ -26,7 +27,7 @@ export function Playground() {
   const showReply = () => phone.current?.scrollIntoView({ behavior: isCalm() ? "auto" : "smooth" });
 
   return (
-    <div className="@container">
+    <div className="@container/meja">
       <div className={DESK}>
         <Value place="middle" title="Minta restu" text="Yang melewati batasmu berhenti di sini sampai kamu memutuskan.">
           <Figure play={play} />

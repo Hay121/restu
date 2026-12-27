@@ -14,7 +14,7 @@ export default function HomePage() {
     // scroll-mb: di ponsel, yang difokus lewat Tab tidak bersembunyi di balik bilah "Coba demo".
     // min-height dan max-height: di laptop yang layarnya pendek, judulnya mengecil dan yang bisa ditunda disembunyikan, supaya tombol di notanya kelihatan tanpa menggulir.
     <main className="mx-auto w-full max-w-[82rem] overflow-x-clip px-4.5 pt-1 pb-10 max-md:**:scroll-mb-28 md:px-10">
-      <section className="grid gap-x-7 xl:grid-cols-[3.61fr_1fr] xl:items-end">
+      <section className="grid gap-x-7 lg:grid-cols-[3.61fr_1fr] lg:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-x-8">
             <Logo />
@@ -22,13 +22,13 @@ export default function HomePage() {
               <LandingCaption />
             </Suspense>
           </div>
-          <h1 className="text-[2.0625rem]/[1.07] font-extrabold tracking-[-0.04em] text-pretty max-[23.5rem]:text-[1.875rem]/[1.07] md:text-[2.6rem]/[1.05] md:text-balance min-[56rem]:text-4xl/[1.04] xl:text-3xl/[1.04] xl:[@media(min-height:47rem)]:text-[3.25rem]/[1.04]">
+          <h1 className="text-[2.0625rem]/[1.07] font-extrabold tracking-[-0.04em] text-pretty max-[23.5rem]:text-[1.875rem]/[1.07] md:text-[2.6rem]/[1.05] md:text-balance min-[56rem]:max-lg:text-4xl/[1.04] lg:text-[clamp(2.4rem,3.75vw,3rem)]/[1.04] xl:text-3xl/[1.04] xl:[@media(min-height:47rem)]:text-[3.25rem]/[1.04]">
             <span className="md:block">Pesanan chat diurus Restu.</span> <span className="md:block">Keputusan penting menunggu capmu.</span>
           </h1>
           {/* Di ponsel sependek mungkin, supaya mistar di notanya sudah terlihat tanpa menggulir. */}
           <p className="mt-2 md:text-[1.0625rem] xl:[@media(max-height:47rem)]:in-[main:has(#pembuka)]:hidden">
             <span className="md:hidden">Agen AI untuk yang berjualan lewat chat.</span>
-            <span className="max-md:hidden">Agen AI yang membalas pelanggan, membuat tagihan, dan memesan kurir untuk toko yang berjualan lewat chat.</span>
+            <span className="max-md:hidden">Agen AI yang membalas chat, membuat tagihan, dan memesan kurir untuk tokomu.</span>
           </p>
         </div>
         <TryBar />
@@ -45,9 +45,9 @@ const BAR =
   "max-md:@container max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:grid max-md:grid-cols-[auto_1fr] max-md:items-center max-md:gap-x-3.5 max-md:bg-tinta max-md:px-4 max-md:pt-2.5 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))] max-md:text-kertas";
 
 const TryBar = () => (
-  <div id="bilah-coba" className={`${BAR} md:mt-5 md:flex md:items-center md:gap-x-6 xl:mt-0 xl:block`}>
+  <div id="bilah-coba" className={`${BAR} md:mt-5 md:flex md:items-center md:gap-x-6 lg:mt-0 lg:block`}>
     <StartDemoButton className="w-full whitespace-nowrap max-md:tombol-polos max-md:px-5 md:text-xl" />
-    <p className="text-sm max-md:leading-snug max-md:@max-2xs:hidden md:max-w-md xl:mt-2">
+    <p className="text-sm max-md:leading-snug max-md:@max-2xs:hidden md:max-w-md lg:mt-2">
       <span className="md:hidden">Tanpa daftar, dapat toko demo sendiri.</span>
       <span className="max-md:hidden">Tanpa daftar. Kamu mendapat toko demo sendiri, yang nanti terhapus otomatis. Jangan masukkan data pribadi asli.</span>
     </p>

@@ -58,27 +58,27 @@ export function RequestNote({ play, isReplay, onPercent, onDecide, onRestart, on
           <span className="whitespace-nowrap">{ORDER_CODE}</span>
         </h3>
         {/* Di ponsel rinciannya mengalah, dan di laptop yang sangat pendek marginnya, supaya mistar dan tombolnya kelihatan. */}
-        <div className="max-md:[&>dl,&>p]:hidden xl:[@media(max-height:43rem)]:[&>p]:hidden">
+        <div className="max-md:[&>dl,&>p]:hidden lg:[@media(max-height:43rem)]:[&>p]:hidden">
           <DiscountNote form={FORM} percent={percent}>
             <DiscountTotal form={FORM} percent={percent} />
           </DiscountNote>
         </div>
         {/* Tingginya tetap, jadi kertasnya tidak berubah saat tombolnya diganti cap. */}
-        <div className="flex min-h-52 flex-col justify-between xl:[@media(max-height:47rem)]:min-h-48">
+        <div className="flex min-h-52 flex-col justify-between lg:[@media(max-height:47rem)]:min-h-48">
           {isAsking ? (
             <Controls percent={percent} isReplay={isReplay} onPercent={onPercent} onDecide={onDecide} />
           ) : (
-            <div className="grid grow place-items-center py-3">
+            <div className="grid grow place-items-center py-3 lg:[@media(max-height:47rem)]:py-1">
               <Stamping isApproved={isApproved} {...OWNER} isFresh={step === "stamping"} className="w-64 max-w-[74cqi]" />
             </div>
           )}
           <div className={isAsking ? "" : `flex flex-wrap items-center justify-between gap-x-4 border-t-[1.5px] pt-1.5 ${isStamped ? "border-garis" : "border-transparent"}`}>
-            <p role="status" className="font-bold max-md:basis-full md:flex-1">
+            <p role="status" className="basis-full font-bold @6xl/meja:flex-1">
               {isStamped && verdictOf(play)}
             </p>
             {!isAsking && (
               <>
-                <button type="button" onClick={onSeeReply} className={`${LINK} md:hidden ${isStamped ? "" : "invisible"}`}>
+                <button type="button" onClick={onSeeReply} className={`${LINK} @6xl/meja:hidden ${isStamped ? "" : "invisible"}`}>
                   Lihat balasan Restu
                 </button>
                 <button type="button" onClick={onRestart} className={`${LINK} ${isStamped ? "" : "invisible"}`}>
@@ -93,7 +93,7 @@ export function RequestNote({ play, isReplay, onPercent, onDecide, onRestart, on
   );
 }
 
-const TIGHT = "xl:[@media(max-height:47rem)]:mt-4"; // Laptop yang layarnya pendek.
+const TIGHT = "lg:[@media(max-height:47rem)]:mt-4"; // Laptop yang layarnya pendek.
 
 type ControlsProps = Pick<Props, "isReplay" | "onPercent" | "onDecide"> & { percent: number };
 

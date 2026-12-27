@@ -44,7 +44,7 @@ Selain pasangan itu, kontrasnya di bawah 4,5:1.
 
 ## Cara uji
 
-`pnpm test:unit`, lalu `pnpm dev` dan buka layarnya di lebar 360, 768, dan 1280 px. Cara memeriksa aksesibilitasnya ada di [aksesibilitas.md](aksesibilitas.md).
+`pnpm test:unit`, lalu `pnpm dev` dan buka layarnya di lebar 360, 768, 1024, dan 1280 px. Cara memeriksa aksesibilitasnya ada di [aksesibilitas.md](aksesibilitas.md).
 
 ## Pertanyaan yang mungkin diajukan juri
 
