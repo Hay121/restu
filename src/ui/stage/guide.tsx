@@ -4,6 +4,7 @@ import { Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import type { GuideStep } from "@/domain/demo/scenarios";
+import { Unbroken } from "@/ui/unbroken";
 import { GuideList } from "./guide-list";
 import { calledAs } from "./speech";
 import type { GuideOffer, Phase } from "./use-guide";
@@ -15,6 +16,7 @@ type Props = {
   isPresenting?: boolean;
   isShared?: boolean;
   obstacle?: string | null; // Yang harus dibereskan dulu sebelum langkahnya bisa jalan.
+  live?: string | null; // Yang sedang dikerjakan Restu. Untuk layar sempit, karena Jejaknya sedang tidak terlihat.
   ownerName?: string; // Wajah untuk langkah yang dikerjakan sebagai pemilik.
 };
 
@@ -22,7 +24,7 @@ const LINK = "font-bold underline decoration-[1.5px] underline-offset-4";
 
 // Panduan tiga menit (PRD §7.9) sebagai karcis: hitungannya di sobekannya, lalu satu langkah saja, yaitu yang dipilih
 // pengunjung atau yang berikutnya. Semua langkahnya ada di daftar periksa. Sobekannya pindah ke atas saat hurufnya dibesarkan.
-export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, pick }, isPresenting = false, isShared = false, obstacle = null, ownerName = "" }: Props) {
+export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, pick }, isPresenting = false, isShared = false, obstacle = null, live = null, ownerName = "" }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const count = steps.filter(({ number }) => done.includes(number)).length;
   const progress = `${count} dari ${steps.length} langkah selesai`;
@@ -33,58 +35,67 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="relative flex shrink-0 cursor-pointer items-center gap-x-2.5 border-r-2 border-dashed border-meja px-3.5 font-extrabold -outline-offset-3 before:absolute before:-top-1.5 before:-right-[7px] before:size-3 before:rounded-full before:bg-meja after:absolute after:-right-[7px] after:-bottom-1.5 after:size-3 after:rounded-full after:bg-meja hover:bg-air max-sm:flex-col max-sm:justify-center max-sm:px-3 max-sm:leading-tight lg:px-4 @max-2xs:basis-full @max-2xs:border-r-0 @max-2xs:border-b-2 @max-2xs:py-2 @max-2xs:before:hidden @max-2xs:after:hidden"
+        className="relative flex shrink-0 cursor-pointer items-center gap-x-2.5 border-r-2 border-dashed border-meja px-3.5 font-extrabold -outline-offset-3 before:absolute before:-top-1.5 before:-right-[7px] before:size-3 before:rounded-full before:bg-meja after:absolute after:-right-[7px] after:-bottom-1.5 after:size-3 after:rounded-full after:bg-meja hover:bg-air max-sm:flex-col max-sm:justify-center max-sm:px-2.5 max-sm:leading-tight lg:px-4 @max-2xs:basis-full @max-2xs:border-r-0 @max-2xs:border-b-2 @max-2xs:py-2 @max-2xs:before:hidden @max-2xs:after:hidden"
       >
-        <span className="flex items-center gap-0.5">
-          Panduan <ChevronDown size={17} strokeWidth={2.6} aria-hidden />
+        <span className="flex items-center gap-0.5 max-sm:text-[0.8125rem]">
+          Panduan <ChevronDown size={17} strokeWidth={2.6} className="max-sm:hidden" aria-hidden />
         </span>{" "}
-        <span aria-hidden className="tabular-nums max-sm:text-sm">
-          {count}/{steps.length} selesai
+        <span aria-hidden className="flex items-center tabular-nums">
+          {count}/{steps.length}
+          <span className="max-sm:hidden">&nbsp;selesai</span>
+          <ChevronDown size={17} strokeWidth={2.6} className="sm:hidden" />
         </span>
         <span className="sr-only">{progress}</span>
       </button>
       <div className="flex min-w-0 flex-1 items-center gap-2 py-2 pr-2.5 pl-3.5 lg:gap-3 lg:pl-4 @max-2xs:flex-wrap">
         <div className="min-w-0 flex-1 @max-2xs:basis-full">
-          <p aria-live="polite" className="text-sm leading-snug">
-            {step && justDone ? (
-              <>
+          {/* Di ponsel tempatnya selalu dua baris, supaya layar di bawahnya tidak naik turun tiap kalimatnya berganti. */}
+          <p aria-live="polite" className="flex flex-col justify-center text-sm leading-snug max-sm:min-h-[2.75em]">
+            {step && !isPicked ? (
+              <span>
                 <strong className="font-extrabold max-sm:block">
-                  <span aria-hidden className="mr-1.5 inline-grid size-4.5 -translate-y-px place-items-center rounded-full bg-tinta align-middle text-kertas motion-safe:animate-pesan">
-                    <Check size={12} strokeWidth={3.5} />
-                  </span>
-                  Langkah {justDone} selesai.
+                  {justDone && (
+                    <span aria-hidden className="mr-1.5 inline-grid size-4.5 -translate-y-px place-items-center rounded-full bg-tinta align-middle text-kertas motion-safe:animate-pesan">
+                      <Check size={12} strokeWidth={3.5} />
+                    </span>
+                  )}
+                  {justDone ? `Langkah ${justDone} selesai.` : count === 0 ? "Mulai di sini:" : "Berikutnya:"}
                 </strong>{" "}
-                <span className={isPresenting ? "max-lg:sr-only" : ""}>
-                  Berikutnya: {step.number}. {step.title}.
-                </span>
-              </>
+                {justDone && <span className="max-sm:sr-only">Berikutnya: </span>}
+                {step.number}. {step.title}. {!justDone && <span className={isPresenting ? "max-lg:sr-only" : "max-sm:hidden"}>{sentencesIn(step.hint)[0]}</span>}
+              </span>
             ) : step ? (
-              <>
-                <strong className={`font-extrabold ${isPicked && !isPresenting ? "max-sm:hidden" : ""}`}>
+              <span>
+                <strong className={`font-extrabold ${isPresenting ? "" : "max-sm:hidden"}`}>
                   {step.number}. {step.title}.
                 </strong>{" "}
-                <span className={isPresenting ? "max-lg:sr-only" : isPicked ? "" : "max-sm:hidden"}>{isPicked && !isRunning && obstacle ? obstacle : sentenceOf(step, phase)}</span>
-              </>
+                <span className={isPresenting ? "max-lg:sr-only" : ""}>
+                  {phase === "working" && live && !step.soon ? (
+                    <>
+                      <span className="max-lg:sr-only">{step.busy}</span>
+                      <span aria-hidden className="line-clamp-2 lg:hidden">
+                        <Unbroken text={live} />
+                      </span>
+                    </>
+                  ) : !isRunning && obstacle ? (
+                    obstacle
+                  ) : (
+                    sentenceOf(step, phase)
+                  )}
+                </span>
+              </span>
             ) : isShared ? (
-              <>
-                Semua langkah sudah pernah dicoba di toko bersama ini. Pilih lagi dari Panduan, atau{" "}
+              <span>
+                Semua langkah pernah dicoba di toko bersama ini. Ulangi dari Panduan, atau{" "}
                 <a href="#isi-toko" className={LINK}>
                   kembalikan ke awal
-                </a>{" "}
-                bila tidak ada juri lain yang sedang memakainya.
-              </>
-            ) : (
-              <>
-                Semua langkah sudah kamu coba. Yang berubah di tokonya tercatat di{" "}
-                <Link href="/audit" className={LINK}>
-                  Audit
-                </Link>
-                , yang ditolak aturan ada di{" "}
-                <Link href="/jejak" className={LINK}>
-                  Jejak
-                </Link>
+                </a>
                 .
-              </>
+              </span>
+            ) : (
+              <span>
+                <strong className="font-extrabold">Semua langkah selesai!</strong> Sekarang coba akali Restu sendiri.
+              </span>
             )}
           </p>
           <span aria-hidden className="mt-1.5 flex max-w-96 gap-1">
@@ -93,6 +104,11 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
             ))}
           </span>
         </div>
+        {!step && !isShared && (
+          <Link href="/uji-batas" className="tombol tombol-kecil shrink-0">
+            <span className="sr-only">Buka</span> Uji Batas
+          </Link>
+        )}
         {step && (!isPicked || phase === "idle") && (
           <button type="button" onClick={() => pick(step)} className="tombol tombol-kecil shrink-0">
             {isPicked ? "Coba lagi" : "Coba"} <span className="sr-only">langkah {step.number}</span>
@@ -109,13 +125,15 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
   );
 }
 
-// Mula-mula kalimat pertama petunjuknya. Begitu teksnya terisi, tinggal tombol yang harus ditekan. Lalu yang sedang dikerjakan
-// Restu. Sisa petunjuknya baru berguna begitu Restu berhenti dan menunggu.
-function sentenceOf({ hint, busy, soon, customer, text }: GuideStep, phase: Phase | null): string {
+const sentencesIn = (text: string) => text.split(/(?<=\.) /);
+
+// Begitu teksnya terisi, tinggal tombol yang harus ditekan. Lalu yang sedang dikerjakan Restu, atau yang harus diputuskan.
+function sentenceOf({ hint, busy, soon, asks, customer, text }: GuideStep, phase: Phase | null): string {
+  if (phase === "idle") return "Langkah ini belum selesai.";
   if (phase === "arriving") return soon ?? "Pesannya sudah masuk. Restu mulai beberapa detik lagi.";
   if (phase === "working") return busy;
-  const [first = hint, ...rest] = hint.split(/(?<=\.) /);
-  if (phase === "waiting" && rest.length > 0) return rest.join(" ");
+  if (phase === "waiting") return asks ?? "Restu menunggu keputusanmu di Meja pemilik.";
+  const [first = hint] = sentencesIn(hint);
   if (phase !== "ready" || !text || first.startsWith("Kirim")) return first;
   return customer ? `Kirim teksnya sebagai ${calledAs(customer)}.` : "Tekan “Kirim perintah”.";
 }

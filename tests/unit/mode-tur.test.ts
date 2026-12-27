@@ -125,7 +125,7 @@ describe("halaman /tur", () => {
     const shown = textOf(html);
     expect(shown).toContain("Sari memesan lewat chat.");
     expect(shown).toContain("Hentikan sebentar");
-    for (const title of ["1. Pesanan biasa", "2. Diskon di atas batas", "3. Bayar sampai kurir", "5. Tagih pesanan yang belum dibayar"]) expect(shown).toContain(title);
+    for (const title of ["1. Pesanan biasa", "2. Diskon di atas batas", "3. Bayar sampai kurir", "5. Tagih sekaligus"]) expect(shown).toContain(title);
     // Tombol Kirim di ponsel dan Kirim perintah di meja pemilik ada di dalam bingkai yang dimatikan. Jejaknya tetap bisa dibuka.
     const locked = [...html.matchAll(/<fieldset disabled=""[^>]*>(.*?)<\/fieldset>/g)].map(([, inside]) => textOf(inside ?? ""));
     expect(locked).toHaveLength(2);

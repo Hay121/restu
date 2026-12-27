@@ -30,12 +30,13 @@ type Props = {
   act: Act;
   onOpenChat: (customerId: string) => void;
   ordersWanted?: object | null; // Permintaan untuk memperlihatkan pesanannya. Tiap permintaan objek baru.
+  isGuideDone?: boolean;
   mission: { templates: typeof MISSION_TEMPLATES; text: string; onText: (text: string) => void; sendRef: RefObject<HTMLButtonElement | null> };
 };
 
 // Meja pemilik: yang harus ia putuskan di seluruh toko, lalu balasan, kabar, dan pesanan pelanggan yang sedang dibuka. Kotak
 // perintahnya tetap di dasar meja.
-export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, mission }: Props) {
+export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, isGuideDone = false, mission }: Props) {
   const { customerId, conversation, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   const othersAwaiting = awaitingReply.filter((customer) => customer.customerId !== customerId);
@@ -97,9 +98,9 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
       <DeskHead key={customerId} conversation={conversation} customerName={customerName} act={act} />
       {/* Tombol kartunya menempel di dasar panel, jadi jarak bawah panelnya ikut ditutup. Jarak sampingnya untuk bayangan
           kertas dan garis fokus, yang terpotong di tepi panel. */}
-      <div ref={panel} className="panel-gulung min-h-0 flex-1 overflow-x-hidden px-3.5 pb-4 [--dasar-lekat:-1rem] lg:-mx-1.5 lg:px-1.5" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
+      <div ref={panel} id="meja-pemilik" className="panel-gulung min-h-0 flex-1 overflow-x-hidden px-3.5 pb-4 [--dasar-lekat:-1rem] lg:-mx-1.5 lg:px-1.5" tabIndex={0} role="group" aria-label="Keputusan, kabar, dan pesanan">
         <div ref={aboveOrders}>
-          <RestuSays {...speechOf({ stage, news, customerName, isLoading, freshId })} stage={stage} run={run} customerName={customerName} isLoading={isLoading} isBrief={pending.length > 0 || isFresh} />
+          <RestuSays {...speechOf({ stage, news, customerName, isLoading, freshId, isGuideDone })} stage={stage} run={run} customerName={customerName} isLoading={isLoading} isBrief={pending.length > 0 || isFresh} />
           <div className="grid grid-cols-1 gap-4">
             {pending.map((approval) => (
               <PendingCard

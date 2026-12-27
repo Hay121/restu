@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { ChatWindow } from "@/ui/console/chat-window";
 import { Phone } from "@/ui/stage/phone";
+import { TabBar } from "@/ui/stage/tab-bar";
 import { openScreen } from "./live-view";
 import { markupOf, textOf } from "./stage-view";
+
+vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./live-view")).useState }));
 
 type Props = Parameters<typeof Phone>[0];
 const sent = { id: "m1", sender: "customer" as const, text: "udah aku transfer ya kak", picture: "/api/files/f1", time: "14.02" };
@@ -140,4 +143,18 @@ describe("berganti pelanggan", () => {
   it("tidak ditawarkan di rekaman Mode Tur", () => {
     expect(show()).not.toMatch(/<select|aria-label="Jadi /);
   });
+});
+
+// Angka hanya untuk yang menunggu pemilik, supaya kabar baru tidak dikira harus diputuskan.
+it("kabar baru di tab lain bertitik tanpa angka, dan hilang sesudah tabnya dibuka", () => {
+  const props: Parameters<typeof TabBar>[0] = { tab: "phone", onTab: () => {}, waiting: 0, events: { phone: ["m1"], desk: [], trace: [] } };
+  const { html } = openScreen(TabBar, props);
+  expect(html()).not.toContain("kabar baru");
+  props.events = { ...props.events, trace: ["e1", "e2"] };
+  expect(html()).toContain("2 kabar baru");
+  for (const tab of ["trace", "phone"] as const) {
+    props.tab = tab;
+    html();
+  }
+  expect(html()).not.toContain("kabar baru");
 });

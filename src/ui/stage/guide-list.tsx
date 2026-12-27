@@ -32,7 +32,7 @@ export const GuideList = ({ ref, steps, done, progress, ownerName, isPresenting,
   </Dialog>
 );
 
-function Row({ step: { number, title, hint, text, customer }, isDone, ownerName, onPick }: { step: GuideStep; isDone: boolean; ownerName: string; onPick: () => void }) {
+function Row({ step: { number, title, hint, asks = "", text, customer }, isDone, ownerName, onPick }: { step: GuideStep; isDone: boolean; ownerName: string; onPick: () => void }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-garis py-3.5 not-first:border-t-[1.5px]">
       <span aria-hidden className="relative self-start">
@@ -45,7 +45,9 @@ function Row({ step: { number, title, hint, text, customer }, isDone, ownerName,
         <h3 className="font-bold">
           {title} {isDone && <span className="sr-only">sudah selesai</span>}
         </h3>
-        <p className="text-sm text-tinta-2">{hint}</p>
+        <p className="text-sm text-tinta-2">
+          {hint} {asks}
+        </p>
       </div>
       <button type="button" onClick={onPick} className="tombol tombol-polos tombol-kecil max-sm:ml-[3.625rem]">
         {!text ? "Buka pesanannya" : customer ? "Isi teksnya" : "Isi perintahnya"} <span className="sr-only">untuk langkah {number}</span>

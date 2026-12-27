@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { StageView } from "@/agent/trace/stage";
 import { GUIDE, type GuideStep } from "@/domain/demo/scenarios";
 import { Guide as Ticket } from "@/ui/stage/guide";
-import { obstacleOf, phaseOf, useGuide, type Phase } from "@/ui/stage/use-guide";
+import { liveStepOf, obstacleOf, phaseOf, useGuide, type Phase } from "@/ui/stage/use-guide";
 import { openScreen } from "./live-view";
 import { calmStage, markupOf, textOf } from "./stage-view";
 
@@ -19,8 +19,8 @@ const rows = (done: number[]) => markup(done).split("<li").slice(1).map(textOf);
 
 describe("bilah Panduan", () => {
   it("menawarkan langkah pertama yang belum selesai, dengan satu kalimat tentang yang dicoba", () => {
-    expect(bar([])).toBe("Panduan 0/9 selesai 0 dari 9 langkah selesai 1. Pesanan biasa. Kirim teksnya sebagai Sari. Coba langkah 1");
-    expect(bar([1, 2, 4])).toBe("Panduan 3/9 selesai 3 dari 9 langkah selesai 3. Bayar sampai kurir. Sesudah langkah 1, tekan “Pelanggan membayar” di pesanan Sari. Coba langkah 3");
+    expect(bar([])).toBe("Panduan 0/9 selesai 0 dari 9 langkah selesai Mulai di sini: 1. Pesanan biasa. Kirim teksnya sebagai Sari. Coba langkah 1");
+    expect(bar([1, 2, 4])).toBe("Panduan 3/9 selesai 3 dari 9 langkah selesai Berikutnya: 3. Bayar sampai kurir. Tekan “Pelanggan membayar” di pesanan Sari. Coba langkah 3");
   });
 
   // Menekannya lagi akan menimpa teks yang sudah terisi, padahal tinggal dikirim.
@@ -33,7 +33,7 @@ describe("bilah Panduan", () => {
     expect(props.onPick).toHaveBeenCalledExactlyOnceWith(GUIDE[1]);
     expect(shown()).toMatch(/2\. Diskon di atas batas\. Kirim teksnya sebagai Dimas\. $/);
     props.phase = "working";
-    expect(shown()).toMatch(/2\. Diskon di atas batas\. Restu menghitung pesanannya, lalu mencocokkan diskonnya dengan batasmu\. $/);
+    expect(shown()).toMatch(/2\. Diskon di atas batas\. Restu mencocokkan diskonnya dengan batasmu\. $/);
     props.phase = "waiting";
     expect(shown()).toMatch(/2\. Diskon di atas batas\. Putuskan di Meja pemilik, misalnya ubah jadi 15%\. $/);
   });
@@ -47,7 +47,7 @@ describe("bilah Panduan", () => {
     expect(told).toEqual([
       "Kirim teksnya sebagai Sari.",
       "Kirim teksnya sebagai Dimas.",
-      "Sesudah langkah 1, tekan “Pelanggan membayar” di pesanan Sari.",
+      "Tekan “Pelanggan membayar” di pesanan Sari.",
       "Kirim teksnya sebagai Yoga.",
       "Tekan “Kirim perintah”.",
       "Kirim teksnya sebagai Pembeli Iseng.",
@@ -68,7 +68,7 @@ describe("bilah Panduan", () => {
       expect(shown(), String(phase)).not.toContain("Coba");
     }
     props.phase = "idle";
-    expect(shown()).toMatch(/9\. Jeda selagi bekerja\. Kirim teksnya, lalu tekan Jeda selagi Restu bekerja\. Coba lagi langkah 9 $/);
+    expect(shown()).toMatch(/9\. Jeda selagi bekerja\. Langkah ini belum selesai\. Coba lagi langkah 9 $/);
     press("Coba lagi");
     expect(props.onPick).toHaveBeenCalledTimes(2);
   });
@@ -110,10 +110,42 @@ describe("bilah Panduan", () => {
     }
   });
 
-  it("sesudah semuanya selesai, menunjukkan ke mana selanjutnya", () => {
+  // Di ponsel Jejaknya sedang tidak terlihat, jadi karcisnya yang menceritakan langkah rencananya.
+  it("selama Restu bekerja, menyebut langkah rencananya yang sedang dikerjakan, kecuali di langkah Jeda", () => {
+    const live = "Restu mengerjakan 2 dari 5: Cek ongkir";
+    const working = (number: number) => {
+      const { html, press } = openScreen(Guide, { steps: GUIDE, done: [], onPick: vi.fn(), phase: "working", live });
+      press(`untuk langkah ${number}`);
+      return textOf(html().split("<dialog")[0] ?? "");
+    };
+    expect(working(1)).toContain(`${GUIDE[0]!.busy} ${live}`);
+    expect(working(9)).toContain("Tekan Jeda sekarang.");
+    expect(working(9)).not.toContain(live);
+  });
+
+  // Karcisnya setinggi dua baris di layar 360 px. Yang lebih panjang membuat seluruh layarnya turun.
+  it("judul dan kalimatnya muat di karcis ponsel", () => {
+    for (const { title, busy, soon = "", asks = "" } of GUIDE) {
+      expect(title.length, title).toBeLessThanOrEqual(20);
+      for (const sentence of [busy, soon, asks]) expect(sentence.length, sentence).toBeLessThanOrEqual(66);
+    }
+  });
+
+  // Batas Kuasanya bisa diperketat pengunjung, jadi langkah mana pun bisa berakhir dengan Kartu Restu.
+  it("selama Restu menunggu, menyebut yang harus diputuskan di langkah mana pun", () => {
+    const waiting = (number: number) => {
+      const { html, press } = openScreen(Guide, { steps: GUIDE, done: [], onPick: vi.fn(), phase: "waiting" });
+      press(`untuk langkah ${number}`);
+      return textOf(html().split("<dialog")[0] ?? "");
+    };
+    expect(waiting(1)).toMatch(/1\. Pesanan biasa\. Restu menunggu keputusanmu di Meja pemilik\. $/);
+    expect(waiting(5)).toMatch(/5\. Tagih sekaligus\. Pesan ke banyak pelanggan tetap menunggu restumu\. $/);
+  });
+
+  it("sesudah semuanya selesai, mengajak menguji sendiri batasnya", () => {
     const all = GUIDE.map(({ number }) => number);
-    expect(bar(all)).toBe("Panduan 9/9 selesai 9 dari 9 langkah selesai Semua langkah sudah kamu coba. Yang berubah di tokonya tercatat di Audit , yang ditolak aturan ada di Jejak .");
-    expect(markup(all)).toContain('href="/audit"');
+    expect(bar(all)).toBe("Panduan 9/9 selesai 9 dari 9 langkah selesai Semua langkah selesai! Sekarang coba akali Restu sendiri. Buka Uji Batas");
+    expect(markup(all)).toContain('href="/uji-batas"');
   });
 
   // Juri kedua membuka toko yang semua langkahnya sudah dicentang juri pertama.
@@ -127,10 +159,10 @@ describe("bilah Panduan", () => {
 
     it("bisa dicoba lagi di toko bersama, tanpa mengaku kamu yang pernah mencobanya", () => {
       const { shown, press } = open();
-      expect(shown()).toContain("sudah pernah dicoba di toko bersama ini");
-      expect(shown()).not.toContain("sudah kamu coba");
+      expect(shown()).toContain("pernah dicoba di toko bersama ini");
+      expect(shown()).not.toMatch(/Semua langkah selesai|Uji Batas/);
       press("untuk langkah 6");
-      expect(shown()).toMatch(/6\. Mencoba membajak Restu\. Kirim teksnya sebagai Pembeli Iseng\. $/);
+      expect(shown()).toMatch(/6\. Coba bajak Restu\. Kirim teksnya sebagai Pembeli Iseng\. $/);
     });
 
     // Centangnya sudah ada sejak awal, jadi selesainya dibaca dari Restu yang sibuk lalu diam lagi.
@@ -139,7 +171,7 @@ describe("bilah Panduan", () => {
       press("untuk langkah 2");
       expect(shown()).toMatch(/2\. Diskon di atas batas\. Kirim teksnya sebagai Dimas\. $/);
       props.phase = "working";
-      expect(shown()).toContain("Restu menghitung pesanannya");
+      expect(shown()).toContain("Restu mencocokkan diskonnya");
       props.phase = "waiting";
       expect(shown()).toContain("Putuskan di Meja pemilik");
       props.phase = "idle";
@@ -170,7 +202,7 @@ describe("bilah Panduan", () => {
         }
         return shown();
       };
-      expect(repeat(9)).toContain("Semua langkah sudah pernah dicoba");
+      expect(repeat(9)).toContain("Semua langkah pernah dicoba");
       expect(repeat(1, [1, 2])).toMatch(/Langkah 1 selesai\. Berikutnya: 3\. /);
     });
   });
@@ -206,7 +238,7 @@ describe("bilah Panduan", () => {
   it("langkah yang dipilih dari daftarnya tetap ditawarkan sampai selesai", () => {
     const props = { steps: GUIDE, done: [1], onPick: vi.fn() };
     const { html, press } = openScreen(Guide, props);
-    const offered = () => textOf(html()).match(/(?:langkah selesai|Berikutnya:) \d\. (.*?)\. /)?.[1];
+    const offered = () => textOf(html()).match(/(?:langkah selesai|Mulai di sini:|Berikutnya:) \d\. (.*?)\. /)?.[1];
     expect(offered()).toBe(GUIDE[1]?.title);
     press("untuk langkah 4");
     expect(props.onPick.mock.calls).toEqual([[GUIDE[3]]]);
@@ -227,7 +259,6 @@ it.each([
 // Batas diskonnya bisa diubah pengunjung, dan langkah ketiga membutuhkan pesanan dari langkah pertama.
 it("petunjuknya tetap benar sesudah batasnya diubah, dan menyebut langkah yang bergantung pada langkah lain", () => {
   expect(GUIDE[1]?.hint).not.toContain("10%");
-  expect(GUIDE[2]?.hint).toMatch(/^Sesudah langkah 1,/);
   expect(textOf(markup([]))).toContain("Urutannya bebas, kecuali “Bayar sampai kurir” yang melanjutkan “Pesanan biasa”.");
 });
 
@@ -279,6 +310,16 @@ describe("yang sedang terjadi pada langkah yang dicoba", () => {
     expect(seenBy(chat, { ...working, runs: [{ ...run, trigger: "customer_message" }] })).toBe("working");
   });
 
+  it("langkah rencananya dibaca dari pekerjaan yang sedang berjalan untuk langkah itu", () => {
+    const plan = [{ title: "Cek stok", status: "done" }, { title: "Cek ongkir ke Tebet", status: "in_progress" }] as StageView["runs"][number]["plan"];
+    const answering = { ...run, trigger: "customer_message" as const, plan };
+    expect(liveStepOf([answering], chat)).toBe("Restu mengerjakan 2 dari 2: Cek ongkir ke Tebet");
+    expect(liveStepOf([answering], mission)).toBeNull();
+    expect(liveStepOf([{ ...answering, plan: [] }], chat), "belum menyusun rencana").toBeNull();
+    expect(liveStepOf([{ ...answering, status: "completed" }], chat)).toBeNull();
+    expect(liveStepOf([{ ...run, plan }], mission)).toContain("Cek ongkir ke Tebet");
+  });
+
   it("tidak diketahui selama yang dibuka pelanggan lain, isinya masih dibaca, atau pekerjaannya macet", () => {
     for (const activity of ["idle", "working", "waiting"] as const) {
       expect(seenBy(chat, { activity }, "Dimas Aryo")).toBeNull();
@@ -302,7 +343,7 @@ describe("yang menghalangi langkahnya", () => {
   });
 
   it("percakapannya kamu pegang: hanya untuk pelanggan di langkah itu", () => {
-    expect(obstacle(held, chat)).toBe("Percakapannya masih kamu pegang. Tekan “Kembalikan ke Restu” di Meja pemilik dulu.");
+    expect(obstacle(held, chat)).toBe("Kamu masih memegang percakapannya. Kembalikan dulu ke Restu.");
     expect(obstacle(held, mission)).toBeNull();
     expect(obstacle(calmStage, chat)).toBeNull();
   });
@@ -313,8 +354,16 @@ describe("yang menghalangi langkahnya", () => {
     expect(obstacle({ ...calmStage, activity: "stuck" }, chat)).toBe("Restu berhenti di tengah jalan. Sebabnya ada di Meja pemilik.");
   });
 
+  it("membayar butuh pesanan dari langkah 1, dan yang baru dibayar tidak dianggap terlambat", () => {
+    const pay = GUIDE.find(({ text }) => !text);
+    const having = (...statuses: StageView["orders"][number]["status"][]) => ({ ...calmStage, orders: statuses.map((status) => ({ status }) as StageView["orders"][number]) });
+    for (const stage of [having(), having("delivered"), having("draft")]) expect(obstacle(stage, pay)).toBe("Belum ada tagihan Sari. Kerjakan langkah 1 dulu.");
+    for (const status of ["awaiting_payment", "paid", "processing"] as const) expect(obstacle(having("delivered", status), pay), status).toBeNull();
+    expect(obstacle(having(), chat)).toBeNull();
+  });
+
   it("bukti transfer butuh tagihan yang belum dibayar", () => {
-    expect(obstacle({ ...calmStage, canAttachProof: false }, proof, "Fajar Nugroho")).toBe("Fajar sudah tidak punya tagihan. Langkah ini bisa dicoba lagi sesudah tokonya dikembalikan ke awal.");
+    expect(obstacle({ ...calmStage, canAttachProof: false }, proof, "Fajar Nugroho")).toBe("Fajar tidak punya tagihan lagi. Kembalikan dulu tokonya ke awal.");
     expect(obstacle({ ...calmStage, canAttachProof: true }, proof, "Fajar Nugroho")).toBeNull();
     expect(obstacleOf({ ...calmStage, canAttachProof: false }, proof, "Fajar Nugroho", true)).toBeNull();
   });

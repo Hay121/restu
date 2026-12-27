@@ -8,7 +8,8 @@ import { eventsAfter } from "./results";
 
 type Run = StageView["runs"][number];
 type News = Pick<StageView, "activity"> & { run: Run | undefined };
-type Moment = { stage: StageView; news: News; customerName: string; isLoading: boolean; freshId: string | null };
+// isGuideDone: semua langkah Panduan sudah dicoba. Langkah terakhirnya Jeda, jadi tanpa ini penutupnya Restu yang tidur.
+type Moment = { stage: StageView; news: News; customerName: string; isLoading: boolean; freshId: string | null; isGuideDone?: boolean };
 export type Speech = { mood: Mood; text: string };
 
 // Yang dikabarkan: percakapan yang dibuka selama urusannya belum beres, selain itu run teratas di Jejak, termasuk misi.
@@ -21,13 +22,14 @@ export function newsworthy({ activity, runs, stuckRun, agent }: StageView): News
 }
 
 // Yang diucapkan sosok Restu di kepala Meja pemilik, dan wajahnya. Hanya di sini ia menyebut dirinya "aku".
-export function speechOf({ stage, news: { activity, run }, customerName, isLoading, freshId }: Moment): Speech {
+export function speechOf({ stage, news: { activity, run }, customerName, isLoading, freshId, isGuideDone = false }: Moment): Speech {
   const { agent, conversation, approvals } = stage;
   const name = calledAs(customerName);
   const asked = approvals.find(({ status }) => status === "pending");
   if (isLoading) return { mood: "calm", text: `Sebentar, kubuka dulu catatan ${name}.` };
   if (activity === "stopping") return { mood: "calm", text: "Sebentar, kututup dulu satu langkah ini." };
-  if (agent.isPaused) return { mood: "asleep", text: agent.blownBecause ? "Sekringnya putus, jadi aku berhenti dulu." : "Aku sedang dijeda, jadi diam dulu." };
+  if (agent.blownBecause) return { mood: "asleep", text: "Sekringnya putus, jadi aku berhenti dulu." };
+  if (agent.isPaused) return isGuideDone ? { mood: "happy", text: "Semua langkahnya sudah kamu coba. Nyalakan aku lagi, ya." } : { mood: "asleep", text: "Aku sedang dijeda, jadi diam dulu." };
   if (asked) return { mood: "asking", text: `Permisi, ${requestOf(asked)}` };
   if (conversation?.isTakenOver) return { mood: "calm", text: `Kamu yang melayani ${name}. Aku diam dulu.` };
   if (activity === "stuck") return { mood: "puzzled", text: "Maaf, yang ini belum beres." };

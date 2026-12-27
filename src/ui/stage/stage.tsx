@@ -15,7 +15,7 @@ import { StageMenu } from "./stage-menu";
 import { StoreLists } from "./store-lists";
 import { StoreStrip } from "./store-strip";
 import { TracePanel } from "./trace-panel";
-import { obstacleOf, phaseOf, useGuide } from "./use-guide";
+import { liveStepOf, obstacleOf, phaseOf, useGuide } from "./use-guide";
 import { useStage } from "./use-stage";
 
 type Props = {
@@ -147,6 +147,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
           openTab("phone");
         }}
         ordersWanted={ordersWanted}
+        isGuideDone={!isShared && guide.every(({ number }) => stage.guideDone.includes(number))}
         mission={{ templates: missions, text: command, onText: setCommand, sendRef: commandButton }}
       />
     ),
@@ -162,7 +163,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         <div className={`${WIDTH} flex min-h-0 flex-1 flex-col lg:pb-5`}>
           <div className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-2 pt-2 pb-2 max-lg:-mx-1.5 lg:flex-nowrap lg:gap-3 lg:pt-3 lg:pb-1.5">
             <div className="max-lg:-mr-2 max-lg:[&_span]:sr-only">{header}</div>
-            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} obstacle={obstacleOf(stage, offer.step, customerName, isLoading)} ownerName={ownerName} />
+            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} obstacle={obstacleOf(stage, offer.step, customerName, isLoading)} live={liveStepOf(stage.runs, offer.step)} ownerName={ownerName} />
             <AgentSwitch agent={agent} act={act} className="max-lg:flex-1 lg:shrink-0" />
             <Link href="/beranda" className="tombol tombol-polos tombol-kecil shrink-0 max-xl:hidden">
               Buka Beranda
@@ -179,6 +180,8 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
             onAnswer={(id) => {
               if (id) open(id);
               openTab("desk");
+              // Tombol yang ditekan hilang bersama bilahnya, jadi fokusnya pindah ke mejanya.
+              requestAnimationFrame(() => document.getElementById("meja-pemilik")?.focus({ preventScroll: true }));
             }}
           >
             {problem && <Problem text={problem} />}

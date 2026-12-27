@@ -77,9 +77,9 @@ describe("keputusan yang sudah lewat di meja", () => {
 });
 
 describe("yang diucapkan Restu di meja", () => {
-  const say = (change: Partial<StageView>, { freshId = null, isLoading = false }: { freshId?: string | null; isLoading?: boolean } = {}) => {
+  const say = (change: Partial<StageView>, { freshId = null, isLoading = false, isGuideDone = false }: { freshId?: string | null; isLoading?: boolean; isGuideDone?: boolean } = {}) => {
     const stage = { ...calmStage, ...change };
-    return speechOf({ stage, news: newsworthy(stage), customerName: "Dimas Aryo", isLoading, freshId });
+    return speechOf({ stage, news: newsworthy(stage), customerName: "Dimas Aryo", isLoading, freshId, isGuideDone });
   };
   const paused = { isPaused: true, blownBecause: null, level: "mandat" } as const;
   const pending = { ...approved, status: "pending" } as const;
@@ -94,6 +94,13 @@ describe("yang diucapkan Restu di meja", () => {
   it("tidur selama dijeda, walau masih ada kartu yang menunggu", () => {
     expect(say({ agent: paused, approvals: [pending] }).mood).toBe("asleep");
     expect(say({ agent: { ...paused, blownBecause: "Refund sudah 5 kali." } }).text).toBe("Sekringnya putus, jadi aku berhenti dulu.");
+  });
+
+  // Langkah terakhir Panduan memang Jeda. Penutupnya tidak boleh terasa seperti toko tutup.
+  it("bangun dan senang bila dijeda sebagai langkah terakhir Panduan, kecuali sekringnya putus", () => {
+    expect(say({ agent: paused }, { isGuideDone: true })).toEqual({ mood: "happy", text: "Semua langkahnya sudah kamu coba. Nyalakan aku lagi, ya." });
+    expect(say({ agent: { ...paused, blownBecause: "Refund sudah 5 kali." } }, { isGuideDone: true }).mood).toBe("asleep");
+    expect(say({}, { isGuideDone: true }).text).not.toContain("Nyalakan");
   });
 
   it("berterima kasih sesudah diputuskan, lalu mengabarkan begitu pekerjaannya selesai", () => {

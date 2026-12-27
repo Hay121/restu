@@ -12,8 +12,8 @@ type Props = {
   waiting: number; // Yang ditunggu dari pemilik, sama dengan yang disebut di bilah panggilannya.
 };
 
-// Menu di dasar layar ponsel, serupa dengan yang di konsol (src/ui/console/nav.tsx). Angka putihnya kejadian yang belum
-// sempat dilihat; yang sudah dilihat dicatat saat tabnya ditinggalkan. Angka kuningnya menunggu pemilik, jadi tetap ada.
+// Menu di dasar layar ponsel, serupa dengan yang di konsol (src/ui/console/nav.tsx). Hanya yang menunggu pemilik yang diberi
+// angka. Kabar baru cukup titik; yang sudah dilihat dicatat saat tabnya ditinggalkan.
 export function TabBar({ tab, onTab, events, waiting }: Props) {
   const [seen, setSeen] = useState(events);
   const [current, setCurrent] = useState(tab);
@@ -40,10 +40,10 @@ export function TabBar({ tab, onTab, events, waiting }: Props) {
               <Icon size={23} strokeWidth={1.9} aria-hidden />
               {count > 0 && (
                 <span
-                  className={`absolute top-[-8px] left-[17px] grid h-[20px] min-w-[20px] place-items-center rounded-full px-[4px] text-[12px] leading-none font-extrabold text-tinta tabular-nums ring-[2.5px] ring-tinta group-aria-pressed:ring-meja ${isWaiting ? "bg-tunggu-isi" : "bg-kertas"}`}
+                  className={`absolute grid place-items-center rounded-full text-[12px] leading-none font-extrabold text-tinta tabular-nums ring-[2.5px] ring-tinta group-aria-pressed:ring-meja ${isWaiting ? "top-[-8px] left-[17px] h-[20px] min-w-[20px] bg-tunggu-isi px-[4px]" : "top-[-3px] left-[20px] size-[10px] bg-kertas"}`}
                 >
-                  {count}
-                  <span className="sr-only">{isWaiting ? " menunggu kamu" : " baru"}</span>
+                  {isWaiting && count}
+                  <span className="sr-only">{isWaiting ? " menunggu kamu" : `${count} kabar baru`}</span>
                 </span>
               )}
             </span>

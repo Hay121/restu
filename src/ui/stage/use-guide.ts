@@ -66,14 +66,23 @@ export function phaseOf(stage: Pick<StageView, "activity" | "runs" | "chat">, st
   return mission.status === "running" ? "working" : "waiting";
 }
 
-// Yang membuat langkahnya tidak akan selesai, walau teksnya dikirim.
-export function obstacleOf({ agent, activity, conversation, canAttachProof }: Pick<StageView, "agent" | "activity" | "conversation" | "canAttachProof">, step: GuideStep | undefined, customerName: string, isLoading: boolean): string | null {
+// Langkah rencana yang sedang dikerjakan untuk sebuah langkah Panduan, misalnya "Restu mengerjakan 2 dari 5: Cek ongkir".
+export function liveStepOf(runs: StageView["runs"], step: GuideStep | undefined): string | null {
+  const run = runs.find(({ status, trigger }) => status === "running" && (trigger === "owner_mission") === !step?.customer);
+  const index = run?.plan.findIndex(({ status }) => status === "in_progress") ?? -1;
+  return run && index >= 0 ? `Restu mengerjakan ${index + 1} dari ${run.plan.length}: ${run.plan[index]!.title}` : null;
+}
+
+// Yang membuat langkahnya tidak akan selesai, walau teksnya dikirim. Paling banyak 66 huruf, seperti kalimat langkahnya.
+export function obstacleOf({ agent, activity, conversation, orders, canAttachProof }: Pick<StageView, "agent" | "activity" | "conversation" | "orders" | "canAttachProof">, step: GuideStep | undefined, customerName: string, isLoading: boolean): string | null {
   if (agent.isPaused) return activity === "stopping" ? null : "Restu masih dijeda. Tekan “Nyalakan lagi” dulu.";
   if (!step?.customer || isLoading) return null;
   const name = calledAs(step.customer);
   if (step.customer !== customerName) return `Lanjutkan di percakapan ${name}.`;
-  if (conversation?.isTakenOver) return "Percakapannya masih kamu pegang. Tekan “Kembalikan ke Restu” di Meja pemilik dulu.";
+  if (conversation?.isTakenOver) return "Kamu masih memegang percakapannya. Kembalikan dulu ke Restu.";
   if (activity === "stuck") return "Restu berhenti di tengah jalan. Sebabnya ada di Meja pemilik.";
-  if (step.hasProof && !canAttachProof) return `${name} sudah tidak punya tagihan. Langkah ini bisa dicoba lagi sesudah tokonya dikembalikan ke awal.`;
+  if (step.hasProof && !canAttachProof) return `${name} tidak punya tagihan lagi. Kembalikan dulu tokonya ke awal.`;
+  // Yang baru saja dibayar masih dikerjakan, jadi belum dianggap terlambat.
+  if (!step.text && !orders.some(({ status }) => status === "awaiting_payment" || status === "paid" || status === "processing")) return `Belum ada tagihan ${name}. Kerjakan langkah 1 dulu.`;
   return null;
 }
