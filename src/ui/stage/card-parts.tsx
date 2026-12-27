@@ -68,6 +68,3 @@ export const BeforeDeciding = ({ customerName, newMessages, problem }: Pick<Card
     <Problem text={problem} />
   </>
 );
-
-// Di deretan ponsel semua kartunya sama tinggi. Sisanya baris nota yang masih kosong.
-export const BlankLines = () => <div aria-hidden className="order-last grow bg-[repeating-linear-gradient(transparent_0_calc(2.25rem-1.5px),var(--color-garis)_0_2.25rem)]" />;

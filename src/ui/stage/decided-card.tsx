@@ -7,7 +7,6 @@ import { Fold } from "@/ui/fold";
 import { SHEET_HIT, Stamping } from "@/ui/stamp/stamping";
 import { Unbroken } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
-import { BlankLines } from "./card-parts";
 import { Headline } from "./impact";
 import { calledAs } from "./speech";
 import { isStamped, labelOf, Verdict } from "./verdict";
@@ -32,9 +31,9 @@ export function DecidedCard({ approval, ownerName, isFresh, results = [], isLoos
     if (isFresh && document.activeElement === document.body) heading.current?.focus();
   }, [isFresh]);
   return (
-    <div data-kartu className={`shadow-kertas ${isLoose ? "mr-2.5 mb-3 flex w-full min-w-0 flex-col" : "self-start"} ${isFresh ? SHEET_HIT : ""}`}>
+    <div data-kartu className={`shadow-kertas ${isLoose ? "mr-2.5 mb-3 w-full min-w-0" : "self-start"} ${isFresh ? SHEET_HIT : ""}`}>
       <div aria-hidden className="lubang-atas h-2.5 bg-kertas" />
-      <div className="@container flex grow flex-col bg-kertas px-5 pt-2 pb-5 @max-3xs:px-3">
+      <div className="@container bg-kertas px-5 pt-2 pb-5 @max-3xs:px-3">
         <div data-kepala>
           <h3 ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold">
             <Unbroken text={approval.card.title} />
@@ -71,7 +70,6 @@ export function DecidedCard({ approval, ownerName, isFresh, results = [], isLoos
             Lihat balasan ke {calledAs(customerName)}
           </button>
         )}
-        {isLoose && <BlankLines />}
       </div>
     </div>
   );

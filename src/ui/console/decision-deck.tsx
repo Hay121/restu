@@ -55,7 +55,7 @@ export function DecisionDeck({ cards, ownerName, customerId, limit = Infinity, h
         className="peer/deck col-span-full -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-1 overflow-x-auto overflow-y-hidden px-4 pt-1 pb-3 [scrollbar-width:none] empty:hidden sm:-mx-5 sm:scroll-px-5 sm:px-5 lg:-mx-9 lg:scroll-px-9 lg:px-9 @4xl:contents"
       >
         {laid.map((card) => (
-          <li key={card.id} onFocus={(event) => bringIn(event.currentTarget)} className="flex shrink-0 basis-[calc(100%-1.75rem)] snap-start only:basis-full sm:basis-88 @4xl:self-start">
+          <li key={card.id} onFocus={(event) => bringIn(event.currentTarget)} className="flex shrink-0 basis-[calc(100%-1.75rem)] snap-start self-start only:basis-full sm:basis-88">
             {card.status === "pending" ? (
               <PendingCard approval={card} isFirst={false} isLoose onDecide={(decision) => decide(card.id, decision)} source={<Origin {...card} />} />
             ) : (

@@ -3,7 +3,7 @@ import { Avatar } from "@/ui/avatar";
 import { CarbonCopies } from "@/ui/paper/slip";
 import { Unbroken } from "@/ui/unbroken";
 import type { FrameProps } from "./card-frame";
-import { BeforeDeciding, BlankLines, CardStrip, Quote, Reason } from "./card-parts";
+import { BeforeDeciding, CardStrip, Quote, Reason } from "./card-parts";
 
 // Kartu Restu yang berjajar dengan yang lain. Tombolnya langsung di bawah yang menentukan keputusannya, dan pertimbangan
 // lengkapnya dilipat di bawahnya. Di ponsel rincian notanya juga di bawah tombol (order-*), supaya tombolnya terjangkau tanpa
@@ -16,11 +16,11 @@ export function LooseCard({ approval, source, badge, problem, actions, children 
   const history = card.evidence.find((line) => line.startsWith(about));
   const isFinal = card.risk === "tinggi"; // Tidak bisa ditarik lagi, jadi disebut sebelum tombolnya.
   return (
-    <article className="relative isolate mr-2.5 mb-3 flex w-full min-w-0 flex-col">
+    <article className="relative isolate mr-2.5 mb-3 w-full min-w-0">
       {!isMemo && <CarbonCopies />}
-      <div className={`flex grow flex-col ${isMemo ? "bayang-kertas" : "shadow-kertas"}`}>
+      <div className={isMemo ? "bayang-kertas" : "shadow-kertas"}>
         <CardStrip {...approval} badge={badge} isShort />
-        <div className={`@container relative flex grow flex-col bg-kertas px-5 pt-1 @max-3xs:px-3 ${isMemo ? "pojok-terlipat pb-6" : "pb-3"}`}>
+        <div className={`@container relative flex flex-col bg-kertas px-5 pt-1 @max-3xs:px-3 ${isMemo ? "pojok-terlipat pb-6" : "pb-3"}`}>
           <h3 className="text-xl leading-snug font-bold">
             <Unbroken text={card.title} />
           </h3>
@@ -55,7 +55,6 @@ export function LooseCard({ approval, source, badge, problem, actions, children 
               {source}
             </div>
           </details>
-          <BlankLines />
         </div>
       </div>
     </article>
