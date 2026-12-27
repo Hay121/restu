@@ -49,9 +49,10 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
   const verdict = approval && verdictOf(approval);
   const isApproved = approval?.status === "approved" || approval?.status === "edited_approved";
   // Isian yang salah dijelaskan untuk model, bukan untuk pemilik. Rinciannya tetap ada di tampilan teknis.
+  const isHeld = limit !== null; // Hanya di sini ada dua yang bicara, jadi hanya di sini disebut siapa yang mana.
   const failure = problem?.code === "INVALID_ARGS" ? "isiannya salah dan dikembalikan ke AI untuk diperbaiki." : problem && forOwner(problem.message);
   return (
-    <li className={`border-l-[5px] ${look ? CONTROL[look.control].rail : isOpen ? CONTROL.auto.rail : "border-garis-kuat"} ${isFirst ? "not-first:mt-2.5" : ""}`}>
+    <li data-denied={decision?.kind === "DENY" && isRunOver ? "" : undefined} className={`border-l-[5px] ${look ? CONTROL[look.control].rail : isOpen ? CONTROL.auto.rail : "border-garis-kuat"} ${isFirst ? "not-first:mt-2.5" : ""}`}>
       {look && isFirst && (
         <div className="bg-arsip py-1 pl-3">
           <ControlBadge {...look} />
@@ -67,10 +68,15 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
           {unsent && <p className="mt-1 whitespace-pre-line">Isinya: “{unsent}”</p>}
           {(reason || isSimulated) && (
             <p className="mt-0.5 text-arsip-teks">
+              {isHeld && reason && "Alasan Restu: "}
               {reason} {isSimulated && <span className="rounded-s border border-arsip-teks/60 px-1 text-xs whitespace-nowrap">{source} simulasi</span>}
             </p>
           )}
-          {limit && <p className="mt-1 font-semibold">{limit}</p>}
+          {limit && (
+            <p className="mt-1 font-semibold">
+              <span className={look?.control === "deny" ? CONTROL.deny.text : ""}>Aturan toko:</span> {limit}
+            </p>
+          )}
           {verdict && <p className="mt-1 font-bold">{verdict}</p>}
           {failure && (!limit || (isApproved && decision?.kind !== "DENY")) && <p className="mt-1 font-semibold">Tidak berhasil: {failure}</p>}
           {isOpen && (

@@ -8,11 +8,12 @@ type Props = Pick<ToolEvent, "name" | "at" | "source" | "isSimulated" | "decisio
 // Yang sebenarnya dipanggil: nama alatnya, aturan yang memutuskan, isiannya, dan jawabannya. Isian dan jawabannya bisa panjang
 // sekali, jadi hanya langsung terbuka di langkah yang ditahan atau gagal.
 export function Technical({ name, at, source, isSimulated, decision, args, durationMs, state, result }: Props) {
+  const isDenied = decision?.kind === "DENY"; // Ditahan sebelum layanannya disentuh.
   const facts = [
     ["Aturan", decision && `${decision.ruleId} versi ${decision.mandateVersion}`],
-    ["Layanan", source && `${source}${isSimulated ? ", simulasi" : ""}`],
+    ["Layanan", source && `${source}${isDenied ? ", tidak dipanggil" : isSimulated ? ", simulasi" : ""}`],
     ["Mulai", formatSheetTime(new Date(at)).slice(11).replaceAll(":", ".")],
-    ["Durasi", durationMs !== null && `${durationMs.toLocaleString("id-ID")} ms`],
+    ["Durasi", !isDenied && durationMs !== null && `${durationMs.toLocaleString("id-ID")} ms`],
   ].filter(([, value]) => value);
   const isNotable = state === "failed" || (decision !== null && decision.kind !== "ALLOW");
   return (

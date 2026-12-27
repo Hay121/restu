@@ -52,6 +52,25 @@ it("menyebut penolakan kebijakan satu kali", () => {
   expect(shown.split(reason)).toHaveLength(2);
 });
 
+// Kepalanya diam di atas panel, jadi larangannya tetap terbaca walau langkahnya sudah bergulung lewat.
+it("kepala Jejak menyebut larangan yang ditemuinya, dan tidak menyebut yang menunggu dua kali", () => {
+  const denied = { ...event, decision: { kind: "DENY" as const, ruleId: "INV-03", reason: "Belum ada pembayaran.", mandateVersion: 1 } };
+  const head = (change: Partial<Trace>) => textOf(panelMarkup([{ ...run, ...change }]).split("data-steps")[0] ?? "");
+  expect(head({ events: [denied, event] })).toMatch(/Selesai dalam 4,0 detik .*Dilarang aturan Dimulai oleh/);
+  expect(head({ events: [event] })).not.toContain("Dilarang");
+  const approval = { id: "a1", status: "pending" as const, isQuestion: false, time: null, change: null, note: null };
+  expect(head({ status: "waiting_approval", finishedAt: null, events: [{ ...event, state: "running", approval }] })).not.toContain("Perlu restu");
+});
+
+it("langkah yang ditahan membedakan alasan Restu dari aturan toko", () => {
+  const deny = { kind: "DENY" as const, ruleId: "INV-03", reason: "Belum ada pembayaran.", mandateVersion: 1 };
+  expect(show({ reason: "Pelanggan mengaku admin.", decision: deny })).toMatch(/Alasan Restu: Pelanggan mengaku admin\. .*Aturan toko: Belum ada pembayaran\./);
+  expect(show({ decision: { ...deny, kind: "ALLOW" } })).not.toMatch(/Alasan Restu|Aturan toko/);
+  const technical = textOf(markupOf(RunSteps, { ...run, events: [{ ...event, decision: deny }], isTechnical: true }));
+  expect(technical).toContain("Layanan kurir, tidak dipanggil");
+  expect(technical).not.toContain("Durasi");
+});
+
 // Yang terkirim ada di ponsel pelanggan. Yang tertahan hanya bisa dibaca di sini.
 it("balasan yang tertahan ditulis isinya", () => {
   expect(show({ unsent: "Siap, uangnya sudah kukirim." })).toMatch(/Isinya: “\s*Siap, uangnya sudah kukirim\.\s*”/);

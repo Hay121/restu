@@ -101,7 +101,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
         />
       </ToLookAt>
     ),
-    trace: <TracePanel {...stage} isLoading={false} />,
+    trace: <TracePanel {...stage} isLoading={false} isReplay />,
   };
 
   return (

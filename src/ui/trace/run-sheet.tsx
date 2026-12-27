@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import type { Trace } from "@/agent/trace/read";
+import { Unbroken } from "@/ui/unbroken";
 import { Plan, PlanBar } from "./plan";
 import { RunFacts, titleOf } from "./run";
 import { RunSteps } from "./steps";
@@ -20,7 +21,9 @@ type Props = {
 export function RunSheet({ run, isTechnical, delays, pinned, sheetRef, headRef }: Props) {
   const head = (
     <div ref={headRef}>
-      <h3 className={pinned ? "line-clamp-3 text-lg leading-tight font-extrabold wrap-anywhere" : "sr-only"}>{titleOf(run)}</h3>
+      <h3 className={pinned ? "line-clamp-3 text-lg leading-tight font-extrabold wrap-anywhere" : "sr-only"}>
+        <Unbroken text={titleOf(run)} />
+      </h3>
       <RunFacts {...run} isTechnical={isTechnical} />
       {run.plan.length > 0 && <Plan steps={run.plan} isWaiting={run.status === "waiting_approval"} className="mt-2.5 text-sm text-arsip-teks" />}
     </div>
@@ -42,7 +45,7 @@ export function RunSheet({ run, isTechnical, delays, pinned, sheetRef, headRef }
 
 // Yang diam di tepi atas panel. Kertasnya digambar lagi di sini, karena langkahnya lewat di baliknya.
 export const Pinned = ({ children, className = "z-10" }: { children: ReactNode; className?: string }) => (
-  <div className={`sticky top-0 -mx-(--jarak-tepi) -mt-3 ${className}`}>
+  <div data-pinned className={`sticky top-0 -mx-(--jarak-tepi) -mt-3 ${className}`}>
     <div className="kertas-sambung py-3 shadow-[0_8px_8px_-6px_rgb(12_42_38/0.35)]">{children}</div>
   </div>
 );

@@ -14,11 +14,12 @@ import { usePrinting } from "@/ui/trace/use-printing";
 import { isArriving } from "./use-guide";
 
 // isHeld: ada pesan yang belum terjawab, tetapi Restu sedang dijeda.
-type Props = Pick<StageView, "runs" | "activity"> & { chat: Pick<StageView["chat"][number], "sender">[]; isLoading: boolean; isHeld?: boolean };
+// isReplay: tayangan ulang, jadi halaman Jejaknya tidak ada.
+type Props = Pick<StageView, "runs" | "activity"> & { chat: Pick<StageView["chat"][number], "sender">[]; isLoading: boolean; isHeld?: boolean; isReplay?: boolean };
 
 // Jejak: apa yang dilakukan agen, alasannya, dan keputusan mesin kebijakan untuk tiap langkah. Wujudnya satu kertas sambung,
 // dengan pekerjaan terbaru di atas dan yang lama terlipat di bawah garis sobeknya.
-export function TracePanel({ runs, activity, chat, isLoading, isHeld = false }: Props) {
+export function TracePanel({ runs, activity, chat, isLoading, isHeld = false, isReplay = false }: Props) {
   const [isTechnical, setTechnical] = useState(false);
   const [latest, ...earlier] = runs;
   const hasNewMessage = isArriving({ runs, activity, chat });
@@ -26,7 +27,13 @@ export function TracePanel({ runs, activity, chat, isLoading, isHeld = false }: 
   const delays = usePrinting(runs, isLoading);
   return (
     <section aria-label="Jejak" className="flex h-full min-h-0 flex-col">
-      <TraceHead isTechnical={isTechnical} onTechnical={setTechnical} />
+      <TraceHead isTechnical={isTechnical} onTechnical={setTechnical}>
+        {isTechnical && latest && !isReplay && (
+          <a href={`/jejak/${latest.id}`} className="inline-flex min-h-11 items-center text-sm font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
+            Buka di halaman Jejak
+          </a>
+        )}
+      </TraceHead>
       <div className="@container relative min-h-0 flex-1">
         {/* Kertasnya selebar panel (100cqw), jadi bilah gulungnya menumpang di tepi berlubang dan tidak menyempitkan isinya. */}
         <div ref={panel} className="panel-gulung h-full overflow-x-hidden bg-arsip shadow-kertas" tabIndex={0} role="group" aria-label="Langkah agen">

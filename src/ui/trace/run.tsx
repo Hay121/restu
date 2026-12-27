@@ -2,6 +2,7 @@ import { CircleCheck, Clock, Hand, Hourglass, LoaderCircle, TriangleAlert, type 
 import type { Trace } from "@/agent/trace/read";
 import { formatSpan } from "@/lib/time";
 import { CONTROL } from "@/ui/control";
+import { ControlBadge, looksOf } from "./look";
 
 export const RUN_STATUS: Record<Trace["status"], string> = {
   queued: "Menunggu giliran",
@@ -47,8 +48,11 @@ type FactsProps = Pick<Trace, "status" | "error" | "trigger" | "events" | "start
   isTechnical: boolean;
 };
 
-// Kepala Jejak: keadaannya dan sebabnya dimulai. Mesin di baliknya hanya disebut di tampilan teknis.
-export function RunFacts({ status, error, trigger, events: [opening], startedAt, finishedAt, models, tokens, mandateVersion, time, isTechnical }: FactsProps) {
+// Kepala Jejak: keadaannya, larangan dan keputusan yang ditemuinya, dan sebabnya dimulai. Kepalanya diam, jadi yang ditahan
+// aturan tetap terbaca walau langkahnya sudah lewat. Mesin di baliknya hanya disebut di tampilan teknis.
+export function RunFacts({ status, error, trigger, events, startedAt, finishedAt, models, tokens, mandateVersion, time, isTechnical }: FactsProps) {
+  const [opening] = events;
+  const looks = looksOf(events.flatMap((event) => (event.kind === "tool" ? [event] : []))).filter(({ control }) => control !== "ask"); // Yang menunggu sudah disebut statusnya.
   const span = !time && finishedAt && formatSpan(Date.parse(finishedAt) - Date.parse(startedAt));
   return (
     <dl className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm">
@@ -59,6 +63,16 @@ export function RunFacts({ status, error, trigger, events: [opening], startedAt,
           {span && <span>{status === "completed" ? `dalam ${span}` : `setelah ${span}`}</span>}
         </dd>
       </div>
+      {looks.length > 0 && (
+        <div>
+          <dt className="sr-only">Kendalinya</dt>{" "}
+          <dd className="flex flex-wrap gap-x-3">
+            {looks.map((look) => (
+              <ControlBadge key={look.label} {...look} />
+            ))}
+          </dd>
+        </div>
+      )}
       {error && <Fact name="Sebab" value={error} />}
       <Fact name="Dimulai oleh" value={opening?.kind === "note" ? opening.text : TRIGGER[trigger]} />
       {time && <Fact name="Waktu" value={time} />}
