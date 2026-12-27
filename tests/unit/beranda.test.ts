@@ -134,12 +134,25 @@ describe("yang sedang berjalan", () => {
     expect(textOf(markupOf(WorkingList, { runs: [], now }))).toContain("Tidak ada yang sedang dikerjakan.");
   });
 
+  const held = { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, isOnHold: false, unanswered: [], openTask: null };
+
+  it("selama Restu dijeda, yang belum dijawab ikut tampil, dan jalan keluarnya menyalakan Restu", () => {
+    const chats = [
+      { ...held, isTakenOver: false, isOnHold: true, unanswered: ["Halo?"] },
+      { ...held, id: "c2", customerName: "Bu Ratna", isTakenOver: false, isOnHold: true, openTask: "Mengurus pembayaran KTH-1012" },
+    ];
+    const shown = textOf(markupOf(HeldList, { chats }));
+    expect(shown).toMatch(/Sari Wulandari belum dijawab Halo\? .*Bu Ratna ditahan Tertunda: mengurus pembayaran KTH-1012\. Nyalakan Restu supaya dilanjutkan\./);
+    expect(shown).not.toContain("belum selesai");
+    expect(chats.every(needsOwner)).toBe(true);
+  });
+
   it("percakapan di tanganmu menyebut siapa yang masih menunggu, dan pesan terakhirnya", () => {
     const html = markupOf(HeldList, {
       chats: [
-        { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, unanswered: ["Halo?", "Kak?"], openTask: null },
-        { id: "c2", customerName: "Lia Kusuma", isTakenOver: true, unanswered: [], openTask: null },
-        { id: "c3", customerName: "Bu Ratna", isTakenOver: false, unanswered: ["Ada diskon?"], openTask: null },
+        { ...held, unanswered: ["Halo?", "Kak?"] },
+        { ...held, id: "c2", customerName: "Lia Kusuma" },
+        { ...held, id: "c3", customerName: "Bu Ratna", isTakenOver: false, unanswered: ["Ada diskon?"] },
       ],
     });
     expect(textOf(html)).toMatch(/Sari Wulandari menunggu balasanmu Kak\? .*Lia Kusuma sudah kamu balas .*Bu Ratna belum selesai Ada diskon\?/);
@@ -147,13 +160,12 @@ describe("yang sedang berjalan", () => {
   });
 
   it("yang perlu dibalas hanya yang masih menunggu pemilik", () => {
-    const chat = { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, unanswered: [], openTask: null };
-    expect(needsOwner(chat)).toBe(false);
-    expect([{ unanswered: ["Halo?"] }, { isTakenOver: false }, { openTask: "Mengurus pembayaran KTH-1012" }].map((change) => needsOwner({ ...chat, ...change }))).toEqual([true, true, true]);
+    expect(needsOwner(held)).toBe(false);
+    expect([{ unanswered: ["Halo?"] }, { isTakenOver: false }, { openTask: "Mengurus pembayaran KTH-1012" }].map((change) => needsOwner({ ...held, ...change }))).toEqual([true, true, true]);
   });
 
   it("paling banyak empat percakapan, sisanya di halaman Percakapan", () => {
-    const chats = ["Sari", "Lia", "Bayu", "Intan", "Yoga", "Fajar"].map((customerName, index) => ({ id: `c${index}`, customerName, isTakenOver: true, unanswered: ["Halo?"], openTask: null }));
+    const chats = ["Sari", "Lia", "Bayu", "Intan", "Yoga", "Fajar"].map((customerName, index) => ({ ...held, id: `c${index}`, customerName, unanswered: ["Halo?"] }));
     const html = markupOf(HeldList, { chats });
     expect(textOf(html)).not.toMatch(/Yoga|Fajar/);
     expect(html).toMatch(/href="\/percakapan"[^>]*>Lihat 2 lainnya di Percakapan/);
@@ -164,9 +176,9 @@ describe("yang sedang berjalan", () => {
     const openTask = "Mengurus pembayaran KTH-1012";
     const html = markupOf(HeldList, {
       chats: [
-        { id: "c1", customerName: "Fajar Nugroho", isTakenOver: false, unanswered: [], openTask },
-        { id: "c2", customerName: "Bu Ratna", isTakenOver: true, unanswered: [], openTask },
-        { id: "c3", customerName: "Sari Wulandari", isTakenOver: true, unanswered: ["Halo?"], openTask },
+        { ...held, id: "c1", customerName: "Fajar Nugroho", isTakenOver: false, openTask },
+        { ...held, id: "c2", customerName: "Bu Ratna", openTask },
+        { ...held, id: "c3", unanswered: ["Halo?"], openTask },
       ],
     });
     expect(textOf(html).split("KTH-1012").map((part) => part.trim())).toEqual([

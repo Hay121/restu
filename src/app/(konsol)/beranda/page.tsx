@@ -108,7 +108,7 @@ async function readHome(tx: Tx) {
   return {
     now,
     cards: await listCards(tx, now),
-    held: chats.filter(({ isTakenOver, activity }) => isTakenOver || activity === "stuck"),
+    held: chats.filter(({ isTakenOver, isOnHold, activity }) => isTakenOver || isOnHold || activity === "stuck"),
     runs: await listActiveRuns(tx),
     today: await readToday(tx, now),
     parcels: [...(await listStoreOrders(tx, "paid")), ...(await listStoreOrders(tx, "processing"))],

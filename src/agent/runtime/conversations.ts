@@ -48,6 +48,7 @@ export async function listConversations(tx: Tx, now = Date.now()) {
     const openEvent = here.find((one) => one.status === "queued") ?? stuckEvent;
     const service = { isStopped: isTakenOver || store?.isPaused === true, isBlocked, isEventStuck: stuckEvent !== undefined };
     const { activity, heldUntil } = situationOf(run, unanswered, service);
+    const isIdle = activity === "idle" && !isTakenOver;
     return {
       id,
       customerId,
@@ -59,6 +60,8 @@ export async function listConversations(tx: Tx, now = Date.now()) {
       // Pembayaran atau kiriman yang belum diurus, misalnya "Mengurus pembayaran KTH-1016". Selama percakapannya dipegang
       // pemilik, tidak ada yang mengurusnya.
       openTask: openEvent?.goal ?? null,
+      // Selama Restu dijeda, yang belum dikerjakan tidak dikerjakan siapa pun.
+      isOnHold: store?.isPaused === true && isIdle && (openEvent !== undefined || (unanswered.length > 0 && !isBlocked)),
       stuckRunId: stuckEvent?.id ?? null, // Pembayaran atau kiriman yang belum selesai diurus.
       isAbandoned: heldUntil !== undefined && heldUntil < now,
     };

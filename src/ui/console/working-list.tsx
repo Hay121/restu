@@ -27,16 +27,19 @@ export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) =>
     <p className="mt-1">Tidak ada yang sedang dikerjakan. Restu mulai begitu ada pesan pelanggan atau perintahmu.</p>
   );
 
-export type HeldChat = { id: string; customerName: string; isTakenOver: boolean; unanswered: string[]; openTask: string | null };
+export type HeldChat = { id: string; customerName: string; isTakenOver: boolean; isOnHold: boolean; unanswered: string[]; openTask: string | null };
 
 const CHATS_SHOWN = 4;
 
-// Percakapan yang tidak akan dilanjutkan Restu: yang dipegang pemilik, dan yang berhenti sebelum selesai. Yang belum diurus
-// bisa juga sebuah pembayaran atau kiriman, tanpa pesan yang menunggu.
+// Percakapan yang tidak akan dilanjutkan Restu: yang dipegang pemilik, yang ditahan selama Restu dijeda, dan yang berhenti
+// sebelum selesai. Yang belum diurus bisa juga sebuah pembayaran atau kiriman, tanpa pesan yang menunggu.
 export const needsOwner = ({ isTakenOver, unanswered, openTask }: HeldChat) => !isTakenOver || unanswered.length > 0 || openTask !== null;
 
-const stateOf = ({ isTakenOver, unanswered, openTask }: HeldChat) =>
-  !isTakenOver ? "belum selesai" : unanswered.length > 0 ? "menunggu balasanmu" : openTask ? "menunggu kamu kembalikan" : "sudah kamu balas";
+function stateOf({ isTakenOver, isOnHold, unanswered, openTask }: HeldChat): string {
+  if (isOnHold) return unanswered.length > 0 ? "belum dijawab" : "ditahan";
+  if (!isTakenOver) return "belum selesai";
+  return unanswered.length > 0 ? "menunggu balasanmu" : openTask ? "menunggu kamu kembalikan" : "sudah kamu balas";
+}
 
 // Tiap orang dengan wajahnya, dan kalimat terakhirnya di balonnya sendiri. Yang belum diurus bukan ucapannya, jadi ditulis di
 // luar balon.
@@ -59,7 +62,7 @@ export const HeldList = ({ chats }: { chats: HeldChat[] }) => (
                     <span className="line-clamp-2 wrap-anywhere">{said}</span>
                   </p>
                 )}
-                {chat.openTask && <p className="mt-1.5 text-sm">{openTaskNote(chat.openTask, chat.isTakenOver)}</p>}
+                {chat.openTask && <p className="mt-1.5 text-sm">{openTaskNote(chat.openTask, chat.isTakenOver, chat.isOnHold)}</p>}
               </div>
             </ConsoleLink>
           </li>

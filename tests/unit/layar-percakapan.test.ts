@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const row: ChatRow = {
-  id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isBlocked: false, isTakenOver: false, unanswered: [], activity: "idle", openTask: null, stuckRunId: null, isAbandoned: false, needsYou: false,
+  id: "c1", customerId: "dimas", customerName: "Dimas Aryo", isBlocked: false, isTakenOver: false, unanswered: [], activity: "idle", isOnHold: false, openTask: null, stuckRunId: null, isAbandoned: false, needsYou: false,
   latest: { conversationId: "c1", sender: "agent", text: "Siap, Kak.", at: new Date("2026-12-25T07:01:00Z") },
 };
 
@@ -61,6 +61,12 @@ describe("daftar percakapan", () => {
     expect(shown).toContain("1 ditangani Restu");
     expect(shown).toMatch(/Ditangani Restu Yoga Pratama .*Diblokir Pembeli Iseng/);
     expect(inbox([blocked!])).not.toContain("Ditangani Restu");
+  });
+
+  it("yang tertahan karena Restu dijeda menunggu pemilik, dan tombolnya membuka percakapannya", () => {
+    const waiting: ChatRow = { ...row, needsYou: true, isOnHold: true, unanswered: ["Halo?"] };
+    expect(inbox([waiting], [], true)).toMatch(/Menunggu kamu Dimas Aryo 14\.01 Halo\? Restu dijeda Buka Dimas Aryo/);
+    expect(inbox([{ ...waiting, unanswered: [], openTask: "Mengurus pembayaran KTH-1012" }], [], true)).toContain("Nyalakan Restu supaya dilanjutkan.");
   });
 
   it.each<[string, Partial<ChatRow>, Partial<ConsoleCard>]>([

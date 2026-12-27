@@ -12,9 +12,9 @@ type Props = { chat: ChatRow; card: Asking | undefined; isFirst: boolean; isPaus
 // Satu pelanggan yang menunggu pemilik: orangnya di depan meja, ucapannya di balonnya, lalu apa yang ditunggu darimu.
 // Seluruhnya bisa disentuh, dan tautannya memakai kata kerja di tombolnya.
 export function WaitingChat({ chat, card, isFirst, isPaused, now }: Props) {
-  const { id, customerName, isTakenOver, unanswered, openTask, latest } = chat;
+  const { id, customerName, isTakenOver, isOnHold, unanswered, openTask, latest } = chat;
   const { label, icon: Icon, fill } = chatLook({ ...chat, isPaused, isQuestion: card?.isQuestion });
-  const detail = card ? (card.minutesLeft > 0 ? `sisa ${card.minutesLeft} menit` : "waktunya habis") : openTask && openTaskNote(openTask, isTakenOver);
+  const detail = card ? (card.minutesLeft > 0 ? `sisa ${card.minutesLeft} menit` : "waktunya habis") : openTask && openTaskNote(openTask, isTakenOver, isOnHold);
   return (
     <li className="group relative flex items-start gap-3">
       <span className="relative *:first:size-13">
@@ -61,8 +61,8 @@ const Count = ({ of }: { of: number }) => (
   </span>
 );
 
-function verbOf({ activity, isTakenOver, unanswered }: ChatRow, card: Asking | undefined): string {
+function verbOf({ activity, isTakenOver, isOnHold, unanswered }: ChatRow, card: Asking | undefined): string {
   if (activity === "waiting") return card?.isQuestion ? "Jawab" : "Putuskan";
   if (isTakenOver) return unanswered.length > 0 ? "Balas" : "Buka";
-  return "Periksa";
+  return isOnHold ? "Buka" : "Periksa";
 }

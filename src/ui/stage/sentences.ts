@@ -12,8 +12,9 @@ export const askingSentence = ({ card: { title }, ...approval }: Asking & Pick<C
   approval.isQuestion ? `${askingLine(approval)}: ${title}` : `${askingLine(approval)}: ${title.charAt(0).toLowerCase()}${title.slice(1)}.`;
 
 // Pembayaran atau kiriman yang belum diurus Restu. task: tujuan run-nya, misalnya "Mengurus pembayaran KTH-1016".
-export function openTaskNote(task: string, isTakenOver: boolean): string {
+export function openTaskNote(task: string, isTakenOver: boolean, isOnHold = false): string {
   const what = `${task.charAt(0).toLowerCase()}${task.slice(1)}`;
+  if (isOnHold) return `Tertunda: ${what}. Nyalakan Restu supaya dilanjutkan.`;
   return isTakenOver ? `Tertunda: ${what}. Kembalikan ke Restu supaya dilanjutkan.` : `Belum selesai: ${what}.`;
 }
 

@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readPulse, readShell } from "@/agent/console/shell";
 import { LlmUnavailableError } from "@/agent/llm/chain";
-import { release, replyAsOwner, takeOver } from "@/agent/runtime/control";
+import { pauseAgent, release, replyAsOwner, resumeAgent, takeOver } from "@/agent/runtime/control";
 import { listConversations } from "@/agent/runtime/conversations";
 import { startMission } from "@/agent/runtime/missions";
 import { simulateStep } from "@/agent/runtime/simulate";
@@ -51,6 +51,17 @@ describe("kerangka konsol", () => {
   it("usulan Naik Kepercayaan ikut dihitung sebagai kartu yang menunggu", async () => {
     await propose();
     expect(await shell()).toMatchObject({ pending: [{ customerId: null, customerName: null, isQuestion: false, isProposal: true }], needsYou: [] });
+  });
+
+  it("selama Restu dijeda, pesan yang belum dijawab menunggu pemilik, kecuali dari pelanggan yang diblokir", async () => {
+    await pauseAgent(storeId());
+    await say("Halo, ada orang?");
+    expect(await shell()).toMatchObject({ agent: { isPaused: true }, needsYou: [{ customerName: "Sari Wulandari", awaitsReply: true }] });
+    await owner`update customers set is_blocked = true where tenant_id = ${storeId()}`;
+    expect((await shell())?.needsYou).toEqual([]);
+    await owner`update customers set is_blocked = false where tenant_id = ${storeId()}`;
+    await resumeAgent(storeId());
+    expect((await shell())?.needsYou).toEqual([]);
   });
 
   it("pesan yang gagal dijawab Restu ikut menunggu pemilik", async () => {
