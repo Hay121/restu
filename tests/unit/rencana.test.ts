@@ -5,12 +5,14 @@ import type { PlanStep } from "@/db/schema";
 
 const titles = ["Cari produk", "Buat pesanan", "Kirim tautan bayar"];
 const plan = (...statuses: PlanStep["status"][]): PlanStep[] => statuses.map((status, index) => ({ title: titles[index] ?? "", status }));
-// Satu giliran model beserta hasil tiap tool-nya. Yang diawali "!" gagal.
+// Satu giliran model beserta hasil tiap tool-nya. Yang diawali "!" gagal, yang diawali "~" ditunda sampai yang sebelumnya diputuskan.
+const FAILURES: Record<string, string> = { "!": "POLICY_DENIED", "~": "SKIPPED" };
 const turn = (...tools: string[]): Step[] => {
-  const calls = tools.map((tool) => ({ id: tool, name: tool.replace("!", ""), args: {} }));
+  const calls = tools.map((tool) => ({ id: tool, name: tool.replace(/^[!~]/, ""), args: {} }));
+  const resultOf = (id: string) => (FAILURES[id.charAt(0)] ? { ok: false, error: { code: FAILURES[id.charAt(0)] } } : { ok: true });
   return [
     { type: "model", payload: { toolCalls: calls } },
-    ...calls.map(({ id, name }) => ({ type: "tool_result", callId: id, toolName: name, payload: { ok: !id.startsWith("!") } })),
+    ...calls.map(({ id, name }) => ({ type: "tool_result", callId: id, toolName: name, payload: resultOf(id) })),
   ] as unknown as Step[];
 };
 const working = plan("done", "done", "in_progress");
@@ -33,6 +35,13 @@ describe("langkah terakhir saat pekerjaan selesai", () => {
     expect(closedPlan(working, [...held, ...turn("send_customer_message")])).toEqual(plan("done", "done", "done"));
     expect(closedPlan(working, held)).toEqual(working);
     expect(closedPlan(working, [...held, ...turn("send_customer_message"), ...turn("!send_customer_message")])).toEqual(working);
+  });
+
+  // Aksi kedua di satu giliran menunggu yang pertama diputuskan, lalu dipanggil lagi oleh modelnya.
+  it("aksi yang ditunda dihitung berhasil begitu dikerjakan, dan masih terbuka bila tidak pernah dipanggil lagi", () => {
+    const asked = turn("update_plan", "apply_discount", "~create_payment_link");
+    expect(closedPlan(working, [...asked, ...turn("create_payment_link"), ...turn("send_customer_message")])).toEqual(plan("done", "done", "done"));
+    expect(closedPlan(working, [...asked, ...turn("send_customer_message")])).toEqual(working);
   });
 
   it("dibiarkan bila tidak ada tool yang dijalankan sejak rencana terakhir", () => {
