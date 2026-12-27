@@ -8,9 +8,9 @@ import { endingOf } from "./run-list";
 
 // Misi yang sudah lewat. Rencana dan laporannya dibuka di tempat.
 export const PastMissions = ({ missions, now }: { missions: Mission[]; now: Date }) => (
-  <section className="mt-10">
-    <h2 className="text-lg font-bold">Misi sebelumnya</h2>
-    <ul className="mt-3 divide-y divide-garis rounded-m border border-garis bg-kertas">
+  <section className="mt-12">
+    <h2 className="text-xl font-extrabold">Misi sebelumnya</h2>
+    <ul className="mt-3 divide-y-[1.5px] divide-garis bg-kertas shadow-kertas">
       {missions.map((mission) => (
         <li key={mission.id}>
           <PastMission mission={mission} now={now} />
@@ -25,10 +25,10 @@ function PastMission({ mission, now }: { mission: Mission; now: Date }) {
   const hasPlan = plan.length > 0; // Kosong bila misinya berhenti sebelum rencananya jadi.
   return (
     <details className="group">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-2.5 px-5 py-4 hover:bg-air @max-3xs:px-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 basis-64">
-          <span className="block font-semibold wrap-anywhere">{goal}</span>
-          <span className="text-sm text-tinta-2">
+          <span className="block leading-snug font-bold wrap-anywhere">{goal}</span>
+          <span className="mt-0.5 block text-sm text-tinta-2">
             {formatMoment(createdAt, now)}. {endingOf(mission)}
           </span>
         </span>
@@ -37,9 +37,9 @@ function PastMission({ mission, now }: { mission: Mission; now: Date }) {
             <PlanBar steps={plan} />
           </span>
         )}
-        <ChevronDown size={20} strokeWidth={1.75} className="shrink-0 group-open:rotate-180" aria-hidden />
+        <ChevronDown size={20} strokeWidth={2} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
       </summary>
-      <div className={`grid grid-cols-1 gap-x-10 gap-y-3 border-t border-garis px-4 py-3 ${hasPlan ? "@2xl:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}>
+      <div className={`grid grid-cols-1 gap-x-10 gap-y-4 px-5 pb-4 @max-3xs:px-3 ${hasPlan ? "@2xl:grid-cols-[18rem_minmax(0,1fr)]" : ""}`}>
         {hasPlan && <Plan steps={plan} className="content-start text-sm" />}
         <div className="min-w-0">
           {report && <p className="max-w-xl whitespace-pre-line wrap-anywhere">{report}</p>}

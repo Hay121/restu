@@ -40,5 +40,5 @@ export function MissionDesk({ customerId, storeSlug, templates, isBusy, children
       {children}
     </div>
   );
-  return <div className="mt-4 grid grid-cols-1 gap-8">{isMissionFirst ? [mission, box] : [box, mission]}</div>;
+  return <div className="mt-4 grid grid-cols-1 gap-10">{isMissionFirst ? [mission, box] : [box, mission]}</div>;
 }

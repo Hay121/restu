@@ -3,6 +3,7 @@ import { listCards, listHistory } from "@/agent/console/decisions";
 import { listMissions } from "@/agent/console/missions";
 import type { Tx } from "@/db/tenant";
 import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { BlankNote } from "@/ui/art/scenes";
 import { MissionDesk } from "@/ui/console/mission-desk";
 import { MissionSheet } from "@/ui/console/mission-sheet";
 import { EmptyState, Page } from "@/ui/console/page";
@@ -19,12 +20,12 @@ export default async function MissionPage() {
   const { store, content } = opened;
   const { now, latest, past, cards, decisions } = content;
   return (
-    <Page title="Misi">
+    <Page title="Misi" note={<p className="text-lg font-semibold">Suruh Restu seperti menyuruh karyawan. Hal penting tetap menunggu restumu.</p>}>
       <MissionDesk customerId={store.customerId} storeSlug={store.slug} templates={MISSION_TEMPLATES} isBusy={latest !== undefined && latest.finishedAt === null}>
         {latest ? (
           <MissionSheet key={latest.id} mission={latest} cards={cards} decisions={decisions} now={now} ownerName={store.ownerName} customerId={store.customerId} />
         ) : (
-          <EmptyState text="Belum ada misi. Tulis yang harus dikerjakan, seperti menyuruh karyawan. Restu menyusun rencananya di sini, minta restumu untuk hal penting, lalu melapor." />
+          <EmptyState scene={BlankNote} text="Belum ada misi. Rencana dan laporannya muncul di sini begitu perintah pertamamu terkirim." />
         )}
       </MissionDesk>
       {past.length > 0 && <PastMissions missions={past} now={now} />}

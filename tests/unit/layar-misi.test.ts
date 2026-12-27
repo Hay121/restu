@@ -93,7 +93,7 @@ describe("misi sebelumnya", () => {
     const html = past({ plan });
     expect(html).toMatch(/<details(?![^>]*open)/);
     expect(textOf(html.split("</summary>")[0] ?? "")).toMatch(/Misi sebelumnya Tagih semua pesanan .* 14\.00\. Selesai dalam 42,0 detik\. 1 dari 3 langkah selesai, 1 dilewati, 1 gagal/);
-    expect(textOf(html.split("</summary>")[1] ?? "")).toMatch(/Cari Kirim Cek ulang Dua pelanggan sudah diingatkan\. .*Lihat langkahnya di Jejak/);
+    expect(textOf(html.split("</summary>")[1] ?? "")).toMatch(/Cari Kirim \(gagal\) Cek ulang \(dilewati\) Dua pelanggan sudah diingatkan\. .*Lihat langkahnya di Jejak/);
   });
 
   it("yang gagal sebelum rencananya jadi tidak menampilkan rencana kosong", () => {

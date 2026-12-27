@@ -11,38 +11,41 @@ import { endingOf } from "./run-list";
 
 type Props = { mission: Mission; cards: ConsoleCard[]; decisions: Decision[]; now: Date; ownerName: string; customerId: string };
 
-// Satu misi lengkap: rencananya, keputusan yang dimintanya, lalu laporannya. Di layar sempit kartunya tampil sebelum
-// rencananya, karena itu yang ditunggu. Begitu tempatnya cukup, rencananya di samping.
+// Satu misi lengkap: surat perintahnya, keputusan yang dimintanya, lalu laporannya. Di layar sempit kartunya tampil sebelum
+// rencananya, karena itu yang ditunggu. Begitu tempatnya cukup, rencananya menyambung di bawah perintahnya.
 export function MissionSheet({ mission, cards, decisions, now, ownerName, customerId }: Props) {
-  const { id, goal, plan, createdAt } = mission;
+  const { id, goal, plan, status, createdAt } = mission;
   const hasPlan = plan.length > 0;
   return (
-    <section aria-label="Misi terakhir">
-      <h2 tabIndex={-1} className="text-xl leading-snug font-bold text-pretty wrap-anywhere">
-        {goal}
-      </h2>
-      <p className="mt-1 text-sm text-tinta-2">
-        Dikirim {formatMoment(createdAt, now)}. {endingOf(mission)}
-      </p>
-      <div className={`mt-3 grid grid-cols-1 gap-x-10 gap-y-6 ${hasPlan ? "@2xl:grid-cols-[17rem_minmax(0,1fr)]" : ""}`}>
-        <div className={`min-w-0 ${hasPlan ? "@2xl:col-start-2" : ""}`}>
+    <section aria-label="Misi terakhir" className={`grid grid-cols-1 gap-x-9 gap-y-5 ${hasPlan ? "@3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-y-0" : ""}`}>
+      <div className="min-w-0 bg-kertas px-5 pt-4 pb-5 shadow-kertas @max-3xs:px-3">
+        <h2 tabIndex={-1} className="text-xl font-extrabold wrap-anywhere">
+          {goal}
+        </h2>
+        <p className="mt-1.5 text-sm text-tinta-2">
+          Dikirim {formatMoment(createdAt, now)}. {endingOf(mission)}
+        </p>
+      </div>
+      <div className={`min-w-0 ${hasPlan ? "@3xl:col-start-2 @3xl:row-span-2" : ""}`}>
+        {/* Tepi atas kartunya sejajar dengan surat perintahnya. */}
+        <div className={cards.some((card) => card.status === "pending") ? "-mt-3" : ""}>
           <DecisionStack cards={cards} history={decisions} ownerName={ownerName} customerId={customerId} isAtOrigin>
             {null}
           </DecisionStack>
-          <Progress {...mission} />
-          <FileLinks files={mission.files} />
-          <TextLink href={`/jejak/${id}`}>Lihat langkahnya di Jejak</TextLink>
         </div>
-        {hasPlan && (
-          <div className="@2xl:col-start-1 @2xl:row-start-1 @2xl:mt-3">
-            <h3 className="font-bold">Rencana</h3>
-            <div role="status" className="mt-2">
-              <PlanBar steps={plan} />
-            </div>
-            <Plan steps={plan} className="mt-3 gap-2" />
-          </div>
-        )}
+        <Progress {...mission} />
+        <FileLinks files={mission.files} />
+        <TextLink href={`/jejak/${id}`}>Lihat langkahnya di Jejak</TextLink>
       </div>
+      {hasPlan && (
+        <div className="self-start bg-kertas px-5 pt-4 pb-6 shadow-kertas @3xl:col-start-1 @3xl:border-t-2 @3xl:border-dashed @3xl:border-meja @max-3xs:px-3">
+          <h3 className="text-lg font-extrabold">Rencana</h3>
+          <div role="status" className="mt-2.5">
+            <PlanBar steps={plan} />
+          </div>
+          <Plan steps={plan} isWaiting={status === "waiting_approval"} className="mt-4 gap-2.5" />
+        </div>
+      )}
     </section>
   );
 }
@@ -56,30 +59,28 @@ function Progress({ status, report, lastStep }: Mission) {
         ? ["Segera dikerjakan", "Restu akan membaca perintahmu, lalu menyusun rencananya."]
         : ["Sedang dikerjakan", lastStep ?? "Restu sedang membaca perintahmu dan menyusun rencananya."];
     return (
-      <div className="mt-3 rounded-m border border-garis bg-kertas p-4 shadow-kertas">
-        <h3 className="flex items-center gap-2 font-semibold text-agen">
-          <LoaderCircle size={20} strokeWidth={1.75} className="shrink-0 motion-safe:animate-spin" aria-hidden /> {title}
+      <div className="bg-arsip px-5 py-4 shadow-kertas @max-3xs:px-3">
+        <h3 className="flex items-center gap-2 text-sm font-extrabold text-agen">
+          <LoaderCircle size={18} strokeWidth={2.1} className="shrink-0 motion-safe:animate-spin" aria-hidden /> {title}
         </h3>
-        <p className="mt-1">{text}</p>
+        <p className="mt-1 text-lg font-semibold">{text}</p>
       </div>
     );
   }
   if (status === "completed") {
     return (
       report && (
-        <div className="mt-3">
-          <Note>
-            <h3 className="font-bold">Laporan</h3>
-            <p className="mt-1 whitespace-pre-line wrap-anywhere">{report}</p>
-          </Note>
-        </div>
+        <Note>
+          <h3 className="text-lg font-extrabold">Laporan</h3>
+          <p className="mt-1.5 text-lg whitespace-pre-line wrap-anywhere">{report}</p>
+        </Note>
       )
     );
   }
   return (
-    <div className="mt-3 rounded-m border border-garis bg-kertas p-4">
-      <h3 className="flex items-center gap-2 font-semibold">
-        <CircleX size={20} strokeWidth={1.75} className="shrink-0" aria-hidden /> Berhenti sebelum selesai
+    <div className="bg-kertas px-5 py-4 shadow-kertas @max-3xs:px-3">
+      <h3 className="flex items-center gap-2 font-extrabold">
+        <CircleX size={20} strokeWidth={2} className="shrink-0" aria-hidden /> Berhenti sebelum selesai
       </h3>
       <p className="mt-1">Yang sudah dikerjakan tetap berlaku dan tercatat di Jejak. Kirim lagi perintahnya kalau masih perlu.</p>
     </div>
