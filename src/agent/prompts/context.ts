@@ -138,14 +138,14 @@ export const NO_REPLY_PROMPT = {
   prompt:
     "<sistem>Kamu belum membalas pelanggan sejak pesan terakhirnya atau sejak keputusan pemilik; teks jawabanmu hanya dibaca pemilik. " +
     "Kalau perlu dibalas, panggil send_customer_message sekarang. Kalau memang tidak perlu, tulis ulang ringkasanmu.</sistem>",
-  summary: "Agen diingatkan karena belum membalas pelanggan",
+  summary: "Restu diingatkan karena belum membalas pelanggan",
 };
 
 export const NO_NEWS_PROMPT = {
   prompt:
     "<sistem>Pelanggan belum kamu kabari sejak kejadian ini atau sejak keputusan pemilik; teks jawabanmu hanya dibaca pemilik. " +
     "Panggil send_customer_message sekarang. Kalau memang tidak ada yang perlu disampaikan, tulis ulang ringkasanmu.</sistem>",
-  summary: "Agen diingatkan karena belum mengabari pelanggan",
+  summary: "Restu diingatkan karena belum mengabari pelanggan",
 };
 
 // Model agen tidak melihat gambarnya. Isinya dibaca lewat read_transfer_proof.

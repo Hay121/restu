@@ -116,6 +116,6 @@ export async function closeRun(tx: Tx, { tenantId, runId }: RunRef, { status, no
     action: `run.${status}`,
     entityType: "run",
     entityId: runId,
-    summary: status === "completed" ? "Run agen selesai" : `Run agen berhenti: ${note}`,
+    summary: status === "completed" ? "Restu selesai bekerja" : `Restu berhenti: ${note}`,
   });
 }

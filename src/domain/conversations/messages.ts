@@ -54,7 +54,7 @@ export async function sendAgentMessage(tx: Tx, message: AgentMessage) {
     action: "message.sent",
     entityType: "conversation",
     entityId: conversationId,
-    summary: actor === "agent" ? "Agen membalas pelanggan" : "Pesan templat dikirim ke pelanggan",
+    summary: actor === "agent" ? "Restu membalas pelanggan" : "Pesan otomatis dikirim ke pelanggan",
     data: { approval_id: approvalId },
   });
 }

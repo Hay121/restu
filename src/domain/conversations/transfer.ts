@@ -4,9 +4,9 @@ import type { Tx } from "../../db/tenant.ts";
 import { recordAudit } from "../audit/record.ts";
 
 const TRANSFERS = {
-  handed_over: { from: "agent", to: "human", actorType: "agent", summary: "Agen menyerahkan percakapan ke pemilik" },
+  handed_over: { from: "agent", to: "human", actorType: "agent", summary: "Restu menyerahkan percakapan ke pemilik" },
   taken_over: { from: "agent", to: "human", actorType: "owner", summary: "Pemilik mengambil alih percakapan" },
-  released: { from: "human", to: "agent", actorType: "owner", summary: "Pemilik mengembalikan percakapan ke agen" },
+  released: { from: "human", to: "agent", actorType: "owner", summary: "Pemilik mengembalikan percakapan ke Restu" },
 } as const;
 
 type Conversation = { tenantId: string; conversationId: string };
