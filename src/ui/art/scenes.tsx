@@ -3,7 +3,7 @@ type Props = { className: string };
 // Semua sudah diputuskan: kopinya masih hangat, capnya kembali ke bantalan, notanya bertumpuk rapi.
 export const CalmDesk = ({ className }: Props) => (
   <svg viewBox="0 0 240 112" className={className} aria-hidden>
-    <path d="M6 107h228" stroke="#1b2433" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M6 107h228" stroke="#0c2a26" strokeOpacity=".35" strokeWidth="2.5" strokeLinecap="round" />
     <g transform="translate(52 56)">
     <path d="M-27 0h54v20c0 14-9 23-22 23H-5C-18 43-27 34-27 20z" fill="#fff" />
     <path d="M15 0h12v20c0 14-9 23-22 23H1C11 33 16 20 15 0z" fill="#e9e2d6" />
@@ -13,7 +13,7 @@ export const CalmDesk = ({ className }: Props) => (
     <path d="M-38 43h76c0 4-5 7-12 7h-52c-7 0-12-3-12-7z" fill="#2f575b" />
     <path d="M14 43h24c0 4-5 7-12 7H10c3-2 4-4 4-7z" fill="#24464a" />
     <g transform="translate(0 -14)">
-    <g stroke="#a59c8b" strokeWidth="2.6" strokeLinecap="round" fill="none">
+    <g stroke="#eaf5f2" strokeWidth="2.6" strokeLinecap="round" fill="none">
     <path d="M-10 0c-4-5 4-8 0-14" />
     <path d="M0-3c-4-5 4-8 0-14" />
     <path d="M10 0c-4-5 4-8 0-14" />
@@ -21,8 +21,8 @@ export const CalmDesk = ({ className }: Props) => (
     </g>
     </g>
     <g transform="translate(104 90)">
-    <path d="M0 4h62v9a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3z" fill="#2c3a4b" />
-    <path d="M46 4h16v9a3 3 0 0 1-3 3H46z" fill="#1f2a37" />
+    <path d="M0 4h62v9a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3z" fill="#1d4d45" />
+    <path d="M46 4h16v9a3 3 0 0 1-3 3H46z" fill="#143d37" />
     <path d="M4 0h54v4H4z" fill="#0b7a5b" />
     </g>
     <g transform="translate(103 29.5) scale(.66 .72)">
@@ -32,32 +32,32 @@ export const CalmDesk = ({ className }: Props) => (
     <path d="M36.5 46h23a3 3 0 0 1 3 3v3h-29v-3a3 3 0 0 1 3-3z" fill="#e5c79f" />
     <path d="M20 58a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v12H20z" fill="#b8743c" />
     <path d="M60 52h10a6 6 0 0 1 6 6v12H62c1-6 .5-13-2-18z" fill="#96592a" />
-    <path d="M18 70h60v7a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3z" fill="#2c3a4b" />
+    <path d="M18 70h60v7a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3z" fill="#1d4d45" />
     <path d="M22 80h52v3.5a1.5 1.5 0 0 1-1.5 1.5h-49a1.5 1.5 0 0 1-1.5-1.5z" fill="#0b7a5b" />
     </g>
     <g transform="translate(178 95.5)">
     <path d="M0 0h48v11H0z" fill="#f3e7cf" />
     <path d="M39 0h9v11h-9z" fill="#000" fillOpacity=".05" />
     <path d="M7 5.5h16" stroke="#a59c8b" strokeWidth="2" strokeLinecap="round" />
-    <path d="M29 5.5h6" stroke="#1b2433" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M29 5.5h6" stroke="#0c2a26" strokeWidth="2.2" strokeLinecap="round" />
     </g>
     <g transform="translate(181 84)">
     <path d="M0 0h48v11H0z" fill="#fff" />
     <path d="M39 0h9v11h-9z" fill="#000" fillOpacity=".05" />
     <path d="M7 5.5h20" stroke="#a59c8b" strokeWidth="2" strokeLinecap="round" />
-    <path d="M29 5.5h6" stroke="#1b2433" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M29 5.5h6" stroke="#0c2a26" strokeWidth="2.2" strokeLinecap="round" />
     </g>
     <g transform="translate(176 72.5)">
     <path d="M0 0h48v11H0z" fill="#fbe9ea" />
     <path d="M39 0h9v11h-9z" fill="#000" fillOpacity=".05" />
     <path d="M7 5.5h13" stroke="#a59c8b" strokeWidth="2" strokeLinecap="round" />
-    <path d="M29 5.5h6" stroke="#1b2433" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M29 5.5h6" stroke="#0c2a26" strokeWidth="2.2" strokeLinecap="round" />
     </g>
     <g transform="translate(180 61)">
     <path d="M0 0h48v11H0z" fill="#fff" />
     <path d="M39 0h9v11h-9z" fill="#000" fillOpacity=".05" />
     <path d="M7 5.5h18" stroke="#a59c8b" strokeWidth="2" strokeLinecap="round" />
-    <path d="M29 5.5h6" stroke="#1b2433" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M29 5.5h6" stroke="#0c2a26" strokeWidth="2.2" strokeLinecap="round" />
     </g>
   </svg>
 );
@@ -65,7 +65,7 @@ export const CalmDesk = ({ className }: Props) => (
 // Belum ada isinya: nota kosong di papan jepit.
 export const BlankNote = ({ className }: Props) => (
   <svg viewBox="0 0 240 112" className={className} aria-hidden>
-    <path d="M6 107h228" stroke="#1b2433" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M6 107h228" stroke="#0c2a26" strokeOpacity=".35" strokeWidth="2.5" strokeLinecap="round" />
     <g transform="translate(74 12) rotate(-3 40 46)">
     <path d="M0 6a5 5 0 0 1 5-5h72a5 5 0 0 1 5 5v88H0z" fill="#b8743c" />
     <path d="M66 1h11a5 5 0 0 1 5 5v88H66z" fill="#96592a" />
@@ -74,14 +74,14 @@ export const BlankNote = ({ className }: Props) => (
     <path d="M14 30h26M14 42h34M14 54h22M14 66h30" stroke="#d8cdb8" strokeWidth="2.6" strokeLinecap="round" />
     <path d="M58 30h9M56 42h11M60 54h7M58 66h9" stroke="#d8cdb8" strokeWidth="2.6" strokeLinecap="round" />
     <path d="M14 77h53" stroke="#a59c8b" strokeWidth="1.6" strokeDasharray="3 3" />
-    <path d="M26-3h30a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H26a3 3 0 0 1-3-3V0a3 3 0 0 1 3-3z" fill="#2c3a4b" />
-    <circle cx="41" cy="2.5" r="2.6" fill="#faf7f2" />
+    <path d="M26-3h30a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H26a3 3 0 0 1-3-3V0a3 3 0 0 1 3-3z" fill="#1d4d45" />
+    <circle cx="41" cy="2.5" r="2.6" fill="#fffefa" />
     </g>
     <g transform="translate(174 58) rotate(28)">
     <path d="M0 0h8v38H0z" fill="#f2a20c" />
     <path d="M5 0h3v38H5z" fill="#cf8705" />
     <path d="M0 38h8l-4 9z" fill="#f3e6d3" />
-    <path d="M2.4 43.5h3.2L4 47z" fill="#1b2433" />
+    <path d="M2.4 43.5h3.2L4 47z" fill="#0c2a26" />
     <path d="M0-6a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v3H0z" fill="#c2584c" />
     <path d="M0-3h8v3H0z" fill="#cfd5db" />
     </g>
@@ -109,7 +109,7 @@ export const RubberStamp = ({ className }: Props) => (
     <path d="M36.5 46h23a3 3 0 0 1 3 3v3h-29v-3a3 3 0 0 1 3-3z" fill="#e5c79f" />
     <path d="M20 58a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v12H20z" fill="#b8743c" />
     <path d="M60 52h10a6 6 0 0 1 6 6v12H62c1-6 .5-13-2-18z" fill="#96592a" />
-    <path d="M18 70h60v7a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3z" fill="#2c3a4b" />
+    <path d="M18 70h60v7a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3z" fill="#1d4d45" />
     <path d="M22 80h52v3.5a1.5 1.5 0 0 1-1.5 1.5h-49a1.5 1.5 0 0 1-1.5-1.5z" fill="#0b7a5b" />
   </svg>
 );
