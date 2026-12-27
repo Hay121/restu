@@ -27,6 +27,14 @@ describe("langkah terakhir saat pekerjaan selesai", () => {
     expect(closedPlan(working, [...turn("update_plan"), ...turn("!create_payment_link"), ...turn("send_customer_message")])).toEqual(working);
   });
 
+  // Misalnya karena angkanya salah tulis. Pelanggannya hanya menerima yang sudah dibetulkan.
+  it("balasan yang ditahan server lalu terkirim sesudah ditulis ulang tidak dihitung gagal", () => {
+    const held = [...turn("update_plan", "create_payment_link"), ...turn("!send_customer_message")];
+    expect(closedPlan(working, [...held, ...turn("send_customer_message")])).toEqual(plan("done", "done", "done"));
+    expect(closedPlan(working, held)).toEqual(working);
+    expect(closedPlan(working, [...held, ...turn("send_customer_message"), ...turn("!send_customer_message")])).toEqual(working);
+  });
+
   it("dibiarkan bila tidak ada tool yang dijalankan sejak rencana terakhir", () => {
     expect(closedPlan(working, [...turn("create_payment_link"), ...turn("update_plan")])).toEqual(working);
   });
