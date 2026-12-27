@@ -6,7 +6,7 @@ import type { ComponentProps } from "react";
 export const ConsoleLink = (props: ComponentProps<typeof Link>) => <Link prefetch={false} {...props} />;
 
 export const TextLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <ConsoleLink href={href} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+  <ConsoleLink href={href} className="inline-flex min-h-11 items-center font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
     {children}
   </ConsoleLink>
 );

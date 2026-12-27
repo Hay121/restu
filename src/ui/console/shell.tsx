@@ -1,5 +1,6 @@
 import type { Shell } from "@/agent/console/shell";
 import { formatWib } from "@/lib/time";
+import { Avatar } from "@/ui/avatar";
 import { Logo } from "@/ui/logo";
 import { askingSentence, pausedNote } from "@/ui/stage/sentences";
 import { LiveUpdates } from "./live-updates";
@@ -12,35 +13,41 @@ export function ConsoleShell({ shell, hidden, children }: { shell: Shell; hidden
   const { mark, store, agent, pending, needsYou } = shell;
   const waiting = { decisions: pending.length, replies: needsYou.length };
   const validity = (
-    <p className="text-xs text-tinta-2">
+    <p className="text-xs">
       {store.isShared ? "Toko bersama juri" : "Toko contohmu"} <span className="wrap-anywhere">{store.slug}</span>
       {store.expiresAt && <>, berlaku sampai {formatWib(store.expiresAt)}</>}
     </p>
   );
   return (
-    <div id="konsol" className="grow wrap-break-word [--dasar-lekat:calc(64px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:[--dasar-lekat:0rem]">
+    <div id="konsol" className="grow wrap-break-word [--dasar-lekat:calc(70px+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)] lg:[--dasar-lekat:0rem]">
       <a href="#isi" className="sr-only z-30 rounded-m bg-tinta font-semibold text-kertas focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3">
         Langsung ke isi halaman
       </a>
-      <aside aria-label="Menu dan toko" className="panel-gulung sticky top-0 flex h-dvh flex-col gap-4 border-r border-garis px-3 pt-3 pb-5 max-lg:hidden">
-        <div className="px-3">
+      <aside aria-label="Menu dan toko" className="panel-gulung sticky top-0 flex h-dvh flex-col gap-2 pt-3 pb-5 max-lg:hidden">
+        <div className="pl-6">
           <Logo />
         </div>
         <SideNav waiting={waiting} hidden={hidden} />
-        <div className="mt-auto px-3">{validity}</div>
+        <div className="mt-auto flex items-start gap-3 pt-4 pr-3 pl-6">
+          <Avatar name={store.ownerName} />
+          <div className="min-w-0">
+            <p className="text-sm font-bold">{store.ownerName}, pemilik</p>
+            {validity}
+          </div>
+        </div>
       </aside>
       <div className="flex min-h-dvh min-w-0 flex-col">
         {/* Menempel di atas, jadi dari layar mana pun agen bisa dihentikan dan sambungan yang putus ketahuan. */}
         <div className="sticky top-0 z-20">
           <TopBar storeName={store.name} customerId={store.customerId} agent={agent}>
             <MoreMenu ownerName={store.ownerName} hidden={hidden}>
-              <div className="mt-2 border-t border-garis px-3 pt-3 pb-1">{validity}</div>
+              <div className="mt-2 border-t-[1.5px] border-garis px-3 pt-3 pb-1 text-tinta-2">{validity}</div>
             </MoreMenu>
           </TopBar>
           <LiveUpdates mark={mark} />
         </div>
         {agent.isPaused && (
-          <p aria-hidden className={`px-5 py-2 text-sm font-semibold lg:px-8 ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
+          <p aria-hidden className={`px-5 py-2.5 text-sm font-semibold text-kertas lg:px-9 ${agent.blownBecause ? "bg-tolak" : "bg-tinta"}`}>
             {pausedNote(agent)}
           </p>
         )}

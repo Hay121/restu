@@ -1,7 +1,8 @@
 "use client";
 
-import { Footprints, House, ListChecks, MessageCircle, MonitorPlay, Package, ReceiptText, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Stamp, Users, type LucideIcon } from "lucide-react";
+import { Footprints, House, ListChecks, Menu, MessageCircle, MonitorPlay, Package, ReceiptText, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Stamp, Users, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { Avatar } from "@/ui/avatar";
 import { ConsoleLink } from "./link";
 
 type Item = { href: string; label: string; shortLabel?: string; icon: LucideIcon };
@@ -28,20 +29,23 @@ const OTHER: Item[] = [
 // Yang menunggu pemilik, menurut menunya.
 export type Waiting = { decisions: number; replies: number };
 
+// Yang sedang terbuka: secarik kertas yang terselip dari tepi layar.
+const SIDE_LINK =
+  "relative isolate flex min-h-11 items-center gap-3 pr-4 pl-7 font-semibold -outline-offset-3 not-aria-[current]:hover:bg-tinta/10 aria-[current]:font-extrabold aria-[current]:bayang-kertas aria-[current]:before:absolute aria-[current]:before:inset-0 aria-[current]:before:-z-10 aria-[current]:before:bg-kertas aria-[current]:before:lubang-kanan";
+
 // hidden: alamat menu yang fiturnya dimatikan.
 export function SideNav({ waiting, hidden }: { waiting: Waiting; hidden: string[] }) {
   const currentOf = useCurrent();
-  const link = "flex min-h-11 items-center gap-3 rounded-m px-3 hover:bg-manual-lembut aria-[current]:bg-permukaan aria-[current]:font-bold aria-[current]:shadow-kartu";
   return (
-    <nav aria-label="Menu" className="grid gap-4">
+    <nav aria-label="Menu" className="grid gap-3">
       {[DAILY, OTHER].map((items, index) => (
-        <ul key={index} className="grid gap-0.5 not-first:border-t not-first:border-garis not-first:pt-4">
+        <ul key={index} className="grid pr-4 not-first:border-t-2 not-first:border-dashed not-first:border-tinta/30 not-first:pt-3">
           {shown(items, hidden).map(({ href, label, icon: Icon }) => (
             <li key={href}>
-              <ConsoleLink href={href} aria-current={currentOf(href)} className={link}>
-                <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
+              <ConsoleLink href={href} aria-current={currentOf(href)} className={SIDE_LINK}>
+                <Icon size={20} strokeWidth={1.9} className="shrink-0" aria-hidden />
                 <span className="grow">{label}</span>
-                <Count href={href} waiting={waiting} className="text-xs" />
+                <Count href={href} waiting={waiting} />
               </ConsoleLink>
             </li>
           ))}
@@ -51,23 +55,23 @@ export function SideNav({ waiting, hidden }: { waiting: Waiting; hidden: string[
   );
 }
 
-// Tingginya tetap 64 px dan hurufnya mengikuti lebar layar, jadi kelima menunya selalu muat walau huruf peramban dibesarkan.
+// Menu yang terbuka menyatu dengan mejanya. Tingginya tetap 70 px dan hurufnya mengikuti lebar layar, jadi kelima menunya selalu muat walau huruf peramban dibesarkan.
 export function BottomNav({ waiting }: { waiting: Waiting }) {
   const currentOf = useCurrent();
   return (
-    <nav aria-label="Menu utama" className="sticky bottom-0 z-20 mt-auto border-t border-garis bg-permukaan pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Menu utama" className="sticky bottom-0 z-20 mt-auto bg-tinta px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="grid grid-cols-5">
         {DAILY.map(({ href, label, shortLabel, icon: Icon }) => (
           <li key={href}>
             <ConsoleLink
               href={href}
               aria-current={currentOf(href)}
-              className="flex h-[64px] flex-col items-center justify-center gap-[4px] border-t-3 border-transparent text-[min(0.75rem,3.4vw)] text-tinta-2 -outline-offset-3 aria-[current]:border-tinta aria-[current]:font-bold aria-[current]:text-tinta"
+              className="group mb-[6px] flex h-[64px] flex-col items-center justify-center gap-[4px] rounded-b-[16px] text-[min(0.8125rem,3.5vw)] font-semibold text-tinta-pudar -outline-offset-5 outline-kertas aria-[current]:bg-meja aria-[current]:font-extrabold aria-[current]:text-tinta aria-[current]:outline-tinta"
             >
               {shortLabel ?? label}
               <span className="relative order-first">
-                <Icon size={20} strokeWidth={1.75} aria-hidden />
-                <Count href={href} waiting={waiting} className="absolute top-[-4px] left-[18px]" />
+                <Icon size={23} strokeWidth={1.9} aria-hidden />
+                <Count href={href} waiting={waiting} className="absolute top-[-8px] left-[17px] ring-[2.5px] ring-tinta group-aria-[current]:ring-meja" />
               </span>
             </ConsoleLink>
           </li>
@@ -83,14 +87,17 @@ export function MoreMenu({ ownerName, hidden, children }: { ownerName: string; h
   const currentOf = useCurrent();
   return (
     <div className="lg:hidden">
-      <button type="button" popoverTarget="menu-lain" className="grid size-11 cursor-pointer place-items-center rounded-full bg-tinta font-bold text-kertas">
-        <span aria-hidden>{ownerName.charAt(0)}</span>
+      <button type="button" popoverTarget="menu-lain" className="relative block cursor-pointer rounded-full">
+        <Avatar name={ownerName} />
+        <span aria-hidden className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-tinta text-kertas">
+          <Menu size={12} strokeWidth={2.75} />
+        </span>
         <span className="sr-only">Menu lainnya</span>
       </button>
       <div
         id="menu-lain"
         popover="auto"
-        className="fixed inset-auto top-16 right-3 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-m border border-garis bg-permukaan p-2 text-tinta shadow-kartu"
+        className="fixed inset-auto top-16 right-3 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto bg-kertas p-2 text-tinta shadow-angkat motion-safe:open:animate-taruh"
       >
         <ul>
           {shown(OTHER, hidden).map(({ href, label, icon: Icon }) => (
@@ -99,9 +106,9 @@ export function MoreMenu({ ownerName, hidden, children }: { ownerName: string; h
                 href={href}
                 aria-current={currentOf(href)}
                 onClick={(event) => event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()}
-                className="flex min-h-11 items-center gap-3 rounded-s px-3 hover:bg-manual-lembut aria-[current]:font-bold"
+                className="flex min-h-12 items-center gap-3.5 rounded-s px-3 font-semibold hover:bg-air aria-[current]:bg-air aria-[current]:font-extrabold"
               >
-                <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden /> {label}
+                <Icon size={20} strokeWidth={1.9} className="shrink-0" aria-hidden /> {label}
               </ConsoleLink>
             </li>
           ))}
@@ -121,18 +128,20 @@ function useCurrent() {
 }
 
 function Count({ href, waiting: { decisions, replies }, className = "" }: { href: string; waiting: Waiting; className?: string }) {
-  const look = "rounded-s px-[0.5em] font-bold tabular-nums";
+  const look = "grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs leading-none font-extrabold tabular-nums";
   if (href === "/restu" && decisions > 0) {
     return (
       <span className={`${look} bg-tunggu-isi text-tinta ${className}`}>
-        {decisions} <span className="sr-only">menunggu keputusanmu</span>
+        {decisions}
+        <span className="sr-only"> menunggu keputusanmu</span>
       </span>
     );
   }
   if (href === "/percakapan" && replies > 0) {
     return (
-      <span className={`${look} bg-manual text-permukaan ${className}`}>
-        {replies} <span className="sr-only">menunggu kamu</span>
+      <span className={`${look} bg-kertas text-tinta ${className}`}>
+        {replies}
+        <span className="sr-only"> menunggu kamu</span>
       </span>
     );
   }
