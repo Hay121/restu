@@ -249,6 +249,25 @@
   filter: drop-shadow(0 1px 0 rgb(12 42 38 / 0.22)) drop-shadow(2px 3px 3px rgb(12 42 38 / 0.16));
 }
 
+/* Mata sosok Restu (src/ui/art/restu.tsx), sesekali berkedip. */
+@utility kedip {
+  transform-box: fill-box;
+  transform-origin: center;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: kedip 5.5s infinite;
+  }
+}
+@keyframes kedip {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+
 /* Kertas yang seluruhnya bisa disentuh, misalnya kartu barang: terangkat sedikit saat ditunjuk. */
 @utility bisa-diangkat {
   transition:
