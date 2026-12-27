@@ -37,7 +37,7 @@ export const DecisionHistory = ({ decisions, ownerName, isAtOrigin = false }: Pr
               </span>
             )}
             {isStamped(decision) && (
-              <div className="mt-3 ml-auto">
+              <div className="mt-3 ml-auto min-w-0">
                 <StampMark isApproved={decision.status !== "rejected"} name={ownerName} time={decision.time} className="w-36" />
               </div>
             )}

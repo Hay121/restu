@@ -22,9 +22,9 @@ export const Page = ({ title, back, lead, action, note, isNarrow = false, childr
         <ChevronLeft size={20} strokeWidth={2} aria-hidden /> {back.label}
       </ConsoleLink>
     )}
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-x-3">
       {lead}
-      <div className={`flex min-w-0 grow flex-wrap items-center gap-x-6 ${lead ? "gap-y-1" : "justify-between gap-y-2"}`}>
+      <div className={`flex min-w-0 grow basis-40 flex-wrap items-center gap-x-6 ${lead ? "gap-y-1" : "justify-between gap-y-2"}`}>
         <h1 className="text-xl font-extrabold tracking-[-0.03em] @3xs:text-2xl @3xl:text-3xl">{title}</h1>
         {action}
       </div>

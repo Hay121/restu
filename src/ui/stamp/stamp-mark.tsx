@@ -13,7 +13,7 @@ export function StampMark({ isApproved, name, time, className = "w-64" }: Props)
       viewBox="0 0 270 124"
       role="img"
       aria-label={`Dicap ${isApproved ? "DIRESTUI" : "DITOLAK"} oleh ${signature}`}
-      className={`block -rotate-8 overflow-visible font-sans font-extrabold mix-blend-multiply ${isApproved ? "text-restu" : "text-tolak"} ${className}`}
+      className={`block max-w-full -rotate-8 overflow-visible font-sans font-extrabold mix-blend-multiply ${isApproved ? "text-restu" : "text-tolak"} ${className}`}
     >
       <g filter="url(#tinta-cap)" fill="none" stroke="currentColor">
         <rect x="6" y="6" width="258" height="112" rx="14" strokeWidth="8" />

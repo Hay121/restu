@@ -34,7 +34,7 @@ export function Phone({ storeName, chat, isTakenOver, isPaused, activity, isLoad
         <h2 className="text-xl font-extrabold">Pelanggan</h2>
         {role && <QuickRoles {...role} />}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col max-lg:grid max-lg:grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] max-lg:overflow-hidden max-lg:rounded-t-[1.375rem] max-lg:bg-air max-lg:@xs:grid-cols-[minmax(0,1fr)_fit-content(46%)] max-lg:@xs:grid-rows-[auto_auto_minmax(0,1fr)_auto] lg:rounded-[2.5rem] lg:bg-tinta lg:p-2.5 lg:pt-0 lg:text-kertas lg:shadow-angkat">
+      <div className="flex min-h-0 flex-1 flex-col max-lg:grid max-lg:grid-cols-1 max-lg:grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] max-lg:overflow-hidden max-lg:rounded-t-[1.375rem] max-lg:bg-air max-lg:@xs:grid-cols-[minmax(0,1fr)_fit-content(46%)] max-lg:@xs:grid-rows-[auto_auto_minmax(0,1fr)_auto] lg:rounded-[2.5rem] lg:bg-tinta lg:p-2.5 lg:pt-0 lg:text-kertas lg:shadow-angkat">
         <div className="flex min-w-0 items-center gap-2.5 max-lg:bg-kertas max-lg:px-3.5 max-lg:pt-2.5 max-lg:pb-1.5 max-lg:@xs:col-start-2 max-lg:@xs:row-start-1 max-lg:@xs:pl-0 lg:min-h-15 lg:px-3 lg:pt-1">
           <span className="max-lg:hidden">
             <Avatar name={customerName} size="s" />

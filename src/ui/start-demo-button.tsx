@@ -31,7 +31,7 @@ export function StartDemoButton({ isSmall = false, className = "" }: { isSmall?:
 
   return (
     <form action="/api/demo/start" method="post" onSubmit={handleSubmit} className="flex">
-      <button aria-disabled={sending} className={`tombol aria-disabled:cursor-progress ${isSmall ? "tombol-kecil" : "min-h-14 px-8 text-lg"} ${className}`}>
+      <button aria-disabled={sending} className={`tombol aria-disabled:cursor-progress ${isSmall ? "tombol-kecil" : "min-h-14 px-[min(2rem,6vw)] text-lg"} ${className}`}>
         {/* Tulisan satunya ikut ditakar walau tidak terlihat, jadi tombolnya tidak melebar saat ditekan. */}
         <span data-other={sending ? LABELS[0] : LABELS[1]} className="flex flex-col items-center after:invisible after:h-0 after:overflow-hidden after:content-[attr(data-other)]">
           {sending ? LABELS[1] : LABELS[0]}

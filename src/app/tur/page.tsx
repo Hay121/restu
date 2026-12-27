@@ -28,7 +28,7 @@ export default function TourPage() {
   return (
     <main className="mx-auto w-full max-w-[90rem] px-5 lg:px-7">
       <TourPlayer parts={parts} storeName={STORE.name} ownerName={STORE.ownerName} missions={MISSION_TEMPLATES}>
-        <header className="flex items-center justify-between gap-x-4 lg:contents">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 lg:contents">
           <Logo />
           <h1 className="sr-only">Tayangan ulang</h1>
           <div className="lg:order-last">

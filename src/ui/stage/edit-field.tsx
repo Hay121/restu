@@ -43,7 +43,7 @@ function Percent({ form: { autoMax = 0, max }, value, onChange, onCancel }: Prop
         className="-mx-7 @max-3xs:-mx-4 [&_input]:scroll-mt-18 [&_input]:scroll-mb-36"
       />
       <div className="mt-3.5 flex gap-2">
-        <div role="group" aria-label="Pilihan cepat" className="grid grow auto-cols-fr grid-flow-col gap-2 empty:hidden">
+        <div role="group" aria-label="Pilihan cepat" className="grid grow grid-flow-col auto-cols-[minmax(0,1fr)] gap-2 empty:hidden">
           {quickPercents(max).map((percent) => (
             <button
               key={percent}

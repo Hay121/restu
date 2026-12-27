@@ -60,7 +60,7 @@ export function AuditCheck({ check, onCheck, trial }: Props) {
         {broken && !trial?.isOn && !isSending && <TextLink href={pageOf(broken)}>Lihat catatannya</TextLink>}
         <Problem text={problem} />
         <div className={`flex flex-wrap gap-2.5 ${isBrief ? "@4xl:mt-3" : "mt-3"}`}>
-          <button type="button" aria-disabled={isSending} onClick={verify} className={`tombol grow whitespace-nowrap ${check && !isSending ? "tombol-polos tombol-kecil" : ""}`}>
+          <button type="button" aria-disabled={isSending} onClick={verify} className={`tombol grow @3xs:whitespace-nowrap ${check && !isSending ? "tombol-polos tombol-kecil" : ""}`}>
             {isSending ? "Memeriksa…" : check ? "Verifikasi lagi" : "Verifikasi rantai"}
           </button>
           {trial && !isSending && (
