@@ -126,6 +126,19 @@ test("diskon bisa diputuskan hanya dengan papan ketik", async ({ page }) => {
   await expect(orderOf(desk, "KTH-1016")).toContainText("Total Rp371.250");
 });
 
+// Contoh di halaman depan berjalan tanpa server, jadi hanya peramban yang bisa membuktikannya.
+test("contoh di halaman depan bisa diputuskan, lalu diulang", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("slider", { name: "Diskon untuk Dimas" }).fill("15");
+  await page.getByRole("button", { name: "Setujui diskon 15%" }).click();
+  await expect(page.getByText("Direstui. Restu melanjutkan.")).toBeVisible();
+  await expect(page.getByRole("log", { name: "Percakapan Dimas" })).toContainText(/Total\s*Rp371\.250/);
+  await expect(page.getByRole("region", { name: "Semua terekam" })).toContainText("Tagihan KTH-1017 sebesar Rp371.250");
+  await page.getByRole("button", { name: "Ulangi" }).click();
+  await page.getByRole("button", { name: "Tolak", exact: true }).click();
+  await expect(page.getByRole("log", { name: "Percakapan Dimas" })).toContainText(/Total\s*Rp435\.000/);
+});
+
 async function openStore(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Coba demo" }).first().click();
