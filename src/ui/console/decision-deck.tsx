@@ -88,19 +88,28 @@ function bringIn(item: HTMLElement) {
   if (Math.abs(offset) > item.clientWidth / 2) list.scrollBy({ left: offset });
 }
 
-// Sesudah kartu stampedId dicap, kartu berikutnya digeser ke tengah layar ponsel. Batal begitu layarnya disentuh.
+// Sesudah kartu stampedId dicap, kartu berikutnya digeser ke tengah layar ponsel, sekali saja. Batal begitu pemiliknya berbuat
+// sesuatu, misalnya menggulung halamannya sendiri: halamannya tidak boleh ditarik kembali.
 function useNextCard(stampedId: string | null, next: number) {
   const deck = useRef<HTMLUListElement>(null);
+  const settledId = useRef<string | null>(null);
   useEffect(() => {
     const { current: list } = deck;
-    if (!stampedId || !list || next < 0 || list.scrollWidth <= list.clientWidth) return;
+    if (!stampedId || settledId.current === stampedId || !list || next < 0 || list.scrollWidth <= list.clientWidth) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setTimeout(() => list.children[next]?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" }), READING_MS);
-    const cancel = () => clearTimeout(timer);
-    list.addEventListener("pointerdown", cancel);
+    const settle = () => {
+      settledId.current = stampedId;
+      clearTimeout(timer);
+    };
+    const timer = setTimeout(() => {
+      settle();
+      list.children[next]?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+    }, READING_MS);
+    const listening = new AbortController();
+    for (const act of ["pointerdown", "wheel", "keydown"]) window.addEventListener(act, settle, { passive: true, signal: listening.signal });
     return () => {
-      cancel();
-      list.removeEventListener("pointerdown", cancel);
+      clearTimeout(timer);
+      listening.abort();
     };
   }, [stampedId, next]);
   return deck;
