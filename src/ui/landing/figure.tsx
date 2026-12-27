@@ -23,7 +23,9 @@ export function Figure({ play }: { play: Play }) {
         <span aria-hidden className={`absolute inset-x-1 bottom-0 h-[9%] translate-x-1.5 translate-y-1 rounded-[50%] bg-tinta/45 blur-[5px] motion-safe:transition-opacity motion-safe:duration-300 ${isAway ? "opacity-30" : ""}`} />
         <Restu mood={moodOf(play)} className="relative h-25 @6xl:h-71" />
       </div>
-      <div className={`order-2 min-w-0 flex-1 basis-40 @6xl:order-1 @6xl:flex-none ${isAway ? "invisible" : ""}`}>
+      {/* Dinaikkan sedikit, supaya balon tiga baris tidak menempel di notanya. Tinggi barisnya tidak ikut berubah, jadi notanya
+          diam selagi mistarnya digeser. */}
+      <div className={`order-2 min-w-0 flex-1 basis-40 @max-6xl:-translate-y-2 @6xl:order-1 @6xl:flex-none ${isAway ? "invisible" : ""}`}>
         {/* key: balonnya muncul lagi saat ucapannya berganti, tetapi tidak selagi mistarnya digeser. */}
         <Bubble key={play.step} tail="left" className={`px-4.5 py-3 @6xl:px-5 @6xl:py-3.5 ${play.step === "asking" ? "" : "motion-safe:animate-taruh"} ${TAIL_BELOW}`}>
           <p className="text-lg leading-snug font-bold text-balance">{restuSays(play)}</p>
