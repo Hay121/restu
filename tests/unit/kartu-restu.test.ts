@@ -4,7 +4,7 @@ import type { Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
 import type { CardApproval } from "@/ui/stage/card-frame";
 import { DecidedCard } from "@/ui/stage/decided-card";
-import { EditField } from "@/ui/stage/edit-field";
+import { EditField, quickPercents } from "@/ui/stage/edit-field";
 import { PendingCard } from "@/ui/stage/pending-card";
 import { RejectForm } from "@/ui/stage/reject-form";
 import { askingLine, askingSentence } from "@/ui/stage/sentences";
@@ -178,6 +178,57 @@ describe("kartu yang menunggu", () => {
     const run = { status: "waiting_approval", summary: null, error: null, events: [], finishedAt: null } as unknown as Trace;
     expect(show([pending], { activity: "waiting", runs: [run] })).not.toMatch(/Dikerjakan otomatis|Sedang dikerjakan/);
   });
+});
+
+describe("kartu yang berjajar dengan yang lain", () => {
+  const loose = (change: Partial<ApprovalView>) => textOf(markupOf(PendingCard, { approval: { ...pending, ...change }, isFirst: false, isLoose: true, source: "Buka percakapannya", onDecide: async () => null }));
+
+  it("memuat semua yang perlu dibaca sebelum memutuskan, walau pertimbangannya dilipat", () => {
+    const shown = loose({});
+    for (const text of [
+      "Perlu restu",
+      "28 menit lagi",
+      "Beri diskon 20% untuk pesanan KTH-1016",
+      "Diskon 20% dong",
+      "Rp447.000",
+      "Rp362.000",
+      "Setujui diskon 20% Ubah persennya Tolak",
+      "Di atas batas diskon otomatis 10%. Bisa dibatalkan sebelum dibayar.",
+      "Alasan Restu: Pelanggan sudah langganan.",
+      "Risiko sedang",
+      "Aturan MND-DISC",
+      "Buka percakapannya",
+    ]) {
+      expect(shown).toContain(text);
+    }
+  });
+
+  it("riwayat pelanggannya di dekat namanya, dan tidak ditulis dua kali", () => {
+    const shown = loose({});
+    expect(shown).toContain("Dimas Aryo 4 pesanan, total belanja Rp918.500 “Diskon 20% dong”");
+    expect(shown.match(/total belanja/g)).toHaveLength(1);
+  });
+
+  it("yang berisiko tinggi menyebut akibatnya sebelum tombolnya", () => {
+    const final = { ...refund, risk: "tinggi" as const, undo: "Tidak bisa dibatalkan." };
+    expect(loose({ card: final })).toMatch(/Tidak bisa dibatalkan\. .*Kembalikan Rp148\.000 Ubah jumlahnya Tolak/);
+    expect(loose({ card: final }).match(/Tidak bisa dibatalkan/g)).toHaveLength(1);
+    expect(loose({ card: refund })).toMatch(/Kembalikan Rp148\.000 Ubah jumlahnya Tolak .*Bisa dibatalkan/);
+  });
+
+  it("pertanyaan: alasannya terbaca sebelum dijawab, dan tidak ada yang disebut disetujui", () => {
+    const shown = loose(question);
+    expect(shown).toMatch(/Alasan Restu: Pelanggan ingin kado\. .*Boleh Belum bisa .*Kirim jawaban Lewati Jawabanmu tidak mengubah harga atau pesanan apa pun\./);
+    expect(shown).not.toMatch(/Perlu restu|Setujui|Tolak|Ubah/);
+  });
+});
+
+it("pilihan cepat diskonnya angka bulat, dan tidak pernah melewati batasnya", () => {
+  expect(quickPercents(30)).toEqual([15, 20, 25, 30]);
+  expect(quickPercents(25)).toEqual([10, 15, 20, 25]);
+  expect(quickPercents(12)).toEqual([5, 10]);
+  expect(quickPercents(45)).toEqual([10, 20, 30, 40]);
+  expect(quickPercents(4)).toEqual([]);
 });
 
 it("pengumumannya membedakan izin dari pertanyaan", () => {
@@ -363,6 +414,11 @@ describe("kartu dari misi, yang tidak punya pelanggan", () => {
     expect(shown).toContain("Kirim 2 pesan Tolak semuanya");
     expect(shown).not.toMatch(/null|undefined|Ubah/);
     expect(html).toContain('aria-label="Jangan kirim ke Fajar Nugroho"');
+    // Di deretan, pesannya dibuka satu per satu, tetapi tidak ada yang hilang dari kartunya.
+    const loose = textOf(markupOf(PendingCard, { approval: { ...reminder, card }, ...frame, isLoose: true }));
+    for (const { text } of value) expect(loose).toContain(text);
+    for (const { customerName, about } of recipients) expect(loose).toContain(`${customerName} ${about}`);
+    expect(loose).toContain("Kirim 2 pesan Tolak semuanya");
   });
 
   it("sesudah ditolak, yang disebut misinya, bukan tawaran ke pelanggan", () => {

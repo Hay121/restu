@@ -2,7 +2,8 @@
 
 import { useId, type SubmitEvent } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
-import { CardFrame, Reason, readerOf, type CardProps } from "./card-frame";
+import { CardFrame, readerOf, type CardProps } from "./card-frame";
+import { Reason } from "./card-parts";
 import { QuickText } from "./quick-text";
 import { useAction } from "@/ui/use-action";
 import { forgetDraft, useDraft } from "@/ui/use-draft";

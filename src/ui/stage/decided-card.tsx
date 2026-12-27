@@ -5,14 +5,20 @@ import { useEffect, useRef } from "react";
 import { discountImpact } from "@/lib/money";
 import { SHEET_HIT, Stamping } from "@/ui/stamp/stamping";
 import type { CardApproval } from "./card-frame";
+import { BlankLines } from "./card-parts";
 import { Headline } from "./impact";
 import { isStamped, labelOf, Verdict } from "./verdict";
 
-// results: yang dikerjakan Restu sesudah keputusan ini, bila sudah diketahui.
-type Props = { approval: CardApproval; ownerName: string; isFresh: boolean; results?: string[] };
+type Props = {
+  approval: CardApproval;
+  ownerName: string;
+  isFresh: boolean;
+  results?: string[]; // Yang dikerjakan Restu sesudah keputusan ini, bila sudah diketahui.
+  isLoose?: boolean; // Berjajar dengan kartu lain, jadi setinggi dan selebar tempatnya.
+};
 
 // Keputusan terakhir: notanya tanpa sobekan lagi, dengan cap pemiliknya. isFresh: baru saja diputuskan di layar ini.
-export function DecidedCard({ approval, ownerName, isFresh, results = [] }: Props) {
+export function DecidedCard({ approval, ownerName, isFresh, results = [], isLoose = false }: Props) {
   const hasStamp = isStamped(approval);
   const total = totalOf(approval);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -21,19 +27,21 @@ export function DecidedCard({ approval, ownerName, isFresh, results = [] }: Prop
     if (isFresh && document.activeElement === document.body) heading.current?.focus();
   }, [isFresh]);
   return (
-    <div className={`self-start shadow-kertas ${isFresh ? SHEET_HIT : ""}`}>
+    <div className={`shadow-kertas ${isLoose ? "mr-2.5 mb-3 flex w-full min-w-0 flex-col" : "self-start"} ${isFresh ? SHEET_HIT : ""}`}>
       <div aria-hidden className="lubang-atas h-2.5 bg-kertas" />
-      <div className="@container bg-kertas px-5 pt-2 pb-5 @max-3xs:px-3">
+      <div className="@container flex grow flex-col bg-kertas px-5 pt-2 pb-5 @max-3xs:px-3">
         <h3 ref={heading} tabIndex={-1} className="text-xl leading-snug font-bold">
           {approval.card.title}
         </h3>
-        {total && <Headline {...total} />}
+        {total && <Headline {...total} isStacked={isLoose} />}
         {hasStamp && (
           <div className="mx-auto my-4 w-fit max-w-full">
             <Stamping isApproved={approval.status !== "rejected"} name={ownerName} time={approval.decidedAt ?? ""} isFresh={isFresh} className="w-66 max-w-[70cqi]" />
           </div>
         )}
-        <Verdict {...approval} isLarge />
+        <div className={hasStamp ? "" : "mt-2.5 border-t-[1.5px] border-garis pt-1.5"}>
+          <Verdict {...approval} isLarge />
+        </div>
         {results.length > 0 && (
           <ul className="mt-3 grid gap-1.5 border-t-[1.5px] border-garis pt-3 text-sm">
             {results.map((text, index) => (
@@ -43,6 +51,7 @@ export function DecidedCard({ approval, ownerName, isFresh, results = [] }: Prop
             ))}
           </ul>
         )}
+        {isLoose && <BlankLines />}
       </div>
     </div>
   );
