@@ -2,6 +2,7 @@
 
 import type { AuditCheck as Check, AuditProblem } from "@/domain/audit/verify";
 import { formatStamp } from "@/lib/time";
+import { Fold } from "@/ui/fold";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
 import { AuditChain, SWEEP_MS } from "./audit-chain";
@@ -19,6 +20,7 @@ type Props = {
 export function AuditCheck({ check, onCheck, trial }: Props) {
   const { isSending, problem, run } = useAction();
   const broken = check?.problem ?? null;
+  const isBrief = (!check || isSending) && !problem; // Di ponsel tombolnya di sebelah penjelasannya, supaya daftarnya cepat terlihat.
 
   const verify = () =>
     run(async () => {
@@ -33,10 +35,14 @@ export function AuditCheck({ check, onCheck, trial }: Props) {
   return (
     <section aria-label="Pemeriksaan rantai" className="bg-kertas shadow-kertas">
       <AuditChain part={check ? provenPart(check) : 0} outcome={isSending ? "checking" : !check ? "idle" : broken ? "broken" : "whole"} />
-      <div className="px-5 pb-5">
+      <div className={`px-5 pb-5 ${isBrief ? "flex flex-wrap items-center gap-x-4 @4xl:block" : ""}`}>
         {/* Tinggi terendahnya tetap, supaya daftar di bawahnya tidak melompat selama diperiksa. */}
-        <div className="min-h-18">
-          {!check && !isSending && <p>Tiap catatan terkait ke catatan sebelumnya. Satu saja diubah atau dihapus, rantainya putus.</p>}
+        <div className={`min-h-18 ${isBrief ? "min-w-0 flex-1 basis-24 content-center @4xl:content-start" : ""}`}>
+          {!check && !isSending && (
+            <p className="text-sm @4xl:text-base">
+              <span className="hidden @4xl:inline">Tiap catatan terkait ke catatan sebelumnya. </span>Satu saja diubah atau dihapus, rantainya putus.
+            </p>
+          )}
           <div role="status">
             {isSending ? (
               <p className="text-lg leading-snug font-extrabold">{check ? `Mencocokkan ${count.format(check.total)} catatan…` : "Membuka catatannya…"}</p>
@@ -53,8 +59,8 @@ export function AuditCheck({ check, onCheck, trial }: Props) {
         {trial?.isOn && <p className="mt-1.5 text-sm text-tinta-2">Begini jadinya kalau ada yang mengubah satu catatan diam-diam. Catatan aslimu tetap utuh.</p>}
         {broken && !trial?.isOn && !isSending && <TextLink href={pageOf(broken)}>Lihat catatannya</TextLink>}
         <Problem text={problem} />
-        <div className="mt-3 flex flex-wrap gap-2.5">
-          <button type="button" aria-disabled={isSending} onClick={verify} className={`tombol grow ${check && !isSending ? "tombol-polos tombol-kecil" : ""}`}>
+        <div className={`flex flex-wrap gap-2.5 ${isBrief ? "@4xl:mt-3" : "mt-3"}`}>
+          <button type="button" aria-disabled={isSending} onClick={verify} className={`tombol grow whitespace-nowrap ${check && !isSending ? "tombol-polos tombol-kecil" : ""}`}>
             {isSending ? "Memeriksa…" : check ? "Verifikasi lagi" : "Verifikasi rantai"}
           </button>
           {trial && !isSending && (
@@ -101,10 +107,9 @@ export function CheckResult({ check: { total, since, lastHash, problem } }: { ch
       <p className="text-lg leading-snug font-extrabold">
         {count.format(total)} catatan cocok, dari {formatStamp(since)} sampai sekarang.
       </p>
-      <details className="text-sm">
-        <summary className="min-h-11 cursor-pointer content-center font-semibold">Kode catatan terakhir:</summary>
+      <Fold title="Kode catatan terakhir" className="text-sm">
         <span className="block rounded-s bg-air px-3 py-2 font-mono break-all select-all">{lastHash}</span>
-      </details>
+      </Fold>
     </>
   );
 }

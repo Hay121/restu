@@ -78,7 +78,7 @@ describe("tabel audit", () => {
 
 describe("saringan audit", () => {
   const actions = [{ action: "message.received", label: "Pesan masuk" }, { action: "order.billed", label: "Tagihan dibuat" }];
-  const markup = (params: Record<string, string> = {}) => markupOf(AuditFilter, { query: readAuditQuery(params), actions });
+  const markup = (params: Record<string, string> = {}) => markupOf(AuditFilter, { query: readAuditQuery(params), actions, today: "2026-12-25" });
   const current = (html: string) => [...html.matchAll(/<a[^>]*aria-current="true".*?<\/a>/g)].map(([link]) => textOf(link).trim().replaceAll(/\s+/g, " "));
   const chosen = (html: string) => [...html.matchAll(/<option value="([^"]*)" selected=""/g)].map(([, value]) => value);
 
@@ -95,7 +95,7 @@ describe("saringan audit", () => {
 
   it("pelakunya dipilih dengan sekali sentuh, tanpa menghapus saringan lain, dan mulai lagi dari catatan terbaru", () => {
     const links = (params: Record<string, string>) => [...markup(params).matchAll(/<a[^>]*href="(\/audit[^"]*)"/g)].map(([, href]) => href?.replaceAll("&amp;", "&"));
-    expect(links({})).toEqual(["/audit", ...["agent", "owner", "customer", "system"].map((actor) => `/audit?pelaku=${actor}`)]);
+    expect(links({}).slice(0, 5)).toEqual(["/audit", ...["agent", "owner", "customer", "system"].map((actor) => `/audit?pelaku=${actor}`)]);
     expect(links({ aksi: "order.billed", sebelum: "31" }).slice(0, 2)).toEqual(["/audit?aksi=order.billed", "/audit?pelaku=agent&aksi=order.billed"]);
   });
 
@@ -123,8 +123,19 @@ describe("saringan audit", () => {
     expect(html).not.toContain("<details open");
   });
 
-  it("halaman berikutnya bukan saringan", () => {
-    expect(textOf(markup({ sebelum: "31" }))).not.toContain("Hapus saringan");
+  it("tanggal yang paling sering dicari cukup disentuh, dan saringan lainnya tetap", () => {
+    const html = markup({ pelaku: "owner", dari: "2026-12-24", sampai: "2026-12-24", sebelum: "31" });
+    const ranges = [...html.matchAll(/<a[^>]*href="([^"]*)"[^>]*>(Hari ini|Kemarin|7 hari terakhir)</g)].map(([, href, name]) => [name, href!.replaceAll("&amp;", "&")]);
+    expect(ranges).toEqual([
+      ["Hari ini", "/audit?pelaku=owner&dari=2026-12-25&sampai=2026-12-25"],
+      ["Kemarin", "/audit?pelaku=owner&dari=2026-12-24&sampai=2026-12-24"],
+      ["7 hari terakhir", "/audit?pelaku=owner&dari=2026-12-19&sampai=2026-12-25"],
+    ]);
+    expect(current(html)).toEqual(["Kamu", "Kemarin"]);
+  });
+
+  it("halaman berikutnya bukan saringan, dan pelakunya cukup dikembalikan lewat Semua", () => {
+    for (const params of [{ sebelum: "31" }, { pelaku: "owner" }] as Record<string, string>[]) expect(textOf(markup(params))).not.toContain("Hapus saringan");
   });
 });
 
@@ -134,7 +145,7 @@ describe("hasil verifikasi rantai", () => {
   const show = (change: Partial<AuditCheck>) => textOf(markupOf(CheckResult, { check: { ...whole, ...change } })).trim();
 
   it("yang utuh menyebut jumlah, sejak kapan, dan kode terakhirnya", () => {
-    expect(show({})).toBe(`1.532 catatan cocok, dari 24 Des 09.12 sampai sekarang. Kode catatan terakhir: ${"0f".repeat(32)}`);
+    expect(show({})).toBe(`1.532 catatan cocok, dari 24 Des 09.12 sampai sekarang. Kode catatan terakhir ${"0f".repeat(32)}`);
     expect(show({ total: 0, since: null, lastHash: null })).toBe("Belum ada catatan yang bisa diperiksa.");
   });
 

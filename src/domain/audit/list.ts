@@ -1,4 +1,4 @@
-import { and, count, desc, lt } from "drizzle-orm";
+import { and, asc, count, desc, lt } from "drizzle-orm";
 import { auditLog } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { AUDIT_ACTIONS, type AuditAction } from "./actions.ts";
@@ -20,6 +20,12 @@ export async function listAudit(tx: Tx, { before, ...filter }: AuditQuery) {
     .limit(PER_PAGE + 1);
   const page = rows.slice(0, PER_PAGE);
   return { total: matched?.total ?? 0, entries: await toEntries(tx, page), older: rows.length > PER_PAGE ? (page.at(-1)?.chainSeq ?? null) : null };
+}
+
+// Kapan catatan pertama toko ini ditulis, untuk menjelaskan saringan yang tidak menemukan apa-apa.
+export async function firstRecordedAt(tx: Tx): Promise<Date | null> {
+  const [first] = await tx.select({ createdAt: auditLog.createdAt }).from(auditLog).orderBy(asc(auditLog.chainSeq)).limit(1);
+  return first?.createdAt ?? null;
 }
 
 // Pilihan saringan: aksi yang pernah terjadi di toko ini, ditambah yang sedang dipilih.

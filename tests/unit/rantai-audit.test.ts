@@ -4,6 +4,7 @@ import type { AuditCheck, AuditProblem } from "@/domain/audit/verify";
 import { AuditBook } from "@/ui/console/audit-book";
 import { pageOf } from "@/ui/console/audit-check";
 import { linkOf } from "@/ui/console/audit-link";
+import { forge } from "@/ui/console/forge";
 import { openScreen } from "./live-view";
 import { textOf } from "./stage-view";
 
@@ -49,9 +50,19 @@ it.each([
   expect(pageOf(problem(kind))).toBe(address);
 });
 
+it.each([
+  ["Diskon 20% (Rp85.000) diberikan untuk KTH-1016", "Diskon 5% (Rp85.000) diberikan untuk KTH-1016"],
+  ["Diskon 5% diberikan", "Diskon 50% diberikan"],
+  ["Pembayaran Rp1.250.000 diterima", "Pembayaran Rp125.000 diterima"],
+])("catatan yang dicontohkan diubah orang: %s", (summary, forged) => {
+  const { head, now, tail } = forge(summary)!;
+  expect(head + now + tail).toBe(forged);
+  expect(forge("Pesan pelanggan masuk")).toBeNull();
+});
+
 describe("tombol Verifikasi rantai", () => {
-  const open = (seqs: number[] = [5, 4, 3, 2, 1]) => {
-    const { html, press } = openScreen(AuditBook, { entries: seqs.map(entryOf), caption: "5 catatan", tools: null, empty: null, children: null });
+  const open = (seqs: number[] = [5, 4, 3, 2, 1], entries = seqs.map(entryOf)) => {
+    const { html, press } = openScreen(AuditBook, { entries, caption: "5 catatan", tools: null, empty: null, children: null });
     return { press, text: () => textOf(html()), html };
   };
   const answer = (check: AuditCheck | { error: string }, status = 200) => vi.stubGlobal("fetch", vi.fn(async () => Response.json(check, { status })));
@@ -79,6 +90,18 @@ describe("tombol Verifikasi rantai", () => {
     press("Kembalikan");
     expect(text()).toContain("5 catatan cocok");
     expect(text()).not.toMatch(/Contoh di layar saja|tidak cocok/);
+  });
+
+  it("contohnya memilih catatan yang ada angkanya, dan isi aslinya terbaca di sebelah yang palsu", async () => {
+    const entries = [5, 4, 3, 2, 1].map(entryOf).map((entry) => (entry.seq === 2 ? { ...entry, summary: "Tagihan KTH-1016 sebesar Rp204.000 dibuat" } : entry));
+    const { press, text, html } = open([], entries);
+    answer(whole);
+    await press("Verifikasi rantai");
+    press("Coba ubah satu");
+    expect(text()).toContain("Catatan nomor 2 diubah sesudah ditulis: “Tagihan KTH-1016 sebesar Rp20.400 dibuat” (25 Des 14.01).");
+    expect(html()).toMatch(/<s[^>]*>Rp204\.000<\/s> <span[^>]*>Rp20\.400</);
+    press("Kembalikan");
+    expect(html()).not.toContain("<s ");
   });
 
   it("rantai yang sungguh putus disebut apa adanya, dengan jalan ke catatannya, tanpa contoh", async () => {

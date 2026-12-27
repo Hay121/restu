@@ -2,14 +2,14 @@ import { Restu } from "@/ui/art/restu";
 import { Bubble } from "@/ui/bubble";
 import { Logo } from "@/ui/logo";
 
-// Bentuknya sama dengan panggung yang akan muncul: karcis, ponsel, nota, dan kertas sambungnya. Di layar sempit cukup
-// obrolannya. Restu menyambut di atasnya.
+// Bentuknya sama dengan panggung yang akan muncul: karcis, ponsel, dan kertas sambungnya, dengan Restu di mejanya. Di layar
+// sempit cukup obrolannya.
 export default function DemoLoading() {
   return (
     <main data-panggung className="mx-auto flex h-dvh w-full max-w-[90rem] flex-col px-5 pt-2 lg:max-h-240 lg:min-h-160 lg:px-7 lg:pt-3 lg:pb-5">
       <div className="flex min-h-11 shrink-0 items-center gap-5 lg:min-h-[4.125rem]">
         <Logo />
-        <div aria-hidden className="h-[4.125rem] flex-1 bg-kertas shadow-kertas max-lg:hidden" />
+        <div aria-hidden className="h-[4.125rem] max-w-170 flex-1 bg-kertas shadow-kertas max-lg:hidden" />
       </div>
       <div aria-hidden className="mt-2 h-[4.375rem] shrink-0 bg-kertas shadow-kertas max-lg:-mx-1.5 lg:hidden" />
       <div className="relative min-h-0 flex-1 pt-3 lg:pt-14.5">
@@ -18,8 +18,7 @@ export default function DemoLoading() {
             <div className="h-15 shrink-0 bg-kertas lg:rounded-t-[1.25rem]" />
             <div className="flex-1 bg-air lg:rounded-b-[1.875rem]" />
           </div>
-          <div className="h-3/5 bg-kertas shadow-kertas max-lg:hidden" />
-          <div className="kertas-sambung shadow-kertas max-lg:hidden" />
+          <div className="kertas-sambung col-start-3 shadow-kertas max-lg:hidden" />
         </div>
         <div className="absolute inset-0 flex items-center justify-center gap-4 pb-[15%]">
           <Restu mood="happy" className="h-28 lg:h-36" />

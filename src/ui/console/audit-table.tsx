@@ -7,6 +7,7 @@ import { Printout } from "@/ui/paper/printout";
 import { Unbroken } from "@/ui/unbroken";
 import { actorLook } from "./actor";
 import { ChainLink, linkOf, type LinkState } from "./audit-link";
+import type { Forgery } from "./forge";
 import { ConsoleLink } from "./link";
 import { placeOf } from "./place";
 
@@ -40,10 +41,11 @@ function isRepeated({ label, summary }: AuditEntry): boolean {
   return wordsOf(label).every((word) => words.includes(word));
 }
 
-type Props = { entries: AuditEntry[]; caption?: string; check?: AuditCheck | null };
+type Props = { entries: AuditEntry[]; caption?: string; check?: AuditCheck | null; forgery?: Forgery | null };
 
-// caption: berapa catatannya. check: hasil pemeriksaan rantainya, bila sudah diperiksa.
-export const AuditTable = ({ entries, caption, check = null }: Props) => (
+// caption: berapa catatannya. check: hasil pemeriksaan rantainya, bila sudah diperiksa. forgery: yang diganti di
+// catatan yang dicontohkan diubah orang.
+export const AuditTable = ({ entries, caption, check = null, forgery = null }: Props) => (
   <Printout className="@container isolate -mx-4 sm:mx-0">
     <table role="table" className="block w-full">
       <thead role="rowgroup" className="sr-only">
@@ -58,7 +60,7 @@ export const AuditTable = ({ entries, caption, check = null }: Props) => (
       <tbody role="rowgroup" className="block">
         {entries.flatMap((entry, index) => {
           const day = formatLongDay(entry.createdAt), above = entries[index - 1];
-          const row = <AuditRow key={entry.id} entry={entry} next={entries[index + 1]} order={index} state={linkOf(entry, check)} problem={check?.problem?.kind} />;
+          const row = <AuditRow key={entry.id} entry={entry} next={entries[index + 1]} order={index} state={linkOf(entry, check)} problem={check?.problem?.kind} forgery={forgery} />;
           return above && formatLongDay(above.createdAt) === day ? [row] : [<DayRow key={day} day={day} caption={above ? undefined : caption} />, row];
         })}
       </tbody>
@@ -80,14 +82,24 @@ const DayRow = ({ day, caption }: { day: string; caption?: string }) => (
   </tr>
 );
 
-type RowProps = { entry: AuditEntry; next: AuditEntry | undefined; order: number; state: LinkState; problem: AuditProblem["kind"] | undefined };
+type RowProps = { entry: AuditEntry; next: AuditEntry | undefined; order: number; state: LinkState; problem: AuditProblem["kind"] | undefined; forgery: Forgery | null };
 
-function AuditRow({ entry, next, order, state, problem }: RowProps) {
+function AuditRow({ entry, next, order, state, problem, forgery }: RowProps) {
   const { createdAt, actor, label, summary } = entry;
   const { icon: Icon, tone, label: how } = actorLook(entry);
-  const clock = formatClock(createdAt), isShort = isRepeated(entry);
+  const clock = formatClock(createdAt), isShort = isRepeated(entry), isBroken = state === "broken";
+  const words =
+    isBroken && forgery ? (
+      <>
+        <Unbroken text={forgery.head} />
+        <s className="font-medium text-tinta-2">{forgery.was}</s> <span className="rounded-s bg-tolak-lembut px-1 font-bold text-tolak">{forgery.now}</span>
+        <Unbroken text={forgery.tail} />
+      </>
+    ) : (
+      <Unbroken text={summary} />
+    );
   return (
-    <tr role="row" className={`${ROW} ${isShort ? WIDE_SHORT : WIDE} ${state === "broken" ? "bg-kertas shadow-[inset_4px_0_0_var(--color-tolak)]" : "even:bg-arsip-tua"} has-[a]:hover:bg-kertas`}>
+    <tr role="row" className={`${ROW} ${isShort && !isBroken ? WIDE_SHORT : WIDE} ${isBroken ? "bg-kertas shadow-[inset_4px_0_0_var(--color-tolak)]" : "even:bg-arsip-tua"} has-[a]:hover:bg-kertas`}>
       <td role="cell" className="relative flex items-start [grid-area:mata] @3xs:justify-center">
         <ChainLink seq={entry.seq} nextSeq={next?.seq} order={order} state={state} />
       </td>
@@ -105,14 +117,14 @@ function AuditRow({ entry, next, order, state, problem }: RowProps) {
         </span>
       </td>
       <td role="cell" className="text-base leading-snug font-bold wrap-anywhere [grid-area:aksi]">
-        <Unbroken text={isShort ? summary : label} />
+        {isShort ? words : <Unbroken text={label} />}
       </td>
-      <td role="cell" className="font-semibold [grid-area:tentang] @[19rem]:max-w-40 @[19rem]:justify-self-end @[19rem]:text-right @lg:max-w-none">
+      <td role="cell" className="font-semibold [grid-area:tentang] @[19rem]:max-w-40 @[19rem]:justify-self-end @[19rem]:text-right wrap-anywhere @lg:max-w-64">
         <Subject {...entry} />
       </td>
-      <td role="cell" className={`wrap-anywhere text-arsip-teks [grid-area:isi] ${isShort ? "@lg:[grid-area:aksi] @lg:self-end" : ""}`}>
-        {!isShort && <Unbroken text={summary} />}
-        {state === "broken" && problem && (
+      <td role="cell" className={`wrap-anywhere text-arsip-teks [grid-area:isi] ${isShort && !isBroken ? "@lg:[grid-area:aksi] @lg:self-end" : ""}`}>
+        {!isShort && words}
+        {isBroken && problem && (
           <span className="mt-1 flex items-center gap-1.5 font-bold text-tolak">
             <ShieldAlert size={17} strokeWidth={2} className="shrink-0" aria-hidden /> {BROKEN[problem]}
           </span>

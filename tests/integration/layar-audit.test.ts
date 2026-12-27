@@ -7,7 +7,7 @@ import { POST as verify } from "@/app/api/audit/verify/route";
 import type { AuditAction } from "@/domain/audit/actions";
 import { exportAudit } from "@/domain/audit/export";
 import { readAuditQuery } from "@/domain/audit/filter";
-import { listAudit, listAuditActions } from "@/domain/audit/list";
+import { firstRecordedAt, listAudit, listAuditActions } from "@/domain/audit/list";
 import { recordAudit } from "@/domain/audit/record";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
 import { createSessionToken, SESSION_COOKIE } from "@/lib/session";
@@ -81,6 +81,12 @@ describe("daftar audit", () => {
     const last = await list({ sebelum: `${second.older}` });
     expect(seqsOf(last)).toEqual([5, 4, 3, 2, 1]);
     expect(last.older).toBeNull();
+  });
+
+  it("tahu kapan catatan pertamanya ditulis, bukan yang waktunya paling lama", async () => {
+    const [first] = (await list()).entries;
+    await write("dicatat belakangan", new Date("2026-06-09T16:59:59.999Z"));
+    expect(await inStore(firstRecordedAt)).toEqual(first?.createdAt);
   });
 
   it("halaman yang pas penuh tidak menjanjikan halaman berikutnya", async () => {

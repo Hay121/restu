@@ -2,7 +2,8 @@ import { Bot, Cog, Layers, MessageCircle, SlidersHorizontal, User, type LucideIc
 import Form from "next/form";
 import type { AuditEntry } from "@/domain/audit/entry";
 import { auditAddress, type AuditQuery } from "@/domain/audit/filter";
-import { formatDate, startOfDate } from "@/lib/time";
+import { addHours, formatDate, formatIsoDate, startOfDate } from "@/lib/time";
+import { FilterFold } from "./filter-fold";
 import { ConsoleLink } from "./link";
 import { PendingIcon } from "./pending-icon";
 
@@ -13,38 +14,72 @@ const ACTORS: { value: AuditEntry["actor"]; label: string; icon: LucideIcon }[] 
   { value: "system", label: "Sistem", icon: Cog },
 ];
 
-type Props = { query: AuditQuery; actions: { action: string; label: string }[]; children?: React.ReactNode };
+// Rentang yang paling sering dicari, dihitung mundur dari hari ini.
+const RANGES = [
+  { label: "Hari ini", from: 0, until: 0 },
+  { label: "Kemarin", from: 1, until: 1 },
+  { label: "7 hari terakhir", from: 6, until: 0 },
+];
+
+type Props = {
+  query: AuditQuery;
+  actions: { action: string; label: string }[];
+  today: string; // Tanggal WIB, misalnya 2026-12-25.
+  children?: React.ReactNode;
+};
 
 // Pelakunya cukup disentuh, selebihnya diisi di formulir yang terlipat. Semuanya masuk ke alamat halaman, jadi hasil saringan
 // bisa dibuka lagi dan tombol Kembali tetap benar. Gulungannya tidak dipindah, karena hasilnya persis di bawahnya.
 // children: tombol lain di sebelah tombol saringannya.
-export function AuditFilter({ query, actions, children }: Props) {
+export function AuditFilter({ query, actions, today, children }: Props) {
   const { actor, action, from, until } = query;
   const chosen = [actions.find((known) => known.action === action)?.label, daysOf(query)].filter(Boolean).join(", ");
-  const addressOf = (chosen: AuditQuery["actor"]) => auditAddress("/audit", { ...query, actor: chosen, before: null });
+  const addressOf = (chosen: Partial<AuditQuery>) => auditAddress("/audit", { ...query, ...chosen, before: null });
+  const daysAgo = (count: number) => formatIsoDate(addHours(startOfDate(today), -24 * count));
   return (
     <div className="grid grid-cols-1 gap-2.5">
       <nav aria-label="Pelaku">
         <ul className="flex flex-wrap gap-1 rounded-m bg-tinta/12 p-1">
-          <Actor href={addressOf(null)} icon={Layers} isCurrent={actor === null}>
+          <Actor href={addressOf({ actor: null })} icon={Layers} isCurrent={actor === null}>
             Semua<span className="sr-only"> pelaku</span>
           </Actor>
           {ACTORS.map(({ value, label, icon }) => (
-            <Actor key={value} href={addressOf(value)} icon={icon} isCurrent={actor === value}>
+            <Actor key={value} href={addressOf({ actor: value })} icon={icon} isCurrent={actor === value}>
               {label}
             </Actor>
           ))}
         </ul>
       </nav>
       <div className="flex flex-wrap items-start gap-2.5">
-        {/* Kuncinya membuat formulirnya terlipat lagi, dan isian lama terhapus, begitu saringannya berganti. */}
-        <details key={[action, from, until].join()} className="grow open:basis-full">
-          <summary className="tombol tombol-polos tombol-kecil w-full list-none [&::-webkit-details-marker]:hidden">
-            <SlidersHorizontal size={17} strokeWidth={2} className="shrink-0" aria-hidden />
-            <span className={chosen && "sr-only"}>Aksi dan tanggal</span>
-            {chosen && <span className="first-letter:uppercase">{chosen}</span>}
-          </summary>
+        <FilterFold
+          fields={[action, from, until].join()}
+          address={addressOf({})}
+          label={
+            <>
+              <SlidersHorizontal size={17} strokeWidth={2} className="shrink-0" aria-hidden />
+              <span className={chosen && "sr-only"}>Aksi dan tanggal</span>
+              {chosen && <span className="first-letter:uppercase">{chosen}</span>}
+            </>
+          }
+        >
           <Form action="/audit" prefetch={false} scroll={false} className="@container mt-2 bg-kertas p-4 shadow-kertas">
+            <ul className="mb-3 flex flex-wrap gap-2">
+              {RANGES.map(({ label, ...range }) => {
+                const days = { from: daysAgo(range.from), until: daysAgo(range.until) };
+                return (
+                  <li key={label} className="grow">
+                    <ConsoleLink
+                      href={addressOf(days)}
+                      scroll={false}
+                      aria-current={days.from === from && days.until === until ? "true" : undefined}
+                      className="tombol tombol-polos tombol-kecil w-full px-3 text-sm aria-[current]:bg-tinta aria-[current]:text-kertas"
+                    >
+                      {label}
+                    </ConsoleLink>
+                  </li>
+                );
+              })}
+            </ul>
             <div className="grid grid-cols-1 gap-3 @2xs:grid-cols-2">
               {actor && <input type="hidden" name="pelaku" value={actor} />}
               <label className="text-sm font-bold @2xs:col-span-2">
@@ -65,10 +100,11 @@ export function AuditFilter({ query, actions, children }: Props) {
               Terapkan
             </button>
           </Form>
-        </details>
+        </FilterFold>
         {children}
       </div>
-      {(actor || chosen) && (
+      {/* Pelakunya cukup dikembalikan lewat Semua. */}
+      {chosen && (
         <ConsoleLink href="/audit" scroll={false} className="flex min-h-11 w-fit items-center font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
           Hapus saringan
         </ConsoleLink>

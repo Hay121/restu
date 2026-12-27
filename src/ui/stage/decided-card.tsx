@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { discountImpact } from "@/lib/money";
+import { Fold } from "@/ui/fold";
 import { SHEET_HIT, Stamping } from "@/ui/stamp/stamping";
 import { Unbroken } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
@@ -83,9 +84,8 @@ function totalOf({ card: { form }, status, change, outcome }: CardApproval) {
 }
 
 export const EarlierDecisions = ({ approvals }: { approvals: CardApproval[] }) => (
-  <details className="text-sm">
-    <summary className="min-h-11 cursor-pointer content-center text-base font-bold">Diputuskan sebelumnya</summary>
-    <ul className="grid gap-3 bg-kertas px-5 py-4 shadow-kertas">
+  <Fold title="Diputuskan sebelumnya" className="text-base">
+    <ul className="grid text-sm gap-3 bg-kertas px-5 py-4 shadow-kertas">
       {approvals.map((approval) => (
         <li key={approval.id} className="not-first:border-t-[1.5px] not-first:border-garis not-first:pt-3">
           <p className="font-bold">
@@ -95,5 +95,5 @@ export const EarlierDecisions = ({ approvals }: { approvals: CardApproval[] }) =
         </li>
       ))}
     </ul>
-  </details>
+  </Fold>
 );
