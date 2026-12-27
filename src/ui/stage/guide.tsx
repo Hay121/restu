@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import type { GuideStep } from "@/domain/demo/scenarios";
 import { GuideList } from "./guide-list";
-import type { GuideOffer } from "./use-guide";
+import type { GuideOffer, Phase } from "./use-guide";
 
 type Props = {
   steps: GuideStep[];
@@ -13,7 +13,7 @@ type Props = {
   offer: GuideOffer;
   isPresenting?: boolean;
   isShared?: boolean;
-  isWaiting?: boolean; // Restu berhenti di percakapan ini dan menunggu keputusan pemilik.
+  phase?: Phase; // Yang sedang terjadi pada langkah yang ditawarkan.
   ownerName?: string; // Wajah untuk langkah yang dikerjakan sebagai pemilik.
 };
 
@@ -21,7 +21,7 @@ const LINK = "font-bold underline decoration-[1.5px] underline-offset-4";
 
 // Panduan tiga menit (PRD §7.9) sebagai karcis: hitungannya di sobekannya, lalu satu langkah saja, yaitu yang dipilih
 // pengunjung atau yang berikutnya. Semua langkahnya ada di daftar periksa. Sobekannya pindah ke atas saat hurufnya dibesarkan.
-export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, isPresenting = false, isShared = false, isWaiting = false, ownerName = "" }: Props) {
+export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, isPresenting = false, isShared = false, phase = "idle", ownerName = "" }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const count = steps.filter(({ number }) => done.includes(number)).length;
   const progress = `${count} dari ${steps.length} langkah selesai`;
@@ -59,7 +59,7 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
                 <strong className={`font-extrabold ${isPicked && !isPresenting ? "max-sm:hidden" : ""}`}>
                   {step.number}. {step.title}.
                 </strong>{" "}
-                <span className={isPresenting ? "sr-only" : isPicked ? "" : "max-sm:hidden"}>{sentenceOf(step, isWaiting)}</span>
+                <span className={isPresenting ? "sr-only" : isPicked ? "" : "max-sm:hidden"}>{sentenceOf(step, isPicked, phase)}</span>
               </>
             ) : isShared ? (
               <>
@@ -101,8 +101,10 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, pick }, 
   );
 }
 
-// Kalimat pertama petunjuknya menyebut yang dicoba. Yang sesudahnya baru berguna begitu Restu berhenti dan menunggu.
-function sentenceOf({ hint }: GuideStep, isWaiting: boolean): string {
+// Mula-mula yang harus dilakukan, yaitu kalimat pertama petunjuknya. Lalu yang sedang dikerjakan Restu. Sisa petunjuknya baru
+// berguna begitu Restu berhenti dan menunggu.
+function sentenceOf({ hint, busy }: GuideStep, isPicked: boolean, phase: Phase): string {
+  if (isPicked && phase === "working") return busy;
   const [first = hint, ...rest] = hint.split(/(?<=\.) /);
-  return isWaiting && rest.length > 0 ? rest.join(" ") : first;
+  return phase === "waiting" && rest.length > 0 ? rest.join(" ") : first;
 }

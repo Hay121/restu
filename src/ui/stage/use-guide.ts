@@ -1,7 +1,9 @@
 import { useState } from "react";
+import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep } from "@/domain/demo/scenarios";
 
 export type GuideOffer = ReturnType<typeof useGuide>;
+export type Phase = "idle" | "working" | "waiting";
 
 // Langkah Panduan yang sedang ditawarkan: yang dipilih pengunjung, atau yang berikutnya. Dipegang Stage, karena bisa dipilih
 // dari karcisnya, dari daftarnya, dan dari contoh pesan di ponsel.
@@ -19,4 +21,13 @@ export function useGuide(steps: GuideStep[], done: number[], onPick: (step: Guid
       onPick(step);
     },
   };
+}
+
+// Yang sedang terjadi pada sebuah langkah: Restu bekerja, menunggu pemilik, atau belum apa-apa. Perintah pemilik tidak punya
+// percakapan, jadi dibaca dari misinya.
+export function phaseOf({ activity, runs }: Pick<StageView, "activity" | "runs">, step: GuideStep | undefined): Phase {
+  if (step?.customer) return activity === "working" || activity === "waiting" ? activity : "idle";
+  const mission = step && runs.find(({ trigger, finishedAt }) => trigger === "owner_mission" && finishedAt === null);
+  if (!mission) return "idle";
+  return mission.status === "running" ? "working" : "waiting";
 }

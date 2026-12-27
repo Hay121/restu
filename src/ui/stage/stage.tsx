@@ -1,17 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
-import { ResetDemoButton } from "@/ui/reset-demo-button";
+import { Problem } from "@/ui/problem";
 import { AgentSwitch } from "./agent-switch";
 import { captionOf } from "./caption";
 import { Desk } from "./desk";
 import { Guide } from "./guide";
 import { StagePanels, type Tab } from "./panels";
 import { Phone } from "./phone";
+import { StageMenu } from "./stage-menu";
 import { StoreLists } from "./store-lists";
+import { StoreStrip } from "./store-strip";
 import { TracePanel } from "./trace-panel";
+import { phaseOf, useGuide } from "./use-guide";
 import { useStage } from "./use-stage";
 
 type Props = {
@@ -22,16 +26,19 @@ type Props = {
   guide: GuideStep[];
   missions: typeof MISSION_TEMPLATES;
   isPresenting?: boolean; // Mode Presentasi: satu kalimat besar menjelaskan yang sedang terjadi.
-  header: React.ReactNode;
-  children: React.ReactNode; // Pemberitahuan di bawah kepala halaman.
+  about?: string; // Toko mana yang dibuka, dan sampai kapan.
+  header: React.ReactNode; // Lambang di ujung kiri bilah atas.
+  children: React.ReactNode; // Pemberitahuan di puncak halaman.
 };
 
 // Yang sedang ditulis untuk satu pelanggan.
 type Draft = { text: string; hasProof: boolean };
 const EMPTY: Draft = { text: "", hasProof: false };
 
+const WIDTH = "mx-auto w-full max-w-[90rem] px-5 lg:px-7";
+
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
-export function Stage({ initial, storeName, ownerName, isShared, guide, missions, isPresenting = false, header, children }: Props) {
+export function Stage({ initial, storeName, ownerName, isShared, guide, missions, isPresenting = false, about = "", header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({}); // Menurut pelanggannya.
   const [command, setCommand] = useState(""); // Perintah misi yang sedang ditulis pemilik.
@@ -70,7 +77,11 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
     });
   }
 
-  // Di ponsel, halaman digeser sampai deretan tab ada di puncak layar dan panel yang dibuka mulai tepat di bawahnya.
+  const offer = useGuide(guide, stage.guideDone, prepare);
+  // Contoh pesan untuk pelanggan ini, selama ada langkahnya yang belum dicoba.
+  const example = guide.find(({ number, customer, text }) => customer === customerName && text && !stage.guideDone.includes(number));
+
+  // Halamannya ikut kembali ke panggungnya bila pengunjung sedang melihat isi toko di bawahnya.
   function openTab(next: Tab) {
     setTab(next);
     frame.current?.scrollIntoView({ block: "start" });
@@ -106,6 +117,9 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         isSending={isSending}
         proof={hasProof ? "attached" : stage.canAttachProof ? "available" : "unavailable"}
         onProof={(isAttached) => setDraft(customerId, () => ({ hasProof: isAttached }))}
+        emptyHint={draft.text ? "Teksnya sudah siap di bawah. Tinggal tekan tombol kirim." : undefined}
+        example={example?.text && !draft.text ? { text: example.text, onUse: () => offer.pick(example) } : undefined}
+        role={{ customers, customerId, cast: [...new Set(guide.flatMap(({ customer }) => customer ?? []))], onPick: open }}
       />
     ),
     desk: (
@@ -128,56 +142,40 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
 
   return (
     <>
-      {/* Di layar lebar, kepala dan ketiga panel pas satu layar, jadi semuanya terlihat dalam satu bingkai. */}
-      <div className="flex flex-col gap-3 pt-3 lg:h-dvh lg:max-h-240 lg:min-h-160 lg:pb-5">
-        <div className="flex items-center gap-x-6">
-          <div className="min-w-0 grow">{header}</div>
-          <AgentSwitch agent={agent} act={act} className="shrink-0 max-lg:hidden" />
-        </div>
+      {/* Tepat satu layar, jadi semuanya terlihat dalam satu bingkai. Tinggi terkecilnya bertambah lebih cepat daripada
+          hurufnya, supaya panelnya tetap kebagian tempat saat hurufnya dibesarkan. */}
+      <div ref={frame} className="flex h-dvh min-h-[calc(70rem-560px)] flex-col lg:max-h-240 lg:min-h-160">
         {children}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="flex max-w-full items-center gap-2">
-            <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-              Kamu sebagai
-              <select
-                value={customerId}
-                onChange={(event) => open(event.target.value)}
-                className="min-h-11 max-w-full rounded-m border border-garis-kuat bg-kertas px-3 text-base font-semibold"
-              >
-                {customers.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ResetDemoButton isShared={isShared} isCompact />
+        <div className={`${WIDTH} flex min-h-0 flex-1 flex-col lg:pb-5`}>
+          <div className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-2 pt-2 pb-2 max-lg:-mx-1.5 lg:flex-nowrap lg:gap-3 lg:pt-3 lg:pb-1.5">
+            <div className="max-lg:-mr-2 max-lg:[&_span]:sr-only">{header}</div>
+            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} phase={phaseOf(stage, offer.step)} ownerName={ownerName} />
+            <AgentSwitch agent={agent} act={act} className="max-lg:flex-1 lg:shrink-0" />
+            <Link href="/beranda" className="tombol tombol-polos tombol-kecil shrink-0 max-xl:hidden">
+              Buka konsol
+            </Link>
+            <StageMenu className="shrink-0 xl:hidden" />
           </div>
-          <Guide steps={guide} done={stage.guideDone} onPick={prepare} isPresenting={isPresenting} isShared={isShared} />
+          <StagePanels
+            stage={stage}
+            panels={panels}
+            tab={tab}
+            onTab={openTab}
+            countsFrom={`${customerId}-${isLoading}`}
+            caption={isPresenting ? captionOf(stage) : null}
+            onAnswer={(id) => {
+              if (id) open(id);
+              openTab("desk");
+            }}
+          >
+            {problem && <Problem text={problem} />}
+          </StagePanels>
         </div>
-
-        <StagePanels
-          stage={stage}
-          panels={panels}
-          tab={tab}
-          onTab={openTab}
-          countsFrom={`${customerId}-${isLoading}`}
-          caption={isPresenting ? captionOf(stage) : null}
-          onAnswer={(id) => {
-            if (id) open(id);
-            openTab("desk");
-          }}
-          frameRef={frame}
-        >
-          <AgentSwitch agent={agent} act={act} className="lg:hidden" />
-          {problem && (
-            <p role="alert" className="rounded-m bg-tolak-lembut px-4 py-2 text-sm font-semibold text-tolak">
-              {problem}
-            </p>
-          )}
-        </StagePanels>
       </div>
-      <StoreLists {...contents} />
+      <div className={`${WIDTH} pb-16`}>
+        <StoreStrip storeName={storeName} about={about} isShared={isShared} />
+        <StoreLists {...contents} />
+      </div>
     </>
   );
 }

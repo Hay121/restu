@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { tourReason } from "@/agent/llm/status";
 import { readStage } from "@/agent/trace/stage";
 import { readTenant, type Tx } from "@/db/tenant";
@@ -31,7 +30,8 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const { store, view } = demo;
   const problem = await tourReason(session.tenantId);
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-5 pb-16">
+    <main>
+      <h1 className="sr-only">Panggung Demo {store.name}</h1>
       <Stage
         initial={view}
         storeName={store.name}
@@ -40,36 +40,17 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
         guide={listGuide({ mayAttachProof: env().FEATURE_TRANSFER_PROOF })}
         missions={MISSION_TEMPLATES}
         isPresenting={isPresenting(await searchParams)}
-        header={
-          // Nama toko yang panjang dipotong, bukan turun ke baris sendiri. Di layar lebar kepalanya selalu satu baris.
-          <header className="flex flex-wrap items-center gap-x-4 lg:flex-nowrap">
-            <Logo />
-            <h1 title={store.name} className="min-w-0 truncate border-l border-garis-kuat pl-4 text-lg font-semibold max-sm:flex-1 max-sm:basis-32">
-              {store.name}
-            </h1>
-            <p className="text-sm text-tinta-2 lg:ml-auto lg:shrink-0">
-              {store.isShared ? "Toko bersama juri" : <span className="max-2xl:hidden">Toko contohmu {store.slug}. </span>}
-              {store.expiresAt && (
-                <>
-                  <span className="max-sm:hidden">Berlaku sampai</span>
-                  <span className="sm:hidden">Sampai</span> {formatWib(store.expiresAt)}
-                </>
-              )}
-            </p>
-            <Link href="/beranda" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4">
-              Buka konsol
-            </Link>
-          </header>
-        }
+        about={`${store.isShared ? "Toko bersama juri." : `Toko contohmu ${store.slug}.`}${store.expiresAt ? ` Berlaku sampai ${formatWib(store.expiresAt)}.` : ""}`}
+        header={<Logo />}
       >
         {env().LLM_MODE === "fake" && (
-          <p className="rounded-m border border-garis-kuat bg-kertas px-4 py-2 text-sm">
-            <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks di Panduan. Angka diskon dan jumlah jamnya boleh diganti.
-            Harga, stok, dan pesanannya tetap dihitung sungguhan.
+          <p className="shrink-0 bg-arsip px-5 py-1 text-center text-sm">
+            <strong>Sedang tanpa AI.</strong> Jawabannya dari naskah
+            <span className="max-lg:sr-only"> dan hanya untuk teks di Panduan. Harga, stok, dan pesanannya tetap dihitung sungguhan</span>.
           </p>
         )}
         {problem && (
-          <p className="flex flex-wrap items-center gap-x-3 rounded-m border border-garis-kuat bg-kertas px-4 text-sm max-sm:pt-2">
+          <p className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 bg-arsip px-5 text-sm max-lg:pt-1.5">
             <span>
               <strong>{TOUR_REASONS[problem]}</strong> Pesan dan perintah baru mungkin belum dijawab.
             </span>

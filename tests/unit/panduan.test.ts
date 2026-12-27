@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import type { StageView } from "@/agent/trace/stage";
 import { GUIDE } from "@/domain/demo/scenarios";
 import { Guide as Ticket } from "@/ui/stage/guide";
-import { useGuide } from "@/ui/stage/use-guide";
+import { phaseOf, useGuide } from "@/ui/stage/use-guide";
 import { openScreen } from "./live-view";
-import { markupOf, textOf } from "./stage-view";
+import { calmStage, markupOf, textOf } from "./stage-view";
 
 vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./live-view")).useState }));
 
@@ -24,14 +25,16 @@ describe("bilah Panduan", () => {
 
   // Menekannya lagi akan menimpa teks yang sudah terisi, padahal tinggal dikirim.
   it("sesudah dicoba, tombolnya hilang, dan kalimatnya menyebut yang harus diputuskan begitu Restu menunggu", () => {
-    const props = { steps: GUIDE, done: [1], onPick: vi.fn(), isWaiting: false };
+    const props: Props = { steps: GUIDE, done: [1], onPick: vi.fn(), phase: "idle" };
     const { html, press } = openScreen(Guide, props);
     const shown = () => textOf(html().split("<dialog")[0] ?? "");
     expect(shown()).toContain("Coba langkah 2");
     press("langkah 2");
-    expect(props.onPick.mock.calls).toEqual([[GUIDE[1]]]);
+    expect(props.onPick).toHaveBeenCalledExactlyOnceWith(GUIDE[1]);
     expect(shown()).toMatch(/Kalau diskonnya di atas batas otomatis, Restu berhenti dan minta izin\. $/);
-    props.isWaiting = true;
+    props.phase = "working";
+    expect(shown()).toMatch(/2\. Diskon di atas batas\. Restu menghitung pesanannya, lalu mencocokkan diskonnya dengan batasmu\. $/);
+    props.phase = "waiting";
     expect(shown()).toMatch(/2\. Diskon di atas batas\. Putuskan di Meja pemilik, misalnya ubah jadi 15%\. $/);
   });
 
@@ -45,6 +48,17 @@ describe("bilah Panduan", () => {
     expect(shown()).toMatch(/Langkah 1 selesai\. Berikutnya: 2\. Diskon di atas batas\. Coba langkah 2 $/);
     press("langkah 2");
     expect(shown()).not.toContain("Langkah 1 selesai.");
+  });
+
+  it("selama Restu bekerja, tiap langkah menyebut yang sedang terjadi, tetapi hanya untuk langkah yang dicoba", () => {
+    for (const step of GUIDE) {
+      const props: Props = { steps: GUIDE, done: [], onPick: vi.fn(), phase: "working" };
+      const { html, press } = openScreen(Guide, props);
+      const shown = () => textOf(html().split("<dialog")[0] ?? "");
+      expect(shown()).not.toContain(step.busy);
+      press(`untuk langkah ${step.number}`);
+      expect(shown()).toContain(`${step.number}. ${step.title}. ${step.busy} `);
+    }
   });
 
   it("sesudah semuanya selesai, menunjukkan ke mana selanjutnya", () => {
@@ -111,5 +125,20 @@ describe("daftar periksa", () => {
   it("tombolnya menyebut apa yang dikerjakannya", () => {
     const buttons = rows([]).map((row) => row.match(/(Isi teksnya|Isi perintahnya|Buka pesanannya) untuk langkah (\d)/)?.slice(1));
     expect(buttons).toEqual(GUIDE.map(({ number }) => [number === 3 ? "Buka pesanannya" : number === 5 ? "Isi perintahnya" : "Isi teksnya", String(number)]));
+  });
+});
+
+describe("yang sedang terjadi pada langkah yang dicoba", () => {
+  const [chat] = GUIDE;
+  const mission = GUIDE.find(({ customer }) => !customer);
+  const run = { trigger: "owner_mission", status: "running", finishedAt: null } as StageView["runs"][number];
+
+  it("mengikuti percakapan yang dibuka, atau misinya bila langkahnya perintah pemilik", () => {
+    expect(phaseOf({ ...calmStage, activity: "working" }, chat)).toBe("working");
+    expect(phaseOf({ ...calmStage, activity: "working" }, mission)).toBe("idle");
+    expect(phaseOf({ ...calmStage, runs: [run] }, mission)).toBe("working");
+    expect(phaseOf({ ...calmStage, runs: [{ ...run, status: "waiting_approval" }] }, mission)).toBe("waiting");
+    expect(phaseOf({ ...calmStage, runs: [{ ...run, status: "completed", finishedAt: "2026-12-27T07:00:00.000Z" }] }, mission)).toBe("idle");
+    expect(phaseOf(calmStage, undefined)).toBe("idle");
   });
 });
