@@ -2,6 +2,7 @@ import { Link2, SendHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
 import { StoreEmblem } from "@/ui/art/scenes";
 import { TypingDots } from "@/ui/typing-dots";
+import { keepUnits } from "@/ui/unbroken";
 import { CUSTOMER_SAYS, OWNER, replyTo, type Play } from "./story";
 
 // Ponsel Dimas: permintaannya, lalu balasan yang mengikuti keputusan pengunjung.
@@ -19,7 +20,7 @@ export function CustomerPhone({ play }: { play: Play }) {
       <div role="log" aria-label="Percakapan Dimas" className="flex grow flex-col-reverse overflow-hidden px-2.5 text-sm @max-6xl:min-h-72 @6xl:h-0">
         <div className="flex shrink-0 grow flex-col gap-2.5 pt-3 pb-2">
           <Message sender="Pelanggan" isCustomer time="16.40">
-            {CUSTOMER_SAYS}
+            {keepUnits(CUSTOMER_SAYS)}
           </Message>
           <Message sender="Pesan otomatis" time="16.40">
             Sebentar ya, Kak. Aku konfirmasi dulu ke pemilik toko.

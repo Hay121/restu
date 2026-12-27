@@ -2,6 +2,7 @@ import { CalendarClock } from "lucide-react";
 import type { OrderView } from "@/domain/orders/detail";
 import { formatWib } from "@/lib/time";
 import { Printout } from "@/ui/paper/printout";
+import { Unbroken } from "@/ui/unbroken";
 import { ActorLine, actorLook } from "./actor";
 
 type Props = { events: OrderView["timeline"]; followUp?: OrderView["followUp"] };
@@ -12,7 +13,9 @@ export const OrderTimeline = ({ events, followUp }: Props) => (
     <ol className="grid gap-3.5 py-1">
       {events.map(({ id, at, text, actor, ...event }) => (
         <li key={id} className={`border-l-4 pl-[12px] wrap-anywhere ${actor ? actorLook({ actor, ...event }).rail : "border-arsip-garis"}`}>
-          <p className="leading-snug font-bold">{text}</p>
+          <p className="leading-snug font-bold">
+            <Unbroken text={text} />
+          </p>
           {actor ? <ActorLine actor={actor} {...event} time={formatWib(at)} /> : <p className="text-sm text-arsip-teks">{formatWib(at)}</p>}
         </li>
       ))}

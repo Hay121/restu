@@ -2,6 +2,7 @@ import { Hourglass, MessageCircleQuestionMark } from "lucide-react";
 import { Avatar } from "@/ui/avatar";
 import { TearStrip } from "@/ui/paper/slip";
 import { Problem } from "@/ui/problem";
+import { keepUnits } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
 
 export type Badge = "Perlu restu" | "Perlu jawaban";
@@ -37,7 +38,7 @@ export const Quote = ({ customerName, card: { quote } }: Pick<CardApproval, "cus
       {customerName && <Avatar name={customerName} size="s" />}
       <p className="min-w-0 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm">
         <span className="line-clamp-4 wrap-anywhere">
-          <strong className="font-bold">{customerName ?? "Perintahmu"}:</strong> “{quote}”
+          <strong className="font-bold">{customerName ?? "Perintahmu"}:</strong> “{keepUnits(quote)}”
         </span>
       </p>
     </div>

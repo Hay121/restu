@@ -1,7 +1,7 @@
 import { ChevronDown, TriangleAlert } from "lucide-react";
 import { Avatar } from "@/ui/avatar";
 import { CarbonCopies } from "@/ui/paper/slip";
-import { Unbroken } from "@/ui/unbroken";
+import { keepUnits, Unbroken } from "@/ui/unbroken";
 import type { FrameProps } from "./card-frame";
 import { BeforeDeciding, CardStrip, Quote, Reason } from "./card-parts";
 
@@ -73,7 +73,7 @@ const Asker = ({ name, history, quote }: { name: string; history?: string; quote
     </div>
     {quote && (
       <p className="mt-2 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm">
-        <span className="line-clamp-3 wrap-anywhere">“{quote}”</span>
+        <span className="line-clamp-3 wrap-anywhere">“{keepUnits(quote)}”</span>
       </p>
     )}
   </>

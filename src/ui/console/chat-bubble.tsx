@@ -6,7 +6,7 @@ import { LinkedText } from "@/ui/linked-text";
 import { readBill } from "@/ui/stage/bill";
 import { BillNote } from "@/ui/stage/bill-note";
 import { LinkButton, readLinks } from "@/ui/stage/message-links";
-import { Unbroken } from "@/ui/unbroken";
+import { keepUnits, Unbroken } from "@/ui/unbroken";
 import type { Message } from "./chat-turns";
 
 type Writer = { name: string; icon: LucideIcon; tone: string; bubble: string; clock: string };
@@ -30,7 +30,7 @@ export function ChatBubble({ customerName, isFirst, ...message }: Props) {
         <p className="sr-only">{customerName}</p>
         {message.picture && <ChatPicture url={message.picture} />}
         <Words time={message.time} clock="text-tinta-2">
-          {message.text}
+          {keepUnits(message.text)}
         </Words>
       </div>
     </div>

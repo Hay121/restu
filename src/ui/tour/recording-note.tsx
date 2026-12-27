@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import type { TourReason } from "@/agent/llm/status";
 import type { Recording } from "@/lib/recording";
 import { formatWib } from "@/lib/time";
+import { Unbroken } from "@/ui/unbroken";
 import { TOUR_REASONS } from "./reasons";
 
 const isKnown = (reason: string | null): reason is TourReason => reason !== null && Object.hasOwn(TOUR_REASONS, reason);
@@ -27,7 +28,7 @@ export function RecordingNote({ models, recordedAt }: Pick<Recording<unknown>, "
         <ChevronDown size={18} strokeWidth={2.2} aria-hidden className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
       </summary>
       <p className="px-3 pb-2.5 sm:px-4">
-        {isScripted ? `Langkahnya dari naskah, harga dan stoknya dihitung sungguhan. Direkam ${when}.` : `Direkam ${when} dengan ${models.join(", ")}.`} Tombol di layarnya tidak bisa ditekan.
+        <Unbroken text={isScripted ? `Langkahnya dari naskah, harga dan stoknya dihitung sungguhan. Direkam ${when}.` : `Direkam ${when} dengan ${models.join(", ")}.`} /> Tombol di layarnya tidak bisa ditekan.
         <Suspense>
           <Warning />
         </Suspense>

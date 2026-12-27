@@ -1,5 +1,6 @@
 import { Hourglass, Minus, X } from "lucide-react";
 import type { Trace } from "@/agent/trace/read";
+import { Unbroken } from "@/ui/unbroken";
 
 type Steps = Trace["plan"];
 type Status = Steps[number]["status"];
@@ -16,7 +17,7 @@ export const Plan = ({ steps, className = "", isWaiting = false }: Props) => (
       <li key={index} className={`flex items-start gap-2.5 ${status === "in_progress" ? "font-bold text-tinta" : ""}`}>
         <Box status={status} isWaiting={isWaiting} delayMs={(index % 3) * 90} />
         <span className="min-w-0 wrap-anywhere">
-          {title}
+          <Unbroken text={title} />
           {(status === "skipped" || status === "failed") && <span aria-hidden> ({WORD[status]})</span>}
         </span>
       </li>
