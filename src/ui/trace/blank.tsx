@@ -1,6 +1,6 @@
 import { CONTROL, ControlMark, type Control } from "@/ui/control";
 import { TypingDots } from "@/ui/typing-dots";
-import { Pinned } from "./run-sheet";
+import { Pinned } from "./pinned";
 
 const LEGEND: [Control, string, string][] = [
   ["auto", "Otomatis", "Restu mengerjakannya sendiri, karena masih di dalam batasmu."],
