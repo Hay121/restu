@@ -58,8 +58,8 @@ export function RequestNote({ play, isReplay, stampRef, onPercent, onDecide, onR
         <h3 ref={title} tabIndex={-1} className="text-lg leading-snug font-bold">
           Beri diskon {percent}% untuk pesanan <span className="whitespace-nowrap">{ORDER_CODE}</span>
         </h3>
-        {/* Bila hurufnya dibesarkan dua kali di ponsel, angkanya turun ke baris sendiri. */}
-        <div className="@max-[13rem]:[&_dd]:ml-auto @max-[13rem]:[&_dl]:flex-wrap @max-[13rem]:[&_dl>div]:flex-wrap @max-[13rem]:[&_dl>div>dt]:basis-full">
+        {/* Di laptop yang sangat pendek, marginnya mengalah supaya tombolnya kelihatan. Bila hurufnya dibesarkan dua kali di ponsel, angkanya turun ke baris sendiri. */}
+        <div className="xl:[@media(max-height:43rem)]:[&>p]:hidden @max-[13rem]:[&_dd]:ml-auto @max-[13rem]:[&_dl]:flex-wrap @max-[13rem]:[&_dl>div]:flex-wrap @max-[13rem]:[&_dl>div>dt]:basis-full">
           <DiscountNote form={FORM} percent={percent} />
         </div>
         {/* Tingginya tetap, jadi kertasnya tidak berubah saat tombolnya diganti cap. */}

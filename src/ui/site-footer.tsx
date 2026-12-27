@@ -6,12 +6,17 @@ const commit = process.env.BUILD_COMMIT ?? "";
 const builtAt = new Date(process.env.BUILD_TIME ?? 0);
 const repoUrl = process.env.REPO_URL;
 
+// Tepinya mengikuti isi halamannya: halaman depan lebih sempit, konsol selebar layar. pb-32: di halaman depan, bilah
+// "Coba demo" menempel di dasar layar ponsel.
+const EDGES = "max-w-[90rem] px-5 lg:px-7 in-[body:has(#konsol)]:max-w-none";
+const LANDING_EDGES =
+  "in-[body:has(#bilah-coba)]:max-w-[82rem] in-[body:has(#bilah-coba)]:px-4.5 md:in-[body:has(#bilah-coba)]:px-10 lg:in-[body:has(#bilah-coba)]:px-10 max-md:in-[body:has(#bilah-coba)]:pb-32";
+
 // Versi di sini harus sama dengan commit di GitHub: bukti situs ini dibuat dari kode yang dikumpulkan.
 export function SiteFooter() {
   const team = process.env.TEAM_NAME;
   return (
-    // pb-32: di halaman depan, bilah "Coba demo" menempel di dasar layar ponsel.
-    <footer className="mx-auto mt-auto w-full max-w-[82rem] px-4.5 text-sm md:px-10 max-md:in-[body:has(#bilah-coba)]:pb-32">
+    <footer className={`mx-auto mt-auto w-full text-sm ${EDGES} ${LANDING_EDGES}`}>
       <div className="flex flex-col gap-x-8 gap-y-1 border-t-[1.5px] border-tinta/35 pt-3 pb-5 md:flex-row md:items-center md:justify-between">
         <div className="space-y-0.5">
           <p>Karya {team && `tim ${team} `}untuk Tech League 2026, GDG on Campus IPB University.</p>

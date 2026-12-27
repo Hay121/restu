@@ -18,5 +18,6 @@ export function CaptionBar({ text }: { text: string }) {
     const timer = setTimeout(show, Math.max(0, since.current + MIN_MS - Date.now()));
     return () => clearTimeout(timer);
   }, [text, shown]);
-  return <p className="rounded-m bg-tinta px-4 py-3 font-semibold text-balance text-kertas lg:px-5 lg:text-xl">{shown}</p>;
+  // Di ponsel tempatnya selalu cukup untuk dua baris, supaya layar di bawahnya tidak naik turun tiap kalimatnya berganti.
+  return <p className="flex min-h-18 items-center rounded-m bg-tinta px-4 py-3 leading-snug font-semibold text-kertas lg:min-h-0 lg:px-5 lg:text-xl">{shown}</p>;
 }

@@ -25,12 +25,12 @@ export function TourControls({ titles, chosen, done, isPlaying, onPlay, onChoose
         <Icon size={18} strokeWidth={2.2} aria-hidden /> <span className="max-sm:sr-only">{label}</span>
       </button>
       <div className="relative min-w-0 flex-1">
-        <p aria-hidden className="pointer-events-none absolute inset-x-0 top-0 truncate text-sm font-bold sm:hidden">
+        <p aria-hidden className="pointer-events-none absolute inset-x-0 top-0 truncate text-[min(0.875rem,3.7vw)] font-bold sm:hidden">
           {titles[chosen]}
         </p>
         <ol className="flex gap-1.5 sm:gap-3">
           {titles.map((title, position) => (
-            <li key={title} className="min-w-0 flex-1">
+            <li key={title} className="min-w-0 flex-auto">
               <button
                 type="button"
                 aria-current={position === chosen ? "step" : undefined}

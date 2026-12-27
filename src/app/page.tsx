@@ -12,7 +12,7 @@ export default function HomePage() {
   return (
     // overflow-x-clip: rangkap nota yang berangkat ke pinggir layar tidak boleh membuat halamannya bisa digeser ke samping.
     // scroll-mb: di ponsel, yang difokus lewat Tab tidak bersembunyi di balik bilah "Coba demo".
-    // min-height: judulnya baru besar bila layarnya cukup tinggi, supaya di laptop kecil tombol di notanya kelihatan tanpa menggulir.
+    // min-height dan max-height: di laptop yang layarnya pendek, judulnya mengecil dan yang bisa ditunda disembunyikan, supaya tombol di notanya kelihatan tanpa menggulir.
     <main className="mx-auto w-full max-w-[82rem] overflow-x-clip px-4.5 pt-1 pb-10 max-md:**:scroll-mb-28 md:px-10">
       <section className="grid gap-x-7 xl:grid-cols-[3.61fr_1fr] xl:items-end">
         <div>
@@ -25,7 +25,7 @@ export default function HomePage() {
           <h1 className="text-[2.0625rem]/[1.07] font-extrabold tracking-[-0.04em] text-pretty max-[23.5rem]:text-[1.875rem]/[1.07] md:text-4xl/[1.04] xl:text-3xl/[1.04] xl:[@media(min-height:47rem)]:text-[3.25rem]/[1.04]">
             <span className="md:block">Pesanan chat diurus Restu.</span> <span className="md:block">Keputusan penting menunggu capmu.</span>
           </h1>
-          <p className="mt-2 md:text-[1.0625rem]">Agen AI yang membalas pelanggan, membuat tagihan, dan memesan kurir untuk toko yang berjualan lewat chat.</p>
+          <p className="mt-2 md:text-[1.0625rem] xl:[@media(max-height:47rem)]:in-[main:has(#pembuka)]:hidden">Agen AI yang membalas pelanggan, membuat tagihan, dan memesan kurir untuk toko yang berjualan lewat chat.</p>
         </div>
         <TryBar />
       </section>
