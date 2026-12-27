@@ -4,7 +4,7 @@ export function VideoLink() {
   if (!url) return null;
   return (
     <p className="mt-4">
-      <a href={url} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+      <a href={url} className="inline-flex min-h-11 items-center font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
         Tonton video demo
       </a>
     </p>

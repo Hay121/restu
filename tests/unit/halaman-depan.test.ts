@@ -1,15 +1,27 @@
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/page";
 import PostponedPage from "@/app/tertunda/page";
+import { CUSTOMERS, DEFAULT_MANDATE, ORDERS, PRODUCTS, STORE } from "@/db/seed/data";
+import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
+import { CustomerPhone } from "@/ui/landing/customer-phone";
+import { Playground } from "@/ui/landing/playground";
+import { RequestNote } from "@/ui/landing/request-note";
+import { CUSTOMER_SAYS, FORM, OWNER, restuSays, type Play } from "@/ui/landing/story";
+import { TrailPaper } from "@/ui/landing/trail-paper";
+import { usePlay } from "@/ui/landing/use-play";
 import { SiteFooter } from "@/ui/site-footer";
+import { openScreen, remembered } from "./live-view";
 import { markupOf, textOf } from "./stage-view";
 
 const address = vi.hoisted(() => ({ query: "" }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(address.query) }));
+vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./live-view")).useState }));
 afterEach(() => {
   address.query = "";
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 const showPostponed = async (alasan?: string) =>
@@ -68,5 +80,108 @@ describe("halaman /tertunda", () => {
     expect(textOf(html)).toContain(title);
     expect(html.includes(`name="kode"`)).toBe(canRetryCode);
     expect(textOf(html)).toContain("Coba demo");
+  });
+});
+
+describe("nota yang bisa dimainkan di halaman depan", () => {
+  const preferCalm = (matches: boolean) => vi.stubGlobal("matchMedia", () => ({ matches }));
+  beforeEach(() => preferCalm(false));
+  const done: Play = { step: "done", percent: 15, isApproved: true };
+  const show = (play: Play) => ({ chat: textOf(markupOf(CustomerPhone, { play })), trail: textOf(markupOf(TrailPaper, { play })) });
+
+  it("pesan, harga, modal, ongkir, riwayat, dan batasnya sama dengan toko demo", () => {
+    const halimun = PRODUCTS.find(({ name }) => name === FORM.items[0]?.name);
+    expect(CUSTOMER_SAYS).toBe(DISCOUNT_SCENARIO.text);
+    expect(FORM.items).toEqual([{ qty: 5, name: halimun?.name, totalIdr: 5 * halimun!.priceIdr }]);
+    expect([FORM.subtotalIdr, FORM.costIdr]).toEqual([5 * halimun!.priceIdr, 5 * halimun!.costIdr]);
+    expect([FORM.autoMax, FORM.max]).toEqual([DEFAULT_MANDATE.discount.auto_max_pct, DEFAULT_MANDATE.discount.hard_max_pct]);
+    expect(OWNER.name).toBe(STORE.ownerName);
+    const past = ORDERS.filter(({ customer }) => customer === "dimas");
+    expect(past.map(({ shippingCostIdr }) => shippingCostIdr)).toEqual(past.map(() => FORM.shippingCostIdr));
+    expect(show(done).trail).toContain(`${CUSTOMERS.dimas.displayName} pernah memesan ${past.length} kali`);
+    expect(show(done).trail).toContain(`Ongkir ke ${CUSTOMERS.dimas.address?.postalCode}: reguler Rp10.000`);
+  });
+
+  it("mulai dari permintaan yang belum diputuskan", () => {
+    const { html } = openScreen(Playground, {});
+    const text = textOf(html());
+    expect(text).toContain("Permisi, Dimas minta diskon 20%. Boleh?");
+    expect(text).toContain("Setujui diskon 20%");
+    expect(text).toContain("Rp350.000");
+    expect(html()).not.toContain("Dicap");
+    expect(text).not.toContain("Direstui");
+  });
+
+  it("total, potongan, dan tombolnya mengikuti mistar", () => {
+    const actions = { onPercent: () => {}, onDecide: () => {}, onRestart: () => {}, onSeeReply: () => {} };
+    const text = textOf(markupOf(RequestNote, { play: { step: "asking", percent: 15, isApproved: true }, isReplay: false, stampRef: { current: null }, ...actions }));
+    for (const part of ["Beri diskon 15% untuk pesanan KTH-1017", "-Rp63.750", "Rp371.250", "27,1%", "Setujui diskon 15%"]) expect(text).toContain(part);
+  });
+
+  it("menggeser mistar mengubah permintaannya, dan yang ditolak tetap permintaan aslinya", () => {
+    const hook = remembered(() => {
+      const results: ReturnType<typeof usePlay>[] = [];
+      renderToStaticMarkup(createElement(() => void results.push(usePlay())));
+      return results[0]!;
+    });
+    hook().setPercent(15);
+    expect(hook().play).toEqual({ step: "asking", percent: 15, isApproved: true });
+    hook().decide(true);
+    expect(hook().play).toEqual({ step: "stamping", percent: 15, isApproved: true });
+    hook().restart();
+    hook().setPercent(15);
+    hook().decide(false);
+    expect(hook().play).toEqual({ step: "stamping", percent: 20, isApproved: false });
+  });
+
+  it.each([
+    [8, "Kalau cuma 8%, aku boleh memutuskan sendiri."],
+    [10, "Kalau cuma 10%, aku boleh memutuskan sendiri."],
+    [15, "Jadi 15% untuk Dimas. Boleh?"],
+    [20, "Permisi, Dimas minta diskon 20%. Boleh?"],
+    [25, "25%? Lebih dari yang Dimas minta. Boleh?"],
+  ])("pada %i%% Restu berkata: %s", (percent, sentence) => {
+    expect(restuSays({ step: "asking", percent, isApproved: true })).toBe(sentence);
+  });
+
+  it("disetujui: capnya tercetak, dan bisa diulang dari awal", () => {
+    const { html, press } = openScreen(Playground, {});
+    press("Setujui diskon 20%");
+    expect(html()).toContain("Dicap DIRESTUI oleh Rina, 16.41");
+    expect(html()).toContain("animate-hentak"); // Kertasnya terhentak.
+    expect(textOf(html())).not.toContain("Setujui diskon");
+    press("Ulangi");
+    expect(html()).not.toContain("Dicap");
+    expect(textOf(html())).toContain("Setujui diskon 20%");
+  });
+
+  it("tanpa gerak: langsung ke hasilnya, dengan kalimat keputusan yang sama", () => {
+    preferCalm(true);
+    const { html, press } = openScreen(Playground, {});
+    press("Tolak");
+    expect(html()).toContain("Dicap DITOLAK oleh Rina, 16.41");
+    expect(html()).not.toContain("animate-hentak");
+    expect(textOf(html())).toContain("Ditolak. Restu akan menawarkan pilihan lain ke pelanggan.");
+  });
+
+  it("sesudah disetujui, pelanggan menerima nota dan tautan bayar, dan Jejaknya bertambah", () => {
+    const { chat, trail } = show(done);
+    expect(chat).toContain("Diskon 15% bisa kuberikan");
+    expect(chat).toMatch(/Diskon 15% -Rp63\.750 Ongkir Rp10\.000 Total Rp371\.250/);
+    expect(chat).toMatch(/Tautan bayar: Bayar\s+Rp371\.250/);
+    expect(trail).toMatch(/Direstui Rina, 16\.41 Diskon 15% untuk\s+KTH-1017\s*\. Total jadi Rp371\.250 Otomatis/);
+    expect(show({ ...done, step: "stamping" }).trail).not.toContain("Direstui");
+  });
+
+  it("sesudah ditolak, pelanggan ditawari harga yang berlaku", () => {
+    const { chat, trail } = show({ step: "done", percent: 20, isApproved: false });
+    expect(chat).toContain("belum bisa kami berikan");
+    expect(chat).toMatch(/Ongkir Rp10\.000 Total Rp435\.000/);
+    expect(chat).not.toContain("Bayar");
+    expect(trail).toContain("Ditolak Rina, 16.41");
+  });
+
+  it("akhirnya mengajak mencoba yang sungguhan", () => {
+    expect(restuSays(done)).toContain("Mau lihat aku bekerja sungguhan?");
   });
 });

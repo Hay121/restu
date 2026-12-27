@@ -1,118 +1,66 @@
-import { Bot } from "lucide-react";
 import { Suspense } from "react";
 import { readDemoVideo } from "@/lib/demo-video";
 import { DemoVideo } from "@/ui/demo-video";
 import { JudgeCodeForm } from "@/ui/judge-code-form";
 import { LandingCaption } from "@/ui/landing-caption";
+import { Playground } from "@/ui/landing/playground";
 import { Logo } from "@/ui/logo";
-import { StampMark } from "@/ui/stamp/stamp-mark";
 import { StartDemoButton } from "@/ui/start-demo-button";
 
 export default function HomePage() {
   const video = readDemoVideo(process.env.DEMO_VIDEO_URL);
   return (
-    <main className="@container mx-auto w-full max-w-6xl px-5 pt-4 pb-16">
-      <Logo />
-      <Suspense>
-        <LandingCaption />
-      </Suspense>
-
-      <section className={`mt-8 grid max-w-2xl items-start gap-12 md:mt-16 ${video ? "xl:max-w-none xl:grid-cols-[1fr_30rem]" : ""}`}>
+    // overflow-x-clip: rangkap nota yang berangkat ke pinggir layar tidak boleh membuat halamannya bisa digeser ke samping.
+    // scroll-mb: di ponsel, yang difokus lewat Tab tidak bersembunyi di balik bilah "Coba demo".
+    // min-height: judulnya baru besar bila layarnya cukup tinggi, supaya di laptop kecil tombol di notanya kelihatan tanpa menggulir.
+    <main className="mx-auto w-full max-w-[82rem] overflow-x-clip px-4.5 pt-1 pb-10 max-md:**:scroll-mb-28 md:px-10">
+      <section className="grid gap-x-7 xl:grid-cols-[3.61fr_1fr] xl:items-end">
         <div>
-          <h1 className="text-2xl font-bold @max-3xs:text-xl md:text-3xl">
-            Agen AI yang mengurus pesanan toko chat, dan selalu minta restu untuk keputusan penting
-          </h1>
-          <p className="mt-4 text-lg text-tinta-2">
-            Restu membalas pelanggan, membuat tagihan, dan memesan kurir. Untuk diskon besar atau pengembalian uang, ia
-            berhenti dan menunggu keputusanmu.
-          </p>
-          <div className="mt-8">
-            <StartDemoButton />
+          <div className="flex flex-wrap items-center gap-x-8">
+            <Logo />
+            <Suspense>
+              <LandingCaption />
+            </Suspense>
           </div>
-          <p className="mt-4 text-sm text-tinta-2">
-            Tanpa daftar. Kamu mendapat toko contoh sendiri, yang nanti terhapus otomatis. Jangan masukkan data pribadi
-            asli.
-          </p>
-          {process.env.HAS_JUDGE_CODE && (
-            <details className="mt-2 text-sm">
-              <summary className="min-h-11 cursor-pointer content-center font-semibold">Punya Kode Juri?</summary>
-              <p className="mb-3 text-tinta-2">Kodenya membuka satu toko yang dipakai bersama oleh para juri.</p>
-              <JudgeCodeForm />
-            </details>
-          )}
+          <h1 className="text-[2.0625rem]/[1.07] font-extrabold tracking-[-0.04em] text-pretty max-[23.5rem]:text-[1.875rem]/[1.07] md:text-4xl/[1.04] xl:text-3xl/[1.04] xl:[@media(min-height:47rem)]:text-[3.25rem]/[1.04]">
+            <span className="md:block">Pesanan chat diurus Restu.</span> <span className="md:block">Keputusan penting menunggu capmu.</span>
+          </h1>
+          <p className="mt-2 md:text-[1.0625rem]">Agen AI yang membalas pelanggan, membuat tagihan, dan memesan kurir untuk toko yang berjualan lewat chat.</p>
         </div>
-        {video && <DemoVideo {...video} />}
+        <TryBar />
       </section>
 
-      <section aria-label="Cara Restu bekerja" className="mt-16 grid grid-cols-1 gap-12 md:mt-24 lg:grid-cols-3 lg:gap-8">
-        <Room title="Bekerja mandiri" text="Pesanan biasa selesai tanpa menunggumu, dari ongkir sampai tautan bayar.">
-          <CustomerChat />
-        </Room>
-        <Room title="Minta restu" text="Yang melewati batasmu berhenti di sini sampai kamu memutuskan.">
-          <ApprovalSlip />
-        </Room>
-        <Room title="Semua terekam" text="Tiap langkah punya alasan dan pelaku yang bisa kamu periksa kapan saja.">
-          <Trail />
-        </Room>
-      </section>
+      <Playground />
+      <Extras video={video} />
     </main>
   );
 }
 
-function Room({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
-  return (
-    <article className="flex flex-col">
-      <h2 className="text-xl font-bold">{title}</h2>
-      <p className="mt-2 mb-6 text-tinta-2">{text}</p>
-      {children}
-    </article>
-  );
-}
+// Di ponsel menetap di dasar layar, sejangkauan ibu jari. Bila hurufnya dibesarkan, yang tersisa di sana hanya tombolnya.
+const BAR =
+  "max-md:@container max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:grid max-md:grid-cols-[auto_1fr] max-md:items-center max-md:gap-x-3.5 max-md:bg-tinta max-md:px-4 max-md:pt-2.5 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))] max-md:text-kertas";
 
-// Tiga contoh di bawah memakai rasa visual tiga ruang di PRD §7.1: chat pelanggan, meja pemilik, dan Jejak.
-function CustomerChat() {
-  return (
-    <div className="flex grow flex-col gap-3 rounded-l border border-garis bg-kertas p-4">
-      <p className="mr-8 self-start rounded-l rounded-bl-none bg-manual-lembut px-4 py-2">
-        Kak, Halimun 2 bungkus ya, kirim ke Tebet
-      </p>
-      <p className="ml-8 self-end rounded-l rounded-br-none bg-agen-lembut px-4 py-2">
-        Siap, Kak Sari. Totalnya Rp182.000 sudah dengan ongkir. Ini tautan bayarnya.
-      </p>
-      <p className="flex items-center gap-1 self-end text-sm font-semibold text-agen">
-        <Bot size={16} strokeWidth={1.75} aria-hidden /> Otomatis
-      </p>
+const TryBar = () => (
+  <div id="bilah-coba" className={`${BAR} md:mt-5 md:flex md:items-center md:gap-x-6 xl:mt-0 xl:block`}>
+    <StartDemoButton className="w-full whitespace-nowrap max-md:tombol-polos max-md:px-5 md:text-xl" />
+    <p className="text-sm max-md:leading-snug max-md:@max-2xs:hidden md:max-w-md xl:mt-2">
+      Tanpa daftar. Kamu mendapat toko contoh sendiri, yang nanti terhapus otomatis. <span className="max-md:hidden">Jangan masukkan data pribadi asli.</span>
+    </p>
+  </div>
+);
+
+const Extras = ({ video }: { video: ReturnType<typeof readDemoVideo> }) => (
+  <div className="mt-12 grid items-start gap-x-10 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+    {video && <DemoVideo {...video} />}
+    <div className="text-sm">
+      <p className="md:hidden">Jangan masukkan data pribadi asli di toko contohmu.</p>
+      {process.env.HAS_JUDGE_CODE && (
+        <details>
+          <summary className="min-h-11 w-fit cursor-pointer content-center font-bold underline decoration-[1.5px] underline-offset-4">Punya Kode Juri?</summary>
+          <p className="mb-3">Kodenya membuka satu toko yang dipakai bersama oleh para juri.</p>
+          <JudgeCodeForm />
+        </details>
+      )}
     </div>
-  );
-}
-
-function ApprovalSlip() {
-  return (
-    <div className="relative grow rounded-m border border-garis bg-kertas p-4 pb-20 shadow-kertas">
-      <p className="text-lg font-semibold">Restu minta izin: beri diskon 20% untuk Dimas</p>
-      <p className="mt-2 text-tinta-2">Harga barang turun dari Rp425.000 menjadi Rp340.000. Batas otomatismu 10%.</p>
-      <div className="absolute right-4 -bottom-3">
-        <StampMark isApproved name="Rina" time="14.02" />
-      </div>
-    </div>
-  );
-}
-
-function Trail() {
-  const steps = [
-    ["14.01", "Diskon 20% melewati batas 10%"],
-    ["14.01", "Minta restu ke Rina"],
-    ["14.02", "Direstui Rina"],
-    ["14.02", "Balasan terkirim ke Dimas"],
-  ];
-  return (
-    <ol className="grow space-y-2 rounded-s bg-tinta p-4 @max-3xs:p-2 font-mono text-sm text-kertas">
-      {steps.map(([time, text]) => (
-        <li key={text} className="flex gap-3">
-          <span className="text-tinta-pudar">{time}</span>
-          {text}
-        </li>
-      ))}
-    </ol>
-  );
-}
+  </div>
+);

@@ -17,8 +17,8 @@ export function StatusBadge() {
 
   const Icon = status === "ok" ? CircleCheck : TriangleAlert;
   return (
-    <Link href="/status" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-tinta underline underline-offset-4">
-      {status && <Icon size={16} strokeWidth={1.75} aria-hidden />}
+    <Link href="/status" className="inline-flex min-h-11 items-center gap-1.5 font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
+      {status && <Icon size={17} strokeWidth={2.2} aria-hidden />}
       {status ? LABEL[status] : "Status layanan"}
     </Link>
   );

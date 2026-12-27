@@ -1,10 +1,10 @@
 // Formulir biasa ke rute yang sama dengan tombol "Coba demo", jadi berfungsi tanpa JavaScript.
 export const JudgeCodeForm = () => (
   <form action="/api/demo/start" method="post" className="max-w-sm">
-    <label htmlFor="kode-juri" className="text-sm font-semibold">
+    <label htmlFor="kode-juri" className="font-bold">
       Kode Juri
     </label>
-    <div className="mt-1 flex flex-wrap gap-2">
+    <div className="mt-1.5 flex flex-wrap gap-2.5">
       <input
         id="kode-juri"
         name="kode"
@@ -14,11 +14,9 @@ export const JudgeCodeForm = () => (
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        className="min-h-11 min-w-0 flex-1 basis-40 rounded-s border border-garis-kuat bg-kertas px-3 text-base"
+        className="isian min-w-0 flex-1 basis-40 text-base"
       />
-      <button className="min-h-11 cursor-pointer rounded-s border border-garis-kuat px-4 text-base font-semibold hover:bg-kertas">
-        Buka toko juri
-      </button>
+      <button className="tombol tombol-polos tombol-kecil">Buka toko juri</button>
     </div>
   </form>
 );
