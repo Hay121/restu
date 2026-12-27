@@ -1,53 +1,108 @@
+import { Bot, Cog, Layers, MessageCircle, SlidersHorizontal, User, type LucideIcon } from "lucide-react";
 import Form from "next/form";
-import type { AuditQuery } from "@/domain/audit/filter";
-import { TextLink } from "./link";
+import type { AuditEntry } from "@/domain/audit/entry";
+import { auditAddress, type AuditQuery } from "@/domain/audit/filter";
+import { formatDate, startOfDate } from "@/lib/time";
+import { ConsoleLink } from "./link";
+import { PendingIcon } from "./pending-icon";
 
-type Choice = { value: string; label: string };
-const ACTORS: Choice[] = [
-  { value: "agent", label: "Restu" },
-  { value: "owner", label: "Kamu" },
-  { value: "customer", label: "Pelanggan" },
-  { value: "system", label: "Sistem" },
+const ACTORS: { value: AuditEntry["actor"]; label: string; icon: LucideIcon }[] = [
+  { value: "agent", label: "Restu", icon: Bot },
+  { value: "owner", label: "Kamu", icon: User },
+  { value: "customer", label: "Pelanggan", icon: MessageCircle },
+  { value: "system", label: "Sistem", icon: Cog },
 ];
-const FIELD = "mt-1 min-h-11 w-full min-w-0 rounded-m border border-garis-kuat bg-kertas px-3";
 
-// Isiannya masuk ke alamat halaman, jadi hasil saringan bisa dibuka lagi dan tombol Kembali tetap benar.
-export function AuditFilter({ query: { actor, action, from, until }, actions }: { query: AuditQuery; actions: { action: string; label: string }[] }) {
-  const isFiltered = [actor, action, from, until].some((value) => value !== null);
+type Props = { query: AuditQuery; actions: { action: string; label: string }[]; children?: React.ReactNode };
+
+// Pelakunya cukup disentuh, selebihnya diisi di formulir yang terlipat. Semuanya masuk ke alamat halaman, jadi hasil saringan
+// bisa dibuka lagi dan tombol Kembali tetap benar. Gulungannya tidak dipindah, karena hasilnya persis di bawahnya.
+// children: tombol lain di sebelah tombol saringannya.
+export function AuditFilter({ query, actions, children }: Props) {
+  const { actor, action, from, until } = query;
+  const chosen = [actions.find((known) => known.action === action)?.label, daysOf(query)].filter(Boolean).join(", ");
+  const addressOf = (chosen: AuditQuery["actor"]) => auditAddress("/audit", { ...query, actor: chosen, before: null });
   return (
-    // Kuncinya membuat isian lama ikut terhapus saat saringannya dihapus.
-    <div key={[actor, action, from, until].join()} className="mt-4">
-      <Form action="/audit" prefetch={false} className="grid grid-cols-2 items-end gap-3 @max-3xs:grid-cols-1 @3xl:grid-cols-[1fr_1.4fr_1fr_1fr_auto]">
-        <Select name="pelaku" label="Pelaku" every="Semua pelaku" value={actor} choices={ACTORS} />
-        <Select name="aksi" label="Aksi" every="Semua aksi" value={action} choices={actions.map((known) => ({ value: known.action, label: known.label }))} />
-        <Day name="dari" label="Dari tanggal" value={from} />
-        <Day name="sampai" label="Sampai tanggal" value={until} />
-        <button type="submit" className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-kertas px-4 font-semibold hover:bg-air">
-          Terapkan
-        </button>
-      </Form>
-      {isFiltered && <TextLink href="/audit">Hapus saringan</TextLink>}
+    <div className="grid grid-cols-1 gap-2.5">
+      <nav aria-label="Pelaku">
+        <ul className="flex flex-wrap gap-1 rounded-m bg-tinta/12 p-1">
+          <Actor href={addressOf(null)} icon={Layers} isCurrent={actor === null}>
+            Semua<span className="sr-only"> pelaku</span>
+          </Actor>
+          {ACTORS.map(({ value, label, icon }) => (
+            <Actor key={value} href={addressOf(value)} icon={icon} isCurrent={actor === value}>
+              {label}
+            </Actor>
+          ))}
+        </ul>
+      </nav>
+      <div className="flex flex-wrap items-start gap-2.5">
+        {/* Kuncinya membuat formulirnya terlipat lagi, dan isian lama terhapus, begitu saringannya berganti. */}
+        <details key={[action, from, until].join()} className="grow open:basis-full">
+          <summary className="tombol tombol-polos tombol-kecil w-full list-none [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal size={17} strokeWidth={2} className="shrink-0" aria-hidden />
+            <span className={chosen && "sr-only"}>Aksi dan tanggal</span>
+            {chosen && <span className="first-letter:uppercase">{chosen}</span>}
+          </summary>
+          <Form action="/audit" prefetch={false} scroll={false} className="@container mt-2 bg-kertas p-4 shadow-kertas">
+            <div className="grid grid-cols-1 gap-3 @2xs:grid-cols-2">
+              {actor && <input type="hidden" name="pelaku" value={actor} />}
+              <label className="text-sm font-bold @2xs:col-span-2">
+                Aksi
+                <select name="aksi" defaultValue={action ?? ""} className="isian mt-1 w-full text-base font-medium">
+                  <option value="">Semua aksi</option>
+                  {actions.map((known) => (
+                    <option key={known.action} value={known.action}>
+                      {known.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Day name="dari" label="Dari tanggal" value={from} />
+              <Day name="sampai" label="Sampai tanggal" value={until} />
+            </div>
+            <button type="submit" className="tombol tombol-kecil mt-4 w-full">
+              Terapkan
+            </button>
+          </Form>
+        </details>
+        {children}
+      </div>
+      {(actor || chosen) && (
+        <ConsoleLink href="/audit" scroll={false} className="flex min-h-11 w-fit items-center font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
+          Hapus saringan
+        </ConsoleLink>
+      )}
     </div>
   );
 }
 
-const Select = ({ name, label, every, value, choices }: { name: string; label: string; every: string; value: string | null; choices: Choice[] }) => (
-  <label className="min-w-0 text-sm font-semibold">
-    {label}
-    <select name={name} defaultValue={value ?? ""} className={`${FIELD} text-base font-normal`}>
-      <option value="">{every}</option>
-      {choices.map((choice) => (
-        <option key={choice.value} value={choice.value}>
-          {choice.label}
-        </option>
-      ))}
-    </select>
-  </label>
+const Actor = ({ href, icon: Icon, isCurrent, children }: { href: string; icon: LucideIcon; isCurrent: boolean; children: React.ReactNode }) => (
+  <li className="grow">
+    <ConsoleLink
+      href={href}
+      scroll={false}
+      aria-current={isCurrent ? "true" : undefined}
+      className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[7px] px-1 text-center text-sm leading-tight font-semibold not-aria-[current]:hover:bg-kertas/35 aria-[current]:bg-kertas aria-[current]:font-extrabold aria-[current]:shadow-kertas"
+    >
+      <PendingIcon>
+        <Icon size={20} strokeWidth={1.9} aria-hidden />
+      </PendingIcon>
+      <span>{children}</span>
+    </ConsoleLink>
+  </li>
 );
 
+// Rentang tanggal yang dipakai, atau null.
+function daysOf({ from, until }: AuditQuery): string | null {
+  const [first, last] = [from, until].map((day) => day && formatDate(startOfDate(day)));
+  if (first && last) return first === last ? first : `${first} sampai ${last}`;
+  return first ? `sejak ${first}` : last ? `sampai ${last}` : null;
+}
+
 const Day = ({ name, label, value }: { name: string; label: string; value: string | null }) => (
-  <label className="min-w-0 text-sm font-semibold">
+  <label className="min-w-0 text-sm font-bold">
     {label}
-    <input type="date" name={name} defaultValue={value ?? ""} className={`${FIELD} text-base font-normal`} />
+    <input type="date" name={name} defaultValue={value ?? ""} className="isian mt-1 w-full min-w-0 px-2! text-base font-medium" />
   </label>
 );

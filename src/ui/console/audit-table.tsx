@@ -1,73 +1,112 @@
+import { ChevronRight, ShieldAlert } from "lucide-react";
 import type { AuditEntry } from "@/domain/audit/entry";
-import { formatStamp } from "@/lib/time";
+import type { AuditCheck, AuditProblem } from "@/domain/audit/verify";
+import { formatClock, formatStamp } from "@/lib/time";
+import { Avatar } from "@/ui/avatar";
+import { Printout } from "@/ui/paper/printout";
 import { actorLook } from "./actor";
+import { ChainLink, linkOf, type LinkState } from "./audit-link";
 import { ConsoleLink } from "./link";
 import { placeOf } from "./place";
 
 const COLUMNS = ["No.", "Waktu", "Pelaku", "Aksi", "Tentang", "Ringkasan"];
 const ACTOR: Record<AuditEntry["actor"], string> = { agent: "Restu", owner: "Kamu", customer: "Pelanggan", system: "Sistem" };
 const ENTITY: Record<string, string> = { approval: "Kotak Restu", run: "Jejak", mandate: "Batas Kuasa", owner_note: "Batas Kuasa", file: "Katalog" };
+const BROKEN: Partial<Record<AuditProblem["kind"], string>> = {
+  changed: "Isinya tidak cocok dengan kodenya",
+  unlinked: "Tidak menyambung ke catatan sebelumnya",
+  unchained: "Ditulis tanpa rantai",
+};
+const longDay = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" });
 
-// Di layar sempit tiap baris tabel ditata menjadi satu butir daftar. Perannya ditulis lagi, karena sebagian peramban
-// berhenti menganggapnya tabel begitu tampilannya diganti.
-const ROW =
-  "group relative grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 px-4 py-3 [grid-template-areas:'aksi_tentang_tentang''isi_isi_isi''pelaku_nomor_waktu'] @max-3xs:grid-cols-1 @max-3xs:[grid-template-areas:'aksi''tentang''isi''pelaku''nomor''waktu'] @3xl:table-row";
-const CELL = "@3xl:table-cell @3xl:px-3 @3xl:py-2.5 @3xl:align-top";
+// Tiap baris ditata sebagai satu catatan yang dibaca, bukan deretan kolom. Perannya ditulis lagi, karena sebagian peramban
+// berhenti menganggapnya tabel begitu tampilannya diganti. Urutannya dari yang paling sempit: ponsel yang hurufnya dibesarkan,
+// ponsel kecil, ponsel biasa, lalu layar lebar.
+const ROW = [
+  "group relative -mx-2 grid gap-x-2.5 px-2 py-3 text-sm @lg:gap-x-4",
+  "grid-cols-[minmax(0,1fr)_auto] [grid-template-areas:'mata_waktu''pelaku_pelaku''aksi_aksi''isi_isi''tentang_tentang']",
+  "@3xs:grid-cols-[3rem_minmax(0,1fr)_auto] @3xs:[grid-template-areas:'mata_pelaku_waktu''mata_aksi_aksi''mata_isi_isi''mata_tentang_tentang']",
+  "@[19rem]:[grid-template-areas:'mata_pelaku_waktu''mata_aksi_tentang''mata_isi_isi']",
+  "@lg:grid-cols-[3rem_minmax(0,1fr)_auto_2.75rem] @lg:[grid-template-areas:'mata_aksi_pelaku_waktu''mata_isi_tentang_tentang']",
+].join(" ");
 
-export const AuditTable = ({ entries }: { entries: AuditEntry[] }) => (
-  <div className="mt-3 rounded-m border border-garis bg-kertas">
-    <table role="table" className="block w-full text-sm @3xl:table">
-      <thead role="rowgroup" className="sr-only @3xl:not-sr-only @3xl:table-header-group">
+type Props = { entries: AuditEntry[]; caption?: string; check?: AuditCheck | null };
+
+// caption: berapa catatannya. check: hasil pemeriksaan rantainya, bila sudah diperiksa.
+export const AuditTable = ({ entries, caption, check = null }: Props) => (
+  <Printout className="@container isolate -mx-4 sm:mx-0">
+    <table role="table" className="block w-full">
+      <thead role="rowgroup" className="sr-only">
         <tr role="row">
           {COLUMNS.map((name) => (
-            <th key={name} role="columnheader" scope="col" className="border-b border-garis px-3 py-2 text-left font-semibold text-tinta-2">
+            <th key={name} role="columnheader" scope="col">
               {name}
             </th>
           ))}
         </tr>
       </thead>
-      <tbody role="rowgroup" className="block divide-y divide-garis @3xl:table-row-group">
-        {entries.map((entry) => (
-          <AuditRow key={entry.id} entry={entry} />
-        ))}
+      <tbody role="rowgroup" className="block">
+        {entries.flatMap((entry, index) => {
+          const day = longDay.format(entry.createdAt), above = entries[index - 1];
+          const row = <AuditRow key={entry.id} entry={entry} next={entries[index + 1]} order={index} state={linkOf(entry, check)} problem={check?.problem?.kind} />;
+          return above && longDay.format(above.createdAt) === day ? [row] : [<DayRow key={day} day={day} caption={above ? undefined : caption} />, row];
+        })}
       </tbody>
     </table>
-  </div>
+  </Printout>
 );
 
-function AuditRow({ entry }: { entry: AuditEntry }) {
-  const { seq, createdAt, actor, label, summary } = entry;
+// Lipatan kertasnya: catatan hari lain dimulai di lembar berikutnya.
+const DayRow = ({ day, caption }: { day: string; caption?: string }) => (
+  <tr role="row" className="-mx-9 flex flex-wrap items-baseline justify-between gap-x-4 border-t-2 border-dashed border-arsip-garis bg-arsip px-9 pt-3 pb-2.5 first:border-t-0 first:pt-0">
+    <th role="rowheader" scope="row" className="text-left text-base font-extrabold">
+      {day}
+    </th>
+    {caption && (
+      <td role="cell" className="text-sm font-semibold text-arsip-teks">
+        {caption}
+      </td>
+    )}
+  </tr>
+);
+
+type RowProps = { entry: AuditEntry; next: AuditEntry | undefined; order: number; state: LinkState; problem: AuditProblem["kind"] | undefined };
+
+function AuditRow({ entry, next, order, state, problem }: RowProps) {
+  const { createdAt, actor, label, summary } = entry;
   const { icon: Icon, tone, label: how } = actorLook(entry);
+  const clock = formatClock(createdAt);
   return (
-    <tr role="row" className={ROW}>
-      <td role="cell" className={`text-tinta-2 tabular-nums [grid-area:nomor] ${CELL}`}>
-        {seq === null ? (
-          "Tanpa nomor"
-        ) : (
-          <>
-            <span className="@3xl:hidden">No. </span>
-            {seq}
-          </>
-        )}
+    <tr role="row" className={`${ROW} ${state === "broken" ? "bg-kertas shadow-[inset_4px_0_0_var(--color-tolak)]" : "even:bg-arsip-tua"} has-[a]:hover:bg-kertas`}>
+      <td role="cell" className="relative flex items-start [grid-area:mata] @3xs:justify-center">
+        <ChainLink seq={entry.seq} nextSeq={next?.seq} order={order} state={state} />
       </td>
-      <td role="cell" className={`text-tinta-2 tabular-nums [grid-area:waktu] @3xl:whitespace-nowrap ${CELL}`}>
-        <time dateTime={createdAt.toISOString()}>{formatStamp(createdAt)}</time>
+      <td role="cell" className="text-right text-arsip-teks tabular-nums [grid-area:waktu]">
+        <time dateTime={createdAt.toISOString()}>
+          <span className="sr-only">{formatStamp(createdAt).replace(clock, "")}</span>
+          {clock}
+        </time>
       </td>
-      <td role="cell" className={`[grid-area:pelaku] @3xl:whitespace-nowrap ${CELL}`}>
-        <span className={`flex items-center gap-1 ${tone}`}>
-          <Icon size={16} strokeWidth={1.75} className="shrink-0" aria-hidden />
+      <td role="cell" className="font-semibold text-arsip-teks [grid-area:pelaku] @lg:justify-self-end">
+        <span className="flex items-center gap-1.5 @3xs:whitespace-nowrap">
+          <Icon size={17} strokeWidth={2} className={`shrink-0 ${tone}`} aria-hidden />
           {ACTOR[actor]}
           {actor === "agent" && `, ${how.toLowerCase()}`}
         </span>
       </td>
-      <td role="cell" className={`font-semibold [grid-area:aksi] ${CELL}`}>
+      <td role="cell" className="text-base leading-snug font-bold [grid-area:aksi]">
         {label}
       </td>
-      <td role="cell" className={`max-w-40 text-right [grid-area:tentang] @max-3xs:text-left @3xl:w-36 @3xl:text-left ${CELL}`}>
+      <td role="cell" className="font-semibold [grid-area:tentang] @[19rem]:max-w-40 @[19rem]:justify-self-end @[19rem]:text-right @lg:max-w-none">
         <Subject {...entry} />
       </td>
-      <td role="cell" className={`[grid-area:isi] ${CELL}`}>
+      <td role="cell" className="wrap-anywhere text-arsip-teks [grid-area:isi]">
         {summary}
+        {state === "broken" && problem && (
+          <span className="mt-1 flex items-center gap-1.5 font-bold text-tolak">
+            <ShieldAlert size={17} strokeWidth={2} className="shrink-0" aria-hidden /> {BROKEN[problem]}
+          </span>
+        )}
       </td>
     </tr>
   );
@@ -77,10 +116,20 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
 function Subject(entry: AuditEntry) {
   const href = placeOf(entry);
   const name = entry.orderCode ?? entry.customerName ?? ENTITY[entry.entityType] ?? "Toko";
-  if (!href) return <>{name}</>;
+  if (!href) return <span className="text-arsip-teks">{name}</span>;
   return (
-    <ConsoleLink href={href} className="underline-offset-4 group-hover:underline after:absolute after:inset-0">
-      {name}
-    </ConsoleLink>
+    <span className="inline-flex items-center gap-1.5">
+      {name === entry.customerName && (
+        <span className="contents [&>*]:size-6 [&>*]:text-[0.625rem]">
+          <Avatar name={name} size="s" />
+        </span>
+      )}
+      <span className="min-w-0">
+        <ConsoleLink href={href} className="py-1 underline-offset-4 outline-none group-hover:underline after:absolute after:inset-0 focus-visible:after:outline-3 focus-visible:after:-outline-offset-3">
+          {name}
+        </ConsoleLink>
+      </span>
+      <ChevronRight size={16} strokeWidth={2.4} className="shrink-0 text-arsip-teks" aria-hidden />
+    </span>
   );
 }
