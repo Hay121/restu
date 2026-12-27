@@ -17,10 +17,10 @@ export function ImpactNote({ impact }: { impact: Impact }) {
       <ul className="mt-1.5 grid grid-cols-1 gap-2">
         {savedMinutes.week > 0 && <Fact figure={formatRoughly(savedMinutes.week * MINUTE_MS)} text="perkiraan waktumu yang dihemat" />}
         {orders.week.total > 0 && <Fact figure={`${orders.week.alone} dari ${orders.week.total}`} text="pesanan selesai tanpa kamu" />}
-        {decided.week > 0 && <Fact figure={String(decided.week)} text="restu kamu putuskan" />}
+        {decided.week > 0 && <Fact figure={String(decided.week)} text="keputusan yang kamu ambil" />}
         {held.week > 0 && <Fact figure={String(held.week)} text="permintaan ditahan aturanmu" />}
       </ul>
-      {savedMinutes.week > 0 && <p className="mt-2.5 text-sm text-tinta-2">Waktunya dihitung dari anggapan, belum diukur.</p>}
+      {savedMinutes.week > 0 && <p className="mt-2.5 text-sm text-tinta-2">Waktunya perkiraan, belum diukur.</p>}
       <details className="group mt-1.5 text-sm">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-bold [&::-webkit-details-marker]:hidden">
           Lihat hitungannya

@@ -40,7 +40,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
         guide={listGuide({ mayAttachProof: env().FEATURE_TRANSFER_PROOF })}
         missions={MISSION_TEMPLATES}
         isPresenting={isPresenting(await searchParams)}
-        about={`${store.isShared ? "Toko bersama juri." : `Toko contohmu ${store.slug}.`}${store.expiresAt ? ` Berlaku sampai ${formatWib(store.expiresAt)}.` : ""}`}
+        about={`${store.isShared ? "Toko bersama juri." : `Toko demo ${store.slug}.`}${store.expiresAt ? ` Berlaku sampai ${formatWib(store.expiresAt)}.` : ""}`}
         header={<Logo />}
       >
         {env().LLM_MODE === "fake" && (

@@ -10,7 +10,7 @@ type Item = { href: string; label: string; shortLabel?: string; icon: LucideIcon
 // Yang dibuka tiap hari (PRD §7.4). Di ponsel kelimanya menjadi navigasi bawah, sisanya di menu profil.
 const DAILY: Item[] = [
   { href: "/beranda", label: "Beranda", icon: House },
-  { href: "/restu", label: "Restu", icon: Stamp },
+  { href: "/restu", label: "Kotak Restu", shortLabel: "Restu", icon: Stamp },
   { href: "/percakapan", label: "Percakapan", shortLabel: "Chat", icon: MessageCircle },
   { href: "/pesanan", label: "Pesanan", icon: ReceiptText },
   { href: "/misi", label: "Misi", icon: ListChecks },

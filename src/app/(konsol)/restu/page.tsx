@@ -10,7 +10,7 @@ import { Tabs } from "@/ui/console/tabs";
 import { NoStore } from "@/ui/no-store";
 import { readPage } from "../open-console";
 
-export const metadata: Metadata = { title: "Restu" };
+export const metadata: Metadata = { title: "Kotak Restu" };
 
 const EMPTY: Record<HistoryTab, string> = {
   diputuskan: "Belum ada keputusan. Setiap kartu yang kamu setujui atau tolak tersimpan di sini, lengkap dengan hasilnya.",
@@ -26,7 +26,7 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/restu"
 
   const { store, agent, content } = opened;
   return (
-    <Page title="Restu">
+    <Page title="Kotak Restu">
       <Tabs
         label="Saring kartu"
         tabs={[

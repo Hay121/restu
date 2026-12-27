@@ -31,7 +31,7 @@ export function DeliveryNote({ order: { status, customer, shipping, shipment } }
           ) : (
             <p className="font-semibold">{isOver ? NOT_SENT : `Belum dikirim. Kurirnya ${courier} ${service}.`}</p>
           )}
-          {shipment?.isSimulated && <p className="mt-2 text-sm">Pengiriman memakai simulasi. Tidak ada kurir yang dipesan.</p>}
+          {shipment?.isSimulated && <p className="mt-2 text-sm">Pengiriman memakai simulasi. Tidak ada kurir yang datang.</p>}
         </div>
       </div>
     </div>

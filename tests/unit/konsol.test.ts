@@ -31,7 +31,7 @@ describe("navigasi konsol", () => {
     const html = markup();
     expect(bottomNav(html)).toBe("Beranda Restu Chat Pesanan Misi");
     expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Jejak Batas Kuasa Katalog Pelanggan Audit Uji Batas Pengaturan Panggung Demo");
-    expect(sideNav(html)).toBe("Beranda Restu Percakapan Pesanan Misi Jejak Batas Kuasa Katalog Pelanggan Audit Uji Batas Pengaturan Panggung Demo");
+    expect(sideNav(html)).toBe("Beranda Kotak Restu Percakapan Pesanan Misi Jejak Batas Kuasa Katalog Pelanggan Audit Uji Batas Pengaturan Panggung Demo");
   });
 
   it("fitur yang dimatikan tidak punya menu", () => {
@@ -51,7 +51,7 @@ describe("navigasi konsol", () => {
     const pending = [{ customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, isProposal: false, card }];
     const html = markup({ pending, needsYou: [held, { customerName: "Lia Kusuma", awaitsReply: false }] });
     expect(bottomNav(html)).toBe("Beranda Restu 1 menunggu keputusanmu Chat 2 menunggu kamu Pesanan Misi");
-    expect(sideNav(html)).toContain("Percakapan 2 menunggu kamu");
+    expect(sideNav(html)).toContain("Kotak Restu 1 menunggu keputusanmu Percakapan 2 menunggu kamu");
     expect(textOf(html)).toContain("Sari Wulandari menunggu balasanmu. Percakapan Lia Kusuma belum selesai.");
     expect(textOf(markup())).not.toMatch(/\d+ menunggu/);
   });
@@ -64,11 +64,11 @@ it("usulan batas dibacakan sebagai usulan", () => {
 
 it("menyebut toko siapa yang sedang dibuka, dan sampai kapan", () => {
   const own = textOf(markup());
-  expect(own).toContain("Toko contohmu kopi-tepi-hujan-ab12cd34 , berlaku sampai 26 Des 2026, 12.00 WIB");
+  expect(own).toContain("Toko demo kopi-tepi-hujan-ab12cd34 , berlaku sampai 26 Des 2026, 12.00 WIB");
   expect(own).not.toContain("juri");
   const shared = textOf(markup({ store: { ...calm.store, isShared: true, expiresAt: null } }));
   expect(shared).toContain("Toko bersama juri kopi-tepi-hujan-ab12cd34");
-  expect(shared).not.toMatch(/contohmu|berlaku sampai/);
+  expect(shared).not.toMatch(/Toko demo|berlaku sampai/);
 });
 
 describe("bilah atas dan kabarnya", () => {

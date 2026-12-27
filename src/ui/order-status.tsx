@@ -5,13 +5,13 @@ type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 const STATUS: Record<OrderStatus, { label: string; icon: LucideIcon; finished?: true }> = {
   draft: { label: "Draf", icon: FilePen },
-  awaiting_payment: { label: "Menunggu bayar", icon: Clock },
+  awaiting_payment: { label: "Belum dibayar", icon: Clock },
   paid: { label: "Lunas", icon: CircleCheck },
   processing: { label: "Disiapkan", icon: Package },
   shipped: { label: "Dikirim", icon: Truck },
   delivered: { label: "Sampai", icon: PackageCheck, finished: true },
   cancelled: { label: "Dibatalkan", icon: Ban, finished: true },
-  refunded: { label: "Dana kembali", icon: Undo2, finished: true },
+  refunded: { label: "Direfund", icon: Undo2, finished: true },
 };
 
 export const orderStatusLabel = (status: OrderStatus) => STATUS[status].label;

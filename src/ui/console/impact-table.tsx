@@ -25,7 +25,7 @@ export const ImpactTable = ({ impact: { orders, savedMinutes, decided, medianMs,
       <tbody role="rowgroup" className="@max-xs:block">
         <Row label="Pesanan selesai tanpa kamu" values={orders} show={({ total, alone }) => (total > 0 ? `${alone} dari ${total}` : NOTHING)} />
         <Row label="Perkiraan waktu yang dihemat" values={savedMinutes} show={(minutes) => (minutes > 0 ? formatRoughly(minutes * MINUTE_MS) : NOTHING)} />
-        <Row label="Restu yang kamu putuskan" values={decided} show={String} />
+        <Row label="Keputusan yang kamu ambil" values={decided} show={String} />
         <Row label="Median waktu memutuskan" values={medianMs} show={(ms) => (ms === null ? NOTHING : formatRoughly(ms))} />
         <Row label="Permintaan ditahan aturan" values={held} show={String} />
       </tbody>
@@ -43,7 +43,7 @@ export const ImpactTable = ({ impact: { orders, savedMinutes, decided, medianMs,
             </div>
           ))}
         </dl>
-        <p className="mt-2">Menitnya masih anggapan bila kamu mengerjakannya sendiri, belum diukur. Waktumu memutuskan restu belum dikurangkan.</p>
+        <p className="mt-2">Menitnya perkiraan kalau kamu mengerjakannya sendiri, belum diukur. Waktumu untuk memutuskan belum dikurangkan.</p>
       </div>
     )}
   </div>

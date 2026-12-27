@@ -18,7 +18,7 @@ type Invite = { bot: string; code: string; minutes: number };
 export function TelegramSettings({ isOn, isShared, account, customerId }: Props) {
   if (!isOn) {
     return (
-      <Sheet phone="off" status="Belum disiapkan di sini, jadi Kartu Restu hanya menunggu di halaman Restu.">
+      <Sheet phone="off" status="Belum disiapkan di sini, jadi Kartu Restu hanya menunggu di Kotak Restu.">
         <p className="text-tinta-2">Supaya kartunya bisa datang ke Telegram juga, pengelola aplikasi perlu memasang botnya dulu.</p>
       </Sheet>
     );
@@ -78,7 +78,7 @@ function AccountLink({ account, customerId }: Pick<Props, "account" | "customerI
       ) : (
         <>
           <p className="mb-4 text-tinta-2">
-            Kartu yang butuh keputusanmu ikut datang ke Telegram, dengan tombol Setujui dan Tolak. Pertanyaan, pesan massal, dan perubahan nilai tetap diputuskan di Restu.
+            Kartu yang butuh keputusanmu ikut datang ke Telegram, dengan tombol Setujui dan Tolak. Pertanyaan, pesan massal, dan perubahan nilai tetap diputuskan di sini.
           </p>
           <button type="button" aria-disabled={isSending} onClick={account ? unlink : link} className={`tombol ${account ? "tombol-polos tombol-kecil" : ""}`}>
             {account ? <Unlink size={17} strokeWidth={2} aria-hidden /> : <Send size={19} strokeWidth={2} aria-hidden />}

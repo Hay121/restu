@@ -6,7 +6,7 @@ type Order = Pick<OrderView, "status" | "createdAt" | "payment" | "shipment" | "
 
 const STAGES: { kind: StepKind; label: string }[] = [
   { kind: "draft", label: "Draf" },
-  { kind: "paid", label: "Dibayar" },
+  { kind: "paid", label: "Lunas" },
   { kind: "packing", label: "Disiapkan" },
   { kind: "courier", label: "Dikirim" },
   { kind: "home", label: "Sampai" },
@@ -29,12 +29,12 @@ export function stepsOf(order: Order): Step[] {
   if (status === "cancelled") return [stage(0, "done"), { kind: "cancelled", label: "Dibatalkan", at: lastOf(order, "order.cancelled"), state: "now" }];
   if (status === "refunded") {
     const sent = shipment?.status === "delivered" ? [stage(4, "done")] : shipment?.status === "in_transit" ? [stage(3, "done")] : [];
-    const back: Step = { kind: "refunded", label: "Dana kembali", at: lastOf(order, "order.refunded"), state: "now" };
+    const back: Step = { kind: "refunded", label: "Direfund", at: lastOf(order, "order.refunded"), state: "now" };
     return [stage(0, "done"), ...(payment?.paidAt ? [stage(1, "done")] : []), ...sent, back];
   }
   const now = REACHED[status];
   const steps = STAGES.map((_, index) => stage(index, index < now ? "done" : index === now ? "now" : "next"));
-  return status === "awaiting_payment" ? steps.map((step, index) => (index === now ? { ...step, label: "Menunggu bayar" } : step)) : steps;
+  return status === "awaiting_payment" ? steps.map((step, index) => (index === now ? { ...step, label: "Belum dibayar" } : step)) : steps;
 }
 
 const lastOf = ({ timeline }: Order, ...actions: string[]) => timeline.findLast(({ action }) => actions.includes(action))?.at ?? null;

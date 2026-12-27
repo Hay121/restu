@@ -37,7 +37,7 @@ describe("nota hari ini", () => {
 
   it("menyebut keempat angkanya, dan yang bisa langsung dikerjakan", () => {
     const html = markup();
-    for (const text of ["25 Des 2026", "Pesanan masuk 3", "Omzet Rp204.000 termasuk ongkir", "Menunggu dibayar Rp468.000", "3 pesanan, yang paling lama dibuat 49 jam lalu", "Siap dikirim 1 pesanan", "KTH-1015 untuk Mbak Intan"]) {
+    for (const text of ["25 Des 2026", "Pesanan masuk 3", "Omzet Rp204.000 termasuk ongkir", "Belum dibayar Rp468.000", "3 pesanan, yang paling lama dibuat 49 jam lalu", "Perlu dikemas 1 pesanan", "KTH-1015 untuk Mbak Intan"]) {
       expect(textOf(html)).toContain(text);
     }
     for (const href of ["/pesanan?status=awaiting_payment", "/pesanan/KTH-1015"]) expect(html).toContain(`href="${href}"`);
@@ -45,16 +45,16 @@ describe("nota hari ini", () => {
 
   it("hari yang sepi tetap terbaca, tanpa jalan ke daftar yang kosong", () => {
     const html = markup({ newOrders: 0, incomeIdr: 0, awaiting: { count: 0, totalIdr: 0, oldestAt: null }, toShip: [] });
-    expect(textOf(html)).toMatch(/Pesanan masuk 0 .*Rp0 .*Menunggu dibayar tidak ada .*Siap dikirim tidak ada/);
+    expect(textOf(html)).toMatch(/Pesanan masuk 0 .*Rp0 .*Belum dibayar tidak ada .*Perlu dikemas tidak ada/);
     expect(html).not.toContain("<a");
   });
 
-  it("yang siap dikirim disebut paling banyak tiga, sisanya di halaman Pesanan", () => {
+  it("yang perlu dikemas disebut paling banyak tiga, sisanya di halaman Pesanan", () => {
     const toShip = ["KTH-1015", "KTH-1016", "KTH-1017", "KTH-1018"].map((code) => ({ code, customerName: "Mbak Intan" }));
     const html = markup({ toShip });
-    expect(textOf(html)).toContain("Siap dikirim 4 pesanan");
+    expect(textOf(html)).toContain("Perlu dikemas 4 pesanan");
     expect(textOf(html)).not.toContain("KTH-1018");
-    // Yang siap dikirim bisa berstatus lunas atau disiapkan, jadi daftarnya tidak boleh disaring menurut satu status.
+    // Yang perlu dikemas bisa berstatus lunas atau disiapkan, jadi daftarnya tidak boleh disaring menurut satu status.
     expect(html).toMatch(/href="\/pesanan"[^>]*>Lihat 1 lainnya di Pesanan/);
   });
 
@@ -78,14 +78,14 @@ describe("aktivitas terbaru", () => {
   it.each<[string, Partial<Activity>, string, string]>([
     ["agen sendiri", {}, "Tagihan KTH-1016 sebesar Rp204.000 dibuat Otomatis, 14.01", "/pesanan/KTH-1016"],
     ["agen atas restu", { isApproved: true, action: "order.discounted", summary: "Diskon 15% untuk KTH-1016" }, "Diskon 15% untuk KTH-1016 Direstui, 14.01", "/pesanan/KTH-1016"],
-    ["agen meminta restu", { action: "approval.requested", entityType: "approval", entityId: "a1", orderCode: null, summary: "Minta restu: Beri diskon" }, "Minta restu: Beri diskon Perlu restu, 14.01", "/restu"],
+    ["agen meminta izin", { action: "approval.requested", entityType: "approval", entityId: "a1", orderCode: null, summary: "Minta izin: Beri diskon" }, "Minta izin: Beri diskon Perlu restu, 14.01", "/restu"],
     ["pelanggan menulis", { ...chat, actor: "customer", action: "message.received" }, "Dimas Aryo menulis Pelanggan, 14.01", "/percakapan/c1"],
     ["agen membalas", { ...chat, action: "message.sent" }, "Restu membalas Dimas Aryo Otomatis, 14.01", "/percakapan/c1"],
     ["pemilik membalas", { ...chat, actor: "owner", action: "message.sent" }, "Kamu membalas Dimas Aryo Kamu, 14.01", "/percakapan/c1"],
     ["templat terkirim", { ...chat, actor: "system", action: "message.sent" }, "Pesan otomatis terkirim ke Dimas Aryo Sistem, 14.01", "/percakapan/c1"],
     ["diambil alih", { ...chat, actor: "owner", action: "conversation.taken_over" }, "Kamu mengambil alih percakapan Dimas Aryo Kamu", "/percakapan/c1"],
     ["run yang gagal", { actor: "system", action: "run.failed", entityType: "run", entityId: "r1", orderCode: null, summary: "Restu berhenti: jatah AI habis" }, "Restu berhenti: jatah AI habis Sistem", "/jejak/r1"],
-    ["keputusan pemilik", { actor: "owner", action: "approval.approved", entityType: "approval", entityId: "a1", orderCode: null, summary: "Disetujui pemilik: Beri diskon" }, "Disetujui pemilik: Beri diskon Kamu", "/restu?tab=diputuskan"],
+    ["keputusan pemilik", { actor: "owner", action: "approval.approved", entityType: "approval", entityId: "a1", orderCode: null, summary: "Disetujui: Beri diskon" }, "Disetujui: Beri diskon Kamu", "/restu?tab=diputuskan"],
     ["Batas Kuasa", { actor: "owner", action: "mandate.updated", entityType: "mandate", entityId: "t1", orderCode: null, summary: "Batas Kuasa versi 2 disimpan" }, "Batas Kuasa versi 2 disimpan Kamu", "/batas-kuasa"],
   ])("%s", (_case, change, text, href) => {
     const html = markup(change);

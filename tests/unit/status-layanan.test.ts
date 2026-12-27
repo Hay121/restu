@@ -57,7 +57,7 @@ it("basis data mati: yang tidak bisa diperiksa disebut belum diketahui, bukan be
 it("tanpa AI disebut apa adanya", () => {
   const shown = show({ ...fine, checks: { ...fine.checks, llm: "tanpa AI" }, llm: { lastAnswerAt: null, quotaUsedPct: 0 } });
   expect(shown).toContain("Aplikasinya berjalan, tetapi sedang tanpa AI.");
-  expect(shown).toContain("Sedang tanpa AI. Agen memutar naskah");
+  expect(shown).toContain("Sedang tanpa AI. Restu memutar naskah");
   expect(shown).not.toContain("terpakai");
 });
 

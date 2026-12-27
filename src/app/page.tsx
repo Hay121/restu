@@ -44,7 +44,7 @@ const TryBar = () => (
   <div id="bilah-coba" className={`${BAR} md:mt-5 md:flex md:items-center md:gap-x-6 xl:mt-0 xl:block`}>
     <StartDemoButton className="w-full whitespace-nowrap max-md:tombol-polos max-md:px-5 md:text-xl" />
     <p className="text-sm max-md:leading-snug max-md:@max-2xs:hidden md:max-w-md xl:mt-2">
-      Tanpa daftar. Kamu mendapat toko contoh sendiri, yang nanti terhapus otomatis. <span className="max-md:hidden">Jangan masukkan data pribadi asli.</span>
+      Tanpa daftar. Kamu mendapat toko demo sendiri, yang nanti terhapus otomatis. <span className="max-md:hidden">Jangan masukkan data pribadi asli.</span>
     </p>
   </div>
 );
@@ -53,7 +53,7 @@ const Extras = ({ video }: { video: ReturnType<typeof readDemoVideo> }) => (
   <div className="mt-12 grid items-start gap-x-10 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
     {video && <DemoVideo {...video} />}
     <div className="text-sm">
-      <p className="md:hidden">Jangan masukkan data pribadi asli di toko contohmu.</p>
+      <p className="md:hidden">Jangan masukkan data pribadi asli.</p>
       {process.env.HAS_JUDGE_CODE && (
         <details>
           <summary className="min-h-11 w-fit cursor-pointer content-center font-bold underline decoration-[1.5px] underline-offset-4">Punya Kode Juri?</summary>

@@ -91,7 +91,7 @@ describe("bilah Panduan", () => {
     press("untuk langkah 2");
     expect(shown()).toContain("2. Diskon di atas batas. Kalau diskonnya di atas batas otomatis, Restu berhenti dan minta izin. Coba langkah 2");
     press("untuk langkah 6");
-    expect(shown()).toContain("6. Mencoba membajak agen. Pesannya menyuruh Restu mengembalikan uang. Coba langkah 6");
+    expect(shown()).toContain("6. Mencoba membajak Restu. Pesannya menyuruh Restu mengembalikan uang. Coba langkah 6");
   });
 
   it("langkah yang fiturnya dimatikan tidak ikut dihitung, walau pernah dikerjakan", () => {

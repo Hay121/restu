@@ -79,7 +79,7 @@ describe("pengiriman", () => {
   it("menyebut alamat, lalu resi dan keadaannya begitu dikirim", () => {
     expect(delivery({})).toMatch(/Dimas Aryo .*Jl\. Contoh No\. 2, Bogor 16122 .*Belum dikirim/);
     const shipment = { courier: "simulasi", service: "reguler", waybill: "SIM-123", status: "in_transit" as const, note: null, isSimulated: true };
-    expect(delivery({ status: "shipped", shipment })).toMatch(/Dalam perjalanan Kurir simulasi reguler, resi SIM-123 Pengiriman memakai simulasi\. Tidak ada kurir yang dipesan\./);
+    expect(delivery({ status: "shipped", shipment })).toMatch(/Dalam perjalanan Kurir simulasi reguler, resi SIM-123 Pengiriman memakai simulasi\. Tidak ada kurir yang datang\./);
     expect(delivery({ status: "paid", shipment: { ...shipment, status: "cancelled", note: "Tidak ada kurir yang bisa menjemput", waybill: null } })).toMatch(/Tidak ada kurir yang bisa menjemput Kurir simulasi reguler, resi menyusul/);
     expect(delivery({ shipping: null })).toContain("Alamatnya belum ada.");
   });
@@ -131,12 +131,12 @@ describe("tahap pesanan", () => {
   const steps = (change: Partial<OrderView>) => stepsOf({ ...order, ...change }).map(({ label, state }) => `${label} ${state}`);
 
   it.each<[OrderView["status"], string[]]>([
-    ["draft", ["Draf now", "Dibayar next", "Disiapkan next", "Dikirim next", "Sampai next"]],
-    ["awaiting_payment", ["Draf done", "Menunggu bayar now", "Disiapkan next", "Dikirim next", "Sampai next"]],
-    ["paid", ["Draf done", "Dibayar now", "Disiapkan next", "Dikirim next", "Sampai next"]],
-    ["processing", ["Draf done", "Dibayar done", "Disiapkan now", "Dikirim next", "Sampai next"]],
-    ["shipped", ["Draf done", "Dibayar done", "Disiapkan done", "Dikirim now", "Sampai next"]],
-    ["delivered", ["Draf done", "Dibayar done", "Disiapkan done", "Dikirim done", "Sampai now"]],
+    ["draft", ["Draf now", "Lunas next", "Disiapkan next", "Dikirim next", "Sampai next"]],
+    ["awaiting_payment", ["Draf done", "Belum dibayar now", "Disiapkan next", "Dikirim next", "Sampai next"]],
+    ["paid", ["Draf done", "Lunas now", "Disiapkan next", "Dikirim next", "Sampai next"]],
+    ["processing", ["Draf done", "Lunas done", "Disiapkan now", "Dikirim next", "Sampai next"]],
+    ["shipped", ["Draf done", "Lunas done", "Disiapkan done", "Dikirim now", "Sampai next"]],
+    ["delivered", ["Draf done", "Lunas done", "Disiapkan done", "Dikirim done", "Sampai now"]],
   ])("%s", (status, expected) => {
     expect(steps({ status })).toEqual(expected);
   });
@@ -148,8 +148,8 @@ describe("tahap pesanan", () => {
   it("dana yang kembali menyebut sampai di mana paketnya waktu itu", () => {
     const payment = { ...PAID, isManual: false };
     const shipment = { courier: "simulasi", service: "reguler", waybill: "SIM-123", note: null, isSimulated: true };
-    expect(steps({ status: "refunded", payment })).toEqual(["Draf done", "Dibayar done", "Dana kembali now"]);
-    expect(steps({ status: "refunded", payment, shipment: { ...shipment, status: "delivered" } })).toEqual(["Draf done", "Dibayar done", "Sampai done", "Dana kembali now"]);
+    expect(steps({ status: "refunded", payment })).toEqual(["Draf done", "Lunas done", "Direfund now"]);
+    expect(steps({ status: "refunded", payment, shipment: { ...shipment, status: "delivered" } })).toEqual(["Draf done", "Lunas done", "Sampai done", "Direfund now"]);
   });
 
   it("waktunya dari catatan, dan yang tidak tercatat dibiarkan kosong", () => {
@@ -220,5 +220,5 @@ describe("bagian daftar pesanan", () => {
 it("baris daftar menuju rinciannya, dengan isi dan statusnya", () => {
   const html = markupOf(OrderRows, { orders: [{ code: "KTH-1016", status: "awaiting_payment", totalIdr: 350_000, createdAt: new Date("2026-12-23T07:02:00Z"), customerName: "Dimas Aryo", goods: "5 Kopi Halimun 200 gr" }], now: at });
   expect(html).toContain('href="/pesanan/KTH-1016"');
-  for (const text of ["KTH-1016", "Dimas Aryo", "5 Kopi Halimun 200 gr", "Rp350.000", "Menunggu bayar", "48 jam lalu"]) expect(textOf(html)).toContain(text);
+  for (const text of ["KTH-1016", "Dimas Aryo", "5 Kopi Halimun 200 gr", "Rp350.000", "Belum dibayar", "48 jam lalu"]) expect(textOf(html)).toContain(text);
 });

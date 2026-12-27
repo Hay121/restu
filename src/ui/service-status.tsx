@@ -25,10 +25,10 @@ const ISOLATION: Record<Health["checks"]["isolation"], Line> = {
 };
 const LLM: Record<Health["checks"]["llm"], Line> = {
   ok: ["ok", "Berjalan."],
-  gangguan: ["problem", "Panggilan terakhirnya gagal.", "Agen mencoba lagi sendiri, dan pelanggan diberi tahu kalau tetap gagal."],
+  gangguan: ["problem", "Panggilan terakhirnya gagal.", "Restu mencoba lagi sendiri, dan pelanggan diberi tahu kalau tetap gagal."],
   "jatah habis": ["problem", "Jatah AI gratis untuk pengunjung hari ini sudah habis.", "Penuh lagi sekitar pukul 15.00 WIB."],
   "belum dicoba": ["note", "Belum dipakai dalam dua hari terakhir, jadi keadaannya belum diketahui."],
-  "tanpa AI": ["note", "Sedang tanpa AI.", "Agen memutar naskah untuk langkah Panduan di Panggung Demo."],
+  "tanpa AI": ["note", "Sedang tanpa AI.", "Restu memutar naskah untuk langkah Panduan di Panggung Demo."],
   "tidak diketahui": ["note", "Belum diketahui, karena basis datanya tidak menjawab."],
 };
 // Yang nyata pun selalu mode uji: kunci mode asli ditolak saat aplikasinya dinyalakan (src/lib/env.ts).
@@ -59,7 +59,7 @@ export function ServiceStatus({ health, checkedAt }: { health: Health; checkedAt
         <OutsideServices health={health} />
       </dl>
       <p className="mt-5 text-sm">
-        Diperiksa {formatWib(checkedAt)}. Model AI dinilai dari panggilan terakhir agen, sedangkan pembayaran dan kurir dari pengaturannya. Halaman ini
+        Diperiksa {formatWib(checkedAt)}. Model AI dinilai dari panggilan terakhirnya, sedangkan pembayaran dan kurir dari pengaturannya. Halaman ini
         tidak memanggil ketiganya.
       </p>
       {status !== "ok" && (

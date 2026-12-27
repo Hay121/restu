@@ -14,7 +14,7 @@ const show = (change: Partial<Parameters<typeof TelegramSettings>[0]> = {}) => {
 describe("Kartu Restu di Telegram", () => {
   it("selama botnya belum disiapkan: disebut apa adanya, tanpa tombol", () => {
     const { text, buttons } = show({ isOn: false });
-    expect(text).toContain("Belum disiapkan di sini, jadi Kartu Restu hanya menunggu di halaman Restu.");
+    expect(text).toContain("Belum disiapkan di sini, jadi Kartu Restu hanya menunggu di Kotak Restu.");
     expect(buttons).toEqual([]);
   });
 

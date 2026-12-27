@@ -9,7 +9,7 @@ import { ReadyShelf } from "./ready-shelf";
 
 const CODES_SHOWN = 3;
 
-// parcels: isi pesanan yang siap dikirim, untuk gambar barangnya.
+// parcels: isi pesanan yang perlu dikemas, untuk gambar barangnya.
 type Props = { today: Today; parcels?: Pick<OrderRow, "code" | "goods">[]; now: Date };
 
 // Angka hari ini dalam bentuk nota. Di bawah angka yang bisa dikerjakan ada jalannya: siapa yang ditagih dan apa yang dikemas.
@@ -28,7 +28,7 @@ export const TodayNote = ({ today: { newOrders, incomeIdr, awaiting, toShip }, p
     </dl>
     <dl className={PART}>
       <NoteLine
-        label="Menunggu dibayar"
+        label="Belum dibayar"
         detail={
           awaiting.oldestAt && (
             <>
@@ -46,7 +46,7 @@ export const TodayNote = ({ today: { newOrders, incomeIdr, awaiting, toShip }, p
     </dl>
     <dl className={PART}>
       <NoteLine
-        label="Siap dikirim"
+        label="Perlu dikemas"
         detail={
           toShip.length > 0 && (
             <>
