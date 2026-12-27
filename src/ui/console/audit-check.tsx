@@ -1,76 +1,111 @@
 "use client";
 
-import { ShieldAlert, ShieldCheck } from "lucide-react";
-import { useState } from "react";
 import type { AuditCheck as Check, AuditProblem } from "@/domain/audit/verify";
 import { formatStamp } from "@/lib/time";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
+import { AuditChain, SWEEP_MS } from "./audit-chain";
+import { TextLink } from "./link";
 
 const count = new Intl.NumberFormat("id-ID");
 
-// Menghitung ulang seluruh rantai catatan toko ini di server, lalu menyebut hasilnya.
-export function AuditCheck() {
-  const { isSending, problem, run } = useAction();
-  const [check, setCheck] = useState<Check | null>(null);
+type Props = {
+  check: Check | null;
+  onCheck: (check: Check | null) => void;
+  trial: { isOn: boolean; onToggle: () => void } | null; // Contoh catatan yang diubah orang, sesudah rantainya terbukti utuh.
+};
 
-  async function verify(): Promise<string | null> {
-    try {
-      const response = await fetch("/api/audit/verify", { method: "POST" });
-      const answer = await response.json();
-      if (response.status === 500) return "Catatannya belum selesai diperiksa karena ada gangguan. Coba sekali lagi.";
-      if (!response.ok) return answer.error;
-      // Waktunya sampai di sini sebagai teks.
-      const broken = answer.problem && { ...answer.problem, createdAt: new Date(answer.problem.createdAt) };
-      setCheck({ ...answer, since: answer.since && new Date(answer.since), problem: broken });
+// Menghitung ulang seluruh rantai catatan toko ini di server, lalu menyebut hasilnya.
+export function AuditCheck({ check, onCheck, trial }: Props) {
+  const { isSending, problem, run } = useAction();
+  const broken = check?.problem ?? null;
+
+  const verify = () =>
+    run(async () => {
+      onCheck(null);
+      const answer = await askServer();
+      if (typeof answer === "string") return answer;
+      onCheck(answer);
+      await sweep();
       return null;
-    } catch {
-      return "Catatannya belum diperiksa. Periksa sambunganmu, lalu coba lagi.";
-    }
-  }
+    });
 
   return (
-    <div className="mt-4 rounded-m border border-garis bg-kertas px-4 py-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="min-w-0 flex-1 basis-64 text-sm text-tinta-2">
-          Tiap catatan membawa kode yang dihitung dari isinya dan dari kode catatan sebelumnya. Kalau satu saja diubah atau dihapus, kodenya tidak cocok lagi.
-        </p>
-        <button
-          type="button"
-          aria-disabled={isSending}
-          onClick={() => run(verify)}
-          className="min-h-11 cursor-pointer rounded-m bg-tinta px-4 font-semibold text-kertas aria-disabled:cursor-default aria-disabled:opacity-60"
-        >
-          {isSending ? "Memeriksa…" : "Verifikasi rantai"}
-        </button>
+    <section aria-label="Pemeriksaan rantai" className="bg-kertas shadow-kertas">
+      <AuditChain part={check ? provenPart(check) : 0} outcome={isSending ? "checking" : !check ? "idle" : broken ? "broken" : "whole"} />
+      <div className="px-5 pb-5">
+        {/* Tinggi terendahnya tetap, supaya daftar di bawahnya tidak melompat selama diperiksa. */}
+        <div className="min-h-18">
+          {!check && !isSending && <p>Tiap catatan terkait ke catatan sebelumnya. Satu saja diubah atau dihapus, rantainya putus.</p>}
+          <div role="status">
+            {isSending ? (
+              <p className="text-lg leading-snug font-extrabold">{check ? `Mencocokkan ${count.format(check.total)} catatan…` : "Membuka catatannya…"}</p>
+            ) : (
+              check && (
+                <div key={broken?.seq ?? "utuh"} className="motion-safe:animate-cetak">
+                  {trial?.isOn && <p className="mb-1.5 w-fit rounded-s bg-tinta px-2 py-0.5 text-sm font-bold text-kertas">Contoh di layar saja</p>}
+                  <CheckResult check={check} />
+                </div>
+              )
+            )}
+          </div>
+        </div>
+        {trial?.isOn && <p className="mt-1.5 text-sm text-tinta-2">Begini jadinya kalau ada yang mengubah satu catatan diam-diam. Catatan aslimu tetap utuh.</p>}
+        {broken && !trial?.isOn && !isSending && <TextLink href={pageOf(broken)}>Lihat catatannya</TextLink>}
+        <Problem text={problem} />
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          <button type="button" aria-disabled={isSending} onClick={verify} className={`tombol grow ${check && !isSending ? "tombol-polos tombol-kecil" : ""}`}>
+            {isSending ? "Memeriksa…" : check ? "Verifikasi lagi" : "Verifikasi rantai"}
+          </button>
+          {trial && !isSending && (
+            <button type="button" onClick={trial.onToggle} className={`tombol tombol-kecil grow ${trial.isOn ? "" : "tombol-polos"}`}>
+              {trial.isOn ? "Kembalikan" : "Coba ubah satu"}
+            </button>
+          )}
+        </div>
       </div>
-      <div role="status">{check && !problem && <CheckResult check={check} />}</div>
-      <Problem text={problem} />
-    </div>
+    </section>
   );
 }
 
-export function CheckResult({ check: { total, since, lastHash, problem } }: { check: Check }) {
-  if (problem) {
-    return (
-      <p className="mt-3 flex items-start gap-2 font-semibold text-tolak">
-        <ShieldAlert size={20} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden /> <span>{sentenceOf(problem)}</span>
-      </p>
-    );
+// Hasil pemeriksaannya, atau kalimat sebabnya bila tidak jadi diperiksa.
+async function askServer(): Promise<Check | string> {
+  try {
+    const response = await fetch("/api/audit/verify", { method: "POST" });
+    const answer = await response.json();
+    if (response.status === 500) return "Catatannya belum selesai diperiksa karena ada gangguan. Coba sekali lagi.";
+    if (!response.ok) return answer.error;
+    // Waktunya sampai di sini sebagai teks.
+    const problem = answer.problem && { ...answer.problem, createdAt: new Date(answer.problem.createdAt) };
+    return { ...answer, since: answer.since && new Date(answer.since), problem };
+  } catch {
+    return "Catatannya belum diperiksa. Periksa sambunganmu, lalu coba lagi.";
   }
-  if (!since) return <p className="mt-3">Belum ada catatan yang bisa diperiksa.</p>;
+}
+
+// Hasilnya baru disebut sesudah kaca pembesarnya sampai di ujung. Yang mematikan gerak tidak perlu menunggu.
+const sweep = () => new Promise<void>((done) => setTimeout(done, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : SWEEP_MS));
+
+// Bagian rantai sebelum catatan yang rusak. Kecuali bila sambungannya yang putus, lihat sentenceOf.
+const provenPart = ({ total, problem }: Check) => (total === 0 || problem?.kind === "unlinked" ? 0 : problem ? (problem.seq - 1) / total : 1);
+
+// Halaman yang memuat catatan bermasalahnya di baris teratas. Yang tanpa nomor selalu paling atas di halaman pertama, dan
+// untuk yang hilang ditampilkan juga catatan sesudahnya.
+export const pageOf = ({ kind, seq }: AuditProblem) => (kind === "unchained" ? "/audit" : `/audit?sebelum=${seq + (kind === "missing" ? 2 : 1)}`);
+
+export function CheckResult({ check: { total, since, lastHash, problem } }: { check: Check }) {
+  if (problem) return <p className="font-bold text-tolak">{sentenceOf(problem)}</p>;
+  if (!since) return <p className="font-bold">Belum ada catatan yang bisa diperiksa.</p>;
   return (
-    <div className="mt-3 flex items-start gap-2">
-      <ShieldCheck size={20} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden />
-      <div className="min-w-0">
-        <p className="font-semibold">
-          {count.format(total)} catatan cocok, dari {formatStamp(since)} sampai sekarang.
-        </p>
-        <p className="text-xs text-tinta-2">
-          Kode catatan terakhir: <span className="font-mono break-all">{lastHash}</span>
-        </p>
-      </div>
-    </div>
+    <>
+      <p className="text-lg leading-snug font-extrabold">
+        {count.format(total)} catatan cocok, dari {formatStamp(since)} sampai sekarang.
+      </p>
+      <details className="text-sm">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold">Kode catatan terakhir:</summary>
+        <span className="block rounded-s bg-air px-3 py-2 font-mono break-all select-all">{lastHash}</span>
+      </details>
+    </>
   );
 }
 
