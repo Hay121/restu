@@ -105,7 +105,8 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
   };
 
   return (
-    <div className="flex flex-col gap-3 pt-3 lg:h-dvh lg:max-h-240 lg:min-h-160 lg:pb-5">
+    // Setinggi layar juga di ponsel, supaya balon terbaru langsung kelihatan. Panelnya menyusut sampai batas terkecilnya sendiri.
+    <div className="flex h-dvh flex-col gap-3 pt-3 *:shrink-0 *:last:shrink lg:max-h-240 lg:min-h-160 lg:pb-5">
       {children}
       <RecordingNote {...part.recording} />
       <TourControls

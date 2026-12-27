@@ -25,7 +25,7 @@ export default function TourPage() {
     return recording ? [{ title: `${number}. ${title}`, intro: INTROS[number] ?? "", ...(customer ? { message: text } : { command: text }), recording }] : [];
   });
   return (
-    <main className="mx-auto w-full max-w-[90rem] px-5 pb-16">
+    <main className="mx-auto w-full max-w-[90rem] px-5">
       <TourPlayer parts={parts} storeName={STORE.name} ownerName={STORE.ownerName} missions={MISSION_TEMPLATES}>
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Logo />

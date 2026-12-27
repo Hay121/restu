@@ -13,13 +13,13 @@ const isKnown = (reason: string | null): reason is TourReason => reason !== null
 export function RecordingNote({ models, recordedAt }: Pick<Recording<unknown>, "models" | "recordedAt">) {
   const when = formatWib(new Date(recordedAt));
   return (
-    <p className="bg-arsip px-4 py-2.5 text-sm shadow-kertas">
+    <p className="bg-arsip px-3 py-2 text-sm leading-snug shadow-kertas max-lg:-mx-1.5 sm:px-4">
       <Suspense>
         <Reason />
       </Suspense>
       {models.includes("naskah") ? (
         <>
-          <strong>Ini tayangan ulang tanpa AI.</strong> Langkahnya dari naskah, sedangkan harga, stok, dan pesanannya dihitung sungguhan. Direkam {when}.
+          <strong>Ini tayangan ulang tanpa AI.</strong> Langkahnya dari naskah, harga dan stoknya dihitung sungguhan. Direkam {when}.
         </>
       ) : (
         <>
