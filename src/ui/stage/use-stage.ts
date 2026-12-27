@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
-import type { Act } from "@/ui/use-action";
+import { forgetProblems, type Act } from "@/ui/use-action";
 
 const RETRY_MS = 2_000;
 const HELD_MS = 20_000; // Kira-kira selama itu jawaban yang ditahan server, bila tidak ada kabar baru.
@@ -83,6 +83,7 @@ export function useStage(initial: StageView) {
 
   // Mengembalikan false bila pesannya belum terkirim. Sebabnya ada di sendProblem.
   async function send(text: string, attachProof: boolean): Promise<boolean> {
+    forgetProblems();
     try {
       show(await post("/api/sim/messages", { customerId, text, attachProof }));
       setSendProblem((current) => (current?.customerId === customerId ? null : current));

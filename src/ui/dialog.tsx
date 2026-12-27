@@ -6,18 +6,16 @@ type Props = {
   title: string;
   note?: ReactNode; // Di bawah judulnya.
   isWide?: boolean;
-  onClose?: () => void;
   children: ReactNode;
 };
 
 // Lembar yang naik dari bawah di ponsel, dan tergeletak di tengah di laptop. Dibuka dengan showModal() lewat ref-nya, jadi
 // fokus dan tombol Esc diurus peramban. Menyentuh meja di belakangnya juga menutupnya.
-export function Dialog({ ref, title, note, isWide = false, onClose, children }: Props) {
+export function Dialog({ ref, title, note, isWide = false, children }: Props) {
   const titleId = useId();
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
       aria-labelledby={titleId}
       className={`mx-auto mt-auto mb-0 max-h-[88dvh] w-full max-w-none overflow-hidden rounded-t-l bg-kertas text-tinta shadow-angkat backdrop:bg-tinta/55 motion-safe:open:animate-laci sm:my-auto sm:max-h-[min(48rem,92dvh)] sm:w-[calc(100vw-2rem)] sm:rounded-none ${isWide ? "sm:max-w-2xl" : "sm:max-w-md"}`}

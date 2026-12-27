@@ -22,7 +22,8 @@ const paused = { isPaused: true, blownBecause: null, level: "mandat" } as const;
 const conversation = (change: Partial<NonNullable<StageView["conversation"]>>) => ({ id: "c1", isBlocked: false, isTakenOver: false, unanswered: [], openTask: null, ...change });
 
 describe("status agen", () => {
-  const show = (agent: StageView["agent"]) => textOf(markupOf(AgentSwitch, { agent, act: async () => null, className: "" }));
+  const pausing = { isSending: false, problem: null, setProblem: () => {}, run: async () => true };
+  const show = (agent: StageView["agent"]) => textOf(markupOf(AgentSwitch, { agent, act: async () => null, pausing, className: "" }));
 
   it.each([
     ["pantau", "Mode Pantau"],

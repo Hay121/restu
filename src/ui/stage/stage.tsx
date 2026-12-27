@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep, MissionTemplate } from "@/domain/demo/scenarios";
 import { Problem } from "@/ui/problem";
+import { useAction } from "@/ui/use-action";
 import { AgentSwitch } from "./agent-switch";
 import { captionOf } from "./caption";
 import { Desk } from "./desk";
@@ -40,6 +41,7 @@ const WIDTH = "mx-auto w-full max-w-[90rem] px-5 lg:px-7";
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
 export function Stage({ initial, storeName, ownerName, isShared, guide, missions, isPresenting = false, about = "", header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
+  const pausing = useAction();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({}); // Menurut pelanggannya.
   const [command, setCommand] = useState(""); // Perintah misi yang sedang ditulis pemilik.
   const [outgoing, setOutgoing] = useState<{ customerId: string; text: string } | null>(null); // Pesan yang belum dijawab server.
@@ -165,7 +167,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
           <div className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-2 pt-2 pb-2 max-lg:-mx-1.5 lg:flex-nowrap lg:gap-3 lg:pt-3 lg:pb-1.5">
             <div className="max-lg:-mr-2 max-lg:[&_span]:sr-only">{header}</div>
             <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} obstacle={obstacleOf(stage, offer.step, customerName, isLoading)} live={liveStepOf(stage.runs, offer.step)} ownerName={ownerName} />
-            <AgentSwitch agent={agent} act={act} className="max-lg:flex-1 lg:shrink-0" />
+            <AgentSwitch agent={agent} act={act} pausing={pausing} className="max-lg:flex-1 lg:shrink-0" />
             <Link href="/beranda" className="tombol tombol-polos tombol-kecil shrink-0 max-xl:hidden">
               Buka Beranda
             </Link>
@@ -188,7 +190,8 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
               });
             }}
           >
-            {problem && <Problem text={problem} />}
+            <Problem text={problem} />
+            <Problem text={pausing.problem} />
           </StagePanels>
         </div>
       </div>

@@ -2,7 +2,9 @@
 
 import type { Shell } from "@/agent/console/shell";
 import { StoreEmblem } from "@/ui/art/scenes";
+import { Problem } from "@/ui/problem";
 import { AgentBadge, PauseButton } from "@/ui/stage/agent-switch";
+import { useAction } from "@/ui/use-action";
 import { ConsoleLink } from "./link";
 import { useOwnerAct } from "./use-owner-act";
 
@@ -11,6 +13,7 @@ type Props = { storeName: string; customerId: string; agent: Shell["agent"]; chi
 // Nama toko, status agen yang sekaligus jalan ke Batas Kuasa, dan tombol Jeda.
 export function TopBar({ storeName, customerId, agent, children }: Props) {
   const act = useOwnerAct(customerId);
+  const pausing = useAction();
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-meja px-4 py-2 sm:px-5 lg:px-9">
       <StoreEmblem className="size-11 shrink-0 max-[23.5rem]:hidden" />
@@ -20,8 +23,11 @@ export function TopBar({ storeName, customerId, agent, children }: Props) {
           <AgentBadge {...agent} /> <span className="sr-only">Atur Batas Kuasa</span>
         </ConsoleLink>
       </div>
-      <PauseButton agent={agent} act={act} />
+      <PauseButton agent={agent} act={act} pausing={pausing} />
       {children}
+      <div className="basis-full empty:hidden">
+        <Problem text={pausing.problem} />
+      </div>
     </header>
   );
 }
