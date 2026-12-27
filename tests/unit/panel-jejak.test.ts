@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
 import { TracePanel } from "@/ui/stage/trace-panel";
+import { RunSheet } from "@/ui/trace/run-sheet";
+import { RunSteps } from "@/ui/trace/steps";
 import { markupOf, showDesk as showStage, textOf } from "./stage-view";
 
 const event: ToolEvent = {
@@ -49,7 +51,7 @@ it("balasan yang tertahan ditulis isinya", () => {
 describe("keputusan pemilik di Jejak", () => {
   const limit = "Di atas batas diskon otomatis 10%.";
   const decision = { kind: "REQUIRE_APPROVAL" as const, ruleId: "MND-DISC", reason: limit, mandateVersion: 1 };
-  const approval = { status: "pending" as const, isQuestion: false, time: null, change: null, note: null };
+  const approval = { id: "a1", status: "pending" as const, isQuestion: false, time: null, change: null, note: null };
   const showCard = (change: Partial<NonNullable<ToolEvent["approval"]>>, rest: Partial<ToolEvent> = {}) =>
     show({ decision, state: "done", approval: { ...approval, time: "14.02", ...change }, ...rest });
 
@@ -142,7 +144,7 @@ it("kabar di meja pemilik menyebut jam selesainya", () => {
 });
 
 it("kabar di meja pemilik membedakan yang selesai otomatis dari yang selesai dengan restunya", () => {
-  const approval = { status: "approved" as const, isQuestion: false, time: "12.00", change: null, note: null };
+  const approval = { id: "a1", status: "approved" as const, isQuestion: false, time: "12.00", change: null, note: null };
   expect(showDesk({ events: [event] })).toContain("Dikerjakan otomatis");
   expect(showDesk({ events: [{ ...event, approval, state: "done", problem: null }] })).toContain("Selesai dengan restumu");
   expect(showDesk({ events: [{ ...event, approval, state: "failed", problem: { code: "PROVIDER_REJECTED", message: "", retryable: false } }] })).not.toContain("Selesai dengan restumu");
@@ -151,4 +153,60 @@ it("kabar di meja pemilik membedakan yang selesai otomatis dari yang selesai den
 
 it("run yang dihentikan menyebut sebabnya", () => {
   expect(showDesk({ status: "cancelled", error: "waktu restu habis" })).toContain("Restu berhenti karena waktu restu habis.");
+});
+
+describe("susunan langkahnya", () => {
+  const automatic = { ...event, state: "done" as const, decision: { kind: "ALLOW" as const, ruleId: "BACA", reason: null, mandateVersion: 1 } };
+  const planned = { ...automatic, id: "p0", name: "update_plan", label: "Susun rencana", sentence: "Rencana: 1 dari 2 langkah selesai" };
+  const pending = {
+    ...event, id: "p9", label: "Beri diskon", sentence: "Diskon 20% untuk KTH-1017", state: "running" as const,
+    decision: { kind: "REQUIRE_APPROVAL" as const, ruleId: "MND-DISC", reason: "Di atas batas diskon otomatis 10%.", mandateVersion: 1 },
+    approval: { id: "a1", status: "pending" as const, isQuestion: false, time: null, change: null, note: null },
+  };
+  const countOf = (text: string, word: string) => text.split(word).length - 1;
+
+  it("kendali yang sama disebut sekali untuk langkah yang berurutan, dan tiap langkah tetap punya judulnya", () => {
+    const runs = [{ ...run, status: "waiting_approval" as const, finishedAt: null, events: [automatic, { ...automatic, id: "p2", label: "Cari produk" }, pending] }];
+    expect(countOf(showRuns(runs), "Otomatis")).toBe(1);
+    expect(countOf(showRuns(runs), "Perlu restu")).toBe(1);
+    for (const label of ["Cek ongkir", "Cari produk", "Beri diskon"]) expect(markupOf(TracePanel, { runs, isLoading: false })).toMatch(new RegExp(`<h4[^>]*>${label}</h4>`));
+  });
+
+  it("pembaruan rencana cukup terlihat di daftar centangnya, kecuali di tampilan teknis", () => {
+    const events = [planned, automatic];
+    expect(showRuns([{ ...run, events }])).not.toContain("1 dari 2 langkah selesai");
+    expect(textOf(markupOf(RunSteps, { ...run, events, isTechnical: true }))).toContain("update_plan");
+  });
+
+  it("catatan pembukanya menjadi pemicu dan hasilnya menjadi penutup, masing-masing sekali", () => {
+    const events = [{ kind: "note" as const, id: "awal", text: "Pembayaran KTH-1016 masuk" }, automatic, { kind: "note" as const, id: "hasil", text: "Hasil: Pesanan sudah lunas." }];
+    const shown = showRuns([{ ...run, trigger: "payment_event", summary: "Pesanan sudah lunas.", events }]);
+    expect(shown).toContain("Pemicu Pembayaran KTH-1016 masuk");
+    expect(countOf(shown, "Pembayaran KTH-1016 masuk")).toBe(1);
+    expect(shown).toMatch(/Ongkir ke 60281 .*Hasil Pesanan sudah lunas\./);
+    expect(countOf(shown, "Pesanan sudah lunas.")).toBe(1);
+  });
+
+  it("selama AI menimbang, panelnya bilang begitu; saat menunggu pemilik tidak", () => {
+    const thinking = { ...run, status: "running" as const, finishedAt: null };
+    expect(showRuns([thinking])).toContain("Menyusun rencananya");
+    expect(showRuns([{ ...thinking, events: [automatic] }])).toContain("Memilih langkah berikutnya");
+    expect(showRuns([{ ...thinking, status: "waiting_approval", events: [automatic, pending] }])).not.toMatch(/memilih langkah|menyusun rencana/i);
+  });
+
+  it("langkah rencana yang tertahan disebut menunggu restumu, bukan sedang dikerjakan", () => {
+    const plan = [{ title: "Tentukan diskonnya", status: "in_progress" as const }];
+    const planMarkup = (status: Trace["status"]) => markupOf(TracePanel, { runs: [{ ...run, status, plan, finishedAt: null }], isLoading: false });
+    expect(planMarkup("waiting_approval")).toContain('aria-label="menunggu restumu"');
+    expect(planMarkup("running")).toContain('aria-label="sedang dikerjakan"');
+  });
+
+  // Dipilih saat kepalanya terlalu tinggi, misalnya karena layarnya pendek. Rencananya berhenti diam, tetapi tidak hilang.
+  it("saat yang diam hanya kemajuannya, rencana lengkapnya tetap ada", () => {
+    const plan = [{ title: "Cek ongkir ke Tebet", status: "done" as const }, { title: "Buat tagihan", status: "in_progress" as const }];
+    const showSheet = (pinned: "head" | "progress") => textOf(markupOf(RunSheet, { run: { ...run, plan }, isTechnical: false, delays: {}, pinned }));
+    expect(showSheet("progress")).toMatch(/Buat tagihan .*1 dari 2 langkah selesai/);
+    expect(showSheet("head")).toContain("Buat tagihan");
+    expect(showSheet("head")).not.toContain("langkah selesai");
+  });
 });

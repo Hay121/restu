@@ -1,73 +1,53 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ChevronRight, Hourglass } from "lucide-react";
+import { useState } from "react";
 import type { Trace } from "@/agent/trace/read";
 import { formatClock } from "@/lib/time";
+import { Printout } from "@/ui/paper/printout";
+import { BlankTrace, LoadingTrace } from "@/ui/trace/blank";
 import { TraceHead } from "@/ui/trace/head";
-import { Plan } from "@/ui/trace/plan";
-import { RUN_STATUS, RunFacts, RunSteps } from "@/ui/trace/run";
+import { RUN_STATUS, titleOf } from "@/ui/trace/run";
+import { RunSheet } from "@/ui/trace/run-sheet";
+import { useFollowedPanel } from "@/ui/trace/use-followed-panel";
+import { usePrinting } from "@/ui/trace/use-printing";
 
-// Jejak: apa yang dilakukan agen, alasannya, dan keputusan mesin kebijakan untuk tiap langkah.
+// Jejak: apa yang dilakukan agen, alasannya, dan keputusan mesin kebijakan untuk tiap langkah. Wujudnya satu kertas sambung,
+// dengan pekerjaan terbaru di atas dan yang lama terlipat di bawah garis sobeknya.
 export function TracePanel({ runs, isLoading }: { runs: Trace[]; isLoading: boolean }) {
   const [isTechnical, setTechnical] = useState(false);
   const [latest, ...earlier] = runs;
-  const panel = useFollowedPanel(latest?.id, latest?.events.length ?? 0);
+  const { panel, newest, head, isBehind, isHeadTall, goToNewest } = useFollowedPanel(latest);
+  const delays = usePrinting(runs.flatMap((run) => run.events.map((event) => event.id)), isLoading);
   return (
-    <section
-      aria-label="Jejak"
-      className="flex h-full flex-col overflow-hidden rounded-l bg-tinta text-kertas **:focus-visible:outline-kertas"
-    >
-      <div className="px-4 pt-2 @max-3xs:px-2">
-        <TraceHead isTechnical={isTechnical} onTechnical={setTechnical} />
-      </div>
-
-      <div ref={panel} className="panel-gulung relative min-h-0 flex-1 px-4 pb-4 @max-3xs:px-2" tabIndex={0} role="group" aria-label="Langkah agen">
-        {latest ? (
-          <Run {...latest} isTechnical={isTechnical} />
-        ) : (
-          <p className="mt-1 text-tinta-pudar">
-            {isLoading ? "Membuka Jejak…" : "Belum ada yang dikerjakan. Langkah agen muncul di sini begitu ada pesan masuk."}
-          </p>
+    <section aria-label="Jejak" className="flex h-full min-h-0 flex-col">
+      <TraceHead isTechnical={isTechnical} onTechnical={setTechnical} />
+      <div className="@container relative min-h-0 flex-1">
+        {/* Kertasnya selebar panel (100cqw), jadi bilah gulungnya menumpang di tepi berlubang dan tidak menyempitkan isinya. */}
+        <div ref={panel} className="panel-gulung h-full overflow-x-hidden bg-arsip shadow-kertas" tabIndex={0} role="group" aria-label="Langkah agen">
+          <Printout className="min-h-full w-[100cqw] shadow-none!">
+            {latest && <RunSheet key={latest.id} run={latest} isTechnical={isTechnical} delays={delays} pinned={isHeadTall ? "progress" : "head"} sheetRef={newest} headRef={head} />}
+            {!latest && (isLoading ? <LoadingTrace /> : <BlankTrace />)}
+            {earlier.map((run) => (
+              <details key={run.id} className="group -mx-9 border-t-2 border-dashed border-arsip-garis px-9 py-1">
+                <summary className="-mx-2 flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-2 text-sm font-semibold hover:bg-arsip-tua [&::-webkit-details-marker]:hidden">
+                  <ChevronRight size={18} strokeWidth={2} className="shrink-0 group-open:rotate-90 motion-safe:transition-transform" aria-hidden />
+                  <span className="line-clamp-3 min-w-0 grow wrap-anywhere">
+                    Pukul {formatClock(new Date(run.startedAt))}: {titleOf(run)}, {RUN_STATUS[run.status].toLowerCase()}
+                  </span>
+                  {run.status === "waiting_approval" && <Hourglass size={24} strokeWidth={2} className="shrink-0 rounded-s bg-tunggu-isi p-1" aria-hidden />}
+                </summary>
+                <RunSheet run={run} isTechnical={isTechnical} delays={delays} />
+              </details>
+            ))}
+          </Printout>
+        </div>
+        {isBehind && latest?.finishedAt === null && (
+          <button type="button" onClick={goToNewest} aria-label="Ke langkah terbaru" title="Ke langkah terbaru" className="tombol tombol-polos tombol-kecil absolute -right-1.5 bottom-3 z-20 w-11 rounded-full p-0!">
+            <ArrowDown size={20} strokeWidth={2.2} aria-hidden />
+          </button>
         )}
-        {earlier.map((run) => (
-          <details key={run.id} className="mt-4 border-t border-tinta-pudar/40 pt-2">
-            <summary className="min-h-11 cursor-pointer content-center text-sm text-tinta-pudar">
-              Pukul {formatClock(new Date(run.startedAt))}: {run.goal.replace(/\.$/, "")}, {RUN_STATUS[run.status].toLowerCase()}
-            </summary>
-            <Run {...run} isTechnical={isTechnical} />
-          </details>
-        ))}
       </div>
     </section>
   );
 }
-
-const NEAR_END_PX = 64; // Isi di atasnya bisa menyusut satu atau dua baris, dan peramban ikut menggeser gulungannya.
-
-// Panel mengikuti langkah terbaru selama ujung run itu masih di layar. Pengunjung yang sedang membaca bagian lain tidak
-// ditarik. Yang digulung panelnya, bukan halaman.
-function useFollowedPanel(runId: string | undefined, stepCount: number) {
-  const panel = useRef<HTMLDivElement>(null);
-  const seen = useRef({ runId, end: Infinity, bottom: 0 }); // Isi yang sudah ada saat halaman dibuka tidak digulung.
-  useEffect(() => {
-    const box = panel.current;
-    const newestRun = box?.firstElementChild as HTMLElement | null | undefined;
-    if (!box || !newestRun) return;
-    const isNew = runId !== seen.current.runId;
-    const wasAtEnd = box.scrollTop > seen.current.end - NEAR_END_PX && box.scrollTop < seen.current.bottom;
-    const bottom = newestRun.offsetTop + newestRun.offsetHeight + parseFloat(getComputedStyle(box).paddingBottom);
-    const end = isNew ? 0 : Math.max(0, bottom - box.clientHeight);
-    if (isNew || wasAtEnd) box.scrollTop = end;
-    seen.current = { runId, end, bottom };
-  }, [runId, stepCount]);
-  return panel;
-}
-
-const Run = ({ isTechnical, ...run }: Trace & { isTechnical: boolean }) => (
-  <div className="mt-1">
-    <h3 className="font-semibold">{run.goal}</h3>
-    <RunFacts {...run} />
-    {run.plan.length > 0 && <Plan steps={run.plan} className="mt-3 rounded-m border border-tinta-pudar/40 p-3 text-sm" />}
-    <RunSteps {...run} isTechnical={isTechnical} />
-  </div>
-);
