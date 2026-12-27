@@ -20,6 +20,8 @@ export async function weighDiscount(tx: Tx, order: Pick<Order, "id" | "customerI
   const lines = await tx
     .select({
       name: products.name,
+      qty: orderItems.qty,
+      totalIdr: sql<number>`${orderItems.unitPriceIdr} * ${orderItems.qty}`.mapWith(Number),
       costIdr: sql<number>`${products.costIdr} * ${orderItems.qty}`.mapWith(Number),
       left: sql<number>`${products.stock} - ${products.reserved}`.mapWith(Number),
     })

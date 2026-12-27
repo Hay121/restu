@@ -49,7 +49,14 @@ export const applyDiscount = defineTool({
         past.times > 0 ? `Pernah diberi diskon ${past.times} kali, paling tinggi ${past.highestPct}%` : "Belum pernah diberi diskon",
         `Sisa stok sesudah pesanan ini: ${lines.map(({ left, name }) => `${left} ${name}`).join(", ")}`,
       ],
-      form: { field: "percent", value: percent, autoMax: ctx.mandate.discount.auto_max_pct, max: ctx.mandate.discount.hard_max_pct, ...goods },
+      form: {
+        field: "percent",
+        value: percent,
+        autoMax: ctx.mandate.discount.auto_max_pct,
+        max: ctx.mandate.discount.hard_max_pct,
+        items: lines.map(({ qty, name, totalIdr }) => ({ qty, name, totalIdr })),
+        ...goods,
+      },
     };
   },
   async run(tx, { input: { percent }, facts: { order }, ctx: { tenantId, approvalId, now } }) {
