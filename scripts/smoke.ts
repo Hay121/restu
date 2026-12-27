@@ -27,7 +27,7 @@ function check(label: string, passed: boolean, detail = "") {
 
 // CSP melarang skrip sisipan. Kalau Next menyisipkannya lagi, halaman tetap tampil tetapi tidak satu tombol pun hidup.
 const hasInlineScript = (page: string) => /<script(?![^>]*\ssrc=)/.test(page);
-const OTHER_PAGES = ["/bayar/tidak-ada", "/status", "/tertunda?alasan=kode", "/tur", "/alamat-yang-tidak-ada"];
+const OTHER_PAGES = ["/bayar/tidak-ada", "/kuitansi/tidak-ada", "/status", "/tertunda?alasan=kode", "/tur", "/alamat-yang-tidak-ada"];
 
 // Layar konsol di toko yang baru dipakai skenario 1, beserta teks yang pasti ada di isinya. Layar yang galat tetap dijawab
 // dengan status 200, jadi yang diperiksa isinya.
@@ -231,6 +231,7 @@ if (first.location !== "/demo") {
   check("semua produk, pelanggan, dan pesanan tampil", missing.length === 0, missing.join(", "));
 
   const pages = await Promise.all(OTHER_PAGES.map(async (path) => ({ path, page: await (await get(path, first.cookie)).text() })));
+  check("kuitansi yang salah alamat dijawab sebuah halaman", pages.some(({ page }) => page.includes("Kuitansi ini tidak ditemukan")));
   const withInlineScript = [{ path: "/demo", page: first.page }, ...pages].filter(({ page }) => hasInlineScript(page));
   check(`${pages.length + 1} halaman lain juga tidak memakai skrip sisipan`, withInlineScript.length === 0, withInlineScript.map(({ path }) => path).join(", "));
 

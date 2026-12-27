@@ -7,6 +7,6 @@ import { fileResponse } from "@/lib/http";
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
   const link = readReceiptToken((await params).token);
   const file = link && (await readTenant(link.tenantId, (tx) => readFile(tx, link.fileId)));
-  if (file?.kind !== "receipt") return new Response("Kuitansi ini tidak ditemukan. Mungkin alamatnya terpotong. Coba buka lagi dari pesan tokonya.", { status: 404 });
+  if (file?.kind !== "receipt") return new Response(null, { status: 303, headers: { Location: "/kuitansi" } }); // Rute ini hanya bisa mengirim berkas, bukan halaman.
   return fileResponse(file, "inline");
 }

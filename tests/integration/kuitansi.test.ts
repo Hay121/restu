@@ -43,8 +43,7 @@ describe("membuka kuitansi", () => {
     const wrong = [`${path.slice(0, -1)}${path.endsWith("A") ? "B" : "A"}`, "/kuitansi/apa-saja", pathOf(report), pathOf(randomUUID()), pathOf(id, randomUUID())];
     for (const address of wrong) {
       const response = await open(address);
-      expect(response.status, address).toBe(404);
-      expect(await response.text()).toContain("tidak ditemukan");
+      expect([response.status, response.headers.get("location"), await response.text()], address).toEqual([303, "/kuitansi", ""]);
     }
   });
 });

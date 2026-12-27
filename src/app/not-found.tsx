@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MessagePage } from "@/ui/message-page";
+
+export const metadata: Metadata = { title: "Halaman ini tidak ada" };
 
 export default function NotFound() {
   return (

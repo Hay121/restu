@@ -1,17 +1,17 @@
-import { Restu } from "@/ui/art/restu";
+import type { Metadata } from "next";
 import { ConsoleLink } from "@/ui/console/link";
-import { EmptyState, Page } from "@/ui/console/page";
+import { Message } from "@/ui/message-page";
 
-const Puzzled = ({ className }: { className: string }) => <Restu mood="puzzled" className={className} />;
+export const metadata: Metadata = { title: "Tidak ada di tokomu" };
 
 export default function ConsoleNotFound() {
   return (
-    <Page title="Tidak ada di tokomu">
-      <EmptyState text="Alamatnya mungkin salah ketik, atau isinya milik toko demo yang sudah terhapus." scene={Puzzled}>
-        <ConsoleLink href="/beranda" className="tombol px-8">
+    <main id="isi" tabIndex={-1} className="@container w-full px-4 pb-14 outline-none sm:px-5 lg:px-9">
+      <Message title="Tidak ada di tokomu" text="Alamatnya mungkin salah ketik, atau isinya milik toko demo yang sudah terhapus.">
+        <ConsoleLink href="/beranda" className="tombol w-full text-lg sm:w-auto sm:px-9">
           Ke Beranda
         </ConsoleLink>
-      </EmptyState>
-    </Page>
+      </Message>
+    </main>
   );
 }
