@@ -274,6 +274,14 @@ describe("kartu yang sudah diputuskan", () => {
     expect(shown).not.toMatch(/DIRESTUI|DITOLAK/);
   });
 
+  it("yang tidak jadi dikerjakan menyebut sebabnya, bukan total yang tidak pernah berlaku", () => {
+    const outcome = { isDone: false, text: "Keadaannya sudah berubah sejak kartu ini dibuat, jadi tidak dikerjakan." };
+    const shown = show([decided({ outcome })]);
+    expect(shown).toContain(outcome.text);
+    expect(shown).not.toMatch(/Total|Rp362\.000/);
+    expect(show([decided({})])).toContain("Rp362.000");
+  });
+
   it("yang lama tersimpan di bawahnya, tanpa cap", () => {
     const shown = show([decided({}), decided({ id: "a0", status: "rejected", card: { ...pending.card, title: "Beri diskon 25% untuk pesanan KTH-1015" } })]);
     expect(shown).toContain("Diputuskan sebelumnya");

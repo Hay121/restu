@@ -81,6 +81,20 @@ describe("yang diucapkan Restu di meja", () => {
     expect(say({ approvals: [approved], runs: [run({ id: "r2", events: [] }), run(over)] }, { freshId: "a1" }).text).not.toMatch(/Terima kasih|Beres/);
   });
 
+  it("tidak berterima kasih atau mengaku beres bila yang disetujui tidak jadi dikerjakan", () => {
+    const undone = { ...approved, outcome: { isDone: false, text: "Keadaannya sudah berubah sejak kartu ini dibuat, jadi tidak dikerjakan." } };
+    const sorry = { mood: "puzzled", text: "Maaf, yang itu tidak jadi kukerjakan. Sebabnya kutulis di kartunya." };
+    expect(say({ approvals: [undone], runs: [run()] }, { freshId: "a1" })).toEqual(sorry);
+    expect(say({ approvals: [undone], runs: [run(over)] }, { freshId: "a1" })).toEqual(sorry);
+  });
+
+  it.each(["failed", "cancelled"] as const)("mengaku berhenti bila pekerjaannya %s sesudah diputuskan", (status) => {
+    const stopped = run({ ...mission, ...over, status });
+    const sorry = { mood: "puzzled", text: "Maaf, aku berhenti sebelum selesai." };
+    expect(say({ approvals: [approved], runs: [stopped] }, { freshId: "a1" })).toEqual(sorry);
+    expect(say({ approvals: [{ ...approved, status: "rejected", outcome: null }], runs: [stopped] }, { freshId: "a1" })).toEqual(sorry);
+  });
+
   it("usulan batas baru dijawab walau tidak punya run", () => {
     const proposal = { ...approved, customerId: null, customerName: null, isProposal: true };
     expect(say({ approvals: [proposal] }, { freshId: "a1" }).text).toBe("Terima kasih. Batas barunya langsung kupakai.");

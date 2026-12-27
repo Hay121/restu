@@ -4,7 +4,8 @@ import type { Mood } from "@/ui/art/restu";
 import type { CardApproval } from "./card-frame";
 import { eventsAfter } from "./results";
 
-type News = Pick<StageView, "activity"> & { run: StageView["runs"][number] | undefined };
+type Run = StageView["runs"][number];
+type News = Pick<StageView, "activity"> & { run: Run | undefined };
 type Moment = { stage: StageView; news: News; customerName: string; isLoading: boolean; freshId: string | null };
 export type Speech = { mood: Mood; text: string };
 
@@ -32,7 +33,7 @@ export function speechOf({ stage, news: { activity, run }, customerName, isLoadi
   // Terima kasihnya berhenti begitu ada pekerjaan baru sesudah keputusan itu. Usulan batas baru tidak punya run.
   const fresh = approvals.find(({ id }) => id === freshId);
   const isRecent = fresh && (fresh.isProposal ? activity !== "working" : eventsAfter(fresh, stage.runs.slice(0, 1)) !== undefined);
-  if (isRecent) return replyTo(fresh, stage.runs[0]?.status === "completed");
+  if (isRecent) return replyTo(fresh, stage.runs[0]?.status);
   if (activity === "working") return { mood: "calm", text: run?.trigger === "owner_mission" ? "Siap, perintahmu sedang kukerjakan." : `Sebentar, kuurus dulu ${name}.` };
   if (!conversation) return { mood: "calm", text: `Begitu ${name} menulis, langsung kujawab.` };
   if (conversation.isBlocked) return { mood: "calm", text: `Pesan ${name} tidak kubalas, karena kamu blokir.` };
@@ -49,11 +50,13 @@ function requestOf({ customerName, isQuestion, isProposal, card: { form } }: Car
   return `boleh kukerjakan ini untuk ${name ?? "misimu"}?`;
 }
 
-function replyTo({ customerName, isQuestion, isProposal, status }: CardApproval, isFinished: boolean): Speech {
+function replyTo({ customerName, isQuestion, isProposal, status, outcome }: CardApproval, runStatus: Run["status"] | undefined): Speech {
   const name = customerName && calledAs(customerName);
   const isRejected = status === "rejected";
   if (isProposal) return isRejected ? { mood: "calm", text: "Baik, batasnya tetap seperti sekarang." } : { mood: "happy", text: "Terima kasih. Batas barunya langsung kupakai." };
-  if (isFinished) return { mood: "happy", text: `Beres, ${name ? `urusan ${name}` : "misimu"} sudah kuselesaikan.` };
+  if (outcome?.isDone === false) return { mood: "puzzled", text: "Maaf, yang itu tidak jadi kukerjakan. Sebabnya kutulis di kartunya." };
+  if (runStatus === "failed" || runStatus === "cancelled") return { mood: "puzzled", text: "Maaf, aku berhenti sebelum selesai." };
+  if (runStatus === "completed") return { mood: "happy", text: `Beres, ${name ? `urusan ${name}` : "misimu"} sudah kuselesaikan.` };
   if (isRejected) {
     if (isQuestion) return { mood: "calm", text: "Baik, kulanjutkan tanpa jawabanmu." };
     return { mood: "calm", text: name ? `Baik, kucarikan pilihan lain untuk ${name}.` : "Baik, misinya kulanjutkan tanpa itu." };

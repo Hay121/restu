@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { Unbroken } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
 
@@ -54,8 +55,14 @@ export const Verdict = ({ isLarge = false, ...approval }: Decided & { isLarge?: 
   <div className={isLarge ? "" : "text-sm text-tinta-2"}>
     {approval.change && <p className="mt-1">{approval.isQuestion ? `Jawabanmu: ${approval.change}` : `Kamu mengubahnya jadi ${approval.change}.`}</p>}
     {approval.note && <p className="mt-1">Alasanmu: {approval.note}</p>}
-    <p className={`mt-1 ${isLarge ? "text-lg leading-snug font-bold" : ""}`}>
-      <Unbroken text={approval.outcome?.text ?? nextOf(approval)} />
-    </p>
+    {approval.outcome?.isDone === false ? (
+      <p className={`mt-2 flex items-start gap-2 rounded-s bg-tunggu-lembut px-3 py-2 font-bold text-tinta ${isLarge ? "text-base leading-snug" : ""}`}>
+        <TriangleAlert size={20} strokeWidth={2} className="shrink-0" aria-hidden /> <span>{approval.outcome.text}</span>
+      </p>
+    ) : (
+      <p className={`mt-1 ${isLarge ? "text-lg leading-snug font-bold" : ""}`}>
+        <Unbroken text={approval.outcome?.text ?? nextOf(approval)} />
+      </p>
+    )}
   </div>
 );

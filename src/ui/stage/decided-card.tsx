@@ -65,9 +65,9 @@ export function DecidedCard({ approval, ownerName, isFresh, results = [], isLoos
   );
 }
 
-// Total pesanannya sesudah diskon yang disetujui, yang bisa lain dari yang diminta.
-function totalOf({ card: { form }, status, change }: CardApproval) {
-  if (form?.field !== "percent" || !["approved", "edited_approved"].includes(status)) return null;
+// Total pesanannya sesudah diskon yang disetujui, yang bisa lain dari yang diminta. Tidak ada bila diskonnya tidak jadi dipasang.
+function totalOf({ card: { form }, status, change, outcome }: CardApproval) {
+  if (form?.field !== "percent" || !["approved", "edited_approved"].includes(status) || outcome?.isDone === false) return null;
   return discountImpact(form, change ? parseInt(change, 10) : form.value)[0];
 }
 
