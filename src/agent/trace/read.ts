@@ -22,7 +22,7 @@ const reply = z.object({ text: z.string() });
 // Catatan pertama di Jejak: yang membuat agen mulai bekerja.
 const OPENING: Record<Run["triggerType"], string> = {
   customer_message: "Pesan pelanggan masuk",
-  owner_mission: "Perintah pemilik masuk",
+  owner_mission: "Perintahmu masuk",
   payment_event: "Kabar pembayaran masuk",
   shipment_event: "Kabar pengiriman masuk",
   schedule: "Jadwalnya tiba",

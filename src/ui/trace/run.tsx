@@ -6,7 +6,7 @@ import { CONTROL } from "@/ui/control";
 export const RUN_STATUS: Record<Trace["status"], string> = {
   queued: "Menunggu giliran",
   running: "Berjalan",
-  waiting_approval: "Menunggu restu",
+  waiting_approval: "Menunggu restumu",
   completed: "Selesai",
   failed: "Gagal",
   cancelled: "Dihentikan",

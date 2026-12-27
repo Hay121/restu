@@ -70,7 +70,7 @@ const question: ApprovalView = {
   },
   reason: "Pelanggan ingin kado.",
   ruleId: "TANYA-PEMILIK",
-  policyReason: "Hanya pemilik yang bisa menjawabnya.",
+  policyReason: "Hanya kamu yang bisa menjawabnya.",
 };
 const order: StageView["orders"][number] = {
   code: "KTH-1015",

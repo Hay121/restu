@@ -23,7 +23,7 @@ export function MissionSheet({ mission, cards, decisions, now, ownerName, custom
           {goal}
         </h2>
         <p className="mt-1.5 text-sm text-tinta-2">
-          Dikirim {formatMoment(createdAt, now)}. {endingOf(mission)}
+          Perintahmu, {formatMoment(createdAt, now)}. {endingOf(mission)}
         </p>
       </div>
       <div className={`min-w-0 ${hasPlan ? "@3xl:col-start-2 @3xl:row-span-2" : ""}`}>

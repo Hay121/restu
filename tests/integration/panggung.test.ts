@@ -165,7 +165,7 @@ it("Jejak menampilkan keputusan yang terakhir dipakai, bukan yang dibuat sebelum
   const decided = { type: "policy", callId: "p1", toolName: "search_products" } as const;
   await inStore(async (tx) => {
     await appendStep(tx, run, { ...decided, payload: { kind: "ALLOW", ruleId: "BAWAAN", mandateVersion: 1 } });
-    await appendStep(tx, run, { ...decided, payload: { kind: "DENY", ruleId: "STATUS-JEDA", reason: "Agen sedang dijeda pemilik.", mandateVersion: 1 } });
+    await appendStep(tx, run, { ...decided, payload: { kind: "DENY", ruleId: "STATUS-JEDA", reason: "Restu sedang dijeda.", mandateVersion: 1 } });
   });
   const [trace] = (await stageOf(sari)).view.runs;
   expect(trace?.events.at(-1)).toMatchObject({ kind: "tool", decision: { ruleId: "STATUS-JEDA" } });

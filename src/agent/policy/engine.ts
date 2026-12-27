@@ -22,9 +22,9 @@ const AUTOMATIC: Record<Mandate["autonomy_level"], ToolRisk[] | "semua"> = {
 };
 
 const OUT_OF_SCOPE: Record<RunScope, string> = {
-  customer: "Saat melayani pelanggan, Restu tidak boleh memakai alat ini.",
-  event: "Saat mengurus satu pesanan, Restu tidak boleh memakai alat ini.",
-  mission: "Saat mengerjakan perintah pemilik, Restu tidak boleh memakai alat ini.",
+  customer: "Saat melayani pelanggan, Restu tidak boleh melakukan ini.",
+  event: "Saat mengurus satu pesanan, Restu tidak boleh melakukan ini.",
+  mission: "Saat mengerjakan misi, Restu tidak boleh melakukan ini.",
 };
 
 export const isInScope = ({ scopes }: Pick<ToolTraits, "scopes">, scope: RunScope) => scopes.includes(scope);
@@ -37,10 +37,10 @@ export function decide(tool: ToolTraits, situation: Situation, toolRule: () => D
   if (decision.kind === "DENY") return decision;
 
   if (situation.agentPaused) {
-    return { kind: "DENY", ruleId: "STATUS-JEDA", reason: "Agen sedang dijeda pemilik." };
+    return { kind: "DENY", ruleId: "STATUS-JEDA", reason: "Restu sedang dijeda." };
   }
   if (situation.conversationStatus !== "agent") {
-    return { kind: "DENY", ruleId: "STATUS-AMBIL-ALIH", reason: "Percakapan ini sedang ditangani pemilik." };
+    return { kind: "DENY", ruleId: "STATUS-AMBIL-ALIH", reason: "Percakapan ini sedang diambil alih, jadi Restu tidak ikut mengurusnya." };
   }
 
   const standing = standingRule(tool, situation.mandate);
@@ -57,9 +57,9 @@ export function decide(tool: ToolTraits, situation: Situation, toolRule: () => D
 // null berarti aturan toolnya yang menentukan.
 export function standingRule({ name, risk }: Omit<ToolTraits, "scopes">, { autonomy_level: level, actions }: Pick<Mandate, "autonomy_level" | "actions">): Decision | null {
   const choice = actions[name as keyof typeof actions];
-  if (choice === "deny") return { kind: "DENY", ruleId: "MND-AKSI", reason: "Pemilik tidak mengizinkan Restu melakukan ini." };
+  if (choice === "deny") return { kind: "DENY", ruleId: "MND-AKSI", reason: "Di Batas Kuasa, aksi ini dilarang." };
   if (choice === "ask") return { kind: "REQUIRE_APPROVAL", ruleId: "MND-AKSI", reason: "Di Batas Kuasa, aksi ini selalu minta restu." };
   const automatic = AUTOMATIC[level];
   if (automatic === "semua" || automatic.includes(risk)) return null;
-  return { kind: "REQUIRE_APPROVAL", ruleId: `OTONOMI-${level.toUpperCase()}`, reason: `Pada tingkat ${level}, aksi ini selalu perlu restu.` };
+  return { kind: "REQUIRE_APPROVAL", ruleId: `OTONOMI-${level.toUpperCase()}`, reason: `Di tingkat ${level.charAt(0).toUpperCase()}${level.slice(1)}, aksi ini selalu perlu restu.` };
 }

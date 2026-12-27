@@ -299,7 +299,7 @@ describe("mengembalikan uang yang dulu masuk ke rekening pemilik", () => {
     await shipIt(false);
     await askForMoney();
     const [card] = await readApprovals();
-    expect(card).toMatchObject({ status: "pending", toolName: "issue_refund", ruleId: "MND-RFND", policyReason: expect.stringContaining("rekening pemilik") });
+    expect(card).toMatchObject({ status: "pending", toolName: "issue_refund", ruleId: "MND-RFND", policyReason: expect.stringContaining("rekeningmu") });
     expect(card?.card).toMatchObject({ title: "Kembalikan Rp141.000 untuk pesanan KTH-1014", button: "Catat refund" });
     expect(card?.card.impact).toContainEqual({ label: "Cara mengirimnya", after: "Kamu transfer sendiri dari rekeningmu. Restu hanya mencatatnya" });
   });

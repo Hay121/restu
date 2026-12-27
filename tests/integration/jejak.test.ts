@@ -33,7 +33,7 @@ it("menyebut pemicunya, dan catatan pembukanya mengikuti pemicu itu", async () =
   const { conversationId } = await say("Halo");
   const chat = await saveRun({ triggerType: "customer_message", scope: "customer", conversationId });
   const [fromOwner, fromCustomer] = await inStore((tx) => Promise.all([readTrace(tx, mission, []), readTrace(tx, chat, [])]));
-  expect(fromOwner).toMatchObject({ trigger: "owner_mission", events: [{ kind: "note", text: "Perintah pemilik masuk" }] });
+  expect(fromOwner).toMatchObject({ trigger: "owner_mission", events: [{ kind: "note", text: "Perintahmu masuk" }] });
   expect(fromCustomer).toMatchObject({ trigger: "customer_message", events: [{ kind: "note", text: "Pesan pelanggan masuk" }] });
 });
 

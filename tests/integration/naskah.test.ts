@@ -307,7 +307,7 @@ describe("skenario 2 dengan persen lain", () => {
     await decide({ kind: "approve", value: 5 });
     await work(run, demoScript);
     expect(await statusOf(await askFor("10%"))).toBe("waiting_approval");
-    expect((await readApprovals())[0]).toMatchObject({ args: { percent: 10 }, policyReason: "Pemilik menetapkan diskon 5% untuk isi pesanan ini." });
+    expect((await readApprovals())[0]).toMatchObject({ args: { percent: 10 }, policyReason: "Untuk isi pesanan ini, kamu sudah menetapkan diskon 5%." });
   });
 
   // Dulu pesannya menyebut "harga normal" dengan total yang masih dipotong 15%.

@@ -41,11 +41,11 @@ export function discountRule(
   const { auto_max_pct: automatic, hard_max_pct: highest } = mandate.discount;
   if (percent > highest) return { kind: "DENY", ruleId: "INV-02", reason: `Diskon ${percent}% dilarang: paling tinggi ${highest}%.` };
   if (refusedPct !== null && percent >= refusedPct) {
-    const reason = `Pemilik sudah menolak diskon ${refusedPct}% untuk isi pesanan ini. Tawarkan pilihan lain.`;
+    const reason = `Diskon ${refusedPct}% untuk isi pesanan ini sudah ditolak. Tawarkan pilihan lain.`;
     return { kind: "DENY", ruleId: "MND-DISC", reason };
   }
   if (approvedPct !== null && percent > approvedPct) {
-    return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Pemilik menetapkan diskon ${approvedPct}% untuk isi pesanan ini.` };
+    return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Untuk isi pesanan ini, kamu sudah menetapkan diskon ${approvedPct}%.` };
   }
   if (percent <= automatic) return { kind: "ALLOW", ruleId: "MND-DISC" };
   return { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: `Di atas batas diskon otomatis ${automatic}%.`, over: { limit: "discount", value: percent } };
@@ -67,11 +67,11 @@ export function refundRule(refund: Refund, mandate: Mandate): Decision {
     return { kind: "DENY", ruleId: "INV-03", reason };
   }
   if (refund.refusals > 0) {
-    return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Pemilik pernah menolak refund pesanan ini." };
+    return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Kamu pernah menolak refund pesanan ini." };
   }
   // Perintah pemilik bisa salah dipahami model. Kartunya yang memastikan jumlah dan pesanannya.
   if (refund.isMission) return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Refund lewat misi selalu perlu restu." };
-  if (refund.isManual) return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Uangnya masuk ke rekening pemilik, jadi hanya pemilik yang bisa mengirimnya kembali." };
+  if (refund.isManual) return { kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Uangnya masuk ke rekeningmu, jadi hanya kamu yang bisa mengirimnya kembali." };
   const limit = mandate.refund.auto_max_idr;
   if (refund.amountIdr <= limit) return { kind: "ALLOW", ruleId: "MND-RFND" };
   const reason = limit > 0 ? `Di atas batas refund otomatis ${formatRupiah(limit)}.` : "Setiap refund perlu restu.";
@@ -82,7 +82,7 @@ export function refundRule(refund: Refund, mandate: Mandate): Decision {
 // berapa pun nilainya dan di tingkat mana pun.
 export const manualPaymentRule = ({ code, isPaidAtProvider }: { code: string; isPaidAtProvider: boolean }): Decision =>
   isPaidAtProvider
-    ? { kind: "DENY", ruleId: "MND-PAY", reason: `Penyedia pembayaran sudah menerima uang ${code}, jadi pemilik tidak perlu ditanya. Panggil check_payment_status supaya pesanannya tercatat lunas.` }
+    ? { kind: "DENY", ruleId: "MND-PAY", reason: `Penyedia pembayaran sudah menerima uang ${code}, jadi tidak perlu dicocokkan lagi. Panggil check_payment_status supaya pesanannya tercatat lunas.` }
     : { kind: "REQUIRE_APPROVAL", ruleId: "MND-PAY", reason: "Penyedianya belum mencatat uang masuk, dan gambar bisa dipalsukan. Cocokkan dulu dengan mutasi rekening toko." };
 
 // Membatalkan pesanan yang sudah dibayar berarti mengeluarkan uang. Jalannya hanya satu, yaitu refund, supaya batas dan
@@ -109,7 +109,7 @@ export function followUpRule({ code, topic, waitingUntil, times }: { code: strin
   const refuse = (reason: string): Decision => ({ kind: "DENY", ruleId: "MND-JADWAL", reason });
   if (!topic) return refuse(`Tidak ada yang bisa ditindaklanjuti dari ${code}: pesanannya tidak sedang menunggu pembayaran atau kiriman.`);
   if (waitingUntil) return refuse(`Tindak lanjut ${code} sudah dijadwalkan ${formatWib(waitingUntil)}.`);
-  if (times >= MAX_FOLLOW_UPS) return refuse(`${code} sudah dijadwalkan ${MAX_FOLLOW_UPS} kali. Selanjutnya pemilik yang memutuskan.`);
+  if (times >= MAX_FOLLOW_UPS) return refuse(`${code} sudah dijadwalkan ${MAX_FOLLOW_UPS} kali, jadi tidak dijadwalkan lagi.`);
   return { kind: "ALLOW", ruleId: "MND-JADWAL" };
 }
 
@@ -148,7 +148,7 @@ export function stockRule(changes: { name: string; before: number; after: number
 }
 
 // Pertanyaan selalu sampai ke pemilik di tingkat mana pun, karena yang dicari memang jawabannya.
-export const questionRule = (): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "TANYA-PEMILIK", reason: "Hanya pemilik yang bisa menjawabnya." });
+export const questionRule = (): Decision => ({ kind: "REQUIRE_APPROVAL", ruleId: "TANYA-PEMILIK", reason: "Hanya kamu yang bisa menjawabnya." });
 
 // recipientsToday: yang sudah dikirimi hari ini ditambah yang diminta sekarang. Sekringnya diperiksa di sini, karena mesin
 // kebijakan hanya memeriksa sekring untuk aksi yang berjalan otomatis.

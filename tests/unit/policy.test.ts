@@ -196,7 +196,7 @@ describe("MND-RFND", () => {
   it("uang yang masuk ke rekening pemilik tidak pernah kembali otomatis", () => {
     const refund = { amountIdr: 1_000, paidIdr: 148_000, refusals: 0, isMission: false, isManual: true };
     const decision = refundRule(refund, upTo(1_000_000));
-    expect(decision).toMatchObject({ kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: expect.stringContaining("rekening pemilik") });
+    expect(decision).toMatchObject({ kind: "REQUIRE_APPROVAL", ruleId: "MND-RFND", reason: "Uangnya masuk ke rekeningmu, jadi hanya kamu yang bisa mengirimnya kembali." });
     expect(decision).not.toHaveProperty("over");
     expect(refundRule({ ...refund, amountIdr: 148_001 }, upTo(1_000_000))).toMatchObject({ kind: "DENY", ruleId: "INV-03" });
   });

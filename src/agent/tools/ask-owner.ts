@@ -12,7 +12,7 @@ type Input = z.infer<typeof asked> & { answer?: string };
 
 export const askOwner = defineTool({
   name: "ask_owner",
-  label: "Tanya pemilik",
+  label: "Tanya kamu",
   description:
     "Menanyakan satu hal yang hanya diketahui pemilik toko, misalnya permintaan khusus. Jawabannya kamu terima sebagai hasil tool ini. " +
     "Bukan untuk diskon, refund, atau tagihan: panggil tool-nya langsung, karena sistem sudah meminta restunya. " +

@@ -165,7 +165,7 @@ const Calm = ({ isPaused }: { isPaused: boolean }) => (
       Belum ada yang perlu kamu putuskan. <br />
       {isPaused ? "Restu sedang dijeda." : "Restu sedang berjaga."}
     </p>
-    <p className="mt-1.5 max-w-sm font-semibold">Diskon besar, pengembalian dana, dan hal lain di luar batasmu ditanyakan di sini dulu.</p>
+    <p className="mt-1.5 max-w-sm font-semibold">Diskon besar, refund, dan hal lain di luar batasmu ditanyakan di sini dulu.</p>
   </div>
 );
 

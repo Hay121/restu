@@ -3,6 +3,7 @@ import type { ToolEvent } from "@/agent/trace/read";
 import { CONTROL } from "@/ui/control";
 import { TypingDots } from "@/ui/typing-dots";
 import { Unbroken } from "@/ui/unbroken";
+import { forOwner } from "./for-owner";
 import { ControlBadge, type Look } from "./look";
 import { Technical } from "./technical";
 import { iconOf } from "./tool-icon";
@@ -10,15 +11,15 @@ import { iconOf } from "./tool-icon";
 type Approval = NonNullable<ToolEvent["approval"]>;
 
 function verdictOf({ status, isQuestion, time, change, note }: Approval): string | null {
-  if (isQuestion && status === "approved") return `Jawaban pemilik pukul ${time}: ${change}`;
-  if (isQuestion && status === "rejected") return `Dilewati pemilik pukul ${time}.`;
+  if (isQuestion && status === "approved") return `Kamu menjawab pukul ${time}: ${change}`;
+  if (isQuestion && status === "rejected") return `Kamu lewati pukul ${time}.`;
   switch (status) {
     case "approved":
-      return `Disetujui pemilik pukul ${time}.`;
+      return `Kamu setujui pukul ${time}.`;
     case "edited_approved":
-      return `Disetujui pemilik pukul ${time}, diubah jadi ${change}.`;
+      return `Kamu setujui pukul ${time}, diubah jadi ${change}.`;
     case "rejected":
-      return `Ditolak pemilik pukul ${time}${note ? `: ${note}` : "."}`;
+      return `Kamu tolak pukul ${time}${note ? `: ${note}` : "."}`;
     case "expired":
       return `Tidak dijawab sampai pukul ${time}.`;
     default:
@@ -44,11 +45,11 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
   const { name, label, sentence, unsent, reason, decision, approval, state, problem, source, isSimulated } = step;
   const isWaiting = approval?.status === "pending";
   const isOpen = state === "running" && !isRunOver && (isWaiting || !approval);
-  const limit = decision && decision.kind !== "ALLOW" ? decision.reason : null;
+  const limit = decision && decision.kind !== "ALLOW" ? forOwner(decision.reason) : null;
   const verdict = approval && verdictOf(approval);
   const isApproved = approval?.status === "approved" || approval?.status === "edited_approved";
   // Isian yang salah dijelaskan untuk model, bukan untuk pemilik. Rinciannya tetap ada di tampilan teknis.
-  const failure = problem?.code === "INVALID_ARGS" ? "isiannya salah dan dikembalikan ke AI untuk diperbaiki." : problem?.message;
+  const failure = problem?.code === "INVALID_ARGS" ? "isiannya salah dan dikembalikan ke AI untuk diperbaiki." : problem && forOwner(problem.message);
   return (
     <li className={`border-l-[5px] ${look ? CONTROL[look.control].rail : isOpen ? CONTROL.auto.rail : "border-garis-kuat"} ${isFirst ? "not-first:mt-2.5" : ""}`}>
       {look && isFirst && (
@@ -74,7 +75,7 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
           {failure && (!limit || (isApproved && decision?.kind !== "DENY")) && <p className="mt-1 font-semibold">Tidak berhasil: {failure}</p>}
           {isOpen && (
             <p className="mt-1 flex items-center gap-2 text-tinta-2">
-              {isWaiting ? "Restu berhenti di sini, menunggu pemilik." : "Langkah ini sedang berjalan"}
+              {isWaiting ? `Restu berhenti di sini, menunggu ${approval.isQuestion ? "jawabanmu" : "keputusanmu"}.` : "Langkah ini sedang berjalan"}
               {!isWaiting && <TypingDots />}
             </p>
           )}

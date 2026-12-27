@@ -13,7 +13,7 @@ type Props = { chat: ChatRow; card: Asking | undefined; isFirst: boolean; isPaus
 // Seluruhnya bisa disentuh, dan tautannya memakai kata kerja di tombolnya.
 export function WaitingChat({ chat, card, isFirst, isPaused, now }: Props) {
   const { id, customerName, isTakenOver, unanswered, openTask, latest } = chat;
-  const { label, icon: Icon, fill } = chatLook({ ...chat, isPaused });
+  const { label, icon: Icon, fill } = chatLook({ ...chat, isPaused, isQuestion: card?.isQuestion });
   const detail = card ? (card.minutesLeft > 0 ? `sisa ${card.minutesLeft} menit` : "waktunya habis") : openTask && openTaskNote(openTask, isTakenOver);
   return (
     <li className="group relative flex items-start gap-3">

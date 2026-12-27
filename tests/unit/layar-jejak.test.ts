@@ -36,7 +36,7 @@ describe("daftar Jejak", () => {
     const first = (approvals: RunRow["approvals"]) => textOf(list({ status: "waiting_approval", finishedAt: null, approvals }));
     expect(first([decided, waiting])).toMatch(/14\.00\. Perlu restu Direstui/);
     expect(first([{ ...decided, status: "rejected" }, waiting])).toMatch(/14\.00\. Perlu restu Ditolak/);
-    expect(first([decided]), "kartunya baru saja diputuskan").toMatch(/14\.00\. Menunggu restu\. Direstui/);
+    expect(first([decided]), "kartunya baru saja diputuskan").toMatch(/14\.00\. Menunggu restumu\. Direstui/);
   });
 
   it("menandai restu dan larangan dengan warna kendalinya, dan yang gagal dengan sebabnya", () => {

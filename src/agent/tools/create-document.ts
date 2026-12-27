@@ -30,7 +30,7 @@ export const createDocument = defineTool({
   async load(tx, { kind, order_code: code, from_date: from, to_date: to }, ctx): Promise<Facts> {
     if (kind === "sales_report") {
       // Run peristiwa juga punya tool ini, padahal hanya boleh menyentuh satu pesanan (INV-06).
-      if (ctx.serving) throw new BusinessError("OWNER_ONLY", "Rekap penjualan hanya dibuat atas perintah pemilik.");
+      if (ctx.serving) throw new BusinessError("OWNER_ONLY", "Rekap penjualan hanya dibuat lewat misi.");
       return { kind, sales: await readSales(tx, dayRange(from, to, ctx.now)) };
     }
     if (!code) throw new BusinessError("NO_ORDER_CODE", "Isi order_code dengan kode pesanan yang mau dibuatkan kuitansi.");

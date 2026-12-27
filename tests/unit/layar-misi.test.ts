@@ -31,7 +31,7 @@ describe("misi yang dibuka", () => {
 
   it("yang berjalan menyebut perintahnya, langkah terakhir, dan kemajuan rencananya", () => {
     const text = textOf(sheet());
-    expect(text).toMatch(/Tagih semua pesanan .* Dikirim 14\.00\. Berjalan\. .*Sedang dikerjakan Mengecek pembayaran KTH-1011/);
+    expect(text).toMatch(/Tagih semua pesanan .* Perintahmu, 14\.00\. Berjalan\. .*Sedang dikerjakan Mengecek pembayaran KTH-1011/);
     expect(text).toMatch(/Rencana 1 dari 3 langkah selesai Cari yang belum dibayar Cek pembayarannya Kirim pengingat/);
     expect(sheet()).toContain('href="/jejak/m1"');
   });
@@ -50,7 +50,7 @@ describe("misi yang dibuka", () => {
 
   it("yang menunggu restu menampilkan kartunya, tanpa jalan ke halaman ini sendiri", () => {
     const html = sheet({ status: "waiting_approval", lastStep: null }, [pending]);
-    expect(textOf(html)).toMatch(/Menunggu restu\. .*Kirim pengingat ke 2 pelanggan .*Kirim 2 pengingat/);
+    expect(textOf(html)).toMatch(/Menunggu restumu\. .*Kirim pengingat ke 2 pelanggan .*Kirim 2 pengingat/);
     expect(html).not.toMatch(/Buka misinya|Sedang dikerjakan/);
   });
 

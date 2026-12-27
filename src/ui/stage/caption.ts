@@ -1,5 +1,6 @@
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep } from "@/domain/demo/scenarios";
+import { forOwner } from "@/ui/trace/for-owner";
 import { pausedNote } from "./sentences";
 
 type Run = StageView["runs"][number];
@@ -78,7 +79,7 @@ export function refusedIn(calls: ToolEvent[]): ToolEvent | undefined {
 export const isHandedOver = (calls: ToolEvent[]) => calls.some(({ name, state }) => name === "handover_to_human" && state === "done");
 
 function describeStep({ name, sentence, decision, approval, isSimulated, state, problem }: ToolEvent): string {
-  const reason = decision && decision.kind !== "ALLOW" ? decision.reason : "";
+  const reason = decision && decision.kind !== "ALLOW" ? forOwner(decision.reason) : "";
   if (state === "failed" && (approval ? isApproved(approval) : decision?.kind !== "DENY")) return describeFailure(sentence, problem?.code);
   if (state === "running" && !decision && !approval && NEEDS_DECISION.includes(name)) return `${sentence}: aturannya diperiksa dulu.`;
   if (approval) return describeApproval(approval, sentence, reason);

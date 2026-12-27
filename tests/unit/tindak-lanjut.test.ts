@@ -37,7 +37,7 @@ describe("aturan MND-JADWAL", () => {
   it("boleh sampai jadwal ketiga", () => {
     expect(rule()).toEqual({ kind: "ALLOW", ruleId: "MND-JADWAL" });
     expect(rule({ times: 2 })).toMatchObject({ kind: "ALLOW" });
-    expect(rule({ times: 3 })).toEqual({ kind: "DENY", ruleId: "MND-JADWAL", reason: "KTH-1014 sudah dijadwalkan 3 kali. Selanjutnya pemilik yang memutuskan." });
+    expect(rule({ times: 3 })).toEqual({ kind: "DENY", ruleId: "MND-JADWAL", reason: "KTH-1014 sudah dijadwalkan 3 kali, jadi tidak dijadwalkan lagi." });
   });
 
   it("satu tiap kali, dan hanya bila ada yang ditunggu", () => {

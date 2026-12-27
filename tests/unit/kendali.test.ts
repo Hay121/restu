@@ -159,17 +159,17 @@ describe("kabar run terakhir", () => {
   it("yang kartunya ditarik karena dijeda tidak disebut sudah diberi tahu, yang waktunya habis disebut", () => {
     const withCard = (status: "cancelled" | "expired", error: string) =>
       showDesk({ runs: [run({ status: "cancelled", error, events: [toolEvent({ approval: { status } as ToolEvent["approval"] })] })], chat: [message("system")] });
-    expect(withCard("cancelled", "toko dijeda pemilik")).toContain("Restu berhenti karena toko dijeda pemilik.");
-    expect(withCard("cancelled", "toko dijeda pemilik")).not.toContain("diberi tahu");
-    expect(withCard("expired", "waktu restu habis")).toContain("waktu restu habis. Pelanggan sudah diberi tahu.");
+    expect(withCard("cancelled", "dijeda")).toContain("Restu berhenti karena dijeda.");
+    expect(withCard("cancelled", "dijeda")).not.toContain("diberi tahu");
+    expect(withCard("expired", "waktunya habis sebelum diputuskan")).toContain("sebelum diputuskan. Pelanggan sudah diberi tahu.");
   });
 
   // Pesan otomatisnya "Pembayaran sudah kami terima", dari saat kartunya dibuat. Penundaannya tidak dikabarkan.
   it("yang kartu kurirnya habis waktu tidak disebut sudah diberi tahu", () => {
     const events = [toolEvent({ approval: { status: "expired" } as ToolEvent["approval"] })];
-    const stuckRun = run({ trigger: "payment_event", status: "cancelled", error: "waktu restu habis", events });
+    const stuckRun = run({ trigger: "payment_event", status: "cancelled", error: "waktunya habis sebelum diputuskan", events });
     const shown = showDesk({ activity: "stuck", stuckRun, chat: [message("system")] });
-    expect(shown).toContain("Restu berhenti karena waktu restu habis.");
+    expect(shown).toContain("Restu berhenti karena waktunya habis sebelum diputuskan.");
     expect(shown).not.toContain("diberi tahu");
   });
 

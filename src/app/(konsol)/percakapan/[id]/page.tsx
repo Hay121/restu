@@ -40,7 +40,7 @@ export default async function ChatPage({ params }: PageProps<"/percakapan/[id]">
     <Page
       title={customerName}
       lead={<ChatHead customerId={customerId} customerName={customerName} />}
-      action={<ChatState {...chat} isPaused={agent.isPaused} isOnDesk />}
+      action={<ChatState {...chat} isPaused={agent.isPaused} isQuestion={cards.some(({ status, isQuestion }) => status === "pending" && isQuestion)} isOnDesk />}
     >
       <div className="mt-3 grid grid-cols-1 gap-x-8 @2xl:grid-cols-[minmax(0,1fr)_21rem] @2xl:grid-rows-[auto_1fr]">
         <div className="grid min-w-0 content-start gap-5 has-[>div:not(:empty)]:mb-6 *:mt-0! @2xl:col-start-2">

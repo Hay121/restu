@@ -12,7 +12,7 @@ export type HandoverResult = { reason: string };
 
 export const handoverToHuman = defineTool({
   name: "handover_to_human",
-  label: "Serahkan ke pemilik",
+  label: "Serahkan ke kamu",
   description:
     "Menyerahkan percakapan ini ke pemilik toko. Pakai bila pelanggan ingin berbicara dengan orang, keluhannya berat, permintaannya di luar urusan toko, " +
     "atau kamu ragu dua kali berturut-turut. Sistem yang mengabari pelanggan, dan sesudah ini kamu berhenti membalas di percakapan ini.",
@@ -47,5 +47,5 @@ export const handoverToHuman = defineTool({
     await reopenMessages(tx, runId, ctx.unsettledSince);
     return { reason: input.reason };
   },
-  describe: () => "Menyerahkan percakapan ini ke pemilik",
+  describe: () => "Menyerahkan percakapan ini ke kamu",
 });

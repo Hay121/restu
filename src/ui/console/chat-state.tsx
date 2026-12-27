@@ -14,15 +14,18 @@ const LOOK: Record<ChatRow["activity"], Look> = {
   idle: { label: "Ditangani Restu", icon: Bot, tone: "text-agen", fill: "bg-kertas text-agen" },
   working: { label: "Restu sedang bekerja", icon: null, tone: "text-agen", fill: "bg-kertas text-agen" },
   stopping: manual("Restu sedang berhenti", Hand),
-  waiting: { label: "Menunggu restu", icon: Hourglass, tone: "text-tunggu", fill: "bg-tunggu-isi text-tinta" },
+  waiting: { label: "Menunggu restumu", icon: Hourglass, tone: "text-tunggu", fill: "bg-tunggu-isi text-tinta" },
   stuck: { label: "Belum selesai", icon: CircleX, tone: "text-tinta", fill: "bg-kertas text-tinta" },
 };
+const ASKED: Look = { ...LOOK.waiting, label: "Menunggu jawabanmu" };
 
-type Chat = Pick<ChatRow, "isTakenOver" | "isBlocked" | "activity" | "unanswered"> & { isPaused: boolean };
+// isQuestion: kartu yang ditunggunya sebuah pertanyaan, jadi yang ditunggu jawaban, bukan restu.
+type Chat = Pick<ChatRow, "isTakenOver" | "isBlocked" | "activity" | "unanswered"> & { isPaused: boolean; isQuestion?: boolean };
 
 // Siapa yang sedang memegang percakapannya (PRD §7.5 S4), dengan warna kendali yang sama seperti di layar lain.
-export function chatLook({ isTakenOver, isBlocked, activity, unanswered, isPaused }: Chat): Look {
+export function chatLook({ isTakenOver, isBlocked, activity, unanswered, isPaused, isQuestion }: Chat): Look {
   if (activity !== "stopping" && isTakenOver) return unanswered.length > 0 ? AWAITED : HELD;
+  if (activity === "waiting" && isQuestion) return ASKED;
   if (activity !== "idle") return LOOK[activity];
   return isBlocked ? BLOCKED : isPaused ? PAUSED : LOOK.idle;
 }

@@ -72,7 +72,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     if (decision.kind === "REQUIRE_APPROVAL" && !approval) {
       if (!card) throw new Error(`Tool ${tool.name} belum punya Kartu Restu.`);
       const newCard = card({ input, facts, ctx });
-      if (wasRejected(state, call, newCard)) return fail("REJECTED_BY_OWNER", "Pemilik sudah menolak permintaan yang sama. Jangan diminta lagi.");
+      if (wasRejected(state, call, newCard)) return fail("REJECTED_BY_OWNER", "Permintaan yang sama sudah ditolak. Jangan diminta lagi.");
       return await requestApproval(lock, state, { call, decision, card: newCard });
     }
     // Dicatat sebelum dikerjakan. Bila proses mati saat memanggil layanan luar, Jejak tetap menunjukkan niatnya.
@@ -85,7 +85,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
     if (decision.kind === "DENY") return fail(approval ? "STALE" : "POLICY_DENIED", decision.reason);
     // Dampaknya dihitung lagi dari permintaan aslinya, karena itu yang tertulis di kartu.
     if (approval && canonical(card?.({ input: asked.data, facts, ctx }).impact) !== canonical(approval.card.impact)) {
-      return fail("STALE", "Keadaannya berubah sejak pemilik membaca kartunya, jadi tidak dikerjakan. Periksa lagi, lalu panggil ulang bila masih perlu.");
+      return fail("STALE", "Keadaannya berubah sejak kartunya dibaca, jadi tidak dikerjakan. Periksa lagi, lalu panggil ulang bila masih perlu.");
     }
 
     const external = callOut ? await callOut({ input, facts, ctx }) : null;
@@ -104,7 +104,7 @@ async function handleCall(lock: RunLock, state: RunState, call: ToolCall): Promi
       const { code, message, retryable } = PROVIDER_PROBLEM[error.kind];
       return fail(code, error.aftermath ? `${message} ${error.aftermath}` : message, retryable);
     }
-    return fail("TOOL_ERROR", "Ada gangguan saat menjalankan tool ini. Boleh dicoba sekali lagi.", true);
+    return fail("TOOL_ERROR", "Ada gangguan saat mengerjakan langkah ini. Boleh dicoba sekali lagi.", true);
   }
 }
 
@@ -126,7 +126,7 @@ function refusalOf(approval: Approval): { code: string; message: string } | null
   }
   const isApproved = approval.status === "approved" || approval.status === "edited_approved";
   if (isApproved && isSealed(approval)) return null;
-  return { code: "NOT_APPROVED", message: "Aksi ini belum disetujui pemilik atau isi kartunya berubah, jadi tidak dikerjakan." };
+  return { code: "NOT_APPROVED", message: "Aksi ini belum disetujui, atau isi kartunya berubah, jadi tidak dikerjakan." };
 }
 
 // Model menulis semua aksi di satu giliran sebelum membaca hasil satu pun. Begitu satu di antaranya gagal atau harus
@@ -136,7 +136,7 @@ function whyOutdated({ steps, approvals }: RunState, call: ToolCall): string | n
   const turn = modelSteps(steps).at(-1)?.payload.toolCalls ?? [];
   const earlier = turn.slice(0, turn.findIndex(({ id }) => id === call.id)).filter(isWrite);
   if (earlier.some(({ id }) => approvals.some(({ callId }) => callId === id))) {
-    return "Tidak dikerjakan karena ditulis sebelum pemilik memutuskan langkah sebelumnya. Baca dulu keputusannya, lalu panggil lagi bila masih perlu.";
+    return "Tidak dikerjakan karena ditulis sebelum langkah sebelumnya diputuskan. Baca dulu keputusannya, lalu panggil lagi bila masih perlu.";
   }
   if (earlier.some((other) => resultOf(steps, other)?.payload.ok === false)) {
     return "Tidak dikerjakan karena langkah sebelumnya di giliran ini tidak berhasil. Periksa hasilnya dulu.";

@@ -70,27 +70,29 @@ describe("keputusan pemilik di Jejak", () => {
     const shown = showRuns([{ ...run, status: "waiting_approval", finishedAt: null, events }]);
     expect(shown).toContain("Perlu restu");
     expect(shown).toContain(limit);
-    expect(shown).toContain("menunggu pemilik");
+    expect(shown).toContain("menunggu keputusanmu");
     expect(shown).not.toContain("sedang berjalan");
   });
 
   it("yang disetujui menyebut jam dan ubahannya", () => {
-    expect(showCard({ status: "approved" })).toMatch(/Direstui .*Disetujui pemilik pukul 14\.02\./);
-    expect(showCard({ status: "edited_approved", change: "15%" })).toContain("Disetujui pemilik pukul 14.02, diubah jadi 15%.");
+    expect(showCard({ status: "approved" })).toMatch(/Direstui .*Kamu setujui pukul 14\.02\./);
+    expect(showCard({ status: "edited_approved", change: "15%" })).toContain("Kamu setujui pukul 14.02, diubah jadi 15%.");
   });
 
   it("yang ditolak menyebut alasan pemilik, bukan kalimat untuk AI", () => {
     const problem = failure("REJECTED_BY_OWNER", "Pemilik menolak aksi ini. Jangan diulang.");
     const shown = showCard({ status: "rejected", note: "Harganya sudah pas" }, { state: "failed", problem });
-    expect(shown).toMatch(/Ditolak .*Ditolak pemilik pukul 14\.02: Harganya sudah pas/);
+    expect(shown).toMatch(/Ditolak .*Kamu tolak pukul 14\.02: Harganya sudah pas/);
     expect(shown).not.toContain("Jangan diulang");
   });
 
   it("pertanyaan disebut dijawab atau dilewati, bukan disetujui atau ditolak", () => {
-    expect(showCard({ isQuestion: true, status: "pending" }, { state: "running" })).toContain("Perlu jawaban");
-    expect(showCard({ isQuestion: true, status: "approved", change: "Boleh, pakai pita" })).toMatch(/Dijawab .*Jawaban pemilik pukul 14\.02: Boleh, pakai pita/);
+    expect(showCard({ isQuestion: true, status: "pending" }, { state: "running" })).toMatch(/Perlu jawaban/);
+    const asking = [{ ...event, decision, state: "running" as const, durationMs: null, approval: { ...approval, isQuestion: true } }];
+    expect(showRuns([{ ...run, status: "waiting_approval", finishedAt: null, events: asking }])).toContain("menunggu jawabanmu");
+    expect(showCard({ isQuestion: true, status: "approved", change: "Boleh, pakai pita" })).toMatch(/Dijawab .*Kamu menjawab pukul 14\.02: Boleh, pakai pita/);
     const skipped = showCard({ isQuestion: true, status: "rejected" }, { state: "failed", problem: failure("REJECTED_BY_OWNER", "Pemilik tidak menjawab.") });
-    expect(skipped).toMatch(/Dilewati .*Dilewati pemilik pukul 14\.02\./);
+    expect(skipped).toMatch(/Dilewati .*Kamu lewati pukul 14\.02\./);
     expect(skipped).not.toMatch(/Ditolak|Direstui/);
   });
 
@@ -173,7 +175,7 @@ it("kabar di meja pemilik membedakan yang selesai otomatis dari yang selesai den
 });
 
 it("run yang dihentikan menyebut sebabnya", () => {
-  expect(showDesk({ status: "cancelled", error: "waktu restu habis" })).toContain("Restu berhenti karena waktu restu habis.");
+  expect(showDesk({ status: "cancelled", error: "waktunya habis sebelum diputuskan" })).toContain("Restu berhenti karena waktunya habis sebelum diputuskan.");
 });
 
 describe("susunan langkahnya", () => {

@@ -77,7 +77,7 @@ export const confirmPaymentManually = defineTool({
       note: paidNote(serving === null),
     };
   },
-  describe: ({ order_code: code }, output) => (output ? `${code} ditandai lunas atas konfirmasi pemilik` : `Menandai ${code} lunas`),
+  describe: ({ order_code: code }, output) => (output ? `${code} ditandai lunas atas konfirmasimu` : `Menandai ${code} lunas`),
 });
 
 // Yang terbaca AI di gambarnya, supaya pemilik tahu apa yang harus dicari di mutasinya.

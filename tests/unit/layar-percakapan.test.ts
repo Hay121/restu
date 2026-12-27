@@ -26,7 +26,7 @@ describe("daftar percakapan", () => {
     ["tenang", {}, false, "Ditangani Restu"],
     ["sedang dikerjakan", { activity: "working" }, false, "Restu sedang bekerja"],
     ["sedang dihentikan", { activity: "stopping" }, true, "Restu sedang berhenti"],
-    ["menunggu restu", { activity: "waiting", needsYou: true }, false, "Menunggu restu"],
+    ["menunggu restu", { activity: "waiting", needsYou: true }, false, "Menunggu restumu"],
     ["diambil alih", { isTakenOver: true }, false, "Kamu yang melayani"],
     ["berhenti sebelum selesai", { activity: "stuck", needsYou: true }, false, "Belum selesai"],
     ["agen dijeda", {}, true, "Restu dijeda"],
@@ -49,7 +49,8 @@ describe("daftar percakapan", () => {
   it("yang menunggu pemilik ada di tumpukannya sendiri, di atas yang ditangani Restu", () => {
     const yoga = { ...row, id: "c2", customerName: "Yoga Pratama" };
     const waiting: ChatRow = { ...row, needsYou: true, activity: "waiting", unanswered: ["Halo?", "Boleh diskon?"] };
-    expect(inbox([waiting, yoga], [card])).toMatch(/Menunggu kamu Dimas Aryo 14\.01 2 pesan belum dijawab Boleh diskon\? Menunggu restu sisa 22 menit Putuskan Dimas Aryo Ditangani Restu Yoga Pratama/);
+    expect(inbox([waiting, yoga], [card])).toMatch(/Menunggu kamu Dimas Aryo 14\.01 2 pesan belum dijawab Boleh diskon\? Menunggu restumu sisa 22 menit Putuskan Dimas Aryo Ditangani Restu Yoga Pratama/);
+    expect(inbox([waiting], [{ ...card, isQuestion: true }])).toMatch(/Menunggu jawabanmu sisa 22 menit Jawab Dimas Aryo/);
     expect(inbox([yoga])).toMatch(/Tidak ada yang menunggumu\..*Ditangani Restu Yoga Pratama/);
     expect(inbox([{ ...row, isTakenOver: true }, yoga])).toMatch(/Kamu yang melayani Dimas Aryo .*Ditangani Restu Yoga Pratama/);
   });
