@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ToolEvent } from "@/agent/trace/read";
 import type { OpenedTrace, RunRow } from "@/agent/trace/runs";
+import { isUnaided, RUN_GROUPS } from "@/ui/console/run-groups";
 import { RunList } from "@/ui/console/run-list";
 import { TraceView } from "@/ui/console/trace-view";
+import { jsonLines } from "@/ui/trace/print-json";
+import { RunFacts } from "@/ui/trace/run";
+import { RunSteps } from "@/ui/trace/steps";
 import { markupOf, textOf } from "./stage-view";
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
@@ -29,6 +33,31 @@ describe("daftar Jejak", () => {
   });
 });
 
+describe("saringan Jejak", () => {
+  const approved = { ...row, approvals: [{ status: "approved" as const, isQuestion: false }] };
+  const keysOf = (run: RunRow) => RUN_GROUPS.filter(({ holds }) => holds(run)).map(({ key }) => key);
+
+  it("mengelompokkan menurut siapa yang ikut menentukan hasilnya", () => {
+    expect(keysOf(row)).toEqual([]);
+    expect(keysOf({ ...row, status: "waiting_approval", finishedAt: null, approvals: [{ status: "pending", isQuestion: false }] })).toEqual(["menunggu"]);
+    expect(keysOf({ ...approved, isDenied: true })).toEqual(["diputuskan", "larangan"]);
+    expect(keysOf({ ...row, status: "cancelled", approvals: [{ status: "expired", isQuestion: false }] })).toEqual(["terhenti"]);
+  });
+
+  it("yang disebut tidak menyita waktu pemilik hanya yang selesai tanpa kartu dan tanpa larangan", () => {
+    expect(isUnaided(row)).toBe(true);
+    for (const run of [approved, { ...row, isDenied: true }, { ...row, status: "failed" as const }, { ...row, status: "running" as const, finishedAt: null }]) expect(isUnaided(run)).toBe(false);
+  });
+});
+
+it("JSON di tampilan teknis tetap sah, dan satu barang cukup satu baris", () => {
+  const value = { items: [{ sku: "KTH-HLM-200", qty: 5 }, { sku: "KTH-GAR-250", qty: 1 }], note: null, tags: [], pair: [1, 2], address: "Jl. \"Merpati\" No. 7" };
+  const lines = jsonLines(value).map(({ text }) => text);
+  expect(JSON.parse(lines.join("\n"))).toEqual(value);
+  expect(lines).toContain('{ "sku": "KTH-HLM-200", "qty": 5 },');
+  expect(jsonLines("teks")).toEqual([{ depth: 0, text: '"teks"' }]);
+});
+
 describe("satu Jejak", () => {
   const event: ToolEvent = {
     kind: "tool", id: "p1", at: "2026-12-25T07:00:01.000Z", name: "check_shipping_rates", label: "Cek ongkir", source: "kurir", isSimulated: true, sentence: "Ongkir ke 12810", unsent: null,
@@ -40,11 +69,19 @@ describe("satu Jejak", () => {
   };
   const view = (change: Partial<OpenedTrace> = {}) => textOf(markupOf(TraceView, { trace: { ...trace, ...change } }));
 
-  it("menyebut fakta run, rencananya, lalu tiap langkah dengan alasan dan aturannya", () => {
+  it("menyebut fakta run, rencananya, lalu tiap langkah dengan kendali dan alasannya", () => {
     const shown = view();
-    for (const text of ["Pemicu Pesan pelanggan", "Waktu 25 Des 2026, 14.00 WIB, selama 4,0 detik", "Token 1.200", "Batas Kuasa versi 3", "Rencana", "Tampilan teknis"]) expect(shown).toContain(text);
-    expect(shown).toMatch(/Cek ongkir Otomatis Ongkir ke 12810 Pelanggan minta total\./);
+    for (const text of ["Pemicu Pesan pelanggan", "Waktu 25 Des 2026, 14.00 WIB, selama 4,0 detik", "Rencana", "Tampilan teknis"]) expect(shown).toContain(text);
+    expect(shown).toMatch(/Otomatis Cek ongkir Ongkir ke 12810 Pelanggan minta total\./);
     expect(shown).not.toContain("postal_code"); // Rincian teknis baru tampil sesudah sakelarnya dinyalakan.
+  });
+
+  it("istilah mesin baru tampil di tampilan teknis, lengkap dengan isian dan aturannya", () => {
+    const technical = [RunFacts, RunSteps].map((part) => textOf(markupOf(part, { ...trace, isTechnical: true }))).join(" ");
+    for (const text of ["Model uji", "Token 1.200", "Batas Kuasa versi 3", "check_shipping_rates", "Aturan BACA", "Durasi 120 ms", "postal_code&quot;: &quot;12810"]) {
+      expect(view()).not.toContain(text);
+      expect(technical).toContain(text);
+    }
   });
 
   it("run yang tidak menyusun rencana tidak menampilkan rencana kosong", () => {

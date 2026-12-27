@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { openTrace } from "@/agent/trace/runs";
-import { TextLink } from "@/ui/console/link";
+import { ConsoleLink } from "@/ui/console/link";
 import { Page } from "@/ui/console/page";
 import { TraceView } from "@/ui/console/trace-view";
 import { NoStore } from "@/ui/no-store";
+import { titleOf } from "@/ui/trace/run";
 import { isId, readPage } from "../../open-console";
 
 export const metadata: Metadata = { title: "Rincian Jejak" };
@@ -17,15 +18,17 @@ export default async function TracePage({ params }: PageProps<"/jejak/[id]">) {
   const trace = opened.content;
   if (!trace) notFound();
   return (
-    <Page title={trace.goal} back={{ href: "/jejak", label: "Jejak" }}>
-      <p className="flex flex-wrap gap-x-6">
-        {trace.status === "waiting_approval" && <TextLink href="/restu">Putuskan restunya</TextLink>}
-        {trace.conversationId ? (
-          <TextLink href={`/percakapan/${trace.conversationId}`}>{`Buka percakapan ${trace.customerName}`}</TextLink>
-        ) : (
-          <TextLink href="/misi">Buka Misi</TextLink>
-        )}
-      </p>
+    <Page
+      title={titleOf(trace)}
+      back={{ href: "/jejak", label: "Jejak" }}
+      action={
+        trace.status === "waiting_approval" && (
+          <ConsoleLink href="/restu" className="tombol">
+            Putuskan restunya
+          </ConsoleLink>
+        )
+      }
+    >
       <TraceView trace={trace} />
     </Page>
   );

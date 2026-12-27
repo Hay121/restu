@@ -1,30 +1,53 @@
+import { AlarmClock, ListChecks, Truck, Wallet, type LucideIcon } from "lucide-react";
 import type { RunRow } from "@/agent/trace/runs";
 import { formatMoment, formatSpan } from "@/lib/time";
+import { Avatar } from "@/ui/avatar";
 import { ControlBadge, lookOf, type Look } from "@/ui/trace/look";
-import { RUN_STATUS, TRIGGER } from "@/ui/trace/run";
-import { ConsoleLink } from "./link";
+import { RUN_STATUS, RunStatus, TRIGGER, titleOf } from "@/ui/trace/run";
+import { Row, Rows } from "./rows";
 
 // Satu baris per pekerjaan agen. Lencananya hanya untuk yang melewati pemilik atau dihentikan aturan; yang tanpa lencana
 // dikerjakan Restu sendiri.
 export const RunList = ({ runs, now }: { runs: RunRow[]; now: Date }) => (
-  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-kertas">
+  <Rows label="Pekerjaan Restu" className="mt-5">
     {runs.map((run) => (
-      <li key={run.id}>
-        <ConsoleLink href={`/jejak/${run.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
-          <span className="min-w-0 grow basis-72">
-            <span className="block font-semibold underline-offset-4 group-hover:underline">{run.goal}</span>
-            <span className="text-sm text-tinta-2">
-              {TRIGGER[run.trigger]}, {formatMoment(run.startedAt, now)}. <span className={run.status === "failed" ? "font-semibold text-tinta" : ""}>{endingOf(run)}</span>
-            </span>
-          </span>
-          {looksOf(run).map((look) => (
-            <ControlBadge key={look.label} {...look} />
-          ))}
-        </ConsoleLink>
-      </li>
+      <Row
+        key={run.id}
+        href={`/jejak/${run.id}`}
+        lead={<Lead {...run} />}
+        title={titleOf(run)}
+        detail={`${TRIGGER[run.trigger]}, ${formatMoment(run.startedAt, now)}.`}
+        trail={<Outcome {...run} />}
+      />
     ))}
-  </ul>
+  </Rows>
 );
+
+// Keadaannya sekarang, lalu siapa yang ikut menentukan. Di tempat yang lebar keduanya punya kolom sendiri, supaya mudah
+// dibandingkan.
+function Outcome(run: RunRow) {
+  const marks = looksOf(run).map((look) => <ControlBadge key={look.label} {...look} />);
+  const state = run.status === "completed" ? endingOf(run) : run.status === "waiting_approval" ? marks.shift() : <RunStatus status={run.status} text={endingOf(run)} />;
+  return (
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm @4xl:grid @4xl:w-88 @4xl:grid-cols-[11.5rem_minmax(0,1fr)] @6xl:w-128 @6xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <span>{state}</span> <span className="flex flex-wrap gap-x-4 gap-y-1 empty:hidden">{marks}</span>
+    </span>
+  );
+}
+
+const EVENT_ICON: Partial<Record<RunRow["trigger"], LucideIcon>> = { owner_mission: ListChecks, payment_event: Wallet, shipment_event: Truck, schedule: AlarmClock };
+
+// Wajah pelanggan yang dijawab, atau gambar kejadian yang memulainya. Tujuannya ditulis kode, jadi namanya pasti sesudah
+// "Menjawab pesan" (src/agent/runtime/triggers.ts).
+function Lead({ trigger, goal }: RunRow) {
+  const Icon = EVENT_ICON[trigger];
+  if (!Icon) return <Avatar name={goal.replace("Menjawab pesan ", "")} />;
+  return (
+    <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-arsip">
+      <Icon size={21} strokeWidth={2} />
+    </span>
+  );
+}
 
 // Akhir run dalam satu kalimat, misalnya "Selesai dalam 4,0 detik."
 export function endingOf({ status, error, startedAt, finishedAt }: Pick<RunRow, "status" | "error" | "startedAt" | "finishedAt">): string {
