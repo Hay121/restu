@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkBreaker, isBlown, type Fuse } from "@/agent/policy/breaker";
+import { checkBreaker, fuseBehind, isBlown, type Fuse } from "@/agent/policy/breaker";
 import { decide, type Situation } from "@/agent/policy/engine";
 import { parseMandate } from "@/agent/policy/mandate";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
@@ -21,6 +21,13 @@ it.each<[Fuse, number, string, string]>([
 ])("%s: %i masih boleh, satu lebih banyak tidak", (fuse, limit, ruleId, reason) => {
   expect(checkBreaker({ fuse, total: limit }, mandate)).toBeNull();
   expect(checkBreaker({ fuse, total: limit + 1 }, mandate)).toEqual({ kind: "DENY", ruleId, reason });
+});
+
+// Yang tersimpan di toko hanya kalimat sebabnya, dengan batas yang berlaku waktu itu. Sesudahnya batasnya bisa sudah diubah.
+it.each(Object.keys(mandate.breaker) as Fuse[])("%s dikenali dari sebab yang tersimpan", (fuse) => {
+  const { reason } = checkBreaker({ fuse, total: 1_234_568 }, { breaker: { ...mandate.breaker, [fuse]: 1_234_567 } })!;
+  expect(fuseBehind(reason)).toBe(fuse);
+  expect(fuseBehind("Pemilik menekan Jeda.")).toBeUndefined();
 });
 
 describe("letaknya di mesin kebijakan", () => {

@@ -126,7 +126,8 @@ export function MandateForm({ initial, ownerName, children }: Props) {
       </div>
 
       <div className="mt-12 grid grid-cols-1 gap-y-12">
-        <Fuses settings={settings} saved={saved} onChange={change} />
+        {/* Pemakaiannya dari halaman yang terbaru, bukan dari simpanan terakhir: ia berjalan terus selama halamannya terbuka. */}
+        <Fuses settings={settings} usage={initial.usage} blown={initial.blown} onChange={change} />
         <LockedRules />
         {/* Yang pertama, catatannya, setinggi kedua bagian di sebelahnya. */}
         <div className="grid grid-cols-1 items-start gap-x-11 gap-y-10 @3xl:grid-cols-2 @3xl:[&>:first-child:not(:last-child)]:row-span-2 [&>:only-child]:col-span-full">

@@ -49,6 +49,13 @@ export function zonesOf(row: ActionRow, settings: OwnerSettings): Zone[] {
   return zones;
 }
 
+// Yang sungguh memegang kendalinya. Refund yang batas otomatisnya Rp0 tetap minta restu, walau sakelarnya Otomatis. Kurir
+// tidak begitu: mistarnya hanya mengukur kenaikan ongkirnya.
+export function holderOf(row: ActionRow, settings: OwnerSettings): Control {
+  const control = controlOf(row, settings);
+  return control === "auto" && isRanged(row.name) && row.name !== "book_courier" ? (zonesOf(row, settings)[0]?.control ?? control) : control;
+}
+
 const PHRASE = { auto: "otomatis", ask: "minta restu", deny: "ditolak" };
 
 // Misalnya "Diskon sampai 10% otomatis. 10–30% minta restu. Di atas 30% ditolak."

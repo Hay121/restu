@@ -11,7 +11,7 @@ import { MandateForm } from "@/ui/mandate/mandate-form";
 import { readBack } from "@/ui/mandate/read-back";
 import { SaveBar } from "@/ui/mandate/save-bar";
 import { TryDiscount } from "@/ui/mandate/try-discount";
-import { controlOf, sentenceOf, zonesOf, type RangedAction } from "@/ui/mandate/zones";
+import { controlOf, holderOf, sentenceOf, zonesOf, type RangedAction } from "@/ui/mandate/zones";
 import { markupOf, textOf } from "./stage-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) })); // Hanya ada di dalam Next.js.
@@ -156,6 +156,7 @@ describe("halamannya", () => {
     version: 2,
     settings: bundled,
     usage: { agent_messages_per_conversation_per_hour: 3, discount_total_per_day_idr: 23_700, refunds_per_day: 0, bulk_recipients_per_day: 2, runs_per_day: 12 },
+    blown: null,
     actions,
     history: [
       { version: 2, time: "25 Des 2026, 01.20 WIB", isByOwner: true, changes: ["Diskon otomatis: 5% jadi 10%"] },
@@ -212,7 +213,16 @@ describe("halamannya", () => {
     expect(bulk.map((tag) => tag.match(/value="(\w+)"/)?.[1])).toEqual(["ask", "deny"]);
     expect(checkedIn(bulk)).toEqual(["ask"]);
     expect(textOf(html)).not.toContain("Di tingkat Mandat, aksi ini selalu minta restu.");
-    expect(textOf(html)).toContain("8 dari 9 aksi bisa otomatis");
+  });
+
+  // Sakelar refundnya Otomatis sejak awal, tetapi batas otomatisnya Rp0.
+  it("aksi yang batas otomatisnya nol tidak dihitung bisa otomatis", () => {
+    expect(textOf(htmlOf())).toContain("7 dari 9 aksi bisa otomatis");
+    expect(textOf(htmlOf({ refund: { auto_max_idr: 10_000 } }))).toContain("8 dari 9 aksi bisa otomatis");
+    const controlAt = (change: Partial<OwnerSettings>, name: Action) => holderOf(rowOf(name), { ...bundled, ...change });
+    expect(controlAt({}, "issue_refund")).toBe("ask");
+    expect(controlAt({ discount: { auto_max_pct: 0, hard_max_pct: 0 } }, "apply_discount")).toBe("deny");
+    expect(controlAt({ shipping: { ...bundled.shipping, cost_tolerance_idr: 0 } }, "book_courier"), "ongkir yang tetap selalu otomatis").toBe("auto");
   });
 
   it("kuitansi dan rekap bisa diminta menunggu restu atau dilarang, beserta akibatnya", () => {
@@ -253,6 +263,16 @@ describe("halamannya", () => {
     const at = (runs_per_day: number) => textOf(htmlOf({ breaker: { ...bundled.breaker, runs_per_day } }));
     expect(at(10)).toContain("Hari ini: 12 kali. Sudah melewati batas ini.");
     expect(at(20)).not.toContain("Sudah melewati batas ini.");
+  });
+
+  // Aksi yang melewatinya tidak jadi dikerjakan, jadi pemakaiannya berhenti tepat di batasnya.
+  it("sekring yang putus ditandai beserta sebabnya, walau pemakaiannya tidak melewati batas", () => {
+    const reason = "Refund otomatis hari ini sudah 5 kali.";
+    const blown = { ...view, usage: { ...view.usage, refunds_per_day: 5 }, blown: { fuse: "refunds_per_day" as const, reason } };
+    const shown = textOf(markupOf(MandateForm, { initial: blown }));
+    expect(shown).toMatch(/Refund otomatis dalam sehari 5 kali Sekring ini putus\. Hari ini: 5 kali/);
+    expect(shown).toContain(`${reason} Restu berhenti sampai kamu menekan Nyalakan lagi.`);
+    expect(textOf(htmlOf())).not.toMatch(/putus|Nyalakan lagi/);
   });
 
   it("tiap sekring punya batas yang bisa digeser dan pemakaiannya", () => {

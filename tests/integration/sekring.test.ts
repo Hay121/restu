@@ -42,6 +42,7 @@ describe("saat sekringnya putus", () => {
     const { customerId } = (await inStore((tx) => tx.select().from(conversations)))[0] ?? { customerId: "" };
     expect((await inStore((tx) => readStage(tx, customerId))).view.agent).toEqual({ isPaused: true, blownBecause: reason, level: "mandat" });
     expect(await auditOf("agent.paused")).toMatchObject([{ actorType: "system", summary: `Sekring putus: ${reason}` }]);
+    expect((await inStore((tx) => readMandate(tx))).blown).toEqual({ fuse: "agent_messages_per_conversation_per_hour", reason });
   });
 
   it("pertanyaan yang belum terjawab kembali ke antrean, dan dikerjakan lagi sesudah pemilik menyalakannya", async () => {

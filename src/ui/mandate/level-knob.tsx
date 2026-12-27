@@ -1,7 +1,7 @@
 import { useState, type MouseEvent, type PointerEvent } from "react";
 import type { MandateView, OwnerSettings } from "@/agent/mandate/view";
 import { LEVEL_NAME } from "./look";
-import { controlOf, type Control } from "./zones";
+import { holderOf, type Control } from "./zones";
 
 type Level = OwnerSettings["autonomy_level"];
 
@@ -48,7 +48,7 @@ export function LevelKnob({ labelledBy, actions, settings, onChange }: Props) {
           </label>
         ))}
         <div aria-hidden onClick={turn} className="relative w-38 cursor-pointer select-none @min-[19.5rem]:col-start-2 @min-[19.5rem]:row-start-2 @min-[19.5rem]:-mt-1 lg:[@media(max-height:50rem)]:w-30">
-          <Knob angle={held ?? current.angle} isHeld={held !== null} lamps={actions.map((row) => controlOf(row, settings))} />
+          <Knob angle={held ?? current.angle} isHeld={held !== null} lamps={actions.map((row) => holderOf(row, settings))} />
           {/* Hanya putarannya yang bisa diseret dan menahan gulungan. Lewat pelat di sekelilingnya halamannya tetap tergulung. */}
           <span
             onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}

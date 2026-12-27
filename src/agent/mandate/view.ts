@@ -1,8 +1,9 @@
 import { desc } from "drizzle-orm";
-import { mandates, mandateVersions } from "../../db/schema.ts";
+import { mandates, mandateVersions, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { countBulkMessages, countMessages, countRefunds, countRuns, sumDiscounts } from "../../domain/store/usage.ts";
 import { formatWib } from "../../lib/time.ts";
+import { fuseBehind } from "../policy/breaker.ts";
 import { standingRule } from "../policy/engine.ts";
 import { ACTIONS, DEFAULT_ACTIONS, LEVELS, ownerSettingsOf, parseMandate, type Action, type OwnerSettings } from "../policy/mandate.ts";
 import { findTool } from "../tools/registry.ts";
@@ -19,6 +20,7 @@ export async function readMandate(tx: Tx, now = new Date()) {
   if (!current) throw new Error("Toko ini belum punya Batas Kuasa.");
   // Satu lebih banyak dari yang tampil, supaya yang paling lama pun punya pembanding.
   const versions = await tx.select().from(mandateVersions).orderBy(desc(mandateVersions.version)).limit(HISTORY_LENGTH + 1);
+  const [store] = await tx.select({ blownBecause: tenants.pausedReason }).from(tenants);
   const settingsOf = (saved: { settings: Record<string, unknown> }) => ownerSettingsOf(parseMandate(saved.settings));
   return {
     version: current.version,
@@ -31,6 +33,7 @@ export async function readMandate(tx: Tx, now = new Date()) {
       bulk_recipients_per_day: await countBulkMessages(tx, now),
       runs_per_day: await countRuns(tx, now),
     },
+    blown: store?.blownBecause ? { fuse: fuseBehind(store.blownBecause), reason: store.blownBecause } : null,
     actions: ACTIONS.map(readAction),
     history: versions.slice(0, HISTORY_LENGTH).map((saved, index) => {
       const previous = versions[index + 1];

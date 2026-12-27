@@ -2,7 +2,7 @@ import type { OwnerSettings } from "@/agent/mandate/view";
 import { Restu, type Mood } from "@/ui/art/restu";
 import { CONTROL } from "@/ui/control";
 import { readBack } from "./read-back";
-import { controlOf, type ActionRow } from "./zones";
+import { holderOf, type ActionRow } from "./zones";
 
 const PARTS = [
   { control: "auto", opening: "Kukerjakan sendiri", conjunction: "dan" },
@@ -23,7 +23,7 @@ export function RestuSays({ actions, settings, saved, ownerName }: Props) {
   const said = readBack(actions, settings);
   const before = readBack(actions, saved);
   const { mood, text } = LEVEL[settings.autonomy_level];
-  const automatic = actions.filter((row) => controlOf(row, settings) === "auto").length;
+  const automatic = actions.filter((row) => holderOf(row, settings) === "auto").length;
   return (
     <div className="@container isolate">
       <p className="pb-26 @min-[15rem]:min-h-25 @min-[15rem]:pr-32 @min-[15rem]:pb-0">

@@ -25,3 +25,8 @@ export function checkBreaker({ fuse, total }: Usage, { breaker }: Pick<Mandate, 
 }
 
 export const isBlown = ({ ruleId }: Decision) => ruleId.startsWith("BRK-");
+
+// Sekring yang putus, dikenali dari kalimat sebab yang tersimpan di toko. Batas di dalamnya bisa sudah diubah pemilik, jadi
+// angkanya tidak ikut dibandingkan.
+export const fuseBehind = (reason: string) => (Object.keys(FUSES) as Fuse[]).find((fuse) => wordsOf(FUSES[fuse].reasonFor(0)) === wordsOf(reason));
+const wordsOf = (text: string) => text.replaceAll(/[\d.]/g, "");
