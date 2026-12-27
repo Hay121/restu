@@ -14,12 +14,12 @@ const card: ConsoleCard["card"] = {
 };
 const pending: ConsoleCard = {
   id: "a1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", card, isQuestion: false, isProposal: false, canSaveNote: true, reason: "Sudah langganan.", ruleId: "MND-DISC",
-  policyReason: "Di atas batas diskon otomatis 10%.", minutesLeft: 28, minutesGiven: 30, newMessages: [], decidedAt: null, change: null, note: null, outcome: null, runId: "r1", conversationId: "c1",
+  policyReason: "Di atas batas diskon otomatis 10%.", minutesLeft: 28, minutesGiven: 30, newMessages: [], decidedAt: null, asked: null, change: null, note: null, outcome: null, runId: "r1", conversationId: "c1",
 };
 const fromMission = { customerId: null, customerName: null, conversationId: null };
 const decision: Decision = {
   id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", title: card.title, isQuestion: false, isProposal: false, decidedAt: "25 Des 2026, 14.02 WIB", time: "14.02", via: "web",
-  change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" }, runId: "r1", conversationId: "c1",
+  asked: null, change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" }, runId: "r1", conversationId: "c1",
 };
 const common = { ownerName: "Rina", customerId: "dimas", children: "Belum ada yang perlu kamu putuskan." };
 const stack = (cards: ConsoleCard[], change: { isAtOrigin?: boolean; history?: Decision[] } = {}) => markupOf(DecisionStack, { cards, ...common, ...change });

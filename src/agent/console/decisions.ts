@@ -2,7 +2,8 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { agentRuns, agentSteps, approvals, conversations, customers } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { formatClock, formatWib } from "../../lib/time.ts";
-import { changeOf, listApprovals, type ApprovalView } from "../approvals/read.ts";
+import { askedOf, changeOf, titleOf } from "../approvals/change.ts";
+import { listApprovals, type ApprovalView } from "../approvals/read.ts";
 import { isQuestion, type Approval } from "../approvals/seal.ts";
 import { describeCall } from "../tools/registry.ts";
 import type { ToolResult } from "../tools/tool.ts";
@@ -50,7 +51,7 @@ export async function listHistory(tx: Tx, tab: HistoryTab) {
     .where(and(inArray(agentSteps.runId, rows.flatMap(({ approval }) => approval.runId ?? [])), eq(agentSteps.type, "tool_result")));
 
   return rows.flatMap(({ approval, runStatus, ...origin }) => {
-    const { id, status, runId, callId, card, decisionNote, decidedAt } = approval;
+    const { id, status, runId, callId, decisionNote, decidedAt } = approval;
     if (status === "pending" || !decidedAt) return [];
     const result = results.find((step) => step.runId === runId && step.callId === callId)?.payload as ToolResult | undefined;
     const isRunOver = runStatus !== null && runStatus !== "queued" && runStatus !== "running" && runStatus !== "waiting_approval";
@@ -59,12 +60,13 @@ export async function listHistory(tx: Tx, tab: HistoryTab) {
       status,
       runId,
       ...origin,
-      title: card.title,
+      title: titleOf(approval),
       isQuestion: isQuestion(approval),
       isProposal: approval.kind === "mandate_change",
       decidedAt: formatWib(decidedAt),
       time: formatClock(decidedAt),
       via: approval.decidedVia,
+      asked: askedOf(approval),
       change: changeOf(approval),
       note: decisionNote,
       outcome: outcomeOf(approval, result, isRunOver),

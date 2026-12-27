@@ -10,7 +10,7 @@ import { calmStage, deskMarkup, markupOf, showDesk, textOf } from "./stage-view"
 
 const approved: ApprovalView = {
   id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, isProposal: false, canSaveNote: true, reason: null, ruleId: "MND-DISC", policyReason: "Di atas batas.",
-  minutesLeft: 0, minutesGiven: 30, newMessages: [], decidedAt: "14.02", change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016" },
+  minutesLeft: 0, minutesGiven: 30, newMessages: [], decidedAt: "14.02", asked: null, change: null, note: null, outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016" },
   card: {
     title: "Beri diskon 20% untuk pesanan KTH-1016", button: "Setujui diskon", risk: "sedang", undo: "Bisa dibatalkan.", impact: [], evidence: [], quote: null,
     form: { field: "percent", value: 20, max: 30, currentPct: 0, subtotalIdr: 425_000, shippingCostIdr: 10_000, costIdr: 263_500 },

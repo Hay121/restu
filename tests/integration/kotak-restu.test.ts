@@ -59,7 +59,7 @@ describe("riwayat keputusan", () => {
   it("menyebut yang diubah pemilik, lalu hasilnya sesudah dikerjakan", async () => {
     const conversation = await askDiscount();
     await decide({ kind: "approve", value: 15 });
-    expect(await decided()).toMatchObject([{ status: "edited_approved", via: "web", change: "15%", customerName: "Dimas Aryo", decidedAt: expect.stringMatching(/ WIB$/), outcome: null }]);
+    expect(await decided()).toMatchObject([{ status: "edited_approved", via: "web", title: "Beri diskon 15% untuk pesanan KTH-1016", asked: "20%", change: "15%", customerName: "Dimas Aryo", decidedAt: expect.stringMatching(/ WIB$/), outcome: null }]);
     await workOn(conversation);
     expect(await decided()).toMatchObject([{ outcome: { isDone: true, text: expect.stringContaining("Diskon 15%") } }]);
   });

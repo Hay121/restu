@@ -1,12 +1,12 @@
 import { and, asc, desc, eq, inArray, ne, type SQL } from "drizzle-orm";
-import { agentRuns, agentSteps, approvals, conversations, customers, type BulkMessage } from "../../db/schema.ts";
+import { agentRuns, agentSteps, approvals, conversations, customers } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { listUnclaimedMessages } from "../../domain/conversations/queue.ts";
 import { env } from "../../lib/env.ts";
-import { formatField } from "../../lib/money.ts";
 import { formatClock } from "../../lib/time.ts";
 import { describeCall, reasonOf } from "../tools/registry.ts";
 import type { ToolResult } from "../tools/tool.ts";
+import { askedOf, changeOf, titleOf } from "./change.ts";
 import { isQuestion, type Approval } from "./seal.ts";
 
 const DECIDED_SHOWN = 5;
@@ -24,7 +24,7 @@ export async function listApprovals(tx: Tx, now = new Date()) {
       id: approval.id,
       status: approval.status,
       ...customer,
-      card: approval.card,
+      card: { ...approval.card, title: titleOf(approval) },
       isQuestion: isQuestion(approval),
       isProposal: approval.kind === "mandate_change",
       canSaveNote: env().FEATURE_TRUST,
@@ -36,21 +36,12 @@ export async function listApprovals(tx: Tx, now = new Date()) {
       minutesGiven: Math.round((approval.expiresAt.getTime() - approval.createdAt.getTime()) / MINUTE_MS),
       newMessages: conversationId && approval.status === "pending" ? (await listUnclaimedMessages(tx, conversationId)).map(({ body }) => body) : [],
       decidedAt: approval.decidedAt && formatClock(approval.decidedAt),
+      asked: askedOf(approval),
       change: changeOf(approval),
       note: approval.decisionNote,
       outcome: outcomeOf(approval, results.get(approval.id), isRunOver),
     })),
   );
-}
-
-// Isian yang diubah pemilik, misalnya "15%", atau jawabannya. null bila disetujui apa adanya.
-export function changeOf({ card: { form }, finalArgs }: Pick<Approval, "card" | "finalArgs">): string | null {
-  if (!form || !finalArgs) return null;
-  if (form.field !== "messages") return formatField(form.field, finalArgs[form.field]);
-  const kept = finalArgs.messages as BulkMessage[];
-  const isRewritten = kept.some(({ order_code: code, text }) => form.value.find((asked) => asked.order_code === code)?.text !== text);
-  const amount = kept.length < form.value.length ? `hanya ${kept.length} dari ${form.value.length} pesan` : `${kept.length} pesan`;
-  return isRewritten ? `${amount}, dengan kalimat yang kamu sunting` : amount;
 }
 
 // Kartu dari misi tidak punya percakapan dan pelanggan. Usulan Naik Kepercayaan juga tidak punya run.

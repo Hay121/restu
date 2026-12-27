@@ -35,6 +35,7 @@ const pending: ApprovalView = {
   minutesGiven: 30,
   newMessages: [],
   decidedAt: null,
+  asked: null,
   change: null,
   note: null,
   outcome: null,
@@ -251,8 +252,8 @@ it("pengumumannya membedakan izin dari pertanyaan", () => {
 describe("kartu yang sudah diputuskan", () => {
   it.each([
     ["disetujui, belum dikerjakan", decided({}), ["DIRESTUI", "Rina, 14.02", "Direstui. Restu melanjutkan."]],
-    ["diubah lalu disetujui", decided({ status: "edited_approved", change: "15%" }), ["DIRESTUI", "Kamu mengubahnya jadi 15%."]],
-    ["refund yang jumlahnya diubah", decided({ card: refund, status: "edited_approved", change: "Rp65.000" }), ["DIRESTUI", "Kamu mengubahnya jadi Rp65.000."]],
+    ["diubah lalu disetujui", decided({ status: "edited_approved", asked: "20%", change: "15%" }), ["DIRESTUI", "Kamu mengubahnya dari 20% jadi 15%."]],
+    ["refund yang jumlahnya diubah", decided({ card: refund, status: "edited_approved", asked: "Rp148.000", change: "Rp65.000" }), ["DIRESTUI", "Kamu mengubahnya dari Rp148.000 jadi Rp65.000."]],
     ["sudah dikerjakan", decided({ outcome: { isDone: true, text: "Diskon 20% untuk KTH-1016. Total jadi Rp362.000" } }), ["DIRESTUI", "Total jadi Rp362.000"]],
     ["pertanyaan dijawab", decided({ ...question, status: "approved", change: "Boleh, pakai pita" }), ["Jawabanmu: Boleh, pakai pita", "Restu melanjutkan dengan jawabanmu."]],
     ["pertanyaan kedaluwarsa", decided({ ...question, status: "expired" }), ["Waktu habis sebelum kamu menjawab."]],

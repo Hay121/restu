@@ -4,7 +4,7 @@ import { approvals, type agentRuns } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { listMadeFiles } from "../../domain/files/files.ts";
 import { formatClock } from "../../lib/time.ts";
-import { changeOf } from "../approvals/read.ts";
+import { changeOf } from "../approvals/change.ts";
 import { isQuestion, type Approval } from "../approvals/seal.ts";
 import type { ToolCall } from "../llm/client.ts";
 import { listSteps, modelSteps, resultOf, type Step } from "../runtime/history.ts";

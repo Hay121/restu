@@ -5,7 +5,7 @@ import { env } from "../../lib/env.ts";
 import { isSameSecret } from "../../lib/http.ts";
 import { formatClock } from "../../lib/time.ts";
 import { reasonOf } from "../tools/registry.ts";
-import { changeOf } from "./read.ts";
+import { changeOf } from "./change.ts";
 import { canonical, isQuestion, type Approval } from "./seal.ts";
 
 export type PressedCard = { tenantId: string; approvalId: string; messagesSeen: number };

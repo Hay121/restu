@@ -3,7 +3,7 @@ import { Unbroken } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
 
 type Status = Exclude<CardApproval["status"], "pending">;
-type Decided = Pick<CardApproval, "status" | "customerId" | "isQuestion" | "isProposal" | "change" | "note" | "outcome">;
+type Decided = Pick<CardApproval, "status" | "customerId" | "isQuestion" | "isProposal" | "change" | "note" | "outcome"> & { asked?: string | null }; // Rekaman Mode Tur dibuat sebelum ada asked.
 
 type Texts = Record<Status, string>;
 const LABEL: Texts = {
@@ -53,7 +53,7 @@ export const isStamped = (approval: Decided) => !approval.isQuestion && ["approv
 // isLarge: di kartu yang baru diputuskan, akibatnya yang perlu terbaca dulu.
 export const Verdict = ({ isLarge = false, ...approval }: Decided & { isLarge?: boolean }) => (
   <div className={isLarge ? "" : "text-sm text-tinta-2"}>
-    {approval.change && <p className="mt-1">{approval.isQuestion ? `Jawabanmu: ${approval.change}` : `Kamu mengubahnya jadi ${approval.change}.`}</p>}
+    {approval.change && <p className="mt-1">{approval.isQuestion ? `Jawabanmu: ${approval.change}` : `Kamu mengubahnya${approval.asked ? ` dari ${approval.asked}` : ""} jadi ${approval.change}.`}</p>}
     {approval.note && <p className="mt-1">Alasanmu: {approval.note}</p>}
     {approval.outcome?.isDone === false ? (
       <p className={`mt-2 flex items-start gap-2 rounded-s bg-tunggu-lembut px-3 py-2 font-bold text-tinta ${isLarge ? "text-base leading-snug" : ""}`}>

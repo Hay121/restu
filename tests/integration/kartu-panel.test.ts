@@ -69,7 +69,7 @@ it("sisa waktunya dihitung server dan tidak pernah negatif", async () => {
 it("keputusan pemilik terlihat di kartu dan di Jejak, dan hasilnya menyusul sesudah dikerjakan", async () => {
   const { resume } = await askForDiscount();
   await decide({ kind: "approve", value: 15 });
-  const decided = { status: "edited_approved", change: "15%", decidedAt: expect.stringMatching(/^\d\d\.\d\d$/) };
+  const decided = { status: "edited_approved", card: { title: "Beri diskon 15% untuk pesanan KTH-1016" }, asked: "20%", change: "15%", decidedAt: expect.stringMatching(/^\d\d\.\d\d$/) };
   expect(await cards()).toMatchObject([{ ...decided, outcome: null }]);
   await resume();
   expect(await cards()).toMatchObject([
