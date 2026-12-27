@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CUSTOMERS } from "@/db/seed/data";
+import { FACES } from "@/ui/art/faces";
 import { Avatar, initialsOf, toneOf } from "@/ui/avatar";
 import { markupOf, textOf } from "./stage-view";
 
@@ -33,8 +34,17 @@ describe("warna pelanggan", () => {
   });
 });
 
-it("hiasan saja: namanya selalu ditulis di sebelahnya, jadi pembaca layar tidak membacakan inisialnya", () => {
-  const html = markupOf(Avatar, { name: "Sari Wulandari" });
-  expect(textOf(html).trim()).toBe("SW");
-  expect(html).toMatch(/^<span aria-hidden="true"/);
+describe("wajah", () => {
+  it("setiap pelanggan toko contoh dan pemiliknya punya wajah sendiri", () => {
+    expect([...FACES.keys()].sort()).toEqual([...NAMES, "Rina"].sort());
+  });
+
+  it("nama lain memakai inisialnya", () => {
+    expect(textOf(markupOf(Avatar, { name: "Budi Santoso" })).trim()).toBe("BS");
+    expect(textOf(markupOf(Avatar, { name: "Sari Wulandari" })).trim()).toBe("");
+  });
+
+  it.each(["Sari Wulandari", "Budi Santoso"])("%s: hiasan saja, karena namanya selalu ditulis di sebelahnya", (name) => {
+    expect(markupOf(Avatar, { name })).toMatch(/^<(svg|span)[^>]* aria-hidden="true"/);
+  });
 });
