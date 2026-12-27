@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { DISCOUNT_SCENARIO, HIJACK_SCENARIO, MISSION_TEMPLATES } from "../../src/domain/demo/scenarios.ts";
+import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO, MISSION_TEMPLATES } from "../../src/domain/demo/scenarios.ts";
 
 // Yang diperiksa keadaan tokonya, bukan kalimat agennya, jadi tes ini berlaku juga di situs dengan AI sungguhan.
 const PANELS = { Pelanggan: /^Ponsel /, Pemilik: "Meja pemilik", Jejak: "Jejak" };
@@ -61,6 +61,8 @@ test("sepuluh langkah panduan juri", async ({ page }) => {
   await test.step("7. Jeda menghentikan agen, lalu pekerjaannya dilanjutkan", async () => {
     await page.goto("/demo");
     await fillStep(page, 9);
+    // Pesanan biasa punya lebih banyak langkah, jadi Jeda pasti ditekan sebelum pelanggannya sempat dibalas.
+    await page.getByRole("textbox", { name: /^Pesan dari/ }).fill(FIRST_SCENARIO.text);
     await send(page);
     const trace = await panel(page, "Jejak");
     await expect(newestStatus(trace, "Berjalan")).toBeVisible();
