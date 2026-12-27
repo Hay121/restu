@@ -25,7 +25,11 @@ export default function HomePage() {
           <h1 className="text-[2.0625rem]/[1.07] font-extrabold tracking-[-0.04em] text-pretty max-[23.5rem]:text-[1.875rem]/[1.07] md:text-4xl/[1.04] xl:text-3xl/[1.04] xl:[@media(min-height:47rem)]:text-[3.25rem]/[1.04]">
             <span className="md:block">Pesanan chat diurus Restu.</span> <span className="md:block">Keputusan penting menunggu capmu.</span>
           </h1>
-          <p className="mt-2 md:text-[1.0625rem] xl:[@media(max-height:47rem)]:in-[main:has(#pembuka)]:hidden">Agen AI yang membalas pelanggan, membuat tagihan, dan memesan kurir untuk toko yang berjualan lewat chat.</p>
+          {/* Di ponsel sependek mungkin, supaya mistar di notanya sudah terlihat tanpa menggulir. */}
+          <p className="mt-2 md:text-[1.0625rem] xl:[@media(max-height:47rem)]:in-[main:has(#pembuka)]:hidden">
+            <span className="md:hidden">Agen AI untuk yang berjualan lewat chat.</span>
+            <span className="max-md:hidden">Agen AI yang membalas pelanggan, membuat tagihan, dan memesan kurir untuk toko yang berjualan lewat chat.</span>
+          </p>
         </div>
         <TryBar />
       </section>
@@ -44,7 +48,8 @@ const TryBar = () => (
   <div id="bilah-coba" className={`${BAR} md:mt-5 md:flex md:items-center md:gap-x-6 xl:mt-0 xl:block`}>
     <StartDemoButton className="w-full whitespace-nowrap max-md:tombol-polos max-md:px-5 md:text-xl" />
     <p className="text-sm max-md:leading-snug max-md:@max-2xs:hidden md:max-w-md xl:mt-2">
-      Tanpa daftar. Kamu mendapat toko demo sendiri, yang nanti terhapus otomatis. <span className="max-md:hidden">Jangan masukkan data pribadi asli.</span>
+      <span className="md:hidden">Tanpa daftar, dapat toko demo sendiri.</span>
+      <span className="max-md:hidden">Tanpa daftar. Kamu mendapat toko demo sendiri, yang nanti terhapus otomatis. Jangan masukkan data pribadi asli.</span>
     </p>
   </div>
 );
@@ -53,7 +58,7 @@ const Extras = ({ video }: { video: ReturnType<typeof readDemoVideo> }) => (
   <div className="mt-12 grid items-start gap-x-10 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
     {video && <DemoVideo {...video} />}
     <div className="text-sm">
-      <p className="md:hidden">Jangan masukkan data pribadi asli.</p>
+      <p className="md:hidden">Toko demomu nanti terhapus otomatis. Jangan masukkan data pribadi asli.</p>
       {process.env.HAS_JUDGE_CODE && (
         <details>
           <summary className="min-h-11 w-fit cursor-pointer content-center font-bold underline decoration-[1.5px] underline-offset-4">Punya Kode Juri?</summary>

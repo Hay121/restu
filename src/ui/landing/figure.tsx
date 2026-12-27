@@ -25,7 +25,7 @@ export function Figure({ play, path, figureRef }: Props) {
       <div className="relative order-1 shrink-0 @6xl:order-2 @6xl:self-center">
         <span aria-hidden className={`absolute inset-x-1 bottom-0 h-[9%] translate-x-1.5 translate-y-1 rounded-[50%] bg-tinta/45 blur-[5px] motion-safe:transition-opacity motion-safe:duration-300 ${isAway ? "opacity-30" : ""}`} />
         <div ref={figureRef} style={path} className={`relative origin-[50%_95.5%] ${isAway && path ? "motion-safe:animate-mengecap" : ""}`}>
-          <Restu mood={moodOf(play)} className="h-33 @6xl:h-71" />
+          <Restu mood={moodOf(play)} className="h-25 @6xl:h-71" />
         </div>
       </div>
       <div className={`order-2 min-w-0 flex-1 basis-40 @6xl:order-1 @6xl:flex-none ${isAway ? "invisible" : ""}`}>

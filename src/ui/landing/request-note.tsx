@@ -56,10 +56,11 @@ export function RequestNote({ play, isReplay, stampRef, onPercent, onDecide, onR
 
       <div className="@container relative bg-kertas px-5 pt-1.5 pb-4 shadow-kertas max-md:px-4">
         <h3 ref={title} tabIndex={-1} className="text-lg leading-snug font-bold">
-          Beri diskon {percent}% untuk pesanan <span className="whitespace-nowrap">{ORDER_CODE}</span>
+          Beri diskon {percent}% untuk <span className="max-md:hidden">pesanan </span>
+          <span className="whitespace-nowrap">{ORDER_CODE}</span>
         </h3>
-        {/* Di laptop yang sangat pendek, marginnya mengalah supaya tombolnya kelihatan. */}
-        <div className="xl:[@media(max-height:43rem)]:[&>p]:hidden">
+        {/* Di ponsel rinciannya mengalah, dan di laptop yang sangat pendek marginnya, supaya mistar dan tombolnya kelihatan. */}
+        <div className="max-md:[&>dl,&>p]:hidden xl:[@media(max-height:43rem)]:[&>p]:hidden">
           <DiscountNote form={FORM} percent={percent}>
             <DiscountTotal form={FORM} percent={percent} />
           </DiscountNote>
@@ -106,7 +107,7 @@ type ControlsProps = Pick<Props, "isReplay" | "onPercent" | "onDecide"> & { perc
 function Controls({ percent, isReplay, onPercent, onDecide }: ControlsProps) {
   return (
     <>
-      <div className={`relative mt-7 ${TIGHT}`}>
+      <div className={`relative mt-7 max-md:mt-4 ${TIGHT}`}>
         <Ruler
           zones={ZONES}
           max={FORM.max}
@@ -124,7 +125,7 @@ function Controls({ percent, isReplay, onPercent, onDecide }: ControlsProps) {
           </p>
         )}
       </div>
-      <div className={`mt-6 flex gap-3 @max-[13rem]:flex-wrap max-md:gap-2.5 ${TIGHT}`}>
+      <div className={`mt-6 flex gap-3 @max-[13rem]:flex-wrap max-md:mt-5 max-md:gap-2.5 ${TIGHT}`}>
         <button type="button" onClick={() => onDecide(true)} className="tombol tombol-setuju min-h-14 grow px-2 text-lg max-md:gap-2 max-md:text-base">
           <Stamp size={22} strokeWidth={2} aria-hidden className="shrink-0" /> Setujui diskon {percent}%
         </button>
