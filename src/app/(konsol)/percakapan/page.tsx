@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { listChats } from "@/agent/console/chats";
+import { listCards } from "@/agent/console/decisions";
+import { QuietChat } from "@/ui/art/scenes";
 import { ChatList } from "@/ui/console/chat-list";
-import { TextLink } from "@/ui/console/link";
+import { ConsoleLink } from "@/ui/console/link";
 import { EmptyState, Page } from "@/ui/console/page";
 import { NoStore } from "@/ui/no-store";
 import { readPage } from "../open-console";
@@ -11,18 +13,18 @@ export const metadata: Metadata = { title: "Percakapan" };
 // Daftar percakapan (PRD §7.5 S4).
 export default async function ChatsPage() {
   const now = new Date();
-  const opened = await readPage((tx) => listChats(tx, now.getTime()));
+  const opened = await readPage(async (tx) => ({ chats: await listChats(tx, now.getTime()), cards: await listCards(tx, now) }));
   if (!opened) return <NoStore />;
-  const { agent, content: chats } = opened;
+  const { agent, content } = opened;
   return (
     <Page title="Percakapan">
-      {chats.length > 0 ? (
-        <div className="max-w-3xl">
-          <ChatList chats={chats} isPaused={agent.isPaused} now={now} />
-        </div>
+      {content.chats.length > 0 ? (
+        <ChatList {...content} isPaused={agent.isPaused} now={now} />
       ) : (
-        <EmptyState text="Belum ada pelanggan yang menulis. Begitu ada, percakapannya muncul di sini, dan kamu bisa mengambil alih kapan saja.">
-          <TextLink href="/demo">Kirim pesan sebagai pelanggan</TextLink>
+        <EmptyState scene={QuietChat} text="Belum ada pelanggan yang menulis. Begitu ada, percakapannya muncul di sini, dan kamu bisa mengambil alih kapan saja.">
+          <ConsoleLink href="/demo" className="tombol">
+            Kirim pesan sebagai pelanggan
+          </ConsoleLink>
         </EmptyState>
       )}
     </Page>
