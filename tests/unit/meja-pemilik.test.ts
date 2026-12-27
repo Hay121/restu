@@ -50,6 +50,24 @@ describe("hasil yang ditulis di kartu sesudah diputuskan", () => {
   });
 });
 
+describe("keputusan yang sudah lewat di meja", () => {
+  const other = { ...approved, id: "a2", customerId: "yoga", customerName: "Yoga Pratama" };
+  const asked = { ...approved, id: "a3", customerId: null, customerName: null, card: { ...approved.card, title: "Kirim 2 pesan ke pelanggan", form: null } };
+  const billing = run({ ...mission, ...over, events: [step({ id: "p5", name: "send_bulk_messages", sentence: "Mengirim 2 pesan", approval: { ...discount.approval!, id: "a3" } })] });
+
+  it("capnya hanya untuk pelanggan yang dibuka, milik pelanggan lain tersimpan di bawah", () => {
+    const shown = showDesk({ approvals: [other] });
+    expect(shown).not.toContain("DIRESTUI");
+    expect(shown).toMatch(/Belum ada yang perlu kamu putuskan\..*Diputuskan sebelumnya .*Direstui: Beri diskon 20%/);
+    expect(showDesk({ approvals: [other, approved], runs: [run(over)] })).toMatch(/DIRESTUI .*Diputuskan sebelumnya/);
+  });
+
+  it("cap untuk misi tampil selama misinya yang terakhir dikerjakan", () => {
+    expect(showDesk({ approvals: [asked], runs: [billing] })).toContain("DIRESTUI");
+    expect(showDesk({ approvals: [asked], runs: [run({ id: "r3", events: [] }), billing] })).not.toContain("DIRESTUI");
+  });
+});
+
 describe("yang diucapkan Restu di meja", () => {
   const say = (change: Partial<StageView>, { freshId = null, isLoading = false }: { freshId?: string | null; isLoading?: boolean } = {}) => {
     const stage = { ...calmStage, ...change };

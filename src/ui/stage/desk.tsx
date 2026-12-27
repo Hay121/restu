@@ -18,7 +18,7 @@ import { OrderCard } from "./order-card";
 import { PendingCard } from "./pending-card";
 import { ReplyCard } from "./reply-card";
 import { RestuSays } from "./restu-says";
-import { resultsOf } from "./results";
+import { eventsAfter, resultsOf } from "./results";
 import { newsworthy, speechOf } from "./speech";
 
 type Props = {
@@ -37,7 +37,6 @@ type Props = {
 export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, mission }: Props) {
   const { customerId, conversation, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
-  const [lastDecided, ...earlier] = approvals.filter(({ status }) => status !== "pending");
   const othersAwaiting = awaitingReply.filter((customer) => customer.customerId !== customerId);
   const missionRun = runs.find(({ trigger, finishedAt }) => trigger === "owner_mission" && !finishedAt);
   // Selama run-nya menunggu, yang tampil kartunya, bukan kabarnya.
@@ -48,8 +47,16 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   // Balasan yang sedang ditulis, menurut percakapannya. Tidak hilang saat pelanggan lain dibuka.
   const [replies, setReplies] = useState<Record<string, string>>({});
 
-  // Kartu yang baru saja diputuskan di layar ini.
+  // Kartu yang baru saja diputuskan di layar ini. Tidak lagi baru begitu pelanggan lain dibuka, jadi capnya tidak menghantam dua kali.
   const [freshId, setFreshId] = useState<string | null>(null);
+  const [openedId, setOpenedId] = useState(customerId);
+  if (openedId !== customerId) {
+    setOpenedId(customerId);
+    setFreshId(null);
+  }
+  const decided = approvals.filter(({ status }) => status !== "pending");
+  const stamped = decided.find((approval) => approval.id === freshId || isAboutOpened(approval, stage));
+  const earlier = decided.filter((approval) => approval !== stamped);
   async function decide(approvalId: string, decision: OwnerDecision) {
     const refusal = await act(`approvals/${approvalId}/decide`, { decision });
     if (refusal === null) setFreshId(approvalId);
@@ -104,11 +111,11 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
           )}
           {othersAwaiting.length > 0 && <AwaitingSlips customers={othersAwaiting} onOpen={onOpenChat} />}
           {missionRun && <MissionOrder {...missionRun} />}
-          {lastDecided && <DecidedCard key={lastDecided.id} approval={lastDecided} ownerName={ownerName} isFresh={lastDecided.id === freshId} results={resultsOf(lastDecided, runs)} />}
+          {stamped && <DecidedCard key={stamped.id} approval={stamped} ownerName={ownerName} isFresh={stamped.id === freshId} results={resultsOf(stamped, runs)} />}
           <div aria-live="polite" className="empty:hidden">
             {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
             {hasNews && run?.status === "failed" && <TourLink />}
-            {!hasNews && !isTakenOver && approvals.length === 0 && (isLoading ? <p className="font-semibold">Membuka data pelanggan…</p> : <Calm isPaused={stage.agent.isPaused} />)}
+            {!hasNews && !isTakenOver && pending.length === 0 && !stamped && (isLoading ? <p className="font-semibold">Membuka data pelanggan…</p> : <Calm isPaused={stage.agent.isPaused} />)}
           </div>
           {earlier.length > 0 && <EarlierDecisions approvals={earlier} />}
         </div>
@@ -133,6 +140,10 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
     </section>
   );
 }
+
+// Cap besarnya untuk yang sedang dibuka: keputusan soal pelanggan ini, atau soal misi yang terakhir dikerjakan.
+const isAboutOpened = (approval: CardApproval, { customerId, runs }: StageView) =>
+  approval.customerId ? approval.customerId === customerId : eventsAfter(approval, runs.slice(0, 1)) !== undefined;
 
 const Calm = ({ isPaused }: { isPaused: boolean }) => (
   <div className="flex flex-col items-center py-3 text-center">
