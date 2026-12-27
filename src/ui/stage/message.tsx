@@ -1,10 +1,11 @@
-import { Bot, Cog, User, type LucideIcon } from "lucide-react";
+import { Bot, Cog, MousePointerClick, User, type LucideIcon } from "lucide-react";
 import type { StageView } from "@/agent/trace/stage";
 import { ChatPicture } from "@/ui/chat-picture";
 import { LinkedText } from "@/ui/linked-text";
 import { TypingDots } from "@/ui/typing-dots";
 import { readBill } from "./bill";
 import { BillNote } from "./bill-note";
+import { LinkButton, readLinks } from "./message-links";
 
 type Message = StageView["chat"][number];
 
@@ -13,6 +14,8 @@ const STORE: Record<Exclude<Message["sender"], "customer">, { name: string; icon
   owner: { name: "Pemilik toko", icon: User, tone: "text-manual" },
   system: { name: "Pesan otomatis", icon: Cog, tone: "text-tinta-2" },
 };
+
+const WORDS = "min-w-0 wrap-anywhere whitespace-pre-line";
 
 // isFirst: pesan pertama dari pengirim itu berturut-turut, jadi namanya cukup ditulis sekali.
 export function ChatMessage({ sender, text, picture, time, isFirst }: Message & { isFirst: boolean }) {
@@ -23,7 +26,7 @@ export function ChatMessage({ sender, text, picture, time, isFirst }: Message & 
         <p className="sr-only">Pelanggan</p>
         {picture && <ChatPicture url={picture} />}
         <p className="flex flex-wrap items-end gap-x-3">
-          <span className="min-w-0 wrap-anywhere whitespace-pre-line">{text}</span>
+          <span className={WORDS}>{text}</span>
           <Clock time={time} className="text-tinta-pudar" />
         </p>
       </div>
@@ -31,6 +34,7 @@ export function ChatMessage({ sender, text, picture, time, isFirst }: Message & 
   }
   const { name, icon: Icon, tone } = STORE[sender];
   const bill = readBill(text);
+  const { words, links } = readLinks(bill ? bill.after : text);
   return (
     <div className={`${gap} rounded-[1rem] rounded-bl-[3px] bg-kertas px-3 pt-2 pb-2 ${bill ? "" : "w-fit max-w-[87%]"}`}>
       <p className={isFirst ? `mb-0.5 flex items-center gap-1.5 text-xs font-bold ${tone}` : "sr-only"}>
@@ -38,12 +42,19 @@ export function ChatMessage({ sender, text, picture, time, isFirst }: Message & 
       </p>
       {bill && (
         <>
-          <Words text={bill.before} />
+          {bill.before && <p className={WORDS}>{bill.before}</p>}
           <BillNote {...bill} />
         </>
       )}
       <div className="flex flex-wrap items-end gap-x-3">
-        <Words text={bill ? bill.after : text} />
+        {words && (
+          <p className={WORDS}>
+            <LinkedText text={words} />
+          </p>
+        )}
+        {links.map((link) => (
+          <LinkButton key={link.address} {...link} />
+        ))}
         <Clock time={time} className="text-tinta-2" />
       </div>
     </div>
@@ -52,32 +63,19 @@ export function ChatMessage({ sender, text, picture, time, isFirst }: Message & 
 
 const Clock = ({ time, className }: { time: string; className: string }) => <span className={`ml-auto text-xs tabular-nums ${className}`}>{time}</span>;
 
-// Tautan yang ditempelkan server di akhir pesan (src/domain/payments/bill.ts dan files/receipt-link.ts) menjadi tombol. Di
-// rekaman Mode Tur alamatnya diganti "(tautan bayar)", jadi tombolnya tergambar tetapi tidak menuju ke mana pun.
-const ACTION = /\s*(Bayar di sini|Kuitansi): (https?:\/\/\S+|\(tautan \w+\))\s*/;
-
-function Words({ text }: { text: string }) {
-  const parts = text.split(ACTION); // Teks, nama tautannya, alamatnya, lalu teks lagi.
-  return parts.map((part, index) => {
-    if (index % 3 === 2) return <ActionLink key={index} label={parts[index - 1] === "Kuitansi" ? "Buka kuitansi" : "Bayar di sini"} address={part} />;
-    if (index % 3 === 1 || !part) return null;
-    return (
-      <p key={index} className="min-w-0 wrap-anywhere whitespace-pre-line">
-        <LinkedText text={part} />
-      </p>
-    );
-  });
-}
-
-function ActionLink({ label, address }: { label: string; address: string }) {
-  const look = "tombol tombol-kecil mt-2.5 w-full";
-  if (!address.startsWith("http")) return <span className={look}>{label}</span>;
-  return (
-    <a href={address} target="_blank" rel="noreferrer" className={look}>
-      {label} <span className="sr-only">{address}</span>
-    </a>
-  );
-}
+// Bayangan pesan pertama, di tempat pesannya nanti muncul. Menekannya sama dengan "Coba" di karcis Panduan.
+export const ExampleMessage = ({ text, onUse }: { text: string; onUse: () => void }) => (
+  <button
+    type="button"
+    onClick={onUse}
+    className="ml-auto block w-fit max-w-[87%] cursor-pointer rounded-[1rem] rounded-br-[3px] border-2 border-dashed border-tinta/55 px-3.5 pt-2.5 pb-2 text-left text-[0.9375rem] leading-snug hover:border-tinta hover:bg-kertas motion-safe:transition-colors"
+  >
+    {text}
+    <span className="mt-2 flex items-center gap-1.5 border-t-[1.5px] border-dashed border-tinta/30 pt-2 text-sm font-bold">
+      <MousePointerClick size={17} strokeWidth={2} aria-hidden /> Pakai contoh ini
+    </span>
+  </button>
+);
 
 // Tanda bahwa balasannya sedang disiapkan, seperti di aplikasi chat.
 export const Typing = ({ activity, isSlow }: { activity: "working" | "stopping"; isSlow: boolean }) => (
