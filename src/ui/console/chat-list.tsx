@@ -3,6 +3,7 @@ import type { ConsoleCard } from "@/agent/console/decisions";
 import { formatMoment } from "@/lib/time";
 import { CalmDesk } from "@/ui/art/scenes";
 import { Avatar } from "@/ui/avatar";
+import { Unbroken } from "@/ui/unbroken";
 import { ChatState } from "./chat-state";
 import { ConsoleLink } from "./link";
 import { EmptyState, Section } from "./page";
@@ -15,8 +16,8 @@ const OTHERS = "selebihnya";
 type Props = { chats: ChatRow[]; cards?: ConsoleCard[]; isPaused: boolean; now: Date };
 
 // Dua tumpukan di atas meja: yang menunggu pemilik, dan yang tidak perlu ia pikirkan. Di ponsel yang kedua ada di bawah,
-// jadi wajah-wajahnya sudah diperlihatkan di atas. Yang diblokir tidak dijawab siapa pun, jadi dipisah. Lebarnya mengikuti isinya: bila banyak yang menunggu, atau tidak ada
-// tumpukan kedua, orangnya dijajarkan dua kolom.
+// jadi wajah-wajahnya sudah diperlihatkan di atas. Yang diblokir tidak dijawab siapa pun, jadi dipisah. Lebarnya mengikuti
+// isinya: bila banyak yang menunggu, atau tidak ada tumpukan kedua, orangnya dijajarkan dua kolom.
 export function ChatList({ chats, cards = [], isPaused, now }: Props) {
   const waiting = chats.filter(({ needsYou }) => needsYou);
   const held = chats.filter(({ needsYou, isTakenOver }) => !needsYou && isTakenOver);
@@ -96,7 +97,7 @@ function CalmChat({ id, customerName, latest, isPaused, now, ...chat }: ChatRow 
         </p>
         <p className="line-clamp-2 text-sm wrap-anywhere text-tinta-2">
           {WRITER[latest.sender]}
-          {latest.text}
+          <Unbroken text={latest.text} />
         </p>
         {!isAsTitled && (
           <p className="mt-1">

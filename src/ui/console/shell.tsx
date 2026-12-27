@@ -14,8 +14,8 @@ export function ConsoleShell({ shell, hidden, children }: { shell: Shell; hidden
   const waiting = { decisions: pending.length, replies: needsYou.length };
   const validity = (
     <p className="text-xs">
-      {store.isShared ? "Toko bersama juri" : "Toko demo"} <span className="wrap-anywhere">{store.slug}</span>
-      {store.expiresAt && <>, berlaku sampai {formatWib(store.expiresAt)}</>}
+      {store.isShared ? "Toko bersama juri" : "Toko demo"}
+      {store.expiresAt && `, berlaku sampai ${formatWib(store.expiresAt)}`}
     </p>
   );
   return (

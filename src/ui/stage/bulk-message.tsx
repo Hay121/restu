@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { BulkMessage, Recipient } from "@/db/schema";
 import { Avatar } from "@/ui/avatar";
+import { Unbroken } from "@/ui/unbroken";
 
 export type BulkItem = BulkMessage & { isDropped: boolean };
 
@@ -44,7 +45,9 @@ export function MessageItem({ item, recipient, isFolded, onChange }: Props) {
           <Addressee {...recipient}>
             <ChevronDown size={18} strokeWidth={2.2} aria-hidden className="ml-auto shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
           </Addressee>
-          <span className="mt-1.5 line-clamp-2 text-sm group-open:hidden">“{item.text}”</span>
+          <span className="mt-1.5 line-clamp-2 text-sm group-open:hidden">
+            <Unbroken text={`“${item.text}”`} />
+          </span>
         </summary>
         {words}
       </details>
@@ -57,7 +60,9 @@ const Addressee = ({ customerName, about, lastContact, children }: Recipient & {
     <Avatar name={customerName} />
     <div className="min-w-0">
       <h4 className="leading-snug font-bold">{customerName}</h4>
-      <p className="text-sm text-tinta-2">{about}</p>
+      <p className="text-sm text-tinta-2">
+        <Unbroken text={about} />
+      </p>
       {lastContact && <p className="text-sm font-semibold text-tunggu">{lastContact}</p>}
     </div>
     {children}
@@ -74,16 +79,18 @@ function Words({ item, recipient: { customerName, orderCode }, isFocused, onText
         <textarea
           aria-label={`Pesan untuk ${customerName}`}
           autoFocus
-          rows={5}
+          rows={3}
           maxLength={600}
           value={item.text}
           onChange={(event) => onText(event.target.value)}
-          className="isian mt-2.5 block w-full scroll-mb-44 resize-none text-sm"
+          className="isian mt-2.5 block field-sizing-content max-h-64 w-full scroll-mb-44 resize-none text-sm"
         />
       ) : (
-        <p className="mt-2.5 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm wrap-anywhere whitespace-pre-line">{item.text}</p>
+        <p className="mt-2.5 rounded-m rounded-tl-none bg-air px-3 py-2 text-sm wrap-anywhere whitespace-pre-line">
+          <Unbroken text={item.text} />
+        </p>
       )}
-      {item.payment_link && <p className="mt-1 text-sm text-tinta-2">Tautan bayar {orderCode} ditempelkan di akhir pesan.</p>}
+      {item.payment_link && <p className="mt-1 text-sm text-tinta-2">Tautan bayar <Unbroken text={orderCode} /> ditempelkan di akhir pesan.</p>}
       <div className="flex flex-wrap gap-x-4">
         <button type="button" aria-label={`${isEditing ? "Selesai menyunting" : "Sunting"} pesan untuk ${customerName}`} onClick={() => setEditing(!isEditing)} className={SMALL_BUTTON}>
           {isEditing ? "Selesai menyunting" : "Sunting"}

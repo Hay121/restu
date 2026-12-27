@@ -68,7 +68,7 @@ describe("misi yang dibuka", () => {
   it("yang selesai menampilkan keputusan yang pernah diambil, lalu laporannya", () => {
     const html = sheet(finished, [], [decision]);
     expect(textOf(html)).toMatch(/Selesai dalam 42,0 detik\. .*DIRESTUI .*Laporan Dua pelanggan sudah diingatkan\. KTH-1011 ternyata sudah lunas\./);
-    expect(html).toMatch(/<p class="[^"]*whitespace-pre-line[^"]*">Dua pelanggan sudah diingatkan\.\nKTH-1011/);
+    expect(html).toMatch(/<p class="[^"]*whitespace-pre-line[^"]*">Dua pelanggan sudah diingatkan\.\n<span[^>]*>KTH-1011/);
   });
 
   it("yang rencananya ada yang gagal tidak disebut selesai begitu saja", () => {

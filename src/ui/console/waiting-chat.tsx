@@ -3,6 +3,7 @@ import type { ChatRow } from "@/agent/console/chats";
 import { formatMoment } from "@/lib/time";
 import { Avatar } from "@/ui/avatar";
 import { openTaskNote } from "@/ui/stage/sentences";
+import { Unbroken } from "@/ui/unbroken";
 import { chatLook } from "./chat-state";
 import { ConsoleLink } from "./link";
 
@@ -34,7 +35,9 @@ export function WaitingChat({ chat, card, isFirst, isPaused, now }: Props) {
           </span>
         </p>
         <p className="mt-1 w-fit max-w-full rounded-l rounded-tl-none bg-kertas px-4 py-2.5 shadow-kertas motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-0.5">
-          <span className="line-clamp-3 wrap-anywhere">{unanswered.at(-1) ?? `${WRITER[latest.sender]}${latest.text}`}</span>
+          <span className="line-clamp-3 wrap-anywhere">
+            <Unbroken text={unanswered.at(-1) ?? `${WRITER[latest.sender]}${latest.text}`} />
+          </span>
         </p>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <p className="min-w-0 text-sm">

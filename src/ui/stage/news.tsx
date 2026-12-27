@@ -10,6 +10,7 @@ import { Problem } from "@/ui/problem";
 import { forOwner } from "@/ui/trace/for-owner";
 import { countFailed } from "@/ui/trace/plan";
 import { tellProgress } from "@/ui/trace/run";
+import { Unbroken } from "@/ui/unbroken";
 import { useAction } from "@/ui/use-action";
 import { isApproved, isHandedOver, latestStep, refusedIn } from "./caption";
 
@@ -34,7 +35,9 @@ export function News({ onRetry, ...subject }: Props) {
         <Icon size={18} strokeWidth={2.1} className={`shrink-0 ${Icon === LoaderCircle ? "motion-safe:animate-spin" : ""}`} aria-hidden /> {title}
         {time && <span className="ml-auto font-semibold text-arsip-teks tabular-nums">{time}</span>}
       </h3>
-      <p className="mt-1 wrap-anywhere">{text}</p>
+      <p className="mt-1 wrap-anywhere">
+        <Unbroken text={text} />
+      </p>
       {subject.run?.finishedAt && <FileLinks files={subject.run.files} />}
       {subject.activity === "stuck" && (
         <>

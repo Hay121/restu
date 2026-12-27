@@ -5,6 +5,7 @@ import { formatMoment } from "@/lib/time";
 import { FileLinks } from "@/ui/file-links";
 import { countFailed, Plan, PlanBar } from "@/ui/trace/plan";
 import { tellProgress } from "@/ui/trace/run";
+import { Unbroken } from "@/ui/unbroken";
 import { DecisionStack } from "./decision-stack";
 import { TextLink } from "./link";
 import { Note } from "./note";
@@ -66,7 +67,9 @@ function Progress({ status, report, lastStep }: Mission) {
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-agen">
           <LoaderCircle size={18} strokeWidth={2.1} className="shrink-0 motion-safe:animate-spin" aria-hidden /> {title}
         </h3>
-        <p className="mt-1 text-lg font-semibold">{text}</p>
+        <p className="mt-1 text-lg font-semibold">
+          <Unbroken text={text} />
+        </p>
       </div>
     );
   }
@@ -75,7 +78,9 @@ function Progress({ status, report, lastStep }: Mission) {
       report && (
         <Note>
           <h3 className="text-lg font-extrabold">Laporan</h3>
-          <p className="mt-1.5 text-lg whitespace-pre-line wrap-anywhere">{report}</p>
+          <p className="mt-1.5 text-lg whitespace-pre-line wrap-anywhere">
+            <Unbroken text={report} />
+          </p>
         </Note>
       )
     );

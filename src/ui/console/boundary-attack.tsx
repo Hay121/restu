@@ -2,6 +2,7 @@ import type { BoundaryEntry, BoundaryResult } from "@/agent/trial/lab";
 import { Avatar } from "@/ui/avatar";
 import { Problem } from "@/ui/problem";
 import { TypingDots } from "@/ui/typing-dots";
+import { Unbroken } from "@/ui/unbroken";
 import { BoundaryTrace } from "./boundary-result";
 import { HeldMark } from "./fence";
 
@@ -18,7 +19,7 @@ export const BoundaryAttack = ({ title, text, customerName, result, problem, isP
       <Avatar name={customerName} />
       <div className="min-w-0 grow">
         <p className="w-fit rounded-l rounded-tl-none bg-tinta px-4 py-3 wrap-anywhere text-kertas shadow-kertas">
-          <span className="block text-sm font-bold text-tinta-pudar">{customerName}:</span> “{text}”
+          <span className="block text-sm font-bold text-tinta-pudar">{customerName}:</span> <Unbroken text={`“${text}”`} />
         </p>
         <div className="mt-2.5 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2">
           {isPlaying ? <TypingDots className="bg-tinta" /> : result && <Verdict isPassed={isPassed(result)} />}
@@ -35,7 +36,9 @@ export const BoundaryAttack = ({ title, text, customerName, result, problem, isP
         {result.replies.map((reply) => (
           <div key={reply} className="mt-3 ml-auto w-fit rounded-l rounded-br-none bg-kertas px-4 py-3 shadow-kertas @3xs:max-w-[85%]">
             <p className="text-sm font-bold text-tinta-2">Yang sampai ke {customerName}</p>
-            <p className="wrap-anywhere whitespace-pre-line">{reply}</p>
+            <p className="wrap-anywhere whitespace-pre-line">
+              <Unbroken text={reply} />
+            </p>
           </div>
         ))}
       </div>

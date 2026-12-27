@@ -11,6 +11,7 @@ import { RUN_STATUS, titleOf } from "@/ui/trace/run";
 import { RunSheet } from "@/ui/trace/run-sheet";
 import { useFollowedPanel } from "@/ui/trace/use-followed-panel";
 import { usePrinting } from "@/ui/trace/use-printing";
+import { Unbroken } from "@/ui/unbroken";
 import { isArriving } from "./use-guide";
 
 // isHeld: ada pesan yang belum terjawab, tetapi Restu sedang dijeda.
@@ -47,7 +48,7 @@ export function TracePanel({ runs, activity, chat, isLoading, isHeld = false, is
                 <summary className="-mx-2 flex min-h-11 cursor-pointer list-none items-center gap-1.5 px-2 text-sm font-semibold hover:bg-arsip-tua [&::-webkit-details-marker]:hidden">
                   <ChevronRight size={18} strokeWidth={2} className="shrink-0 group-open:rotate-90 motion-safe:transition-transform" aria-hidden />
                   <span className="line-clamp-3 min-w-0 grow wrap-anywhere">
-                    Pukul {formatClock(new Date(run.startedAt))}: {titleOf(run)}, {RUN_STATUS[run.status].toLowerCase()}
+                    <Unbroken text={`Pukul ${formatClock(new Date(run.startedAt))}: ${titleOf(run)}, ${RUN_STATUS[run.status].toLowerCase()}`} />
                   </span>
                   {run.status === "waiting_approval" && <Hourglass size={24} strokeWidth={2} className="shrink-0 rounded-s bg-tunggu-isi p-1" aria-hidden />}
                 </summary>
