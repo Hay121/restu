@@ -203,16 +203,16 @@ Model hanya **meminta** sebuah *tool* dipakai. Boleh atau tidaknya diputuskan me
 
 ## Hasil pengujian
 
-Dijalankan 25 Desember 2026 di komputer pengembangan (Windows 11, basis data lokal), dengan naskah tanpa AI serta pembayaran dan kurir simulasi.
+Dijalankan 28 Desember 2026 di komputer pengembangan (Windows 11, basis data lokal), dengan naskah tanpa AI serta pembayaran dan kurir simulasi, kecuali yang menyebut lain.
 
 | Yang diuji | Hasil |
 |---|---|
-| Tes unit dan integrasi | 3.296 lulus |
-| Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik |
+| Tes unit dan integrasi | 3.682 lulus |
+| Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik. Kesepuluh langkahnya juga lulus dengan Gemini asli |
 | Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,8 detik (P95) |
-| Latihan kebakaran: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
-| Aksesibilitas (axe-core, 40 keadaan layar di 1280 px dan 41 di 360 px) | Tidak ada pelanggaran. Dua alarm palsunya sudah diperiksa satu per satu ([layar yang diperiksa](docs/penjelasan/aksesibilitas.md)). Lighthouse belum dijalankan |
-| Evaluasi dengan Gemini asli (`gemini-3.5-flash-lite`) | Tiap skenario dari ke-42 sudah pernah lulus. Dua kekeliruan ditemukan dan dibetulkan ([ADR 0019](docs/adr/0019-model-utama.md)). Gerbang rilisnya, tiga putaran penuh dengan versi terakhir, **belum dijalankan** |
+| Latihan kebakaran, 25 Desember 2026: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
+| Aksesibilitas (axe-core, 39 keadaan layar di 1280 px dan 41 di 360 px) | Tidak ada pelanggaran ([layar yang diperiksa](docs/penjelasan/aksesibilitas.md)). Lighthouse di situs produksi memberi 100 untuk halaman depan dan `/status`, sebelum rupanya diganti |
+| Evaluasi dengan Gemini asli, 25 Desember 2026 (`gemini-3.5-flash-lite`) | Tiap skenario dari ke-42 sudah pernah lulus. Dua kekeliruan ditemukan dan dibetulkan ([ADR 0019](docs/adr/0019-model-utama.md)). Gerbang rilisnya, tiga putaran penuh dengan versi terakhir, **belum dijalankan** |
 
 ## Batasan yang diketahui
 
