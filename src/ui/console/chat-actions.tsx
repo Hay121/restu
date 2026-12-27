@@ -39,10 +39,10 @@ export function HolderButton({ chat: { id, customerId, isTakenOver }, onTaken }:
 }
 
 // Kabar pekerjaan terakhir Restu di percakapan ini, dengan "Coba lagi" bila ada yang belum selesai.
-export function ChatNews({ chat }: { chat: Pick<ChatView, "id" | "customerId" | "activity" | "newsRun" | "timeline"> }) {
+export function ChatNews({ chat }: { chat: Pick<ChatView, "id" | "customerId" | "customerName" | "activity" | "newsRun" | "timeline"> }) {
   const act = useOwnerAct(chat.customerId);
   const messages = chat.timeline.filter((entry) => entry.kind === "message");
-  return <News run={chat.newsRun ?? undefined} activity={chat.activity} chat={messages} onRetry={() => act(`conversations/${chat.id}/retry`)} />;
+  return <News run={chat.newsRun ?? undefined} activity={chat.activity} chat={messages} customerName={chat.customerName} onRetry={() => act(`conversations/${chat.id}/retry`)} />;
 }
 
 // Kaki percakapan: siapa yang membalas di sini, dan tombol untuk menggantinya. Selama pemilik yang melayani, kotak

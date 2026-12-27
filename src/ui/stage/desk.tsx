@@ -136,7 +136,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
             {missionRun && <MissionOrder {...missionRun} />}
             {!isStampFirst && stampedCard}
             <div aria-live="polite" className="empty:hidden">
-              {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
+              {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} customerName={customerName} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
               {hasNews && run?.status === "failed" && <TourLink />}
               {!hasNews && !isTakenOver && pending.length === 0 && !stamped && (isLoading ? <p className="font-semibold">Membuka data pelanggan…</p> : <Calm isPaused={stage.agent.isPaused} />)}
             </div>

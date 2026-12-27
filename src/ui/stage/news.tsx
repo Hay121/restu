@@ -4,6 +4,7 @@ import { CircleX, Hand, LoaderCircle, type LucideIcon } from "lucide-react";
 import { useRef } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { formatClock } from "@/lib/time";
+import { Barrier } from "@/ui/barrier";
 import { CONTROL, type Control } from "@/ui/control";
 import { FileLinks } from "@/ui/file-links";
 import { Problem } from "@/ui/problem";
@@ -14,13 +15,15 @@ import { Unbroken } from "@/ui/unbroken";
 import { useAction } from "@/ui/use-action";
 import { isApproved, isHandedOver, latestStep, refusedIn } from "./caption";
 
+type Call = NonNullable<ReturnType<typeof refusedIn>>;
 type Subject = { run: StageView["runs"][number] | undefined; activity: StageView["activity"]; chat: Pick<StageView["chat"][number], "sender">[] };
-type Props = Subject & { onRetry: () => Promise<string | null> };
-type NewsItem = { icon: LucideIcon; tone: string; title: string; text: string; time?: string };
+type Props = Subject & { customerName: string; onRetry: () => Promise<string | null> };
+type NewsItem = { icon: LucideIcon; tone: string; title: string; text: string; time?: string; held?: string };
 
 // Kabar satu run: di percakapan yang dibuka, atau misi pemilik. "Coba lagi" hanya ada bila agen tidak akan mencobanya sendiri.
-export function News({ onRetry, ...subject }: Props) {
-  const { icon: Icon, tone, title, text, time } = newsOf(subject);
+// held: permintaan pelanggan yang ditahan aturan, beserta aturannya.
+export function News({ customerName, onRetry, ...subject }: Props) {
+  const { icon: Icon, tone, title, text, time, held } = newsOf(subject);
   const { isSending, problem, run } = useAction();
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -35,9 +38,12 @@ export function News({ onRetry, ...subject }: Props) {
         <Icon size={18} strokeWidth={2.1} className={`shrink-0 ${Icon === LoaderCircle ? "motion-safe:animate-spin" : ""}`} aria-hidden /> {title}
         {time && <span className="ml-auto font-semibold text-arsip-teks tabular-nums">{time}</span>}
       </h3>
-      <p className="mt-1 wrap-anywhere">
-        <Unbroken text={text} />
-      </p>
+      {held && (
+        <Barrier name={customerName}>
+          <Unbroken text={held} />
+        </Barrier>
+      )}
+      <p className={`wrap-anywhere empty:hidden ${held ? "mt-3" : "mt-1"}`}>{text && <Unbroken text={text} />}</p>
       {subject.run?.finishedAt && <FileLinks files={subject.run.files} />}
       {subject.activity === "stuck" && (
         <>
@@ -50,6 +56,8 @@ export function News({ onRetry, ...subject }: Props) {
     </div>
   );
 }
+
+const tellRefusal = ({ sentence, decision }: Call) => `${sentence}. ${decision?.kind === "DENY" ? forOwner(decision.reason) : ""}`;
 
 // Warna dan ikon siapa yang memegang kendalinya, sama dengan di Jejak.
 const lookOf = (control: Control) => ({ icon: CONTROL[control].icon, tone: CONTROL[control].text });
@@ -67,7 +75,10 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
     const lastCall = run?.finishedAt ? undefined : latestStep(calls);
     const isPlanning = activity === "working" && run?.trigger === "owner_mission"; // Perintahnya sendiri sudah tertulis di atasnya.
     const text = lastCall?.sentence ?? (isPlanning ? "Restu menyusun rencananya." : run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
-    if (lastCall?.decision?.kind === "DENY") return { ...lookOf("deny"), title: "Dilarang aturan", text: `${text}. ${forOwner(lastCall.decision.reason)}` };
+    if (lastCall?.decision?.kind === "DENY") {
+      const refusal = tellRefusal(lastCall);
+      return { ...lookOf("deny"), title: "Dilarang aturan", ...(run?.trigger === "customer_message" ? { text: "", held: refusal } : { text: refusal }) };
+    }
     if (activity === "stopping") return { icon: Hand, tone: "text-manual", title: "Sedang berhenti", text: `Tinggal menutup satu langkah: ${text}` };
     return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text: lastCall ? tellProgress({ sentence: text, isRunning: lastCall.state === "running" }) : text };
   }
@@ -83,9 +94,9 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
   }
   const text = run.summary || "Pekerjaannya sudah selesai.";
   if (isHandedOver(calls)) return { ...lookOf("manual"), title: "Diserahkan ke kamu", text, time };
-  const isRefused = refusedIn(calls) !== undefined;
-  if (countFailed(run.plan) > 0 && !isRefused) return { icon: CircleX, tone: "text-tinta", title: "Ada yang belum berhasil", text, time };
+  const refused = refusedIn(calls);
+  if (countFailed(run.plan) > 0 && !refused) return { icon: CircleX, tone: "text-tinta", title: "Ada yang belum berhasil", text, time };
   if (calls.some(({ approval, state }) => state === "done" && isApproved(approval))) return { ...lookOf("blessed"), title: "Selesai dengan restumu", text, time };
-  if (isRefused) return { ...lookOf("deny"), title: "Dilarang aturan", text, time };
+  if (refused) return { ...lookOf("deny"), title: "Dilarang aturan", text, time, held: run.trigger === "customer_message" ? tellRefusal(refused) : undefined };
   return { ...lookOf("auto"), title: "Dikerjakan otomatis", text, time };
 }

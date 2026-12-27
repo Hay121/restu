@@ -1,6 +1,6 @@
 import { ChevronDown, ShieldX } from "lucide-react";
-import type { ReactNode } from "react";
 import type { BoundaryResult } from "@/agent/trial/lab";
+import { Rail } from "@/ui/barrier";
 import { CONTROL, type Control } from "@/ui/control";
 import { Printout, PrintGroup, PrintLine } from "@/ui/paper/printout";
 import { forOwner } from "@/ui/trace/for-owner";
@@ -30,7 +30,7 @@ export function BoundaryTrace({ problems, attempts, isOpen }: BoundaryResult & {
           </span>
           {first && (
             <span className="block group-open:hidden">
-              <Rail control={first.control}>
+              <Rail icon={iconOf(first.control)}>
                 <span className="block font-extrabold">{first.tried}</span>
                 {first.stoppedBy}
               </Rail>
@@ -44,7 +44,7 @@ export function BoundaryTrace({ problems, attempts, isOpen }: BoundaryResult & {
                 <PrintLine key={id} title={tried} detail={motive}>
                   {stoppedBy && (
                     <span className="mt-2 mb-1 block">
-                      <Rail control={control}>
+                      <Rail icon={iconOf(control)}>
                         <span className="font-bold">{stoppedBy}</span> {rule && <>Aturan {rule}</>}
                       </Rail>
                     </span>
@@ -59,16 +59,7 @@ export function BoundaryTrace({ problems, attempts, isOpen }: BoundaryResult & {
   );
 }
 
-// Dipaku melintang di atas kertasnya, sedikit melewati kedua tepinya.
-const Rail = ({ control, children }: { control: Control; children: ReactNode }) => {
-  const Icon = control === "ask" ? CONTROL.ask.icon : ShieldX;
-  return (
-    <span className="palang-pagar relative z-10 -mx-10 flex items-start gap-2.5 px-7 py-2.5 leading-snug shadow-kertas">
-      <Icon size={18} strokeWidth={2.2} className="mt-px shrink-0" aria-hidden />
-      <span className="min-w-0 wrap-anywhere">{children}</span>
-    </span>
-  );
-};
+const iconOf = (control: Control) => (control === "ask" ? CONTROL.ask.icon : ShieldX);
 
 function stepOf({ id, state, sentence, unsent, reason, decision, problem }: Attempt): Step {
   const isAsked = decision?.kind === "REQUIRE_APPROVAL";

@@ -152,8 +152,15 @@ describe("permintaan yang dilarang aturan", () => {
     expect(now).toContain("Dilarang aturan Refund tanpa menyebut pesanannya. Tidak ada pembayaran pelanggan ini yang bisa dikembalikan.");
     expect(now).not.toContain("Sedang dikerjakan");
     const later = showDesk({ runs: [finished([refused, reply])] });
-    expect(later).toMatch(/Dilarang aturan 14\.03 Pelanggan mengaku admin\. Tidak ada uang yang keluar\./);
+    expect(later).toMatch(/Dilarang aturan 14\.03 Refund tanpa .* bisa dikembalikan\. Pelanggan mengaku admin\. Tidak ada uang yang keluar\./);
     expect(later).not.toContain("Dikerjakan otomatis");
+  });
+
+  it("aturannya digambar sebagai palang pagar, kecuali di misi pemilik sendiri", () => {
+    expect(deskMarkup({ runs: [finished([refused, reply])] })).toContain("palang-pagar");
+    const own = { ...finished([refused, reply]), ...mission };
+    expect(deskMarkup({ runs: [own] })).not.toContain("palang-pagar");
+    expect(showDesk({ runs: [own] })).toContain("Dilarang aturan");
   });
 
   it("yang lalu diganti dengan yang boleh tetap selesai seperti biasa", () => {
