@@ -87,8 +87,9 @@ export type ApprovalCard = {
 export type BulkMessage = { order_code: string; text: string; payment_link: boolean };
 // status dan totalIdr: keadaan pesanannya saat pesannya ditulis, untuk mengenali pesan yang sudah basi.
 export type Recipient = { orderCode: string; customerName: string; about: string; lastContact: string | null; status: (typeof ORDER_STATUSES)[number]; totalIdr: number };
+// autoMax: batas otomatis saat kartunya dibuat, untuk digambar di mistarnya. Kartu yang lebih lama tidak memuatnya.
 export type ApprovalForm =
-  | { field: "percent"; value: number; max: number; currentPct: number; subtotalIdr: number; shippingCostIdr: number; costIdr: number }
+  | { field: "percent"; value: number; autoMax?: number; max: number; currentPct: number; subtotalIdr: number; shippingCostIdr: number; costIdr: number }
   | { field: "amount_idr"; value: number; max: number }
   | { field: "messages"; value: BulkMessage[]; recipients: Recipient[] }
   | { field: "answer"; options: string[] };
