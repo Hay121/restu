@@ -45,7 +45,7 @@ export function SideNav({ waiting, hidden }: { waiting: Waiting; hidden: string[
               <ConsoleLink href={href} aria-current={currentOf(href)} className={SIDE_LINK}>
                 <Icon size={20} strokeWidth={1.9} className="shrink-0" aria-hidden />
                 <span className="grow">{label}</span>
-                <Count href={href} waiting={waiting} />
+                <Count href={href} waiting={waiting} className="h-5 min-w-5 px-1 text-xs" />
               </ConsoleLink>
             </li>
           ))}
@@ -55,7 +55,8 @@ export function SideNav({ waiting, hidden }: { waiting: Waiting; hidden: string[
   );
 }
 
-// Menu yang terbuka menyatu dengan mejanya. Tingginya tetap 70 px dan hurufnya mengikuti lebar layar, jadi kelima menunya selalu muat walau huruf peramban dibesarkan.
+// Menu yang terbuka menyatu dengan mejanya. Tingginya tetap 70 px dan hurufnya mengikuti lebar layar, jadi kelima menunya
+// selalu muat walau huruf peramban dibesarkan.
 export function BottomNav({ waiting }: { waiting: Waiting }) {
   const currentOf = useCurrent();
   return (
@@ -71,7 +72,7 @@ export function BottomNav({ waiting }: { waiting: Waiting }) {
               {shortLabel ?? label}
               <span className="relative order-first">
                 <Icon size={23} strokeWidth={1.9} aria-hidden />
-                <Count href={href} waiting={waiting} className="absolute top-[-8px] left-[17px] ring-[2.5px] ring-tinta group-aria-[current]:ring-meja" />
+                <Count href={href} waiting={waiting} className="absolute top-[-8px] left-[17px] h-[20px] min-w-[20px] px-[4px] text-[12px] ring-[2.5px] ring-tinta group-aria-[current]:ring-meja" />
               </span>
             </ConsoleLink>
           </li>
@@ -127,8 +128,8 @@ function useCurrent() {
   return (href: string) => (pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "true" : undefined);
 }
 
-function Count({ href, waiting: { decisions, replies }, className = "" }: { href: string; waiting: Waiting; className?: string }) {
-  const look = "grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs leading-none font-extrabold tabular-nums";
+function Count({ href, waiting: { decisions, replies }, className }: { href: string; waiting: Waiting; className: string }) {
+  const look = "grid place-items-center rounded-full leading-none font-extrabold tabular-nums";
   if (href === "/restu" && decisions > 0) {
     return (
       <span className={`${look} bg-tunggu-isi text-tinta ${className}`}>

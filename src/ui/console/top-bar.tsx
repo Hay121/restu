@@ -12,8 +12,8 @@ export function TopBar({ storeName, customerId, agent, children }: Props) {
   const act = useOwnerAct(customerId);
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-meja px-4 py-2 sm:px-5 lg:px-9">
-      <StoreEmblem className="size-11 shrink-0 max-[22rem]:hidden" />
-      <div className="flex min-w-0 flex-1 basis-32 flex-col items-start gap-0.5 lg:flex-row lg:items-center lg:gap-4">
+      <StoreEmblem className="size-11 shrink-0 max-[23.5rem]:hidden" />
+      <div className="flex min-w-0 flex-1 basis-24 flex-col items-start gap-0.5 lg:flex-row lg:items-center lg:gap-4">
         <p className="max-w-full truncate font-extrabold tracking-[-0.02em] lg:text-lg">{storeName}</p>
         <AgentBadge {...agent} />
       </div>

@@ -9,17 +9,15 @@ import { Problem } from "@/ui/problem";
 import { useAction, type Act } from "@/ui/use-action";
 
 const LEVEL = { pantau: "Mode Pantau", dampingi: "Mode Dampingi", mandat: "Mode Mandat" };
-const BUTTON = "tombol tombol-polos tombol-kecil";
 
 type Agent = StageView["agent"];
 
-// Lencana status agen, jalan ke Batas Kuasa, dan tombol Jeda (PRD §7.4).
+// Lencana status agen, yang sekaligus jalan ke Batas Kuasa, dan tombol Jeda (PRD §7.4). Di layar yang lebih sempit jalannya
+// ditulis di menunya.
 export const AgentSwitch = ({ agent, act, className }: { agent: Agent; act: Act; className: string }) => (
-  <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ${className}`}>
-    <AgentBadge {...agent} />
-    {/* Di layar yang belum cukup lebar hanya "Atur" yang muat di samping tombol Jeda. */}
-    <Link href="/batas-kuasa" className="mr-auto inline-flex min-h-11 min-w-11 items-center gap-1 px-1 text-sm font-bold underline decoration-[1.5px] underline-offset-4">
-      Atur <span className="max-xl:sr-only">Batas Kuasa</span>
+  <div className={`flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 lg:gap-x-3 ${className}`}>
+    <Link href="/batas-kuasa" title="Atur Batas Kuasa" className="inline-flex min-h-11 items-center gap-2.5">
+      <AgentBadge {...agent} /> <span className="text-sm font-bold underline decoration-[1.5px] underline-offset-4 max-xl:sr-only">Atur</span> <span className="sr-only">Batas Kuasa</span>
     </Link>
     <PauseButton agent={agent} act={act} />
   </div>
@@ -28,7 +26,7 @@ export const AgentSwitch = ({ agent, act, className }: { agent: Agent; act: Act;
 export function AgentBadge({ isPaused, level }: Pick<Agent, "isPaused" | "level">) {
   const Icon = isPaused ? CirclePause : Bot;
   return (
-    <p className={`flex items-center gap-1.5 rounded-s px-2.5 py-1 text-sm font-bold whitespace-nowrap ${isPaused ? "bg-manual text-kertas" : "bg-kertas text-agen"}`}>
+    <p className={`flex items-center gap-1.5 rounded-s px-2.5 py-1 text-sm font-bold lg:whitespace-nowrap ${isPaused ? "bg-manual text-kertas" : "bg-kertas text-agen"}`}>
       <Icon size={17} strokeWidth={2} aria-hidden /> <span className="sr-only">Status Restu:</span> {isPaused ? "Dijeda" : LEVEL[level]}
     </p>
   );
@@ -55,13 +53,13 @@ export function PauseButton({ agent: { isPaused, blownBecause }, act }: { agent:
             setAsking(true);
             dialog.current?.showModal();
           }}
-          className={BUTTON}
+          className="tombol tombol-kecil"
         >
-          <Play size={17} strokeWidth={2} aria-hidden /> Nyalakan lagi
+          <Play size={17} strokeWidth={2} aria-hidden /> Nyalakan <span className="-ml-1.5 max-sm:sr-only">lagi</span>
         </button>
       ) : (
-        <button type="button" aria-disabled={isSending} onClick={() => run(() => act("agent/pause"))} className={BUTTON}>
-          <Pause size={17} strokeWidth={2} aria-hidden /> {isSending ? "Menjeda…" : "Jeda"}
+        <button type="button" aria-disabled={isSending} onClick={() => run(() => act("agent/pause"))} className="tombol tombol-polos tombol-kecil">
+          {!isSending && <Pause size={17} strokeWidth={2} aria-hidden />} {isSending ? "Menjeda…" : "Jeda"}
         </button>
       )}
       {/* Selebar barisnya, tanpa ikut melebarkan barisnya. */}
