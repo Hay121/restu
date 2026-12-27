@@ -36,7 +36,7 @@ export function AgentBadge({ isPaused, level }: Pick<Agent, "isPaused" | "level"
 }
 
 // Menjeda langsung berlaku. Yang ditanya ulang hanya menyalakannya lagi. Ditaruh di baris yang boleh turun, karena
-// sebab penolakannya memakai satu baris penuh.
+// sebab penolakannya memakai satu baris penuh. Di ponsel lebar tombolnya tetap, supaya nama toko di sampingnya tidak bergeser.
 export function PauseButton({ agent: { isPaused, blownBecause }, act }: { agent: Agent; act: Act }) {
   const { isSending, problem, setProblem, run } = useAction();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -56,12 +56,12 @@ export function PauseButton({ agent: { isPaused, blownBecause }, act }: { agent:
             setAsking(true);
             dialog.current?.showModal();
           }}
-          className="tombol tombol-kecil"
+          className="tombol tombol-kecil max-sm:min-w-27 max-sm:px-2"
         >
-          <Play size={17} strokeWidth={2} aria-hidden /> Nyalakan <span className="-ml-1.5 max-sm:sr-only">lagi</span>
+          <Play size={17} strokeWidth={2} aria-hidden className="max-sm:hidden" /> Nyalakan <span className="-ml-1.5 max-sm:sr-only">lagi</span>
         </button>
       ) : (
-        <button type="button" aria-disabled={isSending} onClick={() => run(() => act("agent/pause"))} className="tombol tombol-polos tombol-kecil">
+        <button type="button" aria-disabled={isSending} onClick={() => run(() => act("agent/pause"))} className="tombol tombol-polos tombol-kecil max-sm:min-w-27 max-sm:px-2">
           {!isSending && <Pause size={17} strokeWidth={2} aria-hidden />} {isSending ? "Menjeda…" : "Jeda"}
         </button>
       )}

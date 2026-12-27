@@ -21,7 +21,7 @@ export function SaveBar({ changes, savedVersion, nextVersion, isSending, problem
   const isChanged = changes.length > 0;
   const status = isChanged ? "Belum berlaku sebelum disimpan." : savedVersion ? `Versi ${savedVersion} tersimpan, berlaku mulai langkah Restu berikutnya.` : "";
   return (
-    <div className={`sticky bottom-(--dasar-lekat) z-20 -mx-4 sm:-mx-5 lg:-mx-9 ${status ? "mt-12 border-t-[3px] border-tinta bg-kertas px-4 pt-2.5 pb-2 shadow-angkat sm:px-5 lg:px-9" : ""}`}>
+    <div data-bilah-simpan={status ? "" : undefined} className={`sticky bottom-(--dasar-lekat) z-20 -mx-4 sm:-mx-5 lg:-mx-9 ${status ? "mt-12 border-t-[3px] border-tinta bg-kertas px-4 pt-2.5 pb-2 shadow-angkat sm:px-5 lg:px-9" : ""}`}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="min-w-0 grow basis-60">
           <p ref={statusLine} tabIndex={-1} role="status" className="flex items-center gap-2 font-extrabold">

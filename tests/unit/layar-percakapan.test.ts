@@ -190,9 +190,9 @@ describe("kaki percakapan", () => {
 
   it("menyebut akibat memindahkan percakapannya sebelum dilakukan", () => {
     expect(footer({ activity: "waiting" })).toContain("Kalau kamu ambil alih, kartunya ditarik.");
-    expect(footer({ isTakenOver: true })).toContain("Restu diam di sini sampai kamu mengembalikannya.");
-    expect(footer({ isTakenOver: true, unanswered: ["Halo?"] })).toContain("Kalau dikembalikan, Restu yang menjawab pesan terakhirnya.");
-    expect(footer({ isTakenOver: true, unanswered: ["Halo?"], isBlocked: true })).toContain("Restu diam di sini sampai kamu mengembalikannya.");
+    expect(footer({ isTakenOver: true })).toContain("Restu diam sampai kamu kembalikan.");
+    expect(footer({ isTakenOver: true, unanswered: ["Halo?"] })).toContain("Kalau dikembalikan, Restu yang menjawab.");
+    expect(footer({ isTakenOver: true, unanswered: ["Halo?"], isBlocked: true })).toContain("Restu diam sampai kamu kembalikan.");
   });
 
   it("yang berhenti sebelum selesai menyebut sebabnya dan bisa dicoba lagi", () => {

@@ -62,7 +62,11 @@ export function ChatFooter({ chat, isPaused }: { chat: Chat; isPaused: boolean }
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="min-w-0 grow basis-40 text-sm">{isTakenOver ? releaseNote(chat, isPaused) : holderNote(chat, isPaused)}</p>
+        <p className="min-w-0 grow basis-28 text-sm">
+          {isTakenOver ? releaseNote(chat, isPaused) : holderNote(chat, isPaused)}
+          {/* Di ponsel cukup tombolnya yang bicara, supaya kakinya tidak menghabiskan tempat obrolannya. */}
+          {!isTakenOver && chat.activity !== "waiting" && <span className="max-sm:hidden"> Ambil alih kalau kamu mau membalas sendiri.</span>}
+        </p>
         <HolderButton chat={chat} onTaken={() => field.current?.focus({ preventScroll: true })} />
       </div>
     </>
@@ -71,10 +75,6 @@ export function ChatFooter({ chat, isPaused }: { chat: Chat; isPaused: boolean }
 
 function holderNote({ isBlocked, activity }: Chat, isPaused: boolean): string {
   if (activity === "waiting") return "Restu melanjutkan sesudah kamu memutuskan kartunya. Kalau kamu ambil alih, kartunya ditarik.";
-  return `${situationOf({ isBlocked, isPaused, activity })} Ambil alih kalau kamu mau membalas sendiri.`;
-}
-
-function situationOf({ isBlocked, isPaused, activity }: Pick<Chat, "isBlocked" | "activity"> & { isPaused: boolean }): string {
   if (isBlocked) return "Kamu memblokir pelanggan ini, jadi Restu tidak membalas.";
   if (isPaused) return "Restu sedang dijeda, jadi belum ada yang membalas.";
   return activity === "stuck" ? "Restu berhenti sebelum selesai." : "Restu yang membalas di sini.";
@@ -82,5 +82,5 @@ function situationOf({ isBlocked, isPaused, activity }: Pick<Chat, "isBlocked" |
 
 function releaseNote({ isBlocked, unanswered }: Chat, isPaused: boolean): string {
   const isAnswering = unanswered.length > 0 && !isBlocked && !isPaused;
-  return isAnswering ? "Kalau dikembalikan, Restu yang menjawab pesan terakhirnya." : "Restu diam di sini sampai kamu mengembalikannya.";
+  return isAnswering ? "Kalau dikembalikan, Restu yang menjawab." : "Restu diam sampai kamu kembalikan.";
 }

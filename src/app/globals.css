@@ -619,8 +619,11 @@
 
 @layer base {
   /* Di konsol, bilah atas, navigasi bawah, dan bilah "Simpan" menempel di layar. Tanpa jarak ini, yang difokus lewat Tab
-     bisa bersembunyi di baliknya. */
+     bisa bersembunyi di baliknya. Jarak yang terlalu besar membuat halamannya melompat saat yang difokus sudah terlihat. */
   html:has(#konsol) {
+    scroll-padding-block: 5rem 5.5rem;
+  }
+  html:has([data-bilah-simpan]) {
     scroll-padding-block: 5rem 11rem;
   }
   /* Kerangka muat Panggung lebih pendek daripada halamannya. Tanpa ini peramban menahan yang sedang terlihat di dasar kerangka
