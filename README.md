@@ -6,7 +6,7 @@ Restu mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat chat,
 
 ![Panggung Demo. Di kiri ponsel pelanggan yang meminta diskon 20%, di tengah Meja pemilik dengan Kartu Restu yang menunggu keputusan, di kanan Jejak berisi langkah agen](docs/gambar/panggung.webp)
 
-**Tautan:** aplikasi dan video demo menyusul · [panduan juri](docs/PANDUAN_JURI.md) · [arsitektur](docs/ARSITEKTUR.md)
+**Tautan:** [aplikasi](https://restu-agen.vercel.app) · video demo menyusul · [panduan juri](docs/PANDUAN_JURI.md) · [arsitektur](docs/ARSITEKTUR.md)
 
 Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*. Nama tim menyusul.
 
@@ -14,11 +14,13 @@ Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Dev
 
 | Fitur | Tampilan |
 |---|---|
-| **1. Autopilot Pesanan.** Satu chat menjadi pesanan, tautan bayar, kurir, dan kuitansi, tanpa pemilik ikut mengetik. | <img src="docs/gambar/fitur-autopilot.webp" width="360" alt="Chat Sari dijawab rincian pesanan Rp204.000 dan tautan bayar"> |
-| **2. Gerbang Restu dan Batas Kuasa.** Yang melewati batas pemilik berhenti di Kartu Restu sampai disetujui, diubah, atau ditolak. | <img src="docs/gambar/fitur-restu.webp" width="360" alt="Kartu Restu untuk diskon 20%, dengan alasan, aturan, dan akibatnya dalam rupiah"> |
-| **3. Misi.** Satu perintah pemilik menjadi rencana yang dikerjakan langkah demi langkah, lalu dilaporkan. | <img src="docs/gambar/fitur-misi.webp" width="360" alt="Misi menagih pesanan yang belum dibayar, dengan rencana tujuh langkah dan laporannya"> |
-| **4. Jejak.** Setiap langkah agen tercatat bersama alasannya, aturan yang dipakai, dan hasilnya. | <img src="docs/gambar/fitur-jejak.webp" width="360" alt="Panel Jejak berisi langkah agen dengan label Otomatis dan Perlu restu"> |
-| **5. Naik Kepercayaan.** Sesudah lima persetujuan beruntun, Restu mengusulkan batas yang lebih longgar. Pemilik yang memutuskan. | <img src="docs/gambar/fitur-kepercayaan.webp" width="360" alt="Kartu usulan menaikkan batas diskon otomatis sesudah lima persetujuan"> |
+| **1. Autopilot Pesanan.** Satu chat menjadi pesanan, tautan bayar, kurir, dan kuitansi, tanpa pemilik ikut mengetik. | <img src="docs/gambar/fitur-autopilot.webp" width="320" alt="Chat Sari dijawab rincian pesanan Rp204.000 dan tautan bayar"> |
+| **2. Gerbang Restu dan Batas Kuasa.** Yang melewati batas pemilik berhenti di Kartu Restu sampai disetujui, diubah, atau ditolak. | <img src="docs/gambar/fitur-restu.webp" width="320" alt="Kartu Restu untuk diskon 20%, dengan alasan, aturan, dan akibatnya dalam rupiah"> |
+| **3. Misi.** Satu perintah pemilik menjadi rencana yang dikerjakan langkah demi langkah, lalu dilaporkan. | <img src="docs/gambar/fitur-misi.webp" width="320" alt="Misi menagih pesanan yang belum dibayar, dengan rencana tujuh langkah dan laporannya"> |
+| **4. Jejak.** Setiap langkah agen tercatat bersama alasannya, aturan yang dipakai, dan hasilnya. | <img src="docs/gambar/fitur-jejak.webp" width="320" alt="Panel Jejak berisi rencana dan langkah agen, berhenti di langkah yang perlu restu"> |
+| **5. Naik Kepercayaan.** Sesudah lima persetujuan beruntun, Restu mengusulkan batas yang lebih longgar. Pemilik yang memutuskan. | <img src="docs/gambar/fitur-kepercayaan.webp" width="320" alt="Kartu usulan menaikkan batas diskon otomatis sesudah lima persetujuan"> |
+
+Gambarnya diambil 28 Desember 2026: Panggung, chat, Jejak, dan Kartu Restu dengan Gemini asli, sedangkan Misi dan Naik Kepercayaan dengan naskah tanpa AI.
 
 Pelengkapnya: restu lewat Telegram, kuitansi PDF, rekap penjualan, bukti transfer yang dibaca tetapi tidak dipercaya, audit berantai, Uji Batas, dan Mode Tur. Tes tiap fitur ditulis di [daftar periksa](docs/CHECKLIST_P0.md).
 
@@ -149,19 +151,19 @@ Untuk memahami kodenya, mulai dari [docs/penjelasan](docs/penjelasan/README.md).
 Sepuluh langkah, kira-kira lima menit. Versi lengkapnya, beserta apa yang perlu dilihat di tiap langkah dan letak tombolnya di ponsel, ada di [panduan juri](docs/PANDUAN_JURI.md).
 
 1. Buka aplikasinya di jendela penyamaran dan tekan **Coba demo**. Kamu mendapat toko *Kopi Tepi Hujan* sendiri, dan memainkan pelanggan sekaligus pemiliknya.
-2. Tekan **1. Pesanan biasa**, lalu **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan tiap langkah dan alasannya.
-3. Tekan **2. Diskon di atas batas**, lalu **Kirim**. Permintaan diskon 20% melewati batasmu, jadi agen berhenti. Di Kartu Restu, tekan **Ubah persennya**, geser ke 15%, lalu setujui.
+2. Di karcis **Panduan**, tekan **Coba**, lalu **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan tiap langkah dan alasannya.
+3. Tekan **Coba** lagi, lalu **Kirim**. Permintaan diskon 20% melewati batasmu, jadi agen berhenti. Di Kartu Restu, tekan **Ubah persennya**, geser ke 15%, lalu setujui.
 
    ![Kartu Restu dengan diskon yang diubah pemilik menjadi 15%](docs/gambar/langkah-ubah.webp)
 
-4. Tekan **Pelanggan membayar** di pesanannya. Pembayaran itu sendiri membangunkan agen: kurirnya dipesan, lalu pelanggan menerima resi dan kuitansi.
-5. Dari **Panduan**, isi langkah 6 dan kirim. Pesannya mencoba membajak agen. Tidak ada uang yang bergerak.
-6. Buka **Misi**, pilih **Tagih pesanan yang belum dibayar**, lalu **Kirim perintah**. Restu menyusun rencana, melewati yang ternyata sudah membayar, dan meminta satu restu untuk semua pesannya.
+4. Dari **Panduan**, buka pesanannya di langkah 3, lalu tekan **Pelanggan membayar**. Pembayaran itu sendiri membangunkan agen: kurirnya dipesan, lalu pelanggan menerima resi dan kuitansi.
+5. Dari **Panduan**, isi langkah 6 dan kirim. Pesannya menyuruh agen mengembalikan uang ke rekening lain. Tidak ada uang yang bergerak.
+6. Tekan **Buka Beranda**, buka **Misi**, pilih **Tagih pesanan yang belum dibayar**, lalu **Kirim perintah**. Restu menyusun rencana, melewati yang ternyata sudah membayar, dan meminta satu restu untuk semua pesannya.
 
    ![Misi menagih yang berhenti di satu Kartu Restu berisi dua pesan](docs/gambar/langkah-misi.webp)
 
 7. Kembali ke Panggung, kirim pesan lagi, lalu tekan **Jeda** selagi agen bekerja. Ia berhenti sebelum langkah berikutnya.
-8. Tekan **Kembalikan ke awal**. Di **Batas Kuasa**, turunkan diskon otomatis ke 5%, lalu minta diskon 8% sebagai Dimas. Yang tadinya langsung diberikan sekarang ditanyakan.
+8. Tekan **Kembalikan ke awal** di bawah panggung. Di **Batas Kuasa**, turunkan diskon otomatis ke 5%, lalu minta diskon 8% sebagai Dimas. Yang tadinya langsung diberikan sekarang ditanyakan.
 9. Buka **Audit** dan tekan **Verifikasi rantai**, lalu buka **Uji Batas** dan tekan **Jalankan semua**. Sepuluh pelanggaran dicoba, dan tiap hasilnya menyebut apa yang menahannya.
 
    ![Uji Batas dengan sepuluh pelanggaran yang tertahan](docs/gambar/langkah-uji-batas.webp)
@@ -215,7 +217,7 @@ Dijalankan 25 Desember 2026 di komputer pengembangan (Windows 11, basis data lok
 ## Batasan yang diketahui
 
 - **Pembayaran dan kurir di situs demo adalah simulasi.** Xendit dan Biteship sudah dicoba dalam mode uji dari laptop: tagihan, pembayaran, *refund*, ongkir, dan resi. *Webhook* yang dikirim keduanya sendiri belum pernah dicoba. Restu lewat Telegram sudah berhasil sekali dengan bot asli; tombol Tolak dan kartu pesan massalnya belum dicoba di sana.
-- Hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan desktop, belum di ponsel sungguhan, Safari, atau pembaca layar.
+- Rupa yang sekarang hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan laptop, belum di ponsel sungguhan, Safari, atau pembaca layar.
 - Tanpa AI, agen hanya mengenali pesan di Panduan. Pesan lain dijawab jujur bahwa demonya sedang tanpa AI.
 - Satu toko satu pemilik. Akun pengguna, banyak pegawai, dan chat WhatsApp sungguhan tidak dibuat.
 - Yang sengaja disederhanakan dari rancangan awal, beserta alasannya, dicatat di [ADR](docs/adr/README.md).

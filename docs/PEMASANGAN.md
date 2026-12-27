@@ -288,7 +288,7 @@ PRD §6.12 meminta latihan ini sebelum kode dibekukan. Tiap keadaan dibuat denga
 
 | Yang dirusak | Yang diubah | Yang harus terjadi |
 |---|---|---|
-| Model utama | `LLM_MODEL_AGENT=gemini-salah`, model yang benar dipindah ke `LLM_FALLBACK_CHAIN`, dan `gemini-salah=50` ditambahkan di `LLM_DAILY_REQUEST_LIMITS` | Skenario 1 tetap selesai. **Model** di Jejak menyebut model cadangannya |
+| Model utama | `LLM_MODEL_AGENT=gemini-salah`, model yang benar dipindah ke `LLM_FALLBACK_CHAIN`, dan `gemini-salah=50` ditambahkan di `LLM_DAILY_REQUEST_LIMITS` | Skenario 1 tetap selesai. Di Jejak, nyalakan **Tampilan teknis**: **Model** menyebut model cadangannya |
 | Semua model | Seperti di atas, dengan `LLM_FALLBACK_CHAIN` kosong | Pelanggan menerima satu pesan maaf, dan Meja pemilik menawarkan **Coba lagi**. Selama 15 menit berikutnya, pengunjung baru dibawa ke `/tur` |
 | Pembayaran dan kurir | `XENDIT_SECRET_KEY=xnd_development_salah` dan `BITESHIP_API_KEY=biteship_test.salah`, sedangkan `PAYMENT_PROVIDER`, `SHIPPING_PROVIDER`, dan rahasia *webhook*-nya tetap terisi, dengan `ALLOW_SIM_FALLBACK=true` | Skenario 1 sampai 3 tetap selesai. Tagihan dan kurirnya berlabel simulasi |
 | Jatah harian | `LLM_DAILY_REQUEST_LIMITS=<model utama>=1`, dengan `LLM_FALLBACK_CHAIN` kosong. Kirim satu pesan kalau modelnya belum dipakai hari itu | Di jendela penyamaran baru, **Coba demo** membuka `/tur` dengan tulisan bahwa kuota hari ini habis. `/api/health` menjawab `terbatas` |
