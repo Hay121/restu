@@ -114,6 +114,12 @@ describe("kartu yang menunggu", () => {
     }
   });
 
+  // Kartunya masih terlihat sebentar, sampai penyapunya membatalkan aksinya.
+  it("yang waktunya sudah habis tidak ditulis bersisa 0 menit", () => {
+    expect(show([{ ...pending, minutesLeft: 0 }])).toMatch(/Perlu restu waktunya habis Beri/);
+    expect(show([{ ...pending, minutesLeft: 1, minutesGiven: 0 }])).toMatch(/1 menit, lalu batal otomatis Beri/);
+  });
+
   it("alasan yang kosong tidak menyisakan judul tanpa isi", () => {
     expect(show([pending])).toContain("Alasan Restu: Pelanggan sudah langganan.");
     expect(show([{ ...pending, reason: null }])).not.toContain("Alasan Restu");

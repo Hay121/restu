@@ -34,6 +34,13 @@ it("langkah yang tidak sempat dikerjakan tidak terlihat seperti sudah dikerjakan
   expect(showRuns([{ ...run, status: "running", finishedAt: null, events }])).toContain("sedang berjalan");
 });
 
+it("lama pekerjaannya ditulis dalam menit dan jam begitu lewat satu menit", () => {
+  const after = (seconds: number, status: Trace["status"] = "completed") => showRuns([{ ...run, status, finishedAt: new Date(Date.parse(run.startedAt) + seconds * 1_000).toISOString() }]);
+  expect(after(4)).toContain("Selesai dalam 4,0 detik");
+  expect(after(27 * 60 + 20)).toContain("Selesai dalam 27 menit");
+  expect(after(125 * 60, "cancelled")).toContain("Dihentikan setelah 2 jam 5 menit");
+});
+
 it("pekerjaan sebelumnya diringkas satu baris, walau perintah pemiliknya berakhir dengan titik", () => {
   const earlier: Trace = { ...run, id: "r0", trigger: "owner_mission", goal: "Tagih yang belum dibayar lebih dari 24 jam." };
   expect(showRuns([run, earlier])).toMatch(/Pukul 12\.00\s*: Tagih yang belum dibayar lebih dari 24 jam, selesai/);

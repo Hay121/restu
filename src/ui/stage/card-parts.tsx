@@ -13,17 +13,17 @@ type StripProps = Pick<CardApproval, "minutesLeft"> & { minutesGiven?: number; b
 // memendek. isShort: kartunya sempit, jadi akibatnya disebut di bawah tombolnya.
 export function CardStrip({ badge, minutesLeft, minutesGiven, isShort = false }: StripProps) {
   const Icon = badge === "Perlu restu" ? Hourglass : MessageCircleQuestionMark;
+  const share = minutesGiven ? Math.min(1, minutesLeft / minutesGiven) : null;
   return (
     <TearStrip className="bg-tunggu-isi text-tinta">
       <span className="inline-flex items-center gap-2 text-base font-extrabold">
         <Icon size={19} strokeWidth={2.1} aria-hidden /> {badge}
       </span>
-      <span className="tabular-nums">
-        {minutesLeft} menit{isShort ? " lagi" : ", lalu batal otomatis"}
-      </span>
-      {minutesGiven && (
+      {/* Sesudah waktunya habis, kartunya masih ada sebentar sampai aksinya dibatalkan server. */}
+      <span className="tabular-nums">{minutesLeft > 0 ? `${minutesLeft} menit${isShort ? " lagi" : ", lalu batal otomatis"}` : "waktunya habis"}</span>
+      {share !== null && (
         <span aria-hidden className="block h-1 basis-full overflow-hidden rounded-full bg-tinta/20">
-          <span style={{ width: `${Math.min(100, (minutesLeft / minutesGiven) * 100)}%` }} className="block h-full rounded-full bg-tinta motion-safe:transition-[width] motion-safe:duration-700" />
+          <span style={{ width: `${share * 100}%` }} className="block h-full rounded-full bg-tinta motion-safe:transition-[width] motion-safe:duration-700" />
         </span>
       )}
     </TearStrip>

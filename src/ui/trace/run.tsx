@@ -1,6 +1,6 @@
 import { CircleCheck, Clock, Hand, Hourglass, LoaderCircle, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { Trace } from "@/agent/trace/read";
-import { formatDuration } from "@/lib/time";
+import { formatSpan } from "@/lib/time";
 import { CONTROL } from "@/ui/control";
 
 export const RUN_STATUS: Record<Trace["status"], string> = {
@@ -49,7 +49,7 @@ type FactsProps = Pick<Trace, "status" | "error" | "trigger" | "events" | "start
 
 // Kepala Jejak: keadaannya dan sebabnya dimulai. Mesin di baliknya hanya disebut di tampilan teknis.
 export function RunFacts({ status, error, trigger, events: [opening], startedAt, finishedAt, models, tokens, mandateVersion, time, isTechnical }: FactsProps) {
-  const span = !time && finishedAt && formatDuration(Date.parse(finishedAt) - Date.parse(startedAt));
+  const span = !time && finishedAt && formatSpan(Date.parse(finishedAt) - Date.parse(startedAt));
   return (
     <dl className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm">
       <div>

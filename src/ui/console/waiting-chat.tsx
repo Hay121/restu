@@ -14,7 +14,7 @@ type Props = { chat: ChatRow; card: Asking | undefined; isFirst: boolean; isPaus
 export function WaitingChat({ chat, card, isFirst, isPaused, now }: Props) {
   const { id, customerName, isTakenOver, unanswered, openTask, latest } = chat;
   const { label, icon: Icon, fill } = chatLook({ ...chat, isPaused });
-  const detail = card ? `sisa ${card.minutesLeft} menit` : openTask && openTaskNote(openTask, isTakenOver);
+  const detail = card ? (card.minutesLeft > 0 ? `sisa ${card.minutesLeft} menit` : "waktunya habis") : openTask && openTaskNote(openTask, isTakenOver);
   return (
     <li className="group relative flex items-start gap-3">
       <span className="relative *:first:size-13">
