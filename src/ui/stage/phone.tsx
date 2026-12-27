@@ -56,10 +56,13 @@ export function Phone({ storeName, chat, isTakenOver, isPaused, activity, isLoad
           <div className="panel-gulung flex min-h-0 flex-1 flex-col-reverse max-lg:col-span-full max-lg:row-start-4 max-lg:@xs:row-start-3" tabIndex={0} role="log" aria-label="Percakapan">
             {chat.length === 0 && outgoing === null ? (
               <div className="flex shrink-0 grow flex-col px-3 py-3">
-                <div className="m-auto max-w-68 py-2 text-center">
-                  <QuietChat className="mx-auto w-40" />
-                  <p className="mt-3 font-bold">{isLoading ? "Membuka percakapan…" : "Belum ada percakapan."}</p>
-                  {!isLoading && <p className="mt-0.5 text-sm text-tinta-2">{example ? "Pakai contoh di bawah, atau tulis pesanmu sendiri." : emptyHint}</p>}
+                {/* Di layar yang pendek gambarnya mengalah lebih dulu, lalu kalimatnya, supaya tidak ada yang tampil terpotong. */}
+                <div className="grow basis-0 [container-type:size]">
+                  <div className="mx-auto hidden h-full max-w-68 flex-col justify-center text-center [@container(min-height:5rem)]:flex">
+                    <QuietChat className="mx-auto mb-3 hidden w-40 [@container(min-height:10rem)]:block" />
+                    <p className="font-bold">{isLoading ? "Membuka percakapan…" : "Belum ada percakapan."}</p>
+                    {!isLoading && <p className="mt-0.5 text-sm text-tinta-2">{example ? "Pakai contoh di bawah, atau tulis pesanmu sendiri." : emptyHint}</p>}
+                  </div>
                 </div>
                 {example && !isLoading && <ExampleMessage {...example} />}
               </div>

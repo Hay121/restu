@@ -70,7 +70,7 @@ export function Composer({ customerName, problem, sendRef, draft, onDraft, onSen
               event.preventDefault();
               event.currentTarget.form?.requestSubmit();
             }}
-            className={`field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[1.375rem] bg-kertas py-2.5 pr-4 text-[0.9375rem] leading-snug ring-[1.5px] ring-garis-kuat/60 ring-inset placeholder:text-tinta-2 max-lg:text-base max-lg:ring-0 ${proof === "unavailable" ? "pl-4" : "pl-12"}`}
+            className={`field-sizing-content max-h-[min(15rem,40svh)] min-h-11 min-w-0 flex-1 resize-none rounded-[1.375rem] bg-kertas py-2.5 pr-4 text-[0.9375rem] leading-snug ring-[1.5px] ring-garis-kuat/60 ring-inset placeholder:text-tinta-2 max-lg:text-base max-lg:ring-0 ${proof === "unavailable" ? "pl-4" : "pl-12"}`}
           />
         </div>
         <button
