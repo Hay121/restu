@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import type { ChatView } from "@/agent/console/chats";
 import { Problem } from "@/ui/problem";
 import { News } from "@/ui/stage/news";
@@ -11,25 +12,29 @@ import { useOwnerAct } from "./use-owner-act";
 
 type Chat = Pick<ChatView, "id" | "customerId" | "customerName" | "isBlocked" | "isTakenOver" | "unanswered" | "activity" | "openTask">;
 
-// Memindahkan percakapan antara Restu dan pemilik.
-export function HolderButton({ chat: { id, customerId, isTakenOver } }: { chat: Chat }) {
+// Memindahkan percakapan antara Restu dan pemilik. onTaken: sesudah pemilik memegangnya dan layarnya berganti.
+export function HolderButton({ chat: { id, customerId, isTakenOver }, onTaken }: { chat: Chat; onTaken?: () => void }) {
   const act = useOwnerAct(customerId);
   const { isSending, problem, run } = useAction();
   const move = isTakenOver
     ? { label: "Kembalikan ke Restu", busy: "Mengembalikan…", path: "release" }
     : { label: "Ambil alih", busy: "Mengambil alih…", path: "takeover" };
+  async function handleClick() {
+    const isMoved = await run(() => act(`conversations/${id}/${move.path}`));
+    if (isMoved && !isTakenOver) onTaken?.();
+  }
+
   return (
-    <div>
-      <button
-        type="button"
-        aria-disabled={isSending}
-        onClick={() => run(() => act(`conversations/${id}/${move.path}`))}
-        className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-kertas px-4 font-semibold hover:bg-air aria-disabled:cursor-default aria-disabled:opacity-60"
-      >
+    <>
+      <button type="button" aria-disabled={isSending} onClick={handleClick} className="tombol tombol-polos tombol-kecil ml-auto">
         {isSending ? move.busy : move.label}
       </button>
-      <Problem text={problem} />
-    </div>
+      {problem && (
+        <div className="basis-full">
+          <Problem text={problem} />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -40,26 +45,42 @@ export function ChatNews({ chat }: { chat: Pick<ChatView, "id" | "customerId" | 
   return <News run={chat.newsRun ?? undefined} activity={chat.activity} chat={messages} onRetry={() => act(`conversations/${chat.id}/retry`)} />;
 }
 
-// Kaki percakapan: kotak balasan selama pemilik yang melayani, atau keterangan siapa yang membalas.
+// Kaki percakapan: siapa yang membalas di sini, dan tombol untuk menggantinya. Selama pemilik yang melayani, kotak
+// balasannya ada di atasnya. Tombolnya tetap di tempat yang sama di kedua keadaan, supaya fokusnya tidak hilang.
 export function ChatFooter({ chat, isPaused }: { chat: Chat; isPaused: boolean }) {
-  const { id, customerId, customerName, isBlocked, isTakenOver, unanswered, activity, openTask } = chat;
+  const { id, customerId, customerName, isTakenOver, unanswered, openTask } = chat;
   const act = useOwnerAct(customerId);
   const [text, setText] = useDraft(id);
-  if (isTakenOver) {
-    const reply = (words: string) => act(`conversations/${id}/reply`, { text: words, messagesSeen: unanswered.length }, id);
-    return (
-      <>
-        {openTask && <p className="mb-3 text-sm font-semibold">{openTaskNote(openTask, isTakenOver)}</p>}
-        <ReplyForm label={`Balasanmu untuk ${customerName}`} text={text} onText={setText} onReply={reply} />
-      </>
-    );
-  }
-  if (activity === "waiting") return <p className="text-sm text-tinta-2">Restu melanjutkan sesudah kamu memutuskan kartunya.</p>;
-  return <p className="text-sm text-tinta-2">{situationOf({ isBlocked, isPaused, activity })} Ambil alih kalau kamu mau membalas sendiri.</p>;
+  const field = useRef<HTMLTextAreaElement>(null);
+  const reply = (words: string) => act(`conversations/${id}/reply`, { text: words, messagesSeen: unanswered.length }, id);
+  return (
+    <>
+      {isTakenOver && (
+        <div className="mb-2.5">
+          {openTask && <p className="mb-2 text-sm font-semibold">{openTaskNote(openTask, isTakenOver)}</p>}
+          <ReplyForm label={`Balasanmu untuk ${customerName}`} text={text} onText={setText} onReply={reply} fieldRef={field} isInChat />
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="min-w-0 grow basis-40 text-sm">{isTakenOver ? releaseNote(chat, isPaused) : holderNote(chat, isPaused)}</p>
+        <HolderButton chat={chat} onTaken={() => field.current?.focus({ preventScroll: true })} />
+      </div>
+    </>
+  );
+}
+
+function holderNote({ isBlocked, activity }: Chat, isPaused: boolean): string {
+  if (activity === "waiting") return "Restu melanjutkan sesudah kamu memutuskan kartunya. Kalau kamu ambil alih, kartunya ditarik.";
+  return `${situationOf({ isBlocked, isPaused, activity })} Ambil alih kalau kamu mau membalas sendiri.`;
 }
 
 function situationOf({ isBlocked, isPaused, activity }: Pick<Chat, "isBlocked" | "activity"> & { isPaused: boolean }): string {
   if (isBlocked) return "Kamu memblokir pelanggan ini, jadi Restu tidak membalas.";
   if (isPaused) return "Restu sedang dijeda, jadi belum ada yang membalas.";
   return activity === "stuck" ? "Restu berhenti sebelum selesai." : "Restu yang membalas di sini.";
+}
+
+function releaseNote({ isBlocked, unanswered }: Chat, isPaused: boolean): string {
+  const isAnswering = unanswered.length > 0 && !isBlocked && !isPaused;
+  return isAnswering ? "Kalau dikembalikan, Restu yang menjawab pesan terakhirnya." : "Restu diam di sini sampai kamu mengembalikannya.";
 }

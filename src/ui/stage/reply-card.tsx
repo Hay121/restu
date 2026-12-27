@@ -1,7 +1,7 @@
 "use client";
 
-import { SendHorizontal, User } from "lucide-react";
-import { useId, type SubmitEvent } from "react";
+import { LoaderCircle, SendHorizontal, User } from "lucide-react";
+import { useId, type Ref, type SubmitEvent } from "react";
 import { Avatar } from "@/ui/avatar";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
@@ -9,10 +9,17 @@ import { openTaskNote } from "./sentences";
 
 const QUOTES_SHOWN = 3; // Selebihnya tetap terbaca di percakapannya.
 
-type FormProps = { label: string; text: string; onText: (text: string) => void; onReply: (text: string) => Promise<string | null> };
+type FormProps = {
+  label: string;
+  text: string;
+  onText: (text: string) => void;
+  onReply: (text: string) => Promise<string | null>;
+  fieldRef?: Ref<HTMLTextAreaElement>;
+  isInChat?: boolean; // Di kaki sebuah obrolan: satu baris yang tumbuh, dengan tombol kirim di sampingnya.
+};
 
 // Balasan pemilik sendiri, selama percakapannya ia ambil alih (PRD §7.5, S4).
-type CardProps = Omit<FormProps, "label"> & { customerName: string; unanswered: string[]; openTask: string | null };
+type CardProps = Omit<FormProps, "label" | "fieldRef" | "isInChat"> & { customerName: string; unanswered: string[]; openTask: string | null };
 export const ReplyCard = ({ customerName, unanswered, openTask, ...form }: CardProps) => (
   <div className="shadow-kertas">
     <h3 className="flex min-h-11 items-center gap-2 bg-manual px-5 py-1.5 font-extrabold text-kertas @max-3xs:px-3">
@@ -38,9 +45,11 @@ export const ReplyCard = ({ customerName, unanswered, openTask, ...form }: CardP
   </div>
 );
 
-export function ReplyForm({ label, text, onText, onReply }: FormProps) {
+export function ReplyForm({ label, text, onText, onReply, fieldRef, isInChat = false }: FormProps) {
   const { isSending, problem, setProblem, run } = useAction();
   const id = useId();
+  const Icon = isSending ? LoaderCircle : SendHorizontal;
+  const verb = isSending ? "Mengirim balasanmu…" : "Kirim balasan";
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -49,14 +58,16 @@ export function ReplyForm({ label, text, onText, onReply }: FormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <label htmlFor={id} className="block text-sm font-bold">
+    <form onSubmit={handleSubmit} className={isInChat ? "grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2.5" : ""}>
+      <label htmlFor={id} className={isInChat ? "sr-only" : "block text-sm font-bold"}>
         {label}
       </label>
       <textarea
         id={id}
-        rows={2}
+        ref={fieldRef}
+        rows={isInChat ? 1 : 2}
         maxLength={500}
+        placeholder={isInChat ? "Tulis balasanmu" : undefined}
         value={text}
         readOnly={isSending}
         onChange={(event) => {
@@ -68,11 +79,13 @@ export function ReplyForm({ label, text, onText, onReply }: FormProps) {
           event.preventDefault();
           event.currentTarget.form?.requestSubmit();
         }}
-        className="isian mt-1.5 block w-full resize-none"
+        className={`isian block w-full resize-none ${isInChat ? "field-sizing-content max-h-36 min-h-13 rounded-l px-4 py-3" : "mt-1.5"}`}
       />
-      <Problem text={problem} />
-      <button aria-disabled={isSending} className="tombol mt-2.5 w-full">
-        <SendHorizontal size={19} strokeWidth={2} aria-hidden /> {isSending ? "Mengirim balasanmu…" : "Kirim balasan"}
+      <div className={isInChat ? "order-last col-span-2" : ""}>
+        <Problem text={problem} />
+      </div>
+      <button aria-disabled={isSending} title={isInChat ? verb : undefined} className={`tombol ${isInChat ? "size-13 rounded-full p-0" : "mt-2.5 w-full"}`}>
+        <Icon size={20} strokeWidth={2} className={isSending ? "motion-safe:animate-spin" : ""} aria-hidden /> <span className={isInChat ? "sr-only" : ""}>{verb}</span>
       </button>
     </form>
   );

@@ -1,29 +1,38 @@
-import { Ban, Bot, CircleX, Hand, Hourglass, LoaderCircle, User, type LucideIcon } from "lucide-react";
+import { Ban, Bot, CircleX, Hand, Hourglass, User, type LucideIcon } from "lucide-react";
 import type { ChatRow } from "@/agent/console/chats";
+import { TypingDots } from "@/ui/typing-dots";
 
-type Look = { label: string; icon: LucideIcon; tone: string };
+// tone: di atas kertas. fill: langsung di atas meja. Tanpa ikon: titik-titik "sedang mengetik".
+type Look = { label: string; icon: LucideIcon | null; tone: string; fill: string };
 
-const HELD: Look = { label: "Kamu yang melayani", icon: User, tone: "text-manual" };
-const PAUSED: Look = { label: "Restu dijeda", icon: Hand, tone: "text-manual" };
-const BLOCKED: Look = { label: "Diblokir", icon: Ban, tone: "text-manual" };
+const manual = (label: string, icon: LucideIcon): Look => ({ label, icon, tone: "text-manual", fill: "bg-kertas text-manual" });
+const HELD = manual("Kamu yang melayani", User);
+const AWAITED = manual("Menunggu balasanmu", User);
+const PAUSED = manual("Restu dijeda", Hand);
+const BLOCKED = manual("Diblokir", Ban);
 const LOOK: Record<ChatRow["activity"], Look> = {
-  idle: { label: "Ditangani Restu", icon: Bot, tone: "text-agen" },
-  working: { label: "Restu sedang bekerja", icon: LoaderCircle, tone: "text-agen" },
-  stopping: { label: "Restu sedang berhenti", icon: Hand, tone: "text-manual" },
-  waiting: { label: "Menunggu restu", icon: Hourglass, tone: "text-tunggu" },
-  stuck: { label: "Belum selesai", icon: CircleX, tone: "text-tinta" },
+  idle: { label: "Ditangani Restu", icon: Bot, tone: "text-agen", fill: "bg-kertas text-agen" },
+  working: { label: "Restu sedang bekerja", icon: null, tone: "text-agen", fill: "bg-kertas text-agen" },
+  stopping: manual("Restu sedang berhenti", Hand),
+  waiting: { label: "Menunggu restu", icon: Hourglass, tone: "text-tunggu", fill: "bg-tunggu-isi text-tinta" },
+  stuck: { label: "Belum selesai", icon: CircleX, tone: "text-tinta", fill: "bg-kertas text-tinta" },
 };
 
-type Chat = Pick<ChatRow, "isTakenOver" | "isBlocked" | "activity"> & { isPaused: boolean };
+type Chat = Pick<ChatRow, "isTakenOver" | "isBlocked" | "activity" | "unanswered"> & { isPaused: boolean };
 
 // Siapa yang sedang memegang percakapannya (PRD §7.5 S4), dengan warna kendali yang sama seperti di layar lain.
-export function ChatState({ isTakenOver, isBlocked, activity, isPaused }: Chat) {
-  const calm = isBlocked ? BLOCKED : isPaused ? PAUSED : LOOK.idle;
-  const look = activity !== "stopping" && isTakenOver ? HELD : activity === "idle" ? calm : LOOK[activity];
-  const { label, icon: Icon, tone } = look;
+export function chatLook({ isTakenOver, isBlocked, activity, unanswered, isPaused }: Chat): Look {
+  if (activity !== "stopping" && isTakenOver) return unanswered.length > 0 ? AWAITED : HELD;
+  if (activity !== "idle") return LOOK[activity];
+  return isBlocked ? BLOCKED : isPaused ? PAUSED : LOOK.idle;
+}
+
+// isOnDesk: langsung di atas meja, jadi ditulis di secarik label.
+export function ChatState({ isOnDesk = false, ...chat }: Chat & { isOnDesk?: boolean }) {
+  const { label, icon: Icon, tone, fill } = chatLook(chat);
   return (
-    <span className={`inline-flex items-center gap-1 text-sm font-semibold ${tone}`}>
-      <Icon size={16} strokeWidth={1.75} className={`shrink-0 ${Icon === LoaderCircle ? "motion-safe:animate-spin" : ""}`} aria-hidden /> {label}
+    <span className={`inline-flex items-center gap-1.5 text-sm font-bold ${isOnDesk ? `min-h-7 rounded-s px-2.5 py-0.5 ${fill}` : tone}`}>
+      {Icon ? <Icon size={17} strokeWidth={2} className="shrink-0" aria-hidden /> : <TypingDots className="bg-agen" />} {label}
     </span>
   );
 }
