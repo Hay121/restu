@@ -4,7 +4,7 @@ import type { StageView } from "@/agent/trace/stage";
 import { QuietChat, StoreEmblem } from "@/ui/art/scenes";
 import { Avatar } from "@/ui/avatar";
 import { Composer, type ComposerProps } from "./composer";
-import { ChatMessage, ExampleMessage, Typing } from "./message";
+import { ChatMessage, CustomerMessage, ExampleMessage, Typing } from "./message";
 import { FixedRole, QuickRoles, RolePicker, type Role } from "./role";
 
 type Props = ComposerProps & {
@@ -14,6 +14,7 @@ type Props = ComposerProps & {
   activity: StageView["activity"];
   isLoading: boolean;
   isSlow: boolean;
+  outgoing?: string | null; // Pesan yang baru ditekan "Kirim" dan belum dijawab server.
   emptyHint?: string;
   example?: { text: string; onUse: () => void }; // Ditawarkan selama obrolannya masih kosong.
   role?: Role; // Tanpa ini pelanggannya tidak bisa diganti, seperti di Mode Tur.
@@ -21,7 +22,7 @@ type Props = ComposerProps & {
 
 // Ponsel pelanggan (PRD §7.9). Di laptop tergeletak di atas meja lengkap dengan bingkainya. Di ponsel sungguhan bingkainya
 // dilepas dan obrolannya memenuhi layar: kepala tokonya di kiri, dan siapa kamu di kanan.
-export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlow, emptyHint = "Tulis pesanmu seperti di aplikasi chat.", example, role, ...composer }: Props) {
+export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlow, outgoing = null, emptyHint = "Tulis pesanmu seperti di aplikasi chat.", example, role, ...composer }: Props) {
   const { customerName } = composer;
   return (
     <section aria-label={`Ponsel ${customerName}`} className="@container flex h-full min-h-0 flex-col">
@@ -49,7 +50,7 @@ export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlo
           </p>
           {/* Dibalik supaya selalu menempel ke pesan terbaru tanpa JavaScript. */}
           <div className="panel-gulung flex min-h-0 flex-1 flex-col-reverse max-lg:col-span-full" tabIndex={0} role="log" aria-label="Percakapan">
-            {chat.length === 0 ? (
+            {chat.length === 0 && outgoing === null ? (
               <div className="flex shrink-0 grow flex-col px-3 py-3">
                 <div className="m-auto max-w-68 py-2 text-center">
                   <QuietChat className="mx-auto w-40" />
@@ -63,6 +64,7 @@ export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlo
                 {chat.map((message, index) => (
                   <ChatMessage key={message.id} {...message} isFirst={message.sender !== chat[index - 1]?.sender} />
                 ))}
+                {outgoing !== null && <CustomerMessage text={outgoing} isFirst={chat.at(-1)?.sender !== "customer"} />}
                 {(activity === "working" || activity === "stopping") && <Typing activity={activity} isSlow={isSlow} />}
               </div>
             )}

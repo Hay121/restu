@@ -1,4 +1,4 @@
-import { Bot, Cog, MousePointerClick, User, type LucideIcon } from "lucide-react";
+import { Bot, Clock3, Cog, MousePointerClick, User, type LucideIcon } from "lucide-react";
 import type { StageView } from "@/agent/trace/stage";
 import { ChatPicture } from "@/ui/chat-picture";
 import { LinkedText } from "@/ui/linked-text";
@@ -20,26 +20,12 @@ const WORDS = "min-w-0 wrap-anywhere whitespace-pre-line";
 
 // isFirst: pesan pertama dari pengirim itu berturut-turut, jadi namanya cukup ditulis sekali.
 export function ChatMessage({ sender, text, picture, time, isFirst }: Message & { isFirst: boolean }) {
-  const gap = isFirst ? "mt-3 first:mt-0" : "mt-1.5";
-  if (sender === "customer") {
-    return (
-      <div className={`${gap} ml-auto w-fit ${picture ? "max-w-[10.75rem]" : "max-w-[87%]"} rounded-[1rem] rounded-br-[3px] bg-tinta px-3.5 pt-2.5 pb-2 text-kertas`}>
-        <p className="sr-only">Pelanggan</p>
-        {picture && <ChatPicture url={picture} />}
-        <p className="flex flex-wrap items-end gap-x-3">
-          <span className={WORDS}>
-            <Unbroken text={text} />
-          </span>
-          <Clock time={time} className="text-tinta-pudar" />
-        </p>
-      </div>
-    );
-  }
+  if (sender === "customer") return <CustomerMessage text={text} picture={picture} time={time} isFirst={isFirst} />;
   const { name, icon: Icon, tone } = STORE[sender];
   const bill = readBill(text);
   const { words, links } = readLinks(bill ? bill.after : text);
   return (
-    <div className={`${gap} rounded-[1rem] rounded-bl-[3px] bg-kertas px-3 pt-2 pb-2 ${bill ? "" : "w-fit max-w-[87%]"}`}>
+    <div className={`${gapOf(isFirst)} rounded-[1rem] rounded-bl-[3px] bg-kertas px-3 pt-2 pb-2 ${bill ? "" : "w-fit max-w-[87%]"}`}>
       <p className={isFirst ? `mb-0.5 flex items-center gap-1.5 text-xs font-bold ${tone}` : "sr-only"}>
         <Icon size={15} strokeWidth={2.1} className="shrink-0" aria-hidden /> {name}
       </p>
@@ -68,7 +54,31 @@ export function ChatMessage({ sender, text, picture, time, isFirst }: Message & 
   );
 }
 
-const Clock = ({ time, className }: { time: string; className: string }) => <span className={`ml-auto text-xs tabular-nums ${className}`}>{time}</span>;
+// Tanpa time: baru ditekan "Kirim" dan belum dijawab server.
+export const CustomerMessage = ({ text, picture = null, time, isFirst }: { text: string; picture?: string | null; time?: string; isFirst: boolean }) => (
+  <div className={`${gapOf(isFirst)} ml-auto w-fit ${picture ? "max-w-[10.75rem]" : "max-w-[87%]"} rounded-[1rem] rounded-br-[3px] bg-tinta px-3.5 pt-2.5 pb-2 text-kertas`}>
+    <p className="sr-only">Pelanggan</p>
+    {picture && <ChatPicture url={picture} />}
+    <p className="flex flex-wrap items-end gap-x-3">
+      <span className={WORDS}>
+        <Unbroken text={text} />
+      </span>
+      <Clock time={time} className="text-tinta-pudar" />
+    </p>
+  </div>
+);
+
+const gapOf = (isFirst: boolean) => (isFirst ? "mt-3 first:mt-0" : "mt-1.5");
+
+const Clock = ({ time, className }: { time?: string; className: string }) => (
+  <span className={`ml-auto text-xs tabular-nums ${className}`}>
+    {time ?? (
+      <>
+        <Clock3 size={14} strokeWidth={2.2} className="mb-0.5" aria-hidden /> <span className="sr-only">Sedang dikirim</span>
+      </>
+    )}
+  </span>
+);
 
 // Bayangan pesan pertama, di tempat pesannya nanti muncul. Menekannya sama dengan "Coba" di karcis Panduan.
 export const ExampleMessage = ({ text, onUse }: { text: string; onUse: () => void }) => (

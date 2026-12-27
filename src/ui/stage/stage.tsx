@@ -42,7 +42,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({}); // Menurut pelanggannya.
   const [command, setCommand] = useState(""); // Perintah misi yang sedang ditulis pemilik.
-  const [isSending, setSending] = useState(false);
+  const [outgoing, setOutgoing] = useState<{ customerId: string; text: string } | null>(null); // Pesan yang belum dijawab server.
   const [ordersWanted, setOrdersWanted] = useState<object | null>(null); // Objek baru tiap kali Panduan meminta pesanannya dibuka.
   const [tab, setTab] = useState<Tab>("phone");
   const sendButton = useRef<HTMLButtonElement>(null);
@@ -91,12 +91,12 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
   // tab Pelanggan dibuka karena sebabnya tampil di sana.
   async function sendDraft() {
     setDraft(customerId, () => EMPTY);
-    setSending(true);
+    setOutgoing({ customerId, text: draft.text });
     if (!(await send(draft.text, hasProof))) {
       setDraft(customerId, (typed) => ({ text: typed.text ? `${draft.text}\n${typed.text}` : draft.text, hasProof: hasProof || typed.hasProof }));
       setTab("phone");
     }
-    setSending(false);
+    setOutgoing(null);
   }
 
   const panels: Record<Tab, React.ReactNode> = {
@@ -114,7 +114,8 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         draft={draft.text}
         onDraft={(text) => setDraft(customerId, () => ({ text }))}
         onSend={sendDraft}
-        isSending={isSending}
+        isSending={outgoing !== null}
+        outgoing={outgoing?.customerId === customerId ? outgoing.text : null}
         proof={hasProof ? "attached" : stage.canAttachProof ? "available" : "unavailable"}
         onProof={(isAttached) => setDraft(customerId, () => ({ hasProof: isAttached }))}
         emptyHint={draft.text ? "Teksnya sudah siap di bawah. Tinggal tekan tombol kirim." : undefined}

@@ -87,6 +87,21 @@ describe("rincian harga di obrolan", () => {
   });
 });
 
+describe("pesan yang sedang dikirim", () => {
+  const outgoing = "Kak, kopi Halimun 200 gr 2 bungkus ya.";
+  const example = { text: "Diskon 20% dong", onUse: () => {} };
+
+  it("langsung tampil di obrolannya, tanpa menawarkan contohnya lagi", () => {
+    const shown = textOf(show({ outgoing, example, isSending: true }));
+    expect(shown).toMatch(/Kak, kopi Halimun 200\sgr 2\sbungkus ya\. Sedang dikirim/);
+    expect(shown).not.toMatch(/Belum ada percakapan|Pakai contoh ini/);
+  });
+
+  it("menyusul di bawah pesan sebelumnya", () => {
+    expect(textOf(show({ chat: [{ ...sent, picture: null }], outgoing, isSending: true }))).toMatch(/udah aku transfer ya kak 14\.02 .*Kak, kopi Halimun .*Sedang dikirim/);
+  });
+});
+
 describe("obrolan yang masih kosong", () => {
   const example = { text: "Kak mau cold brew 2 liter", onUse: vi.fn() };
 
