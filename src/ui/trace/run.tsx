@@ -3,6 +3,7 @@ import type { Trace } from "@/agent/trace/read";
 import { formatSpan } from "@/lib/time";
 import { CONTROL } from "@/ui/control";
 import { midSentence } from "@/ui/mid-sentence";
+import { keepUnits } from "@/ui/unbroken";
 import { ControlBadge, looksOf } from "./look";
 
 export const RUN_STATUS: Record<Trace["status"], string> = {
@@ -64,7 +65,7 @@ export function RunFacts({ status, error, trigger, events, startedAt, finishedAt
         <dt className="sr-only">Status</dt>{" "}
         <dd className="flex flex-wrap items-center gap-x-1.5">
           <RunStatus status={status} />
-          {span && <span>{status === "completed" ? `dalam ${span}` : `setelah ${span}`}</span>}
+          {span && <span>{keepUnits(status === "completed" ? `dalam ${span}` : `setelah ${span}`)}</span>}
         </dd>
       </div>
       {looks.length > 0 && (
@@ -93,6 +94,6 @@ export function RunFacts({ status, error, trigger, events, startedAt, finishedAt
 
 const Fact = ({ name, value, isMono = false }: { name: string; value: string; isMono?: boolean }) => (
   <div className={`min-w-0 wrap-anywhere ${isMono ? "font-mono text-[0.8125rem]" : ""}`}>
-    <dt className="inline text-arsip-teks">{name}</dt> <dd className="inline font-semibold">{value}</dd>
+    <dt className="inline text-arsip-teks">{name}</dt> <dd className="inline font-semibold">{keepUnits(value)}</dd>
   </div>
 );
