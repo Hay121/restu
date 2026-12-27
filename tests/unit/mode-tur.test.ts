@@ -47,7 +47,7 @@ describe("rekaman", () => {
         deskMarkup(stage),
         markupOf(TracePanel, { ...stage, isLoading: false }),
         markupOf(Phone, {
-          storeName: "Kopi Tepi Hujan", customerName: "Sari", chat: stage.chat, isTakenOver: false, activity: stage.activity, isLoading: false, isSlow: false, problem: null,
+          storeName: "Kopi Tepi Hujan", customerName: "Sari", chat: stage.chat, isTakenOver: false, isPaused: false, activity: stage.activity, isLoading: false, isSlow: false, problem: null,
           sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false, proof: "unavailable", onProof: () => {},
         }),
       ].join();

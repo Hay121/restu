@@ -2,6 +2,7 @@ import type { Shell } from "@/agent/console/shell";
 import { formatWib } from "@/lib/time";
 import { Avatar } from "@/ui/avatar";
 import { Logo } from "@/ui/logo";
+import { PausedBand } from "@/ui/stage/paused-band";
 import { askingSentence, pausedNote } from "@/ui/stage/sentences";
 import { LiveUpdates } from "./live-updates";
 import { BottomNav, MoreMenu, SideNav } from "./nav";
@@ -46,11 +47,7 @@ export function ConsoleShell({ shell, hidden, children }: { shell: Shell; hidden
           </TopBar>
           <LiveUpdates mark={mark} />
         </div>
-        {agent.isPaused && (
-          <p aria-hidden className={`px-5 py-2.5 text-sm font-semibold text-kertas lg:px-9 ${agent.blownBecause ? "bg-tolak" : "bg-tinta"}`}>
-            {pausedNote(agent)}
-          </p>
-        )}
+        {agent.isPaused && <PausedBand agent={agent} className="px-5 lg:px-9" />}
         {children}
         {/* Selalu ada di halaman, supaya pembaca layar membacakan yang baru masuk. */}
         <p role="status" className="sr-only">

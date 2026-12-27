@@ -262,12 +262,16 @@ describe("kabar run terakhir", () => {
 it("bilah di tab lain mendahulukan restu, lalu pelanggan yang menunggu balasan", () => {
   const dimas = { customerId: "dimas", customerName: "Dimas Aryo" };
   const approval = { customerName: "Mbak Intan", isQuestion: false } as StageView["approvals"][number];
-  const show = (pending: StageView["approvals"], awaitingReply: StageView["awaitingReply"]) => textOf(markupOf(CallBar, { pending, awaitingReply, onAnswer: () => {} }));
+  const show = (pending: StageView["approvals"], awaitingReply: StageView["awaitingReply"], agent: StageView["agent"] = calmStage.agent) => textOf(markupOf(CallBar, { agent, pending, awaitingReply, onAnswer: () => {} }));
   expect(show([], [])).toBe("");
   expect(show([approval], [dimas])).toContain("Restu minta izin untuk Mbak Intan Putuskan");
   expect(show([approval, approval], [])).toContain("Restu menunggu 2 keputusanmu");
   expect(show([], [dimas])).toContain("Dimas Aryo menunggu balasanmu");
   expect(show([], [dimas, dimas])).toContain("2 pelanggan menunggu balasanmu");
+  // Di ponsel, kabar jedanya menjadi satu dengan yang menunggu.
+  expect(show([], [dimas, dimas], paused)).toContain("Restu dijeda. 2 pelanggan menunggumu. Balas");
+  expect(show([], [dimas], { ...paused, blownBecause: "Refund otomatis hari ini sudah 5 kali." })).toContain("Sekring putus. Dimas Aryo menunggumu.");
+  expect(show([approval], [dimas], paused)).toContain("Restu minta izin untuk Mbak Intan Putuskan");
 });
 
 it("menu bawah di ponsel menyebut berapa yang menunggu pemilik, selama masih ada", () => {
@@ -278,10 +282,10 @@ it("menu bawah di ponsel menyebut berapa yang menunggu pemilik, selama masih ada
 });
 
 it("ponsel pelanggan menyebut siapa yang melayaninya, dan apa yang sedang terjadi", () => {
-  const show = (isTakenOver: boolean, activity: StageView["activity"], isSlow = false) =>
+  const show = (isTakenOver: boolean, activity: StageView["activity"], isSlow = false, isPaused = false) =>
     textOf(
       markupOf(Phone, {
-        storeName: "Kopi Tepi Hujan", customerName: "Dimas Aryo", chat: [{ id: "m1", sender: "customer", text: "Halo", picture: null, time: "12.00" }], isTakenOver, activity,
+        storeName: "Kopi Tepi Hujan", customerName: "Dimas Aryo", chat: [{ id: "m1", sender: "customer", text: "Halo", picture: null, time: "12.00" }], isTakenOver, isPaused, activity,
         isLoading: false, isSlow, problem: null, sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false,
         proof: "unavailable", onProof: () => {},
       }),
@@ -291,4 +295,6 @@ it("ponsel pelanggan menyebut siapa yang melayaninya, dan apa yang sedang terjad
   expect(show(false, "stopping")).toContain("Restu sedang berhenti");
   expect(show(true, "idle")).toContain("Dilayani pemilik toko");
   expect(show(true, "idle")).not.toMatch(/Restu sedang|asisten AI/);
+  expect(show(false, "idle", false, true)).toContain("Restu sedang dijeda");
+  expect(show(true, "idle", false, true)).toContain("Dilayani pemilik toko");
 });

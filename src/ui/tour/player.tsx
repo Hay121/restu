@@ -97,6 +97,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
           customerName={customerName}
           chat={stage.chat}
           isTakenOver={false}
+          isPaused={stage.agent.isPaused}
           activity={stage.activity}
           isLoading={false}
           isSlow={false}

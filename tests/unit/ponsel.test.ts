@@ -10,7 +10,7 @@ vi.mock("react", async (original) => ({ ...(await original<object>()), useState:
 type Props = Parameters<typeof Phone>[0];
 const sent = { id: "m1", sender: "customer" as const, text: "udah aku transfer ya kak", picture: "/api/files/f1", time: "14.02" };
 const props: Props = {
-  storeName: "Kopi Tepi Hujan", customerName: "Fajar Nugroho", chat: [], isTakenOver: false, activity: "idle", isLoading: false, isSlow: false, problem: null,
+  storeName: "Kopi Tepi Hujan", customerName: "Fajar Nugroho", chat: [], isTakenOver: false, isPaused: false, activity: "idle", isLoading: false, isSlow: false, problem: null,
   sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false, proof: "unavailable", onProof: () => {},
 };
 const show = (change: Partial<Props> = {}) => markupOf(Phone, { ...props, ...change });

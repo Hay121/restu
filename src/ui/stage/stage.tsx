@@ -118,6 +118,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         customerName={customerName}
         chat={chat}
         isTakenOver={conversation?.isTakenOver === true}
+        isPaused={agent.isPaused}
         activity={stage.activity}
         isLoading={isLoading}
         isSlow={isSlow}
