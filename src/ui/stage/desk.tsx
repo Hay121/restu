@@ -70,15 +70,18 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   }, [firstPendingId, isTakenOver, freshId]);
 
   // Menunggu sampai pesanannya terbaca, dan hanya sekali: berpindah pelanggan sesudahnya tidak ikut menggeser panelnya.
-  // Yang digulung hanya panel ini. scrollIntoView ikut menggulung halamannya.
+  // Judulnya ke puncak panel, atau lebih jauh bila tombol alat demonya belum terlihat: itulah yang disuruh tekan Panduan. Yang
+  // digulung hanya panel ini. scrollIntoView ikut menggulung halamannya.
   const ordersTitle = useRef<HTMLHeadingElement>(null);
   const shown = useRef(ordersWanted);
   useEffect(() => {
     if (ordersWanted === shown.current || isLoading) return;
     shown.current = ordersWanted;
-    const { current: title } = ordersTitle;
-    title?.focus({ preventScroll: true });
-    panel.current?.scrollBy({ top: (title?.getBoundingClientRect().top ?? 0) - panel.current.getBoundingClientRect().top - 12 });
+    const { current: title } = ordersTitle, { current: board } = panel;
+    if (!title || !board) return;
+    title.focus({ preventScroll: true });
+    const edge = board.getBoundingClientRect(), tools = title.nextElementSibling?.querySelector("[role=group]")?.getBoundingClientRect();
+    board.scrollBy({ top: Math.max(title.getBoundingClientRect().top - edge.top - 12, tools ? tools.bottom - edge.bottom + 12 : 0) });
   }, [ordersWanted, isLoading]);
 
   return (
