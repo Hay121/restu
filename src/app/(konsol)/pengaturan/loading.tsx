@@ -1,5 +1,1 @@
-import { PageSkeleton } from "@/ui/console/page";
-
-export default function SettingsLoading() {
-  return <PageSkeleton title="Pengaturan" />;
-}
+export { SettingsSkeleton as default } from "@/ui/console/skeletons";

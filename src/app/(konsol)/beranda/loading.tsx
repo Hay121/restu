@@ -1,5 +1,1 @@
-import { PageSkeleton } from "@/ui/console/page";
-
-export default function HomeLoading() {
-  return <PageSkeleton title="Beranda" />;
-}
+export { HomeSkeleton as default } from "@/ui/console/skeletons";

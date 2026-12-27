@@ -1,1 +1,1 @@
-export { CatalogSkeleton as default } from "@/ui/console/goods-skeletons";
+export { CatalogSkeleton as default } from "@/ui/console/skeletons";

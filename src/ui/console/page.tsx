@@ -57,20 +57,3 @@ export const EmptyState = ({ text, scene: Scene, children }: EmptyProps) => (
     {children}
   </div>
 );
-
-// Selama halamannya dibaca. Judulnya sudah benar, jadi letak isinya tidak melompat.
-export const PageSkeleton = ({ title, back }: Pick<PageProps, "title" | "back">) => (
-  <Page title={title} back={back}>
-    <p role="status" className="sr-only">
-      Membuka {title}…
-    </p>
-    <div aria-hidden className="mt-4 grid gap-5 @3xl:grid-cols-3">
-      {["h-64", "h-52", "h-60"].map((height) => (
-        <div key={height} className={`bg-kertas/70 shadow-kertas motion-safe:animate-pulse ${height}`}>
-          <div className="m-5 h-5 w-2/3 rounded-s bg-garis" />
-          <div className="mx-5 h-4 w-1/2 rounded-s bg-garis/70" />
-        </div>
-      ))}
-    </div>
-  </Page>
-);

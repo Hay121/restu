@@ -1,5 +1,1 @@
-import { PageSkeleton } from "@/ui/console/page";
-
-export default function BoundaryLoading() {
-  return <PageSkeleton title="Uji Batas" />;
-}
+export { BoundarySkeleton as default } from "@/ui/console/skeletons";
