@@ -1,6 +1,7 @@
 // Alat capnya dilihat dari atas: alas selebar bekasnya, dan gagang kayu bulat di tengah.
-export const StampTool = ({ className }: { className: string }) => (
-  <svg viewBox="0 0 270 124" className={`block overflow-visible ${className}`} aria-hidden>
+// data-alat-cap: lihat globals.css.
+export const StampTool = ({ className, onAnimationEnd }: { className: string; onAnimationEnd: () => void }) => (
+  <svg viewBox="0 0 270 124" data-alat-cap onAnimationEnd={onAnimationEnd} className={`overflow-visible ${className}`} aria-hidden>
     <rect width="270" height="124" rx="13" fill="#0a221f" />
     <rect width="270" height="118" rx="13" fill="#1d4d45" />
     <path d="M13 4h244" stroke="#7fb8ac" strokeWidth="2.5" strokeLinecap="round" />

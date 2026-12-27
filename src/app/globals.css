@@ -625,6 +625,10 @@
   html {
     @apply bg-meja;
   }
+  /* Alat cap yang sedang turun lebih lebar dari kertasnya. Halamannya jangan ikut bisa digeser ke samping. */
+  html:has([data-alat-cap]) {
+    overflow-x: clip;
+  }
   body {
     @apply bg-meja font-medium text-tinta;
   }
