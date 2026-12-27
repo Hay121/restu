@@ -11,7 +11,7 @@ type Order = StageView["orders"][number];
 export function OrderCard({ order, act }: { order: Order; act: Act }) {
   const { code, status, items, totalIdr, refund, delivery, shipment, payUrl, followUpAt, demoSteps } = order;
   return (
-    <li className="rounded-m border border-garis bg-permukaan p-4">
+    <li className="rounded-m border border-garis bg-kertas p-4">
       <p className="flex flex-wrap items-center justify-between gap-x-3">
         <span className="font-semibold">{code}</span>
         <OrderStatusLabel status={status} />
@@ -87,7 +87,7 @@ function DemoTools({ code, steps, act }: { code: string; steps: Order["demoSteps
             type="button"
             aria-disabled={isSending}
             onClick={() => run(() => act("demo/step", { orderCode: code, step }))}
-            className="min-h-11 grow cursor-pointer rounded-m border border-garis-kuat px-4 text-sm font-semibold hover:bg-manual-lembut aria-disabled:cursor-default aria-disabled:opacity-60"
+            className="min-h-11 grow cursor-pointer rounded-m border border-garis-kuat px-4 text-sm font-semibold hover:bg-air aria-disabled:cursor-default aria-disabled:opacity-60"
           >
             {STEP[step]}
           </button>

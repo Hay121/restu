@@ -63,13 +63,13 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
         }
       >
         {env().LLM_MODE === "fake" && (
-          <p className="rounded-m border border-garis-kuat bg-permukaan px-4 py-2 text-sm">
+          <p className="rounded-m border border-garis-kuat bg-kertas px-4 py-2 text-sm">
             <strong>Sedang tanpa AI.</strong> Langkah dan jawabannya dari naskah, hanya untuk teks di Panduan. Angka diskon dan jumlah jamnya boleh diganti.
             Harga, stok, dan pesanannya tetap dihitung sungguhan.
           </p>
         )}
         {problem && (
-          <p className="flex flex-wrap items-center gap-x-3 rounded-m border border-garis-kuat bg-permukaan px-4 text-sm max-sm:pt-2">
+          <p className="flex flex-wrap items-center gap-x-3 rounded-m border border-garis-kuat bg-kertas px-4 text-sm max-sm:pt-2">
             <span>
               <strong>{TOUR_REASONS[problem]}</strong> Pesan dan perintah baru mungkin belum dijawab.
             </span>

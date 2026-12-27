@@ -32,18 +32,18 @@ export function ToolCard({ label, sentence, unsent, reason, decision, approval, 
   // Isian yang salah dijelaskan untuk model, bukan untuk pemilik. Rinciannya tetap ada di tampilan teknis.
   const failure = problem?.code === "INVALID_ARGS" ? "isiannya salah dan dikembalikan ke AI untuk diperbaiki." : problem?.message;
   return (
-    <li className={`min-w-0 border-l-4 pl-3 ${look?.rail ?? "border-jejak-redup"}`}>
+    <li className={`min-w-0 border-l-4 pl-3 ${look?.rail ?? "border-tinta-pudar"}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <h4 className="font-semibold">{label}</h4>
         {look && <ControlBadge {...look} />}
       </div>
       <p className="mt-0.5">{sentence}</p>
       {unsent && <p className="mt-0.5 wrap-anywhere whitespace-pre-line">Isinya: “{unsent}”</p>}
-      {reason && <p className="mt-0.5 text-sm text-jejak-redup">{reason}</p>}
+      {reason && <p className="mt-0.5 text-sm text-tinta-pudar">{reason}</p>}
       {limit && <p className="mt-1 text-sm">{limit}</p>}
       {verdict && <p className="mt-1 text-sm">{verdict}</p>}
       {failure && (!limit || (isApproved && decision?.kind !== "DENY")) && <p className="mt-1 text-sm">Tidak berhasil: {failure}</p>}
-      <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-jejak-redup">
+      <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-tinta-pudar">
         {source && <span>{isSimulated ? `${source}, simulasi` : source}</span>}
         {state !== "running" && durationMs !== null && <span>{formatDuration(durationMs)}</span>}
         {state === "running" && <span>{isRunOver ? "tidak dikerjakan" : approval?.status === "pending" ? "menunggu pemilik" : "sedang berjalan"}</span>}
@@ -55,12 +55,12 @@ export function ToolCard({ label, sentence, unsent, reason, decision, approval, 
 
 function Technical({ name, decision, args, result }: { name: string; decision: ToolEvent["decision"]; args: unknown; result: unknown }) {
   return (
-    <div className="mt-2 rounded-s border border-jejak-redup/40 p-3 font-mono text-[0.8125rem] leading-normal wrap-anywhere">
+    <div className="mt-2 rounded-s border border-tinta-pudar/40 p-3 font-mono text-[0.8125rem] leading-normal wrap-anywhere">
       <p>
-        {name} {decision && <span className="text-jejak-redup">aturan {decision.ruleId}, Batas Kuasa versi {decision.mandateVersion}</span>}
+        {name} {decision && <span className="text-tinta-pudar">aturan {decision.ruleId}, Batas Kuasa versi {decision.mandateVersion}</span>}
       </p>
       <pre className="mt-2 whitespace-pre-wrap">{JSON.stringify(args, null, 2)}</pre>
-      {result != null && <pre className="mt-2 border-t border-jejak-redup/40 pt-2 whitespace-pre-wrap">{JSON.stringify(result, null, 2)}</pre>}
+      {result != null && <pre className="mt-2 border-t border-tinta-pudar/40 pt-2 whitespace-pre-wrap">{JSON.stringify(result, null, 2)}</pre>}
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function LevelPicker({ actions, settings, onChange }: Props) {
           return (
             <label
               key={level}
-              className="flex cursor-pointer flex-col rounded-m border border-garis-kuat bg-permukaan p-4 has-checked:border-tinta has-checked:outline-2 has-checked:outline-tinta has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-tinta"
+              className="flex cursor-pointer flex-col rounded-m border border-garis-kuat bg-kertas p-4 has-checked:border-tinta has-checked:outline-2 has-checked:outline-tinta has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-tinta"
             >
               <span className="flex items-center gap-2 text-lg font-semibold">
                 <input type="radio" name="autonomy_level" value={level} checked={settings.autonomy_level === level} onChange={() => onChange(level)} className="size-5 accent-tinta outline-none" />

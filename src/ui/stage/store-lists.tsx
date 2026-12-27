@@ -21,7 +21,7 @@ function Panel({ title, count, children }: { title: string; count: number; child
       <h2 className="text-lg font-bold">
         {title} <span className="font-normal text-tinta-2">{count}</span>
       </h2>
-      <ul className="mt-3 divide-y divide-garis rounded-m border border-garis bg-permukaan">{children}</ul>
+      <ul className="mt-3 divide-y divide-garis rounded-m border border-garis bg-kertas">{children}</ul>
     </section>
   );
 }

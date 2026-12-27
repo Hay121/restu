@@ -49,7 +49,7 @@ export function Phone({ storeName, customerName, chat, isTakenOver, activity, is
   }
 
   return (
-    <section aria-label={`Ponsel ${customerName}`} className="flex h-full flex-col overflow-hidden rounded-l border-[6px] border-tinta bg-permukaan">
+    <section aria-label={`Ponsel ${customerName}`} className="flex h-full flex-col overflow-hidden rounded-l border-[6px] border-tinta bg-kertas">
       <header className="flex items-center gap-3 border-b border-garis px-4 py-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-manual-lembut">
           <Store size={20} strokeWidth={1.75} aria-hidden />
@@ -109,7 +109,7 @@ export function Phone({ storeName, customerName, chat, isTakenOver, activity, is
               event.preventDefault();
               event.currentTarget.form?.requestSubmit();
             }}
-            className="min-w-0 flex-1 resize-none rounded-m border border-garis-kuat bg-permukaan px-3 py-2 placeholder:text-tinta-2"
+            className="min-w-0 flex-1 resize-none rounded-m border border-garis-kuat bg-kertas px-3 py-2 placeholder:text-tinta-2"
           />
           <button
             ref={sendRef}

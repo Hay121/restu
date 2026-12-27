@@ -22,7 +22,7 @@ export function DeskHead({ stage, customerName, isLoading, act }: Props) {
             type="button"
             aria-disabled={isSending}
             onClick={() => run(() => act(`conversations/${conversation.id}/${move.path}`))}
-            className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-permukaan px-4 text-sm font-semibold hover:bg-manual-lembut aria-disabled:cursor-default aria-disabled:opacity-60"
+            className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-kertas px-4 text-sm font-semibold hover:bg-air aria-disabled:cursor-default aria-disabled:opacity-60"
           >
             {isSending ? move.busy : move.label}
           </button>

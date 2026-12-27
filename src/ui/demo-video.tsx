@@ -4,7 +4,7 @@ import { Play } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 import type { DemoVideo as Video } from "@/lib/demo-video";
 
-const FRAME = "aspect-video w-full rounded-l bg-jejak-latar";
+const FRAME = "aspect-video w-full rounded-l bg-tinta";
 const focusOn = (player: HTMLElement | null) => player?.focus();
 
 // Pemutarnya baru dimuat sesudah sampulnya ditekan, jadi pengunjung yang tidak menonton tidak mengunduh apa pun dari
@@ -33,12 +33,12 @@ export function DemoVideo({ url, siteName, player }: Video) {
     );
   }
   return (
-    <a href={url} onClick={play} className={`group flex flex-col items-center justify-center p-4 text-center text-jejak-teks ${FRAME}`}>
-      <span className="grid size-16 place-items-center rounded-full bg-kertas text-tinta motion-safe:transition-transform motion-safe:group-hover:scale-105">
+    <a href={url} onClick={play} className={`group flex flex-col items-center justify-center p-4 text-center text-kertas ${FRAME}`}>
+      <span className="grid size-16 place-items-center rounded-full bg-meja text-tinta motion-safe:transition-transform motion-safe:group-hover:scale-105">
         <Play size={28} fill="currentColor" strokeWidth={1.75} aria-hidden className="ml-1" />
       </span>
       <span className="mt-4 text-lg font-semibold">Tonton video demo</span>
-      <span className="text-sm text-jejak-redup">{player ? `Dimuat dari ${siteName} sesudah ditekan` : `Dibuka di ${siteName}`}</span>
+      <span className="text-sm text-tinta-pudar">{player ? `Dimuat dari ${siteName} sesudah ditekan` : `Dibuka di ${siteName}`}</span>
     </a>
   );
 }

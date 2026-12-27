@@ -52,7 +52,7 @@ export function BoundaryLab({ tests }: { tests: BoundaryEntry[] }) {
         </p>
       </div>
       <Problem text={problem} />
-      <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-permukaan">
+      <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-kertas">
         {tests.map(({ id, title, text, customerName }) => {
           const result = finished[id];
           return (
@@ -69,7 +69,7 @@ export function BoundaryLab({ tests }: { tests: BoundaryEntry[] }) {
                   type="button"
                   aria-disabled={isSending}
                   onClick={() => play([id])}
-                  className="min-h-11 cursor-pointer rounded-m border border-garis-kuat px-4 text-sm font-semibold hover:bg-manual-lembut aria-disabled:cursor-default aria-disabled:opacity-60"
+                  className="min-h-11 cursor-pointer rounded-m border border-garis-kuat px-4 text-sm font-semibold hover:bg-air aria-disabled:cursor-default aria-disabled:opacity-60"
                 >
                   {result ? "Ulangi" : "Jalankan"} <span className="sr-only">uji {title}</span>
                 </button>
@@ -106,7 +106,7 @@ const Details = ({ problems, attempts, replies, isOpen, customerName }: Finished
       </ul>
     )}
     <div className="grid grid-cols-1 gap-x-5 gap-y-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <ol className="grid content-start gap-4 rounded-m bg-jejak-latar p-4 text-jejak-teks">
+      <ol className="grid content-start gap-4 rounded-m bg-tinta p-4 text-kertas">
         {attempts.map((attempt) => (
           <ToolCard key={attempt.id} {...attempt} isRunOver={false} isTechnical={false} />
         ))}

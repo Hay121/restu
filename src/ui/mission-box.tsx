@@ -37,7 +37,7 @@ export function MissionBox({ templates, isBusy, text, onText, onSend, sendRef }:
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-m border border-garis-kuat bg-permukaan p-3 shadow-kartu sm:p-4">
+    <form onSubmit={handleSubmit} className="rounded-m border border-garis-kuat bg-kertas p-3 shadow-kertas sm:p-4">
       <label htmlFor={id} className="block font-semibold">
         Perintah untuk Restu
       </label>
@@ -73,7 +73,7 @@ export function MissionBox({ templates, isBusy, text, onText, onSend, sendRef }:
               write(command);
               input.current?.focus();
             }}
-            className="min-h-11 cursor-pointer rounded-m border border-garis-kuat px-3 text-left text-sm hover:bg-manual-lembut"
+            className="min-h-11 cursor-pointer rounded-m border border-garis-kuat px-3 text-left text-sm hover:bg-air"
           >
             {title}
           </button>

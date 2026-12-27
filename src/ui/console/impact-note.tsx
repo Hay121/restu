@@ -17,7 +17,7 @@ export function ImpactNote({ impact: { orders, steps, savedMinutes, decided, med
     return <p className="mt-1 text-tinta-2">Belum ada yang bisa dihitung. Angkanya muncul setelah Restu melayani pelanggan di toko ini.</p>;
   }
   return (
-    <div className="mt-2 rounded-m border border-garis bg-permukaan px-4 py-3">
+    <div className="mt-2 rounded-m border border-garis bg-kertas px-4 py-3">
       <table role="table" className="w-full @max-xs:block">
         <caption className="sr-only">Dampak Restu hari ini dan 7 hari terakhir</caption>
         <thead role="rowgroup" className="@max-xs:sr-only">

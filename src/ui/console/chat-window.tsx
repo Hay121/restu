@@ -9,10 +9,10 @@ type Message = Extract<Entry, { kind: "message" }>;
 type Steps = Extract<Entry, { kind: "steps" }>;
 
 const LOOK: Record<Message["sender"], { name: string; bubble: string }> = {
-  customer: { name: "", bubble: "border border-garis bg-permukaan" },
+  customer: { name: "", bubble: "border border-garis bg-kertas" },
   agent: { name: "Restu", bubble: "ml-auto bg-agen-lembut" },
   owner: { name: "Kamu", bubble: "ml-auto bg-manual-lembut" },
-  system: { name: "Pesan otomatis", bubble: "ml-auto border border-garis bg-permukaan" },
+  system: { name: "Pesan otomatis", bubble: "ml-auto border border-garis bg-kertas" },
 };
 
 type Props = { customerName: string; timeline: Entry[]; children: React.ReactNode };
@@ -20,9 +20,9 @@ type Props = { customerName: string; timeline: Entry[]; children: React.ReactNod
 // Percakapan dari sisi toko: pelanggan di kiri, toko di kanan. Tingginya paling banyak selayar dan isinya menggulung
 // sendiri, jadi kotak balasan di kakinya selalu terlihat.
 export const ChatWindow = ({ customerName, timeline, children }: Props) => (
-  <section aria-label={`Percakapan dengan ${customerName}`} className="mt-3 flex max-h-[max(26rem,calc(100dvh-16.5rem))] flex-col overflow-hidden rounded-m border border-garis bg-permukaan lg:h-[calc(100dvh-12.5rem)] lg:min-h-[26rem]">
+  <section aria-label={`Percakapan dengan ${customerName}`} className="mt-3 flex max-h-[max(26rem,calc(100dvh-16.5rem))] flex-col overflow-hidden rounded-m border border-garis bg-kertas lg:h-[calc(100dvh-12.5rem)] lg:min-h-[26rem]">
     {/* Dibalik supaya selalu menempel ke pesan terbaru tanpa JavaScript. */}
-    <div className="panel-gulung flex min-h-0 flex-auto flex-col-reverse bg-kertas" tabIndex={0} role="log" aria-label="Isi percakapan">
+    <div className="panel-gulung flex min-h-0 flex-auto flex-col-reverse bg-meja" tabIndex={0} role="log" aria-label="Isi percakapan">
       <div className="mb-auto grid grid-cols-1 gap-3 px-3 py-4 sm:px-4">
         {timeline.map((entry) => (entry.kind === "message" ? <Bubble key={entry.id} {...entry} customerName={customerName} /> : <StepChips key={`${entry.runId}-${entry.steps[0]?.id}`} {...entry} />))}
       </div>

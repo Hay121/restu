@@ -34,7 +34,7 @@ export function StockUpload({ storeSlug, command }: Props) {
   }
 
   return (
-    <section id="perbarui-stok" className="mt-8 rounded-m border border-garis bg-permukaan p-4 @max-3xs:px-2">
+    <section id="perbarui-stok" className="mt-8 rounded-m border border-garis bg-kertas p-4 @max-3xs:px-2">
       <h2 className="text-lg font-bold">Perbarui stok dari berkas</h2>
       <p className="mt-1 max-w-xl text-tinta-2">
         Unggah CSV dengan kolom sku dan stok. Hitung semua barang di rak, kecuali yang sudah dibayar dan tinggal menunggu kurir. Stoknya baru berubah sesudah kamu
@@ -46,7 +46,7 @@ export function StockUpload({ storeSlug, command }: Props) {
           {isSending ? "Mengunggah…" : "Pilih berkas CSV"}
           <input type="file" accept=".csv,text/csv" onChange={handleChoice} className="sr-only" />
         </label>
-        <a href="/api/files/example" download className={`${BUTTON} border border-garis-kuat hover:bg-manual-lembut`}>
+        <a href="/api/files/example" download className={`${BUTTON} border border-garis-kuat hover:bg-air`}>
           <Download size={20} strokeWidth={1.75} className="shrink-0" aria-hidden /> Unduh contohnya
         </a>
       </div>

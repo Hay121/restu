@@ -15,7 +15,7 @@ const ROW =
 const CELL = "@3xl:table-cell @3xl:px-3 @3xl:py-2.5 @3xl:align-top";
 
 export const AuditTable = ({ entries }: { entries: AuditEntry[] }) => (
-  <div className="mt-3 rounded-m border border-garis bg-permukaan">
+  <div className="mt-3 rounded-m border border-garis bg-kertas">
     <table role="table" className="block w-full text-sm @3xl:table">
       <thead role="rowgroup" className="sr-only @3xl:not-sr-only @3xl:table-header-group">
         <tr role="row">

@@ -11,7 +11,7 @@ import { useOwnerAct } from "./use-owner-act";
 const MINUTE_MS = 60_000;
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-m px-4 text-sm font-semibold aria-disabled:cursor-progress aria-disabled:opacity-60";
 const MAIN = `${BUTTON} bg-tinta text-kertas hover:bg-tinta/90`;
-const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
+const PLAIN = `${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`;
 const NOTE = "mt-2 max-w-xl text-tinta-2";
 
 type Props = { isOn: boolean; isShared: boolean; account: LinkStatus; customerId: string };
@@ -98,7 +98,7 @@ export function LinkSteps({ invite: { bot, code, minutes } }: { invite: Invite }
       <p>Tekan Mulai di chat yang terbuka. Halaman ini berubah sendiri sesudahnya.</p>
       <p>
         Telegram-mu di perangkat lain? Dari sana, kirim pesan ini ke @{bot}:
-        <code className="mt-1.5 block w-fit rounded-s border border-garis bg-permukaan px-3 py-2 font-mono text-sm wrap-anywhere select-all">/start {code}</code>
+        <code className="mt-1.5 block w-fit rounded-s border border-garis bg-kertas px-3 py-2 font-mono text-sm wrap-anywhere select-all">/start {code}</code>
       </p>
       <p className="text-sm text-tinta-2">Tautan ini berlaku {minutes} menit sejak dibuat, untuk satu kali. Jangan dibagikan, karena akun yang membukanya bisa memutuskan kartu tokomu.</p>
     </div>

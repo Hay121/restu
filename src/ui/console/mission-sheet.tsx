@@ -56,7 +56,7 @@ function Progress({ status, report, lastStep }: Mission) {
         ? ["Segera dikerjakan", "Restu akan membaca perintahmu, lalu menyusun rencananya."]
         : ["Sedang dikerjakan", lastStep ?? "Restu sedang membaca perintahmu dan menyusun rencananya."];
     return (
-      <div className="mt-3 rounded-m border border-garis bg-permukaan p-4 shadow-kartu">
+      <div className="mt-3 rounded-m border border-garis bg-kertas p-4 shadow-kertas">
         <h3 className="flex items-center gap-2 font-semibold text-agen">
           <LoaderCircle size={20} strokeWidth={1.75} className="shrink-0 motion-safe:animate-spin" aria-hidden /> {title}
         </h3>
@@ -77,7 +77,7 @@ function Progress({ status, report, lastStep }: Mission) {
     );
   }
   return (
-    <div className="mt-3 rounded-m border border-garis bg-permukaan p-4">
+    <div className="mt-3 rounded-m border border-garis bg-kertas p-4">
       <h3 className="flex items-center gap-2 font-semibold">
         <CircleX size={20} strokeWidth={1.75} className="shrink-0" aria-hidden /> Berhenti sebelum selesai
       </h3>

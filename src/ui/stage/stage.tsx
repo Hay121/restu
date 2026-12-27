@@ -142,7 +142,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
               <select
                 value={customerId}
                 onChange={(event) => open(event.target.value)}
-                className="min-h-11 max-w-full rounded-m border border-garis-kuat bg-permukaan px-3 text-base font-semibold"
+                className="min-h-11 max-w-full rounded-m border border-garis-kuat bg-kertas px-3 text-base font-semibold"
               >
                 {customers.map(({ id, name }) => (
                   <option key={id} value={id}>

@@ -10,7 +10,7 @@ const ROW = "flex flex-wrap gap-x-4 @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_9rem
 
 // isOneCustomer: semuanya milik satu pelanggan yang namanya sudah menjadi judul halaman.
 export const OrderRows = ({ orders, now, isOneCustomer = false }: { orders: OrderRow[]; now: Date; isOneCustomer?: boolean }) => (
-  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-permukaan">
+  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-kertas">
     {orders.map(({ code, status, customerName, goods, totalIdr, createdAt }) => (
       <li key={code}>
         <ConsoleLink href={`/pesanan/${code}`} className={`group px-4 py-3 ${ROW}`}>

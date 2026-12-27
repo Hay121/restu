@@ -9,7 +9,7 @@ export const CustomerOrders = ({ customer, orders }: Pick<ChatView, "customer" |
     <h2 className="text-lg font-bold">Pesanan {customer.name}</h2>
     <p className="text-sm text-tinta-2">{historyOf(customer, orders.length > 0)}</p>
     {orders.length > 0 && (
-      <ul className="mt-2 divide-y divide-garis rounded-m border border-garis bg-permukaan">
+      <ul className="mt-2 divide-y divide-garis rounded-m border border-garis bg-kertas">
         {orders.map(({ code, status, totalIdr }) => (
           <li key={code}>
             <ConsoleLink href={`/pesanan/${code}`} className="group flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-4 py-2">

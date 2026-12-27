@@ -7,7 +7,7 @@ import { ConsoleLink } from "./link";
 // Satu baris per pekerjaan agen. Lencananya hanya untuk yang melewati pemilik atau dihentikan aturan; yang tanpa lencana
 // dikerjakan Restu sendiri.
 export const RunList = ({ runs, now }: { runs: RunRow[]; now: Date }) => (
-  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-permukaan">
+  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-kertas">
     {runs.map((run) => (
       <li key={run.id}>
         <ConsoleLink href={`/jejak/${run.id}`} className="group flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">

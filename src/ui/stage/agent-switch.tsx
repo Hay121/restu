@@ -9,7 +9,7 @@ import { useAction, type Act } from "@/ui/use-action";
 
 const LEVEL = { pantau: "Mode Pantau", dampingi: "Mode Dampingi", mandat: "Mode Mandat" };
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-m px-4 text-sm font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
-const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
+const PLAIN = `${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`;
 
 type Agent = StageView["agent"];
 
@@ -68,7 +68,7 @@ export function PauseButton({ agent: { isPaused, blownBecause }, act }: { agent:
       {/* Selebar barisnya, tanpa ikut melebarkan barisnya. */}
       <div className="order-last w-0 min-w-full empty:hidden">{!isAsking && <Problem text={problem} />}</div>
 
-      <dialog ref={dialog} onClose={() => setAsking(false)} aria-labelledby={titleId} className="m-auto w-88 max-w-[calc(100vw-2.5rem)] rounded-l bg-permukaan p-5 text-tinta shadow-kartu backdrop:bg-tinta/50">
+      <dialog ref={dialog} onClose={() => setAsking(false)} aria-labelledby={titleId} className="m-auto w-88 max-w-[calc(100vw-2.5rem)] rounded-l bg-kertas p-5 text-tinta shadow-kertas backdrop:bg-tinta/50">
         <h2 id={titleId} className="text-lg font-bold">
           Nyalakan Restu lagi?
         </h2>

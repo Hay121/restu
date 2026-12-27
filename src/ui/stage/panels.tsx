@@ -31,7 +31,7 @@ export function StagePanels({ stage, panels, tab, onTab, countsFrom, caption, on
     // lebih cepat daripada hurufnya, supaya isi panelnya tetap kebagian tempat saat hurufnya dibesarkan. Teks penjelas menambah tingginya.
     <div ref={frameRef} className={`@container flex h-[calc(100dvh-1.25rem)] ${caption === null ? "min-h-[calc(60rem-480px)]" : "min-h-[calc(75rem-640px)]"} scroll-mt-2 scroll-mb-3 flex-col gap-3 wrap-break-word lg:contents`}>
       {/* Alasnya menutup isi panel yang lewat di belakangnya saat halaman digulir. Lebarnya pas dengan jarak garis fokus. */}
-      <div className="sticky top-1.5 z-10 grid grid-cols-1 gap-2 bg-kertas ring-6 ring-kertas @max-3xs:static lg:contents">
+      <div className="sticky top-1.5 z-10 grid grid-cols-1 gap-2 bg-meja ring-6 ring-meja @max-3xs:static lg:contents">
         {children}
         {agent.isPaused && caption === null && (
           <p aria-hidden className={`rounded-m px-4 py-2 text-sm font-semibold ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
@@ -92,7 +92,7 @@ function TabBar({ tab, onTab, events }: TabBarProps) {
             type="button"
             aria-pressed={name === tab}
             onClick={() => onTab(name)}
-            className="min-h-11 flex-1 cursor-pointer rounded-s font-semibold text-tinta-2 aria-pressed:bg-permukaan aria-pressed:text-tinta"
+            className="min-h-11 flex-1 cursor-pointer rounded-s font-semibold text-tinta-2 aria-pressed:bg-kertas aria-pressed:text-tinta"
           >
             {TABS[name]}
             {news > 0 && (

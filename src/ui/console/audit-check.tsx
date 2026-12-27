@@ -30,7 +30,7 @@ export function AuditCheck() {
   }
 
   return (
-    <div className="mt-4 rounded-m border border-garis bg-permukaan px-4 py-3">
+    <div className="mt-4 rounded-m border border-garis bg-kertas px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="min-w-0 flex-1 basis-64 text-sm text-tinta-2">
           Tiap catatan membawa kode yang dihitung dari isinya dan dari kode catatan sebelumnya. Kalau satu saja diubah atau dihapus, kodenya tidak cocok lagi.

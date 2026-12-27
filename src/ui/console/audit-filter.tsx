@@ -9,7 +9,7 @@ const ACTORS: Choice[] = [
   { value: "customer", label: "Pelanggan" },
   { value: "system", label: "Sistem" },
 ];
-const FIELD = "mt-1 min-h-11 w-full min-w-0 rounded-m border border-garis-kuat bg-permukaan px-3";
+const FIELD = "mt-1 min-h-11 w-full min-w-0 rounded-m border border-garis-kuat bg-kertas px-3";
 
 // Isiannya masuk ke alamat halaman, jadi hasil saringan bisa dibuka lagi dan tombol Kembali tetap benar.
 export function AuditFilter({ query: { actor, action, from, until }, actions }: { query: AuditQuery; actions: { action: string; label: string }[] }) {
@@ -22,7 +22,7 @@ export function AuditFilter({ query: { actor, action, from, until }, actions }: 
         <Select name="aksi" label="Aksi" every="Semua aksi" value={action} choices={actions.map((known) => ({ value: known.action, label: known.label }))} />
         <Day name="dari" label="Dari tanggal" value={from} />
         <Day name="sampai" label="Sampai tanggal" value={until} />
-        <button type="submit" className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-permukaan px-4 font-semibold hover:bg-manual-lembut">
+        <button type="submit" className="min-h-11 cursor-pointer rounded-m border border-garis-kuat bg-kertas px-4 font-semibold hover:bg-air">
           Terapkan
         </button>
       </Form>

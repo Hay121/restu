@@ -8,7 +8,7 @@ const WRITER: Record<ChatRow["latest"]["sender"], string> = { customer: "", agen
 type Props = { chats: ChatRow[]; isPaused: boolean; now: Date };
 
 export const ChatList = ({ chats, isPaused, now }: Props) => (
-  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-permukaan">
+  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-kertas">
     {chats.map(({ id, customerName, needsYou, latest, ...chat }) => (
       <li key={id}>
         <ConsoleLink href={`/percakapan/${id}`} className="group block px-4 py-3">

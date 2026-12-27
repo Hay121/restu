@@ -114,7 +114,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-w-0 items-center gap-2 text-sm max-sm:flex-1">
           <span className="max-sm:sr-only">Bagian</span>
-          <select value={chosen} onChange={(event) => start(Number(event.target.value))} className="min-h-11 min-w-0 rounded-m border border-garis-kuat bg-permukaan px-3 text-base font-semibold max-sm:w-full">
+          <select value={chosen} onChange={(event) => start(Number(event.target.value))} className="min-h-11 min-w-0 rounded-m border border-garis-kuat bg-kertas px-3 text-base font-semibold max-sm:w-full">
             {parts.map(({ title }, position) => (
               <option key={title} value={position}>
                 {title}
@@ -122,7 +122,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
             ))}
           </select>
         </label>
-        <button ref={playButton} type="button" onClick={() => (isOver ? start(chosen) : setPlaying(!isPlaying))} className={`${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`}>
+        <button ref={playButton} type="button" onClick={() => (isOver ? start(chosen) : setPlaying(!isPlaying))} className={`${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`}>
           <Icon size={16} strokeWidth={1.75} aria-hidden /> <span className="max-sm:sr-only">{label}</span>
         </button>
         {isOver && following && (

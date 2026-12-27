@@ -38,7 +38,7 @@ export const HeldList = ({ chats }: { chats: HeldChat[] }) => (
 );
 
 const Rows = ({ rows }: { rows: Row[] }) => (
-  <ul className="mt-2 divide-y divide-garis rounded-m border border-garis bg-permukaan">
+  <ul className="mt-2 divide-y divide-garis rounded-m border border-garis bg-kertas">
     {rows.map(({ key, href, title, state, needsYou, text }) => (
       <li key={key}>
         <ConsoleLink href={href} className="group block px-4 py-3 underline-offset-4">

@@ -36,7 +36,7 @@ export function RunFacts({ time, trigger, status, error, mandateVersion, started
     <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
       {facts.map(([name, value]) => (
         <div key={name as string}>
-          <dt className="mr-0.5 inline text-jejak-redup">{name}</dt> <dd className="inline">{value}</dd>
+          <dt className="mr-0.5 inline text-tinta-pudar">{name}</dt> <dd className="inline">{value}</dd>
         </div>
       ))}
     </dl>
@@ -48,7 +48,7 @@ export const RunSteps = ({ events, finishedAt, isTechnical }: Pick<Trace, "event
   <ol className="mt-4 grid grid-cols-1 gap-4">
     {events.map((event) =>
       event.kind === "note" ? (
-        <li key={event.id} className="text-sm text-jejak-redup">
+        <li key={event.id} className="text-sm text-tinta-pudar">
           {event.text}
         </li>
       ) : (

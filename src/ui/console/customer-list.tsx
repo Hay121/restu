@@ -5,7 +5,7 @@ import { BlockedMark } from "./blocked-mark";
 import { ConsoleLink } from "./link";
 
 export const CustomerList = ({ customers, now }: { customers: CustomerRow[]; now: Date }) => (
-  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-permukaan">
+  <ul className="mt-4 divide-y divide-garis rounded-m border border-garis bg-kertas">
     {customers.map(({ id, name, isBlocked, orderCount, totalSpentIdr, lastOrderAt }) => (
       <li key={id}>
         <ConsoleLink href={`/pelanggan/${id}`} className="group flex flex-wrap items-baseline gap-x-4 px-4 py-3">

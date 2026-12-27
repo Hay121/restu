@@ -15,7 +15,7 @@ export function TracePanel({ runs, isLoading }: { runs: Trace[]; isLoading: bool
   return (
     <section
       aria-label="Jejak"
-      className="flex h-full flex-col overflow-hidden rounded-l bg-jejak-latar text-jejak-teks **:focus-visible:outline-jejak-teks"
+      className="flex h-full flex-col overflow-hidden rounded-l bg-tinta text-kertas **:focus-visible:outline-kertas"
     >
       <div className="px-4 pt-2 @max-3xs:px-2">
         <TraceHead isTechnical={isTechnical} onTechnical={setTechnical} />
@@ -25,13 +25,13 @@ export function TracePanel({ runs, isLoading }: { runs: Trace[]; isLoading: bool
         {latest ? (
           <Run {...latest} isTechnical={isTechnical} />
         ) : (
-          <p className="mt-1 text-jejak-redup">
+          <p className="mt-1 text-tinta-pudar">
             {isLoading ? "Membuka Jejak…" : "Belum ada yang dikerjakan. Langkah agen muncul di sini begitu ada pesan masuk."}
           </p>
         )}
         {earlier.map((run) => (
-          <details key={run.id} className="mt-4 border-t border-jejak-redup/40 pt-2">
-            <summary className="min-h-11 cursor-pointer content-center text-sm text-jejak-redup">
+          <details key={run.id} className="mt-4 border-t border-tinta-pudar/40 pt-2">
+            <summary className="min-h-11 cursor-pointer content-center text-sm text-tinta-pudar">
               Pukul {formatClock(new Date(run.startedAt))}: {run.goal.replace(/\.$/, "")}, {RUN_STATUS[run.status].toLowerCase()}
             </summary>
             <Run {...run} isTechnical={isTechnical} />
@@ -67,7 +67,7 @@ const Run = ({ isTechnical, ...run }: Trace & { isTechnical: boolean }) => (
   <div className="mt-1">
     <h3 className="font-semibold">{run.goal}</h3>
     <RunFacts {...run} />
-    {run.plan.length > 0 && <Plan steps={run.plan} className="mt-3 rounded-m border border-jejak-redup/40 p-3 text-sm" />}
+    {run.plan.length > 0 && <Plan steps={run.plan} className="mt-3 rounded-m border border-tinta-pudar/40 p-3 text-sm" />}
     <RunSteps {...run} isTechnical={isTechnical} />
   </div>
 );

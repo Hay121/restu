@@ -13,7 +13,7 @@ export function FileLinks({ files }: { files: MadeFile[] }) {
             <a
               href={`/api/files/${id}`}
               target={isReceipt ? "_blank" : undefined}
-              className="inline-flex min-h-11 items-center gap-2 rounded-m border border-garis-kuat bg-permukaan px-4 py-2 text-sm font-semibold wrap-anywhere hover:bg-manual-lembut"
+              className="inline-flex min-h-11 items-center gap-2 rounded-m border border-garis-kuat bg-kertas px-4 py-2 text-sm font-semibold wrap-anywhere hover:bg-air"
             >
               <FileText size={20} strokeWidth={1.75} className="shrink-0" aria-hidden />
               {isReceipt ? "Buka" : "Unduh"} {name}

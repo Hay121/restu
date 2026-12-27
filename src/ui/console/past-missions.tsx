@@ -10,7 +10,7 @@ import { endingOf } from "./run-list";
 export const PastMissions = ({ missions, now }: { missions: Mission[]; now: Date }) => (
   <section className="mt-10">
     <h2 className="text-lg font-bold">Misi sebelumnya</h2>
-    <ul className="mt-3 divide-y divide-garis rounded-m border border-garis bg-permukaan">
+    <ul className="mt-3 divide-y divide-garis rounded-m border border-garis bg-kertas">
       {missions.map((mission) => (
         <li key={mission.id}>
           <PastMission mission={mission} now={now} />

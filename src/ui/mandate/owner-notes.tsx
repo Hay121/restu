@@ -63,12 +63,12 @@ export function OwnerNotes({ notes, max, maxLength, draftKey }: Props) {
             event.preventDefault();
             event.currentTarget.form?.requestSubmit();
           }}
-          className="mt-1 block field-sizing-content max-h-52 min-h-16 w-full resize-none rounded-m border border-garis-kuat bg-permukaan px-3 py-2"
+          className="mt-1 block field-sizing-content max-h-52 min-h-16 w-full resize-none rounded-m border border-garis-kuat bg-kertas px-3 py-2"
         />
         <Problem text={problem} />
         <button
           aria-disabled={isSending}
-          className="mt-2 min-h-11 w-full cursor-pointer rounded-m border border-garis-kuat bg-permukaan px-4 font-semibold hover:bg-manual-lembut aria-disabled:cursor-default aria-disabled:opacity-60"
+          className="mt-2 min-h-11 w-full cursor-pointer rounded-m border border-garis-kuat bg-kertas px-4 font-semibold hover:bg-air aria-disabled:cursor-default aria-disabled:opacity-60"
         >
           {isSending ? "Menyimpan…" : "Simpan catatan"}
         </button>

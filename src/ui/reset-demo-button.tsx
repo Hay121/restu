@@ -6,7 +6,7 @@ import { Problem } from "./problem";
 import { useAction } from "./use-action";
 
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-m px-4 text-sm font-semibold aria-disabled:cursor-progress aria-disabled:opacity-60";
-const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
+const PLAIN = `${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`;
 
 async function askServer(): Promise<string | null> {
   try {
@@ -44,7 +44,7 @@ export function ResetDemoButton({ isShared = false, isCompact = false }: { isSha
       <button type="button" onClick={ask} className={PLAIN}>
         <RotateCcw size={16} strokeWidth={1.75} aria-hidden /> <span className={isCompact ? "max-sm:sr-only" : ""}>Kembalikan ke awal</span>
       </button>
-      <dialog ref={dialog} aria-labelledby={titleId} className="m-auto w-96 max-w-[calc(100vw-2.5rem)] rounded-l bg-permukaan p-5 text-tinta shadow-kartu backdrop:bg-tinta/50">
+      <dialog ref={dialog} aria-labelledby={titleId} className="m-auto w-96 max-w-[calc(100vw-2.5rem)] rounded-l bg-kertas p-5 text-tinta shadow-kertas backdrop:bg-tinta/50">
         <h2 id={titleId} className="text-lg font-bold">
           Kembalikan toko ke awal?
         </h2>

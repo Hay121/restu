@@ -78,14 +78,14 @@ type ChoicesProps = { name: Action; choices: Control[]; control: Control; isHeld
 
 function Choices({ name, choices, control, isHeldByLevel, onChoose }: ChoicesProps) {
   return (
-    <div className="flex overflow-hidden rounded-m border border-garis-kuat bg-permukaan max-sm:clear-both sm:ml-auto sm:w-fit">
+    <div className="flex overflow-hidden rounded-m border border-garis-kuat bg-kertas max-sm:clear-both sm:ml-auto sm:w-fit">
       {choices.map((choice) => {
         const { icon: Icon, label, soft } = LOOK[choice];
         const isDisabled = choice === "auto" && isHeldByLevel;
         return (
           <label
             key={choice}
-            className={`relative flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-semibold whitespace-nowrap not-first:border-l not-first:border-garis max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 ${soft} has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-tinta ${isDisabled ? "text-tinta-2 line-through" : "cursor-pointer hover:bg-manual-lembut"}`}
+            className={`relative flex min-h-11 flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-sm font-semibold whitespace-nowrap not-first:border-l not-first:border-garis max-sm:flex-col max-sm:gap-0.5 max-sm:px-1 ${soft} has-focus-visible:outline-3 has-focus-visible:-outline-offset-3 has-focus-visible:outline-tinta ${isDisabled ? "text-tinta-2 line-through" : "cursor-pointer hover:bg-air"}`}
           >
             <input type="radio" name={name} value={choice} checked={control === choice} disabled={isDisabled} onChange={() => onChoose(choice)} className="absolute inset-0 cursor-[inherit] opacity-0" />
             <Icon size={16} strokeWidth={1.75} aria-hidden /> {label}

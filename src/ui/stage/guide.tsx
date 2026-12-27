@@ -6,7 +6,7 @@ import { useId, useRef, useState } from "react";
 import type { GuideStep } from "@/domain/demo/scenarios";
 
 const BUTTON = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-m px-4 py-1.5 text-sm font-semibold";
-const PLAIN = `${BUTTON} border border-garis-kuat bg-permukaan hover:bg-manual-lembut`;
+const PLAIN = `${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`;
 
 type Props = { steps: GuideStep[]; done: number[]; onPick: (step: GuideStep) => void; isPresenting?: boolean; isShared?: boolean };
 
@@ -67,10 +67,10 @@ export function Guide({ steps, done, onPick, isPresenting = false, isShared = fa
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="@container m-auto max-h-[calc(100dvh-2.5rem)] w-2xl max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-l bg-permukaan wrap-break-word text-tinta shadow-kartu backdrop:bg-tinta/50"
+        className="@container m-auto max-h-[calc(100dvh-2.5rem)] w-2xl max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-l bg-kertas wrap-break-word text-tinta shadow-kertas backdrop:bg-tinta/50"
       >
         {/* Tetap terlihat selama daftarnya digulung, karena ponsel tidak punya tombol Escape. */}
-        <div className="sticky top-0 flex items-start justify-between gap-3 bg-permukaan p-5 pb-2 @max-3xs:px-2">
+        <div className="sticky top-0 flex items-start justify-between gap-3 bg-kertas p-5 pb-2 @max-3xs:px-2">
           <div>
             <h2 id={titleId} className="text-lg font-bold">
               Panduan tiga menit
@@ -79,7 +79,7 @@ export function Guide({ steps, done, onPick, isPresenting = false, isShared = fa
               {progress} dari {total} langkah selesai. Langkah 3 melanjutkan langkah 1, selebihnya bebas.
             </p>
           </div>
-          <button type="button" onClick={() => dialog.current?.close()} className="-mt-2 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-m hover:bg-manual-lembut">
+          <button type="button" onClick={() => dialog.current?.close()} className="-mt-2 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-m hover:bg-air">
             <X size={20} strokeWidth={1.75} aria-hidden /> <span className="sr-only">Tutup panduan</span>
           </button>
         </div>
