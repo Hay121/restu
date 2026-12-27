@@ -5,9 +5,9 @@ import { Unbroken } from "@/ui/unbroken";
 import type { FrameProps } from "./card-frame";
 import { BeforeDeciding, BlankLines, CardStrip, Quote, Reason } from "./card-parts";
 
-// Kartu Restu yang berjajar dengan yang lain. Tombolnya langsung di bawah yang menentukan keputusannya, supaya di ponsel
-// terjangkau tanpa menggulung, dan pertimbangan lengkapnya dilipat di bawahnya. Izin berupa nota rangkap tiga; pertanyaan
-// cukup secarik memo yang pojoknya terlipat, karena tidak ada yang dicap.
+// Kartu Restu yang berjajar dengan yang lain. Tombolnya langsung di bawah yang menentukan keputusannya, dan pertimbangan
+// lengkapnya dilipat di bawahnya. Di ponsel rincian notanya juga di bawah tombol (order-*), supaya tombolnya terjangkau tanpa
+// menggulung. Izin berupa nota rangkap tiga; pertanyaan cukup secarik memo yang pojoknya terlipat, karena tidak ada yang dicap.
 export function LooseCard({ approval, source, badge, problem, actions, children }: Omit<FrameProps, "isLoose" | "isFirst" | "amount">) {
   const { card, customerName, policyReason, reason, ruleId } = approval;
   const isMemo = badge === "Perlu jawaban";
@@ -31,12 +31,12 @@ export function LooseCard({ approval, source, badge, problem, actions, children 
               <TriangleAlert size={18} strokeWidth={2.2} aria-hidden className="mt-px shrink-0" /> {card.undo}
             </p>
           )}
-          <div className="mt-4">
+          <div className="mt-3 sm:mt-4">
             <BeforeDeciding {...approval} problem={problem} />
             {actions}
           </div>
-          <p className="mt-2.5 text-sm text-tinta-2 empty:hidden">{[!isMemo && policyReason, !isFinal && card.undo].filter(Boolean).join(" ")}</p>
-          <details className="group mt-1 text-sm">
+          <p className="mt-2.5 text-sm text-tinta-2 empty:hidden max-sm:order-1">{[!isMemo && policyReason, !isFinal && card.undo].filter(Boolean).join(" ")}</p>
+          <details className="group mt-1 text-sm max-sm:order-3">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-bold [&::-webkit-details-marker]:hidden">
               Pertimbangan Restu
               <ChevronDown size={18} strokeWidth={2.2} aria-hidden className="group-open:rotate-180 motion-safe:transition-transform" />
@@ -69,7 +69,7 @@ const Asker = ({ name, history, quote }: { name: string; history?: string; quote
       <Avatar name={name} />
       <p className="min-w-0 leading-snug font-bold">
         {name}
-        {history && <span className="block text-sm font-medium text-tinta-2 first-letter:uppercase">{history}</span>}
+        {history && <History text={history} />}
       </p>
     </div>
     {quote && (
@@ -79,3 +79,15 @@ const Asker = ({ name, history, quote }: { name: string; history?: string; quote
     )}
   </>
 );
+
+// Di ponsel yang sempit "total belanja" tidak disebut, supaya tetap sebaris.
+const History = ({ text }: { text: string }) => {
+  const [orders, spent] = text.split("total belanja ");
+  return (
+    <span className="block text-sm font-medium text-tinta-2 first-letter:uppercase">
+      {orders}
+      {spent && <span className="@max-[18rem]:sr-only">total belanja </span>}
+      {spent}
+    </span>
+  );
+};

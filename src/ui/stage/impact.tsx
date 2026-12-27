@@ -1,15 +1,17 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ApprovalCard, DiscountForm } from "@/db/schema";
 import { applyDiscount, discountImpact, formatRupiah } from "@/lib/money";
 import { ProductArt } from "@/ui/art/product-art";
 import { Avatar } from "@/ui/avatar";
-import { Amount, Struck } from "@/ui/paper/amount";
+import { Amount, roomBeside, Struck } from "@/ui/paper/amount";
 import { Ledger, LedgerLine } from "@/ui/paper/ledger";
 import { keepUnits } from "@/ui/unbroken";
 
 type Line = ApprovalCard["impact"][number];
-// isStacked: kartunya sempit, jadi angka besarnya di baris sendiri, di bawah labelnya.
+// isStacked: kartunya sempit, jadi angka besarnya di baris sendiri, di bawah labelnya. Di ponsel tetap sebaris, supaya
+// tombol di bawahnya terlihat tanpa menggulung.
 type Layout = { isStacked?: boolean };
+const BELOW_ON_PHONE = "max-sm:order-2"; // Rincian yang di ponsel turun ke bawah tombolnya, lihat LooseCard.
 
 const HEADLINE = /^(Total|Tagihan)\b/;
 const PEOPLE = ["Pelanggan", "Penerima"];
@@ -19,8 +21,8 @@ const LABEL_WIDTH = 7.5; // Label terpanjang di samping angka besarnya beserta j
 // Angka yang sedang diputuskan, paling besar di kartunya. Tetap sebaris dengan labelnya berapa pun angkanya, jadi tombol di
 // bawahnya tidak melonjak selagi mistarnya digeser. Bila hurufnya dibesarkan di layar sempit, angkanya turun ke barisnya sendiri.
 export const Headline = ({ label, before, after, detail, isStacked = false }: Line & Layout & { detail?: string }) => (
-  <dl className={isStacked ? "" : "flex flex-wrap items-end gap-x-3"}>
-    <dt className={`leading-snug font-bold ${isStacked ? "flex flex-wrap items-baseline justify-between gap-x-3" : "min-w-0 grow basis-26 pb-0.5"}`}>
+  <dl className={`flex flex-wrap items-end gap-x-3 ${isStacked ? "sm:block" : ""}`}>
+    <dt className={`min-w-0 grow basis-26 pb-0.5 leading-snug font-bold ${isStacked ? "sm:flex sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-3 sm:pb-0" : ""}`}>
       {label}
       {before && (
         <span className="block text-sm font-medium">
@@ -29,7 +31,7 @@ export const Headline = ({ label, before, after, detail, isStacked = false }: Li
       )}
       {detail && <span className="block text-sm font-medium text-tinta-2">{detail}</span>}
     </dt>
-    <dd className={isStacked ? "mt-1.5 text-right" : "ml-auto"}>
+    <dd style={isStacked ? { "--ruang-ponsel": roomBeside(LABEL_WIDTH) } as CSSProperties : undefined} className={`ml-auto ${isStacked ? "max-sm:[--ruang:var(--ruang-ponsel)] sm:mt-1.5 sm:text-right" : ""}`}>
       <Amount text={after} share={0.97} beside={isStacked ? undefined : LABEL_WIDTH} />
     </dd>
   </dl>
@@ -50,7 +52,7 @@ export function DiscountNote({ form, percent, children }: Discount & { children?
   const [, margin] = discountImpact(form, percent);
   return (
     <>
-      <Ledger className="mt-3">
+      <Ledger className={`mt-3 ${children ? BELOW_ON_PHONE : ""}`}>
         {items?.map(({ qty, name, totalIdr }, index) => (
           <LedgerLine key={index} qty={qty} label={<Goods name={name} />}>
             {formatRupiah(totalIdr)}
@@ -71,7 +73,7 @@ export function DiscountNote({ form, percent, children }: Discount & { children?
       </Ledger>
       {children && <div className="mt-3">{children}</div>}
       {margin && (
-        <p className={`mt-2 flex flex-wrap justify-between gap-x-3 text-sm ${children ? "border-t-[1.5px] border-garis pt-2" : ""}`}>
+        <p className={`mt-2 flex flex-wrap justify-between gap-x-3 text-sm ${children ? `${BELOW_ON_PHONE} sm:border-t-[1.5px] sm:border-garis sm:pt-2` : ""}`}>
           {margin.label}
           <span className="tabular-nums">
             {margin.before && <Struck>{margin.before}</Struck>} <strong className="ml-1 font-extrabold">{margin.after}</strong>
@@ -106,7 +108,7 @@ export function Impact({ lines, children }: { lines: Line[]; children?: ReactNod
   return (
     <>
       {others.length > 0 && (
-        <Ledger className="mt-3">
+        <Ledger className={`mt-3 ${children && main ? BELOW_ON_PHONE : ""}`}>
           {others.map((line) => (
             <ImpactLine key={line.label} {...line} />
           ))}
