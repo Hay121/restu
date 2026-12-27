@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
 import { customers, orders, products, shipments, shippingQuotes, tenants, type RefundItem, type TrackingEntry } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { courierName } from "../../lib/courier.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import type { AuditAction } from "../audit/actions.ts";
 import { recordAudit } from "../audit/record.ts";
@@ -20,8 +21,8 @@ export async function findActiveShipment(tx: Tx, orderId: string): Promise<Shipm
 }
 
 // Yang ditempelkan sistem di pesan untuk pelanggan. Nomor resi tidak pernah ditulis model.
-export const trackingLine = ({ courier, service, waybill }: Pick<Shipment, "courier" | "service" | "waybill">) =>
-  `Dikirim dengan ${courier} ${service}. ${waybill ? `Nomor resi: ${waybill}` : "Nomor resinya menyusul."}`;
+export const trackingLine = ({ waybill, ...courier }: Pick<Shipment, "courier" | "service" | "waybill">) =>
+  `Dikirim dengan kurir ${courierName(courier)}. ${waybill ? `Nomor resi: ${waybill}` : "Nomor resinya menyusul."}`;
 
 export async function requireShipment(tx: Tx, order: Pick<Order, "id" | "code">): Promise<Shipment> {
   const shipment = await findActiveShipment(tx, order.id);
@@ -124,7 +125,7 @@ export async function recordShipment(tx: Tx, { tenantId, order, booking }: { ten
     action: "order.courier_booked",
     entityType: "order",
     entityId: order.id,
-    summary: `Kurir ${booking.courier} ${booking.service} dipesan untuk ${order.code}, ongkir ${formatRupiah(booking.costIdr)}`,
+    summary: `Kurir ${courierName(booking)} dipesan untuk ${order.code}, ongkir ${formatRupiah(booking.costIdr)}`,
   });
   return isExpected;
 }

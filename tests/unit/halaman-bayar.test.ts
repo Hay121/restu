@@ -12,7 +12,7 @@ const bill: Props["bill"] = {
   discountPct: 15,
   discountIdr: 63_750,
   shippingCostIdr: 10_000,
-  delivery: "Kurir simulasi reguler",
+  delivery: "Kurir reguler (simulasi)",
 };
 const markup = (change: Partial<Props["bill"]> = {}) => markupOf(PaySheet, { bill: { ...bill, ...change }, providerRef: "MOCK-1" });
 const show = (change?: Partial<Props["bill"]>) => textOf(markup(change));

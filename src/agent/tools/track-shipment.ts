@@ -2,6 +2,7 @@ import { z } from "zod";
 import { findOrder } from "../../domain/orders/find.ts";
 import { findActiveShipment, requireShipment } from "../../domain/shipping/shipment.ts";
 import { shippingProvider } from "../../integrations/shipping/index.ts";
+import { courierName } from "../../lib/courier.ts";
 import { formatAge } from "../../lib/time.ts";
 import { saveParcelNews } from "../runtime/parcels.ts";
 import { orderCode, reason } from "./inputs.ts";
@@ -41,7 +42,7 @@ export const trackShipment = defineTool({
     return {
       ...(known.provider === "mock" && { simulated: true }),
       order_code: order.code,
-      courier: `${known.courier} ${known.service}`,
+      courier: courierName(known),
       status: shipment?.status ?? "cancelled",
       has_waybill: shipment !== null && shipment.waybill !== null,
       news: (shipment?.tracking ?? []).slice(-NEWS_SHOWN).toReversed().map(({ note, at }) => ({ text: note, when: formatAge(new Date(at), now) })),

@@ -56,7 +56,7 @@ describe("saat agen meminta restu", () => {
         impact: [
           { label: "Barang", after: "1 Kopi Arabika Halimun 200 g" },
           { label: "Kirim ke", after: "Sari Wulandari, Jl. Contoh No. 21, Surabaya 60281" },
-          { label: "Kurir", after: "simulasi reguler" },
+          { label: "Kurir", after: "reguler (simulasi)" },
           { label: "Tagihan", after: "Rp107.000, termasuk ongkir Rp22.000" },
         ],
         quote: "Tagih ya Kak",

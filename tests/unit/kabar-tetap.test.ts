@@ -18,8 +18,8 @@ describe("kabar tetap saat agennya gagal atau harus menunggu", () => {
     const order = { code: "KTH-1016", status: "paid" as const, refund: null };
     expect(eventNotice("payment_event", { ...order, status: "cancelled" }, null)).toContain("Pemilik toko akan mengabari kelanjutannya di sini.");
     expect(eventNotice("payment_event", order, null)).toBe("Pembayaran untuk KTH-1016 sudah kami terima, Kak. Pesanannya sedang disiapkan.");
-    expect(eventNotice("payment_event", order, parcel)).toBe("Pembayaran untuk KTH-1016 sudah kami terima, Kak. Dikirim dengan jne reg. Nomor resi: JX-0011");
-    expect(eventNotice("shipment_event", order, parcel)).toBe("Kurir untuk KTH-1016 sudah kami ganti, Kak. Dikirim dengan jne reg. Nomor resi: JX-0011");
+    expect(eventNotice("payment_event", order, parcel)).toBe("Pembayaran untuk KTH-1016 sudah kami terima, Kak. Dikirim dengan kurir jne reg. Nomor resi: JX-0011");
+    expect(eventNotice("shipment_event", order, parcel)).toBe("Kurir untuk KTH-1016 sudah kami ganti, Kak. Dikirim dengan kurir jne reg. Nomor resi: JX-0011");
     expect(eventNotice("shipment_event", order, null)).toBe("Pengiriman KTH-1016 sedang kami atur ulang, Kak. Nanti kami kabari lagi di sini.");
   });
 });
@@ -29,6 +29,6 @@ it("perjalanan paket: hanya yang maju atau yang resinya baru terbit yang dikabar
   expect(notice("in_transit", true)).toBe("Paket KTH-1016 sudah dibawa kurir, Kak. Nomor resi: JX-0011");
   expect(notice("in_transit", true, { waybill: null })).toBe("Paket KTH-1016 sudah dibawa kurir, Kak.");
   expect(notice("delivered", true)).toBe("Paket KTH-1016 sudah sampai, Kak. Terima kasih sudah belanja di sini!");
-  expect(notice("booked", false)).toBe("Nomor resi untuk KTH-1016 sudah ada, Kak. Dikirim dengan jne reg. Nomor resi: JX-0011");
+  expect(notice("booked", false)).toBe("Nomor resi untuk KTH-1016 sudah ada, Kak. Dikirim dengan kurir jne reg. Nomor resi: JX-0011");
   expect(notice("booked", true)).toBeNull();
 });

@@ -40,7 +40,7 @@ const note = (change: Partial<OrderView> = {}) => markupOf(OrderNote, { order: {
 describe("nota pesanan", () => {
   it("menghitung dari barang sampai totalnya", () => {
     expect(textOf(note())).toContain("5 Kopi Halimun 200 gr @ Rp85.000, giling halus Rp425.000");
-    expect(textOf(note())).toMatch(/Diskon 20% -Rp85\.000 .*Ongkir simulasi reguler Rp10\.000 .*Total Rp350\.000/);
+    expect(textOf(note())).toMatch(/Diskon 20% -Rp85\.000 .*Ongkir reguler \(simulasi\) Rp10\.000 .*Total Rp350\.000/);
     expect(textOf(note({ discountPct: 0, discountIdr: 0 }))).not.toContain("Diskon");
   });
 
@@ -79,8 +79,8 @@ describe("pengiriman", () => {
   it("menyebut alamat, lalu resi dan keadaannya begitu dikirim", () => {
     expect(delivery({})).toMatch(/Dimas Aryo .*Jl\. Contoh No\. 2, Bogor 16122 .*Belum dikirim/);
     const shipment = { courier: "simulasi", service: "reguler", waybill: "SIM-123", status: "in_transit" as const, note: null, isSimulated: true };
-    expect(delivery({ status: "shipped", shipment })).toMatch(/Dalam perjalanan Kurir simulasi reguler, resi SIM-123 Pengiriman memakai simulasi\. Tidak ada kurir yang datang\./);
-    expect(delivery({ status: "paid", shipment: { ...shipment, status: "cancelled", note: "Tidak ada kurir yang bisa menjemput", waybill: null } })).toMatch(/Tidak ada kurir yang bisa menjemput Kurir simulasi reguler, resi menyusul/);
+    expect(delivery({ status: "shipped", shipment })).toMatch(/Dalam perjalanan Kurir reguler \(simulasi\), resi SIM-123 Pengiriman memakai simulasi\. Tidak ada kurir yang datang\./);
+    expect(delivery({ status: "paid", shipment: { ...shipment, status: "cancelled", note: "Tidak ada kurir yang bisa menjemput", waybill: null } })).toMatch(/Tidak ada kurir yang bisa menjemput Kurir reguler \(simulasi\), resi menyusul/);
     expect(delivery({ shipping: null })).toContain("Alamatnya belum ada.");
   });
 
@@ -96,7 +96,7 @@ describe("pengiriman", () => {
     expect(delivery({ status })).not.toContain("Belum dikirim");
     expect(delivery({ status, shipping: null })).toBe(" Pesanan ini tidak dikirim. ");
     const shipment = { courier: "simulasi", service: "reguler", waybill: "SIM-123", status: "delivered" as const, note: null, isSimulated: true };
-    expect(delivery({ status, shipment })).toMatch(/Sudah sampai Kurir simulasi reguler, resi SIM-123/);
+    expect(delivery({ status, shipment })).toMatch(/Sudah sampai Kurir reguler \(simulasi\), resi SIM-123/);
   });
 });
 

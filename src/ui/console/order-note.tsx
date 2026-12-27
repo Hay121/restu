@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import type { OrderView } from "@/domain/orders/detail";
+import { courierName } from "@/lib/courier";
 import { formatRupiah } from "@/lib/money";
 import { formatWib } from "@/lib/time";
 import { StoreEmblem } from "@/ui/art/scenes";
@@ -48,7 +49,7 @@ export function OrderNote({ order, storeName }: { order: OrderView; storeName?: 
           </LedgerLine>
         )}
         {shipping && (
-          <LedgerLine hasQty label={`Ongkir ${shipping.courier} ${shipping.service}`}>
+          <LedgerLine hasQty label={`Ongkir ${courierName(shipping)}`}>
             {formatRupiah(shippingCostIdr)}
           </LedgerLine>
         )}

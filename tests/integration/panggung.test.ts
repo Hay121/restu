@@ -65,7 +65,7 @@ it("skenario 1 terlihat utuh: chat, pesanan dengan tautan bayar, dan Jejak tanpa
     code: "KTH-1016",
     status: "awaiting_payment",
     totalIdr: 204_000,
-    delivery: "simulasi reguler ke Tebet, Jakarta Selatan 12810",
+    delivery: "reguler (simulasi) ke Tebet, Jakarta Selatan 12810",
     payUrl: expect.stringMatching(/^\/bayar\/mock-/),
   });
 

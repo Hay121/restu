@@ -129,7 +129,7 @@ it("kartu draf dan tagihan menyebut layanan kurir dan diskon yang ikut", async (
 
   await work(await startRun("Halimun 5, kirim instan ya, diskon 10%", "Dimas Aryo"), script(rates, complete, { calls: [discount(10)] }, reply));
   await setMandate({ actions: { ...DEFAULT_ACTIONS, upsert_draft_order: "ask", create_payment_link: "ask" } });
-  const lines = [{ label: "Kurir", after: "simulasi instan" }, { label: "Diskon", after: "10% (Rp42.500)" }];
+  const lines = [{ label: "Kurir", after: "instan (simulasi)" }, { label: "Diskon", after: "10% (Rp42.500)" }];
 
   const draftRun = await startRun("Jadi pesan ya", "Dimas Aryo");
   const llm = script(rates, complete, { calls: [call("create_payment_link", { order_code: "KTH-1016" })] }, reply);

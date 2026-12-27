@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { orders, payments, tenants } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
+import { courierName } from "../../lib/courier.ts";
 import { listOrderItems } from "../orders/find.ts";
 
 const isSimulated = (providerRef: string) => and(eq(payments.provider, "mock"), eq(payments.providerRef, providerRef));
@@ -23,7 +24,7 @@ export async function findSimulatedBill(tx: Tx, providerRef: string) {
     orderCode: order.code,
     goods: items.map(({ name, qty, note, unitPriceIdr }) => ({ name, qty, note, totalIdr: qty * unitPriceIdr })),
     ...(isCurrent ? { discountPct, discountIdr, shippingCostIdr } : { discountPct: 0, discountIdr: 0, shippingCostIdr: 0 }),
-    delivery: isCurrent && shipping ? `${shipping.courier} ${shipping.service}` : null,
+    delivery: isCurrent && shipping ? `Kurir ${courierName(shipping)}` : null,
   };
 }
 

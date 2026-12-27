@@ -152,7 +152,7 @@ describe("book_courier", () => {
     expect(parcel).toMatchObject({ provider: "mock", courier: "simulasi", service: "reguler", costIdr: 22_000, status: "booked", waybill: expect.stringMatching(/^SIM-\d{8}$/), announcedAt: expect.any(Date) });
     expect(await readOrder()).toMatchObject({ status: "processing" });
     expect(await outputOf(run, "book_courier")).toMatchObject({ ok: true, data: { simulated: true, order_code: CODE, cost_idr: 22_000, waybill: parcel?.waybill } });
-    expect(await lastText()).toMatchObject({ sender: "agent", body: `Pembayarannya sudah kami terima, Kak. Paketnya sedang disiapkan.\n\nDikirim dengan simulasi reguler. Nomor resi: ${parcel?.waybill}` });
+    expect(await lastText()).toMatchObject({ sender: "agent", body: `Pembayarannya sudah kami terima, Kak. Paketnya sedang disiapkan.\n\nDikirim dengan kurir reguler (simulasi). Nomor resi: ${parcel?.waybill}` });
     expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "Selesai." });
     expect(await readApprovals()).toEqual([]);
     expect(await actions()).toContain("order.courier_booked");
@@ -231,7 +231,7 @@ describe("ongkir yang berubah sejak pelanggan membayar", () => {
           impact: [
             { label: "Barang", after: expect.stringContaining("1 Kopi Arabika Halimun") },
             { label: expect.any(String), after: expect.stringContaining("Surabaya 60281") },
-            { label: "Kurir", after: "simulasi reguler" },
+            { label: "Kurir", after: "reguler (simulasi)" },
             { label: "Ongkir", before: "Rp22.000", after: "Rp27.001" },
           ],
           quote: null,
@@ -379,7 +379,7 @@ describe("kabar untuk pelanggan", () => {
     const run = await ship(script(book(), { calls: [send("Pembayarannya sudah kami terima, Kak.")] }));
     const [parcel] = await parcels();
     expect(await readRun(run)).toMatchObject({ status: "completed" });
-    expect(await lastText()).toMatchObject({ sender: "system", body: `Pembayaran untuk ${CODE} sudah kami terima, Kak. Dikirim dengan simulasi reguler. Nomor resi: ${parcel?.waybill}` });
+    expect(await lastText()).toMatchObject({ sender: "system", body: `Pembayaran untuk ${CODE} sudah kami terima, Kak. Dikirim dengan kurir reguler (simulasi). Nomor resi: ${parcel?.waybill}` });
     expect(parcel?.announcedAt).toBeInstanceOf(Date);
   });
 
@@ -505,11 +505,11 @@ describe("kabar dari kurir", () => {
   it("nomor resi yang baru terbit menyusul disampaikan", async () => {
     vi.spyOn(mockShipping, "book").mockResolvedValue({ providerRef: "mock-tanpa-resi", waybill: null });
     await ship();
-    expect((await lastText())?.body).toContain("Dikirim dengan simulasi reguler. Nomor resinya menyusul.");
+    expect((await lastText())?.body).toContain("Dikirim dengan kurir reguler (simulasi). Nomor resinya menyusul.");
     vi.spyOn(mockShipping, "getStatus").mockResolvedValue({ status: "booked", waybill: "JX-0011", note: "Menunggu dijemput" });
     await ask("resi");
     expect(await parcels()).toMatchObject([{ status: "booked", waybill: "JX-0011", tracking: [{ status: "booked", note: "Menunggu dijemput" }] }]);
-    expect((await lastText())?.body).toBe(`Nomor resi untuk ${CODE} sudah ada, Kak. Dikirim dengan simulasi reguler. Nomor resi: JX-0011`);
+    expect((await lastText())?.body).toBe(`Nomor resi untuk ${CODE} sudah ada, Kak. Dikirim dengan kurir reguler (simulasi). Nomor resi: JX-0011`);
     expect(await readOrder()).toMatchObject({ status: "processing" });
   });
 
@@ -598,6 +598,6 @@ it("pesanan lama tanpa percakapan pun bisa diurus kurirnya", async () => {
   conversationId = await inStore((tx) => queueEvent(tx, { tenantId: storeId(), orderId: id, trigger: "payment_event" }));
   await work(await start(), script({ calls: [call("book_courier", { order_code: "KTH-1015" })] }, { calls: [send("Paketnya sedang disiapkan, Kak.", { tracking_for: "KTH-1015" })] }));
   expect(await readOrder("KTH-1015")).toMatchObject({ status: "processing" });
-  expect((await lastText())?.body).toContain("Dikirim dengan simulasi instan. Nomor resi: SIM-");
+  expect((await lastText())?.body).toContain("Dikirim dengan kurir instan (simulasi). Nomor resi: SIM-");
   expect(await inStore((tx) => tx.$count(shippingQuotes))).toBe(0); // Harga yang ditanyakan ulang bukan kutipan untuk pelanggan.
 });

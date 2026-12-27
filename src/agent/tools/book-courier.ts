@@ -3,6 +3,7 @@ import { BusinessError } from "../../domain/errors.ts";
 import { findOrder } from "../../domain/orders/find.ts";
 import { planShipment, recordShipment, type ShipmentPlan } from "../../domain/shipping/shipment.ts";
 import { bookCourier as bookAt, getPriceAgain, providerOf } from "../../integrations/shipping/index.ts";
+import { courierName } from "../../lib/courier.ts";
 import { formatRupiah } from "../../lib/money.ts";
 import { formatAge } from "../../lib/time.ts";
 import type { Decision } from "../policy/decision.ts";
@@ -50,7 +51,7 @@ export const bookCourier = defineTool({
     const { order, parcel } = facts;
     const { courier, service } = order.shipping;
     const price = await getPriceAgain({ courier, service, paidIdr: order.shippingCostIdr }, parcel, { mayReplace: !facts.isUnanswered });
-    if (price.costIdr === null) throw new BusinessError("SERVICE_GONE", `${courier} ${service} tidak melayani tujuan ini lagi. Tanyakan ke pemilik dengan ask_owner.`);
+    if (price.costIdr === null) throw new BusinessError("SERVICE_GONE", `Kurir ${courierName({ courier, service })} tidak melayani tujuan ini lagi. Tanyakan ke pemilik dengan ask_owner.`);
     return { ...facts, ...price };
   },
   rule({ facts, ctx }) {
@@ -99,7 +100,7 @@ export const bookCourier = defineTool({
   },
   describe({ order_code }, output) {
     if (!output) return `Kurir untuk ${order_code}`;
-    return `${output.courier} ${output.service} untuk ${output.order_code}, ongkir ${formatRupiah(output.cost_idr)}${output.waybill ? `, resi ${output.waybill}` : ""}`;
+    return `Kurir ${courierName(output)} untuk ${output.order_code}, ongkir ${formatRupiah(output.cost_idr)}${output.waybill ? `, resi ${output.waybill}` : ""}`;
   },
 });
 

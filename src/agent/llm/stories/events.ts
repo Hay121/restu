@@ -1,3 +1,4 @@
+import { courierName } from "../../../lib/courier.ts";
 import { formatRupiah } from "../../../lib/money.ts";
 import type { PaymentStatus } from "../../tools/check-payment-status.ts";
 import type { Tracking } from "../../tools/track-shipment.ts";
@@ -53,7 +54,7 @@ function sendParcel({ last, failed, isReplied, isPlanDone }: Progress, { trigger
   }
   if (!isPlanDone) return { calls: [plan(steps, steps.length, outcome)] };
   if (!isBooked) return { text: `${code} sudah lunas, tetapi kurirnya belum bisa dipesan. Pelanggan tahu pengirimannya masih diatur.` };
-  const how = booking ? ` dengan ${booking.courier} ${booking.service}` : "";
+  const how = booking ? ` dengan ${courierName(booking)}` : "";
   const missing = isReplacing || hasReceipt ? "" : " Kuitansinya belum dibuat.";
   return { text: `Kurir ${code} sudah dipesan${how}, dan pelanggan sudah menerima nomor ${hasReceipt ? "resi dan kuitansinya" : "resinya"}.${missing}` };
 }

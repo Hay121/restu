@@ -89,7 +89,7 @@ const Contents = ({ items, discountPct, discountIdr, shippingCostIdr, totalIdr, 
 );
 
 // Kurir sungguhan yang digantikan simulasi karena penyedianya mati. Kurir simulasi sudah menyebut dirinya simulasi.
-const isStandIn = ({ courier, isSimulated }: NonNullable<Order["shipment"]>) => isSimulated && !courier.startsWith("simulasi");
+const isStandIn = ({ courier, isSimulated }: NonNullable<Order["shipment"]>) => isSimulated && !courier.endsWith("(simulasi)");
 
 const REFUND: Record<NonNullable<Order["refund"]>["status"], string> = {
   succeeded: "Dikembalikan",

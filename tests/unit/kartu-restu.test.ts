@@ -81,7 +81,7 @@ const order: StageView["orders"][number] = {
   shippingCostIdr: 18_000,
   totalIdr: 148_000,
   refund: null,
-  delivery: "simulasi instan ke Bogor 16122",
+  delivery: "instan (simulasi) ke Bogor 16122",
   shipment: null,
   payUrl: null,
   followUpAt: null,
@@ -307,18 +307,18 @@ it("pesanan yang dananya kembali menyebut barang dan jumlahnya", () => {
 });
 
 describe("kurir dan alat demo di kartu pesanan", () => {
-  const shipment = { courier: "simulasi instan", waybill: "SIM-12345678", isSimulated: true };
+  const shipment = { courier: "instan (simulasi)", waybill: "SIM-12345678", isSimulated: true };
   const withOrder = (change: Partial<typeof order>) => ({ orders: [{ ...order, ...change }] });
 
   it("menyebut kurir dan nomor resinya, atau bahwa resinya menyusul", () => {
-    expect(show([], withOrder({ shipment }))).toContain("Kurir simulasi instan, resi SIM-12345678");
+    expect(show([], withOrder({ shipment }))).toContain("Kurir instan (simulasi), resi SIM-12345678");
     expect(show([], withOrder({ shipment: { ...shipment, waybill: null } }))).toContain("resi menyusul");
     expect(show([])).not.toContain("resi");
   });
 
   it("kurir sungguhan yang diganti simulasi diberi label", () => {
     expect(show([], withOrder({ shipment: { ...shipment, courier: "jne reg" } }))).toContain("Kurir jne reg (simulasi)");
-    expect(show([], withOrder({ shipment: { ...shipment, courier: "jne reg", isSimulated: false } }))).not.toContain("simulasi)");
+    expect(show([], withOrder({ shipment: { ...shipment, courier: "jne reg", isSimulated: false } }))).toContain("Kurir jne reg, resi");
   });
 
   it("tombolnya hanya untuk kejadian yang bisa terjadi berikutnya", () => {

@@ -1,4 +1,5 @@
 import type { OrderView } from "@/domain/orders/detail";
+import { courierName } from "@/lib/courier";
 import { CopyText } from "./copy-text";
 
 const NOT_SENT = "Pesanan ini tidak dikirim.";
@@ -8,7 +9,7 @@ const SHIPMENT_STATE = { booked: "Menunggu dijemput kurir", in_transit: "Dalam p
 export function DeliveryNote({ order: { status, customer, shipping, shipment } }: { order: OrderView }) {
   const isOver = status === "cancelled" || status === "refunded";
   if (!shipping) return <p className="mt-2 font-semibold">{isOver ? NOT_SENT : "Alamatnya belum ada. Restu menanyakannya sebelum menagih."}</p>;
-  const { recipient, address, courier, service } = shipping;
+  const { recipient, address } = shipping;
   const name = recipient ?? customer.name;
   const place = `${address.street}, ${address.city} ${address.postalCode}`;
   return (
@@ -26,10 +27,10 @@ export function DeliveryNote({ order: { status, customer, shipping, shipment } }
           {shipment ? (
             <p>
               <span className="block text-lg font-extrabold">{shipment.note ?? SHIPMENT_STATE[shipment.status]}</span>
-              Kurir {shipment.courier} {shipment.service}, resi {shipment.waybill ? <CopyText label="nomor resi" text={shipment.waybill} /> : "menyusul"}
+              Kurir {courierName(shipment)}, resi {shipment.waybill ? <CopyText label="nomor resi" text={shipment.waybill} /> : "menyusul"}
             </p>
           ) : (
-            <p className="font-semibold">{isOver ? NOT_SENT : `Belum dikirim. Kurirnya ${courier} ${service}.`}</p>
+            <p className="font-semibold">{isOver ? NOT_SENT : `Belum dikirim. Kurirnya ${courierName(shipping)}.`}</p>
           )}
           {shipment?.isSimulated && <p className="mt-2 text-sm">Pengiriman memakai simulasi. Tidak ada kurir yang datang.</p>}
         </div>

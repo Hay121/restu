@@ -72,7 +72,7 @@ describe("skenario 3: sesudah pelanggan membayar", () => {
 
   it("kurirnya dipesan, dan pelanggan menerima konfirmasi beserta nomor resi dan kuitansinya, tanpa bertanya", async () => {
     const run = await buyAndPay();
-    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "Kurir KTH-1016 sudah dipesan dengan simulasi reguler, dan pelanggan sudah menerima nomor resi dan kuitansinya." });
+    expect(await readRun(run)).toMatchObject({ status: "completed", resultSummary: "Kurir KTH-1016 sudah dipesan dengan reguler (simulasi), dan pelanggan sudah menerima nomor resi dan kuitansinya." });
     expect(await latestOrder()).toMatchObject({ code: "KTH-1016", status: "processing" });
     expect(await readApprovals()).toEqual([]);
     const { body = "" } = (await lastMessage()) ?? {};

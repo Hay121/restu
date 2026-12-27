@@ -8,6 +8,7 @@ import { readStoreContents } from "../../domain/demo/store.ts";
 import { listRecentOrders } from "../../domain/orders/find.ts";
 import { listWaitingFollowUps } from "../../domain/orders/followup.ts";
 import { NEXT_PARCEL_STEPS } from "../../domain/shipping/simulate.ts";
+import { courierName } from "../../lib/courier.ts";
 import { env } from "../../lib/env.ts";
 import { formatClock, formatWib } from "../../lib/time.ts";
 import { listApprovals } from "../approvals/read.ts";
@@ -122,8 +123,8 @@ async function describeOrders(tx: Tx, orders: Awaited<ReturnType<typeof listRece
       shippingCostIdr,
       totalIdr,
       refund: refund && { amountIdr: refund.amountIdr, goods: refund.items.map(({ qty, name }) => `${qty} ${name}`).join(", "), status: refund.status },
-      delivery: shipping && `${shipping.courier} ${shipping.service} ke ${shipping.address.city} ${shipping.address.postalCode}`,
-      shipment: shipment && { courier: `${shipment.courier} ${shipment.service}`, waybill: shipment.waybill, isSimulated: shipment.provider === "mock" },
+      delivery: shipping && `${courierName(shipping)} ke ${shipping.address.city} ${shipping.address.postalCode}`,
+      shipment: shipment && { courier: courierName(shipment), waybill: shipment.waybill, isSimulated: shipment.provider === "mock" },
       payUrl: bill?.url ?? null,
       followUpAt: followUp ? formatWib(followUp.at) : null,
       demoSteps: [...demoStepsFor(bill, shipment), ...(followUp ? (["follow_up"] as const) : [])],

@@ -48,7 +48,7 @@ describe("ditanya pelanggannya", () => {
     const outcome = await ask(INTAN, SHIPPED);
     expect(outcome).toEqual({
       ok: true,
-      data: { simulated: true, order_code: SHIPPED, courier: "simulasi reguler", status: "in_transit", has_waybill: true, news: [{ text: "Sedang diantar kurir", when: expect.stringMatching(/^\d+ jam lalu$/) }] },
+      data: { simulated: true, order_code: SHIPPED, courier: "reguler (simulasi)", status: "in_transit", has_waybill: true, news: [{ text: "Sedang diantar kurir", when: expect.stringMatching(/^\d+ jam lalu$/) }] },
     });
     expect(waybill).toMatch(/^SIM-/);
     expect(JSON.stringify(outcome)).not.toContain(waybill);
