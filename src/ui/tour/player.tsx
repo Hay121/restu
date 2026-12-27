@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
@@ -10,6 +9,7 @@ import { Desk } from "@/ui/stage/desk";
 import { StagePanels, type Tab } from "@/ui/stage/panels";
 import { Phone } from "@/ui/stage/phone";
 import { TracePanel } from "@/ui/stage/trace-panel";
+import { TourControls } from "./controls";
 import { RecordingNote } from "./recording-note";
 
 export type Part = {
@@ -29,7 +29,6 @@ const ToLookAt = ({ children }: { children: ReactNode }) => (
   </fieldset>
 );
 
-const BUTTON = "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-m px-4 text-sm font-semibold";
 const nothing = () => {};
 
 // Mode Tur (PRD §6.12): memutar rekaman di panel yang sama dengan Panggung, dengan jeda yang sama seperti saat direkam.
@@ -42,7 +41,6 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
   const unused = useRef<HTMLButtonElement>(null);
 
   const part = parts[chosen] as Part;
-  const following = parts[chosen + 1];
   const { frames } = part.recording;
   const stage = viewAt(frames, index);
   const customerName = stage.contents.customers.find(({ id }) => id === stage.customerId)?.name ?? "";
@@ -60,14 +58,13 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
     setTab(parts[position]?.command ? "desk" : "phone");
   }
 
-  // Tombolnya hilang begitu ditekan, jadi fokusnya dipindahkan. Yang memilih dari daftar tetap berada di daftarnya.
-  function continueTour() {
-    start(chosen + 1);
+  // "Lanjut" hilang begitu ditekan, jadi fokusnya selalu dipindahkan ke tombol putar.
+  function choose(position: number) {
+    start(position);
     playButton.current?.focus();
   }
 
   const isOver = next === undefined;
-  const [Icon, label] = isOver ? [RotateCcw, "Putar lagi"] : isPlaying ? [Pause, "Hentikan sebentar"] : [Play, "Lanjutkan"];
   const panels: Record<Tab, ReactNode> = {
     phone: (
       <ToLookAt>
@@ -111,32 +108,15 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
     <div className="flex flex-col gap-3 pt-3 lg:h-dvh lg:max-h-240 lg:min-h-160 lg:pb-5">
       {children}
       <RecordingNote {...part.recording} />
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-0 items-center gap-2 text-sm max-sm:flex-1">
-          <span className="max-sm:sr-only">Bagian</span>
-          <select value={chosen} onChange={(event) => start(Number(event.target.value))} className="min-h-11 min-w-0 rounded-m border border-garis-kuat bg-kertas px-3 text-base font-semibold max-sm:w-full">
-            {parts.map(({ title }, position) => (
-              <option key={title} value={position}>
-                {title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button ref={playButton} type="button" onClick={() => (isOver ? start(chosen) : setPlaying(!isPlaying))} className={`${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`}>
-          <Icon size={16} strokeWidth={1.75} aria-hidden /> <span className="max-sm:sr-only">{label}</span>
-        </button>
-        {isOver && following && (
-          <button type="button" onClick={continueTour} className={`${BUTTON} bg-tinta text-kertas max-sm:basis-full max-sm:justify-center`}>
-            Lanjut: {following.title} <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
-          </button>
-        )}
-        <progress
-          aria-label="Kemajuan tayangan"
-          max={frames.at(-1)?.at}
-          value={now}
-          className="h-1.5 min-w-32 flex-1 appearance-none max-sm:basis-full overflow-hidden rounded-s bg-garis [&::-moz-progress-bar]:bg-tinta [&::-webkit-progress-bar]:bg-garis [&::-webkit-progress-value]:bg-tinta"
-        />
-      </div>
+      <TourControls
+        titles={parts.map(({ title }) => title)}
+        chosen={chosen}
+        done={isOver ? 1 : now / (frames.at(-1)?.at ?? 1)}
+        isPlaying={isPlaying}
+        onPlay={() => (isOver ? start(chosen) : setPlaying(!isPlaying))}
+        onChoose={choose}
+        playRef={playButton}
+      />
       {/* Tiap bagian dimulai dengan layar yang benar-benar baru: gulungan, hitungan di tab, dan teks penjelasnya. */}
       <StagePanels key={round} stage={stage} panels={panels} tab={tab} onTab={setTab} countsFrom="" caption={index === 0 ? part.intro : captionOf(stage)} onAnswer={() => setTab("desk")} />
     </div>

@@ -29,7 +29,7 @@ export default function TourPage() {
       <TourPlayer parts={parts} storeName={STORE.name} ownerName={STORE.ownerName} missions={MISSION_TEMPLATES}>
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Logo />
-          <h1 className="border-l border-garis-kuat pl-4 text-lg font-semibold max-sm:sr-only">Tayangan ulang</h1>
+          <h1 className="text-lg font-extrabold max-sm:sr-only">Tayangan ulang</h1>
           <div className="ml-auto">
             <StartDemoButton isSmall />
           </div>

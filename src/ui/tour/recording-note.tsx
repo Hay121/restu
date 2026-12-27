@@ -13,7 +13,7 @@ const isKnown = (reason: string | null): reason is TourReason => reason !== null
 export function RecordingNote({ models, recordedAt }: Pick<Recording<unknown>, "models" | "recordedAt">) {
   const when = formatWib(new Date(recordedAt));
   return (
-    <p className="rounded-m border border-garis-kuat bg-kertas px-4 py-2 text-sm">
+    <p className="bg-arsip px-4 py-2.5 text-sm shadow-kertas">
       <Suspense>
         <Reason />
       </Suspense>
