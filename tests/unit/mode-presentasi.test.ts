@@ -16,7 +16,7 @@ const call = (name: string, change: Partial<ToolEvent> = {}): ToolEvent => ({
 });
 const decision = (kind: Decision["kind"], reason: string): Decision => ({ kind, reason, ruleId: "MND-DISC", mandateVersion: 1 });
 const card = (status: Approval["status"], change: Partial<Approval> = {}): Pick<ToolEvent, "approval" | "decision"> => ({
-  approval: { status, isQuestion: false, time: "14.02", change: null, note: null, ...change },
+  approval: { id: "a1", status, isQuestion: false, time: "14.02", change: null, note: null, ...change },
   decision: decision("REQUIRE_APPROVAL", "Di atas batas diskon otomatis 10%."),
 });
 const failed = (code: string): Partial<ToolEvent> => ({ state: "failed", problem: { code, message: "", retryable: false } });

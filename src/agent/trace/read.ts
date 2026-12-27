@@ -91,7 +91,7 @@ function toolEvent(call: ToolCall, calledAt: Date, steps: Step[], card: Approval
     decision: policy?.type === "policy" ? policy.payload : null,
     // Kartu Restu untuk panggilan ini. Statusnya hanya dibaca dari sini, bukan dari langkahnya.
     approval: card
-      ? { status: card.status, isQuestion: isQuestion(card), time: card.decidedAt && formatClock(card.decidedAt), change: changeOf(card), note: card.decisionNote }
+      ? { id: card.id, status: card.status, isQuestion: isQuestion(card), time: card.decidedAt && formatClock(card.decidedAt), change: changeOf(card), note: card.decisionNote }
       : null,
     state: !result ? ("running" as const) : result.payload.ok ? ("done" as const) : ("failed" as const),
     problem: result && !result.payload.ok ? result.payload.error : null,
