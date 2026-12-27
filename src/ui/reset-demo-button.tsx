@@ -1,12 +1,10 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { Dialog } from "./dialog";
 import { Problem } from "./problem";
 import { useAction } from "./use-action";
-
-const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-m px-4 text-sm font-semibold aria-disabled:cursor-progress aria-disabled:opacity-60";
-const PLAIN = `${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`;
 
 async function askServer(): Promise<string | null> {
   try {
@@ -24,7 +22,6 @@ export function ResetDemoButton({ isShared = false, isCompact = false }: { isSha
   const [isDone, setDone] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
-  const titleId = useId();
   const isBusy = isSending || isDone;
 
   function ask() {
@@ -41,26 +38,23 @@ export function ResetDemoButton({ isShared = false, isCompact = false }: { isSha
 
   return (
     <>
-      <button type="button" onClick={ask} className={PLAIN}>
-        <RotateCcw size={16} strokeWidth={1.75} aria-hidden /> <span className={isCompact ? "max-sm:sr-only" : ""}>Kembalikan ke awal</span>
+      <button type="button" onClick={ask} className="tombol tombol-polos tombol-kecil">
+        <RotateCcw size={17} strokeWidth={2} aria-hidden /> <span className={isCompact ? "max-sm:sr-only" : ""}>Kembalikan ke awal</span>
       </button>
-      <dialog ref={dialog} aria-labelledby={titleId} className="m-auto w-96 max-w-[calc(100vw-2.5rem)] rounded-l bg-kertas p-5 text-tinta shadow-kertas backdrop:bg-tinta/50">
-        <h2 id={titleId} className="text-lg font-bold">
-          Kembalikan toko ke awal?
-        </h2>
-        <p className="mt-1">Semua percakapan, pesanan baru, Kartu Restu, Jejak, dan perubahan Batas Kuasa hilang. Yang tersisa isi awal tokonya.</p>
+      <Dialog ref={dialog} title="Kembalikan toko ke awal?">
+        <p>Semua percakapan, pesanan baru, Kartu Restu, Jejak, dan perubahan Batas Kuasa hilang. Yang tersisa isi awal tokonya.</p>
         {isShared && <p className="mt-2">Toko ini dibuka bersama juri lain, jadi isi di layar mereka juga kembali ke awal.</p>}
         <p className="mt-2 text-sm text-tinta-2">Jatah pesan hari ini tidak ikut kembali.</p>
         <Problem text={problem} />
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" aria-disabled={isBusy} onClick={reset} className={`${BUTTON} grow bg-tinta text-kertas`}>
+        <div className="mt-5 flex flex-wrap gap-x-3 gap-y-2">
+          <button type="button" aria-disabled={isBusy} onClick={reset} className="tombol grow">
             {isBusy ? "Mengembalikan…" : "Kembalikan ke awal"}
           </button>
-          <button ref={cancel} type="button" onClick={() => dialog.current?.close()} className={`${PLAIN} grow`}>
+          <button ref={cancel} type="button" onClick={() => dialog.current?.close()} className="tombol tombol-polos grow">
             Batal
           </button>
         </div>
-      </dialog>
+      </Dialog>
     </>
   );
 }

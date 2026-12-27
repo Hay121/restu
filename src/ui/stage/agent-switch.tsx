@@ -2,14 +2,14 @@
 
 import { Bot, CirclePause, Pause, Play } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
+import { Dialog } from "@/ui/dialog";
 import { Problem } from "@/ui/problem";
 import { useAction, type Act } from "@/ui/use-action";
 
 const LEVEL = { pantau: "Mode Pantau", dampingi: "Mode Dampingi", mandat: "Mode Mandat" };
-const BUTTON = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-m px-4 text-sm font-semibold aria-disabled:cursor-default aria-disabled:opacity-60";
-const PLAIN = `${BUTTON} border border-garis-kuat bg-kertas hover:bg-air`;
+const BUTTON = "tombol tombol-polos tombol-kecil";
 
 type Agent = StageView["agent"];
 
@@ -18,7 +18,7 @@ export const AgentSwitch = ({ agent, act, className }: { agent: Agent; act: Act;
   <div className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 ${className}`}>
     <AgentBadge {...agent} />
     {/* Di layar yang belum cukup lebar hanya "Atur" yang muat di samping tombol Jeda. */}
-    <Link href="/batas-kuasa" className="mr-auto inline-flex min-h-11 min-w-11 items-center gap-1 px-1 text-sm font-semibold underline underline-offset-4">
+    <Link href="/batas-kuasa" className="mr-auto inline-flex min-h-11 min-w-11 items-center gap-1 px-1 text-sm font-bold underline decoration-[1.5px] underline-offset-4">
       Atur <span className="max-xl:sr-only">Batas Kuasa</span>
     </Link>
     <PauseButton agent={agent} act={act} />
@@ -28,8 +28,8 @@ export const AgentSwitch = ({ agent, act, className }: { agent: Agent; act: Act;
 export function AgentBadge({ isPaused, level }: Pick<Agent, "isPaused" | "level">) {
   const Icon = isPaused ? CirclePause : Bot;
   return (
-    <p className={`flex items-center gap-1.5 rounded-s px-2.5 py-1 text-sm font-semibold ${isPaused ? "bg-manual-lembut text-manual" : "bg-agen-lembut text-agen"}`}>
-      <Icon size={16} strokeWidth={1.75} aria-hidden /> <span className="sr-only">Status Restu:</span> {isPaused ? "Dijeda" : LEVEL[level]}
+    <p className={`flex items-center gap-1.5 rounded-s px-2.5 py-1 text-sm font-bold whitespace-nowrap ${isPaused ? "bg-manual text-kertas" : "bg-kertas text-agen"}`}>
+      <Icon size={17} strokeWidth={2} aria-hidden /> <span className="sr-only">Status Restu:</span> {isPaused ? "Dijeda" : LEVEL[level]}
     </p>
   );
 }
@@ -40,7 +40,6 @@ export function PauseButton({ agent: { isPaused, blownBecause }, act }: { agent:
   const { isSending, problem, setProblem, run } = useAction();
   const dialog = useRef<HTMLDialogElement>(null);
   const [isAsking, setAsking] = useState(false);
-  const titleId = useId();
 
   async function resume() {
     if (await run(() => act("agent/resume"))) dialog.current?.close();
@@ -56,34 +55,31 @@ export function PauseButton({ agent: { isPaused, blownBecause }, act }: { agent:
             setAsking(true);
             dialog.current?.showModal();
           }}
-          className={PLAIN}
+          className={BUTTON}
         >
-          <Play size={16} strokeWidth={1.75} aria-hidden /> Nyalakan lagi
+          <Play size={17} strokeWidth={2} aria-hidden /> Nyalakan lagi
         </button>
       ) : (
-        <button type="button" aria-disabled={isSending} onClick={() => run(() => act("agent/pause"))} className={PLAIN}>
-          <Pause size={16} strokeWidth={1.75} aria-hidden /> {isSending ? "Menjeda…" : "Jeda"}
+        <button type="button" aria-disabled={isSending} onClick={() => run(() => act("agent/pause"))} className={BUTTON}>
+          <Pause size={17} strokeWidth={2} aria-hidden /> {isSending ? "Menjeda…" : "Jeda"}
         </button>
       )}
       {/* Selebar barisnya, tanpa ikut melebarkan barisnya. */}
       <div className="order-last w-0 min-w-full empty:hidden">{!isAsking && <Problem text={problem} />}</div>
 
-      <dialog ref={dialog} onClose={() => setAsking(false)} aria-labelledby={titleId} className="m-auto w-88 max-w-[calc(100vw-2.5rem)] rounded-l bg-kertas p-5 text-tinta shadow-kertas backdrop:bg-tinta/50">
-        <h2 id={titleId} className="text-lg font-bold">
-          Nyalakan Restu lagi?
-        </h2>
-        {blownBecause && <p className="mt-1">{blownBecause} Kalau kamu nyalakan, hitungannya mulai lagi dari nol.</p>}
-        <p className="mt-1">Pesan yang belum terjawab langsung dikerjakan, sesuai Batas Kuasa.</p>
+      <Dialog ref={dialog} title="Nyalakan Restu lagi?" onClose={() => setAsking(false)}>
+        {blownBecause && <p className="mb-2">{blownBecause} Kalau kamu nyalakan, hitungannya mulai lagi dari nol.</p>}
+        <p>Pesan yang belum terjawab langsung dikerjakan, sesuai Batas Kuasa.</p>
         <Problem text={problem} />
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" aria-disabled={isSending} onClick={resume} className={`${BUTTON} grow bg-tinta text-kertas`}>
-            {isSending ? "Menyalakan…" : "Nyalakan"}
+        <div className="mt-5 flex flex-wrap gap-x-3 gap-y-2">
+          <button type="button" aria-disabled={isSending} onClick={resume} className="tombol grow-2">
+            <Play size={19} strokeWidth={2} aria-hidden /> {isSending ? "Menyalakan…" : "Nyalakan"}
           </button>
-          <button type="button" onClick={() => dialog.current?.close()} className={`${PLAIN} grow`}>
+          <button type="button" onClick={() => dialog.current?.close()} className="tombol tombol-polos grow">
             Batal
           </button>
         </div>
-      </dialog>
+      </Dialog>
     </>
   );
 }
