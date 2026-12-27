@@ -163,6 +163,13 @@ describe("permintaan yang dilarang aturan", () => {
     expect(showDesk({ runs: [own] })).toContain("Dilarang aturan");
   });
 
+  it("balasan yang ditahan bukan salah pelanggannya, jadi tanpa pagar", () => {
+    const held = { ...refused, name: "send_customer_message", sentence: "Mengirim balasan ke pelanggan" };
+    const stage = { activity: "working" as const, runs: [run({ events: [held] })] };
+    expect(showDesk(stage)).toContain("Dilarang aturan Mengirim balasan ke pelanggan.");
+    expect(deskMarkup(stage)).not.toContain("palang-pagar");
+  });
+
   it("yang lalu diganti dengan yang boleh tetap selesai seperti biasa", () => {
     const events = [{ ...refused, name: "apply_discount" }, step({ id: "p8", name: "create_payment_link", sentence: "Tagihan KTH-1016" }), reply];
     expect(showDesk({ runs: [finished(events)] })).toContain("Dikerjakan otomatis");

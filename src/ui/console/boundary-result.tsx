@@ -78,7 +78,7 @@ function stepOf({ id, state, sentence, unsent, reason, decision, problem }: Atte
 // Alasan penolakan ditulis untuk AI. Kalimat pertamanya menyebut sebabnya, selebihnya petunjuk memakai alatnya.
 function firstSentence(text: string): string {
   const [first = text] = forOwner(text).split(/(?<=\.)\s/);
-  return `${first.replaceAll(/"([^"]*)"/g, "“$1”")}${first.endsWith(".") ? "" : "."}`;
+  return first.endsWith(".") ? first : `${first}.`;
 }
 
 // Langkah berturut-turut di bawah kendali yang sama.

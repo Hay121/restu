@@ -2,7 +2,7 @@ import type { StageView } from "@/agent/trace/stage";
 import { formatRupiah } from "@/lib/money";
 import type { Mood } from "@/ui/art/restu";
 import { countFailed } from "@/ui/trace/plan";
-import { refusedIn } from "./caption";
+import { refusedIn } from "@/ui/trace/refused";
 import type { CardApproval } from "./card-frame";
 import { eventsAfter } from "./results";
 

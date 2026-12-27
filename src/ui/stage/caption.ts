@@ -3,6 +3,7 @@ import type { GuideStep } from "@/domain/demo/scenarios";
 import { midSentence } from "@/ui/mid-sentence";
 import { forOwner } from "@/ui/trace/for-owner";
 import { countFailed } from "@/ui/trace/plan";
+import { NEEDS_DECISION, refusedIn } from "@/ui/trace/refused";
 import { pausedNote } from "./sentences";
 
 type Run = StageView["runs"][number];
@@ -67,16 +68,7 @@ export function latestStep(calls: ToolEvent[]): ToolEvent | undefined {
   return told.find(({ state }) => state === "running") ?? told.at(-1) ?? calls.at(-1);
 }
 
-// Yang kalimatnya di STEP baru benar sesudah aturannya memutuskan.
-const NEEDS_DECISION = ["create_payment_link", "apply_discount", "issue_refund", "send_bulk_messages", "confirm_payment_manually", "book_courier", "cancel_order", "adjust_stock"];
 export const isApproved = (approval: ToolEvent["approval"]) => approval?.status === "approved" || approval?.status === "edited_approved";
-
-// Aksi yang ditolak aturan dan tidak diganti dengan yang boleh. Balasan yang ditahan sudah ditulis ulang oleh Restu, jadi tidak
-// dihitung.
-export function refusedIn(calls: ToolEvent[]): ToolEvent | undefined {
-  const index = calls.findLastIndex(({ name, decision }) => decision?.kind === "DENY" && name !== "send_customer_message");
-  return calls.slice(index + 1).some(({ name, state }) => NEEDS_DECISION.includes(name) && state === "done") ? undefined : calls[index];
-}
 
 export const isHandedOver = (calls: ToolEvent[]) => calls.some(({ name, state }) => name === "handover_to_human" && state === "done");
 

@@ -30,5 +30,5 @@ export const searchProducts = defineTool({
     };
   },
   describe: ({ query }, output) =>
-    `Mencari "${query}"${output ? `: ${output.products.map(({ name }) => name).join(", ") || "tidak ketemu"}` : ""}`,
+    `Mencari “${query}”${output ? `: ${output.products.map(({ name }) => name).join(", ") || "tidak ketemu"}` : ""}`,
 });

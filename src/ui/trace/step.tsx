@@ -27,21 +27,20 @@ function verdictOf({ status, isQuestion, time, change, note }: Approval): string
   }
 }
 
-const withCurlyQuotes = (text: string) => text.replaceAll(/"([^"]*)"/g, "“$1”");
-
 type Props = {
   step: ToolEvent;
   look: Look | null; // null: mesin kebijakan belum atau tidak ditanya.
   isFirst: boolean; // Langkah pertama di bawah kendali ini, jadi kendalinya disebut di sini.
   isStriped?: boolean;
   isRunOver: boolean;
+  isRefused?: boolean; // Larangan yang menutup ceritanya. Panelnya berhenti di sini, bukan di ujungnya.
   isTechnical: boolean;
   delayMs?: number; // Jeda baris yang baru tercetak.
 };
 
 // Satu langkah agen: hasilnya dulu, lalu alasannya, siapa yang mengizinkan, dan akibatnya. Rel di tepi kirinya
 // memperlihatkan siapa yang memegang kendali. Yang sedang berjalan atau ditunggu memakai kertas putih.
-export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, isTechnical, delayMs }: Props) {
+export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, isRefused = false, isTechnical, delayMs }: Props) {
   const { name, label, sentence, unsent, reason, decision, approval, state, problem, source, isSimulated } = step;
   const isWaiting = approval?.status === "pending";
   const isOpen = state === "running" && !isRunOver && (isWaiting || !approval);
@@ -52,7 +51,7 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
   const isHeld = limit !== null; // Hanya di sini ada dua yang bicara, jadi hanya di sini disebut siapa yang mana.
   const failure = problem?.code === "INVALID_ARGS" ? "isiannya salah dan dikembalikan ke AI untuk diperbaiki." : problem && forOwner(problem.message);
   return (
-    <li data-denied={decision?.kind === "DENY" && isRunOver ? "" : undefined} className={`border-l-[5px] ${look ? CONTROL[look.control].rail : isOpen ? CONTROL.auto.rail : "border-garis-kuat"} ${isFirst ? "not-first:mt-2.5" : ""}`}>
+    <li data-denied={isRefused ? "" : undefined} className={`border-l-[5px] ${look ? CONTROL[look.control].rail : isOpen ? CONTROL.auto.rail : "border-garis-kuat"} ${isFirst ? "not-first:mt-2.5" : ""}`}>
       {look && isFirst && (
         <div className="bg-arsip py-1 pl-3">
           <ControlBadge {...look} />
@@ -63,7 +62,7 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
         <div style={{ animationDelay: `${delayMs ?? 0}ms` }} className={`min-w-0 grow text-sm wrap-anywhere ${delayMs === undefined ? "" : "motion-safe:animate-cetak"}`}>
           <h4 className={isTechnical ? "font-bold text-arsip-teks" : "sr-only"}>{label}</h4>
           <p className="text-[0.9375rem] leading-snug font-bold first-letter:uppercase">
-            <Unbroken text={withCurlyQuotes(sentence)} />
+            <Unbroken text={sentence} />
           </p>
           {unsent && <p className="mt-1 whitespace-pre-line">Isinya: “{unsent}”</p>}
           {(reason || isSimulated) && (

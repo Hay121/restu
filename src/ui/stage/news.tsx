@@ -11,10 +11,11 @@ import { Problem } from "@/ui/problem";
 import { Prose } from "@/ui/prose";
 import { forOwner } from "@/ui/trace/for-owner";
 import { countFailed } from "@/ui/trace/plan";
+import { refusedIn } from "@/ui/trace/refused";
 import { tellProgress } from "@/ui/trace/run";
 import { Unbroken } from "@/ui/unbroken";
 import { useAction } from "@/ui/use-action";
-import { isApproved, isHandedOver, latestStep, refusedIn } from "./caption";
+import { isApproved, isHandedOver, latestStep } from "./caption";
 
 type Call = NonNullable<ReturnType<typeof refusedIn>>;
 type Subject = { run: StageView["runs"][number] | undefined; activity: StageView["activity"]; chat: Pick<StageView["chat"][number], "sender">[] };
@@ -78,7 +79,8 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
     const text = lastCall?.sentence ?? (isPlanning ? "Restu menyusun rencananya." : run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
     if (lastCall?.decision?.kind === "DENY") {
       const refusal = tellRefusal(lastCall);
-      return { ...lookOf("deny"), title: "Dilarang aturan", ...(run?.trigger === "customer_message" ? { text: "", held: refusal } : { text: refusal }) };
+      const isRequest = run?.trigger === "customer_message" && lastCall.name !== "send_customer_message"; // Balasannya tulisan Restu, bukan permintaan pelanggan.
+      return { ...lookOf("deny"), title: "Dilarang aturan", ...(isRequest ? { text: "", held: refusal } : { text: refusal }) };
     }
     if (activity === "stopping") return { icon: Hand, tone: "text-manual", title: "Sedang berhenti", text: `Tinggal menutup satu langkah: ${text}` };
     return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text: lastCall ? tellProgress({ sentence: text, isRunning: lastCall.state === "running" }) : text };

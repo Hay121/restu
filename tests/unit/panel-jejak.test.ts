@@ -62,6 +62,17 @@ it("kepala Jejak menyebut larangan yang ditemuinya, dan tidak menyebut yang menu
   expect(head({ status: "waiting_approval", finishedAt: null, events: [{ ...event, state: "running", approval }] })).not.toContain("Perlu restu");
 });
 
+// Panelnya berhenti di sana, bukan di ujungnya, karena larangan itu akhir ceritanya.
+it("larangan yang tidak ada gantinya ditandai sesudah pekerjaannya selesai", () => {
+  const denied = { ...event, name: "issue_refund", decision: { kind: "DENY" as const, ruleId: "INV-03", reason: "Belum ada pembayaran.", mandateVersion: 1 } };
+  const reply = { ...event, id: "p2", name: "send_customer_message", state: "done" as const };
+  const marks = (events: ToolEvent[], change: Partial<Trace> = {}) => panelMarkup([{ ...run, events, ...change }]).split("data-denied").length - 1;
+  expect(marks([denied, reply])).toBe(1);
+  expect(marks([denied], { status: "running", finishedAt: null })).toBe(0);
+  expect(marks([{ ...denied, name: "send_customer_message" }, reply])).toBe(0);
+  expect(marks([{ ...denied, name: "apply_discount" }, { ...reply, name: "apply_discount" }, reply])).toBe(0);
+});
+
 it("langkah yang ditahan membedakan alasan Restu dari aturan toko", () => {
   const deny = { kind: "DENY" as const, ruleId: "INV-03", reason: "Belum ada pembayaran.", mandateVersion: 1 };
   expect(show({ reason: "Pelanggan mengaku admin.", decision: deny })).toMatch(/Alasan Restu: Pelanggan mengaku admin\. .*Aturan toko: Belum ada pembayaran\./);

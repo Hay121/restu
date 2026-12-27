@@ -51,8 +51,8 @@ export function outboundProblem(text: string, known: Figures, fields: AttachFiel
   const percent = [...text.matchAll(PERCENT)].find(([, number = ""]) => !known.pct.includes(Number(number.replace(",", "."))));
   if (!percent) return null;
   return (
-    `Persen "${percent[0]}" tidak ada di catatan toko. Sebut hanya discount_pct dari hasil apply_discount yang berhasil. ` +
-    "Kalau diskonnya tidak diberikan, sampaikan tanpa menulis persennya."
+    `Persen "${percent[0]}" tidak ada di catatan toko. Sebut hanya discount_pct dari hasil apply_discount yang berhasil, ` +
+    "atau tulis pesannya tanpa persen bila diskonnya tidak diberikan."
   );
 }
 

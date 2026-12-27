@@ -2,6 +2,7 @@ import type { Trace } from "@/agent/trace/read";
 import { Prose } from "@/ui/prose";
 import { TypingDots } from "@/ui/typing-dots";
 import { lookOf } from "./look";
+import { refusedIn } from "./refused";
 import { StepLine } from "./step";
 import { lineKey } from "./use-printing";
 
@@ -13,6 +14,7 @@ export function RunSteps({ id, events, status, finishedAt, summary, isTechnical,
   const [opening, ...rest] = events; // Catatan pembukanya sudah ditulis sebagai pemicu di kepala Jejak.
   const lines = (opening?.kind === "note" ? rest : events).filter((event) => event.id !== "hasil" && (isTechnical || event.kind === "note" || event.name !== "update_plan"));
   const looks = lines.map((line) => (line.kind === "tool" ? lookOf(line) : undefined));
+  const refused = finishedAt === null ? undefined : refusedIn(events.filter((event) => event.kind === "tool"));
   const isThinking = status === "running" && !events.some((event) => event.kind === "tool" && event.state === "running");
   return (
     <>
@@ -26,6 +28,7 @@ export function RunSteps({ id, events, status, finishedAt, summary, isTechnical,
               isFirst={looks[index]?.label !== looks[index - 1]?.label}
               isStriped={index % 2 === 0}
               isRunOver={finishedAt !== null}
+              isRefused={line === refused}
               isTechnical={isTechnical}
               delayMs={delays[lineKey(id, line.id)]}
             />
