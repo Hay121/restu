@@ -80,7 +80,7 @@ describe("tiap isian pemilik menyimpan ketikannya", () => {
   const chat = { id: "percakapan-1", customerId: "dimas", customerName: "Dimas Aryo", isBlocked: false, isTakenOver: true, unanswered: [], activity: "idle" as const, openTask: null };
   const question: CardApproval = {
     id: "kartu-1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: true, isProposal: false, canSaveNote: true, reason: null, ruleId: "TANYA", policyReason: "Hanya kamu yang tahu.",
-    minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
+    minutesLeft: 28, minutesGiven: 30, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
     card: { title: "Bisa pakai pita merah?", button: "Kirim jawaban", risk: "sedang", undo: "", impact: [], evidence: [], quote: null, form: { field: "answer", options: [] } },
   };
   const recipient = (orderCode: string, customerName: string) => ({ orderCode, customerName, about: "Belum dibayar", lastContact: null, totalIdr: 0, status: "awaiting_payment" as const });

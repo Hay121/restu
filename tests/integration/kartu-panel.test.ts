@@ -47,6 +47,7 @@ it("kartu yang menunggu tampil untuk semua pelanggan, dan layar bertanya sesekal
       ruleId: "MND-DISC",
       policyReason: "Di atas batas diskon otomatis 10%.",
       minutesLeft: 30,
+      minutesGiven: 30,
       newMessages: [],
       decidedAt: null,
       outcome: null,
@@ -61,8 +62,8 @@ it("kartu yang menunggu tampil untuk semua pelanggan, dan layar bertanya sesekal
 
 it("sisa waktunya dihitung server dan tidak pernah negatif", async () => {
   await askForDiscount();
-  expect((await cards(2))[0]?.minutesLeft).toBe(28);
-  expect((await cards(45))[0]?.minutesLeft).toBe(0);
+  expect((await cards(2))[0]).toMatchObject({ minutesLeft: 28, minutesGiven: 30 });
+  expect((await cards(45))[0]).toMatchObject({ minutesLeft: 0, minutesGiven: 30 });
 });
 
 it("keputusan pemilik terlihat di kartu dan di Jejak, dan hasilnya menyusul sesudah dikerjakan", async () => {

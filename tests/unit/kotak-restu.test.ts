@@ -12,7 +12,7 @@ const card: ConsoleCard["card"] = {
 };
 const pending: ConsoleCard = {
   id: "a1", status: "pending", customerId: "dimas", customerName: "Dimas Aryo", card, isQuestion: false, isProposal: false, canSaveNote: true, reason: "Sudah langganan.", ruleId: "MND-DISC",
-  policyReason: "Di atas batas diskon otomatis 10%.", minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null, runId: "r1", conversationId: "c1",
+  policyReason: "Di atas batas diskon otomatis 10%.", minutesLeft: 28, minutesGiven: 30, newMessages: [], decidedAt: null, change: null, note: null, outcome: null, runId: "r1", conversationId: "c1",
 };
 const fromMission = { customerId: null, customerName: null, conversationId: null };
 const decision: Decision = {

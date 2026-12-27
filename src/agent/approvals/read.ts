@@ -33,6 +33,7 @@ export async function listApprovals(tx: Tx, now = new Date()) {
       policyReason: approval.policyReason,
       // Dihitung di server, supaya jam peramban yang salah tidak mengubah sisa waktunya.
       minutesLeft: Math.max(0, Math.ceil((approval.expiresAt.getTime() - now.getTime()) / MINUTE_MS)),
+      minutesGiven: Math.round((approval.expiresAt.getTime() - approval.createdAt.getTime()) / MINUTE_MS),
       newMessages: conversationId && approval.status === "pending" ? (await listUnclaimedMessages(tx, conversationId)).map(({ body }) => body) : [],
       decidedAt: approval.decidedAt && formatClock(approval.decidedAt),
       change: changeOf(approval),

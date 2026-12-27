@@ -17,7 +17,7 @@ const finished = { status: "completed", lastStep: null, finishedAt: new Date("20
 const REPORT = { id: "f1", runId: "m1", kind: "report", name: "rekap-penjualan-2026-12-25.csv" } as const;
 const pending: ConsoleCard = {
   id: "a1", status: "pending", customerId: null, customerName: null, conversationId: null, runId: "m1", isQuestion: false, isProposal: false, canSaveNote: true, reason: "Dua pesanan belum dibayar.", ruleId: "MND-BULK",
-  policyReason: "Pesan ke banyak pelanggan selalu menunggu restu.", minutesLeft: 28, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
+  policyReason: "Pesan ke banyak pelanggan selalu menunggu restu.", minutesLeft: 28, minutesGiven: 30, newMessages: [], decidedAt: null, change: null, note: null, outcome: null,
   card: { title: "Kirim pengingat ke 2 pelanggan", button: "Kirim 2 pengingat", risk: "sedang", undo: "Pesan yang terkirim tidak bisa ditarik.", impact: [], evidence: [], quote: null, form: null },
 };
 const decision: Decision = {

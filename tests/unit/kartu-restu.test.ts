@@ -32,6 +32,7 @@ const pending: ApprovalView = {
   ruleId: "MND-DISC",
   policyReason: "Di atas batas diskon otomatis 10%.",
   minutesLeft: 28,
+  minutesGiven: 30,
   newMessages: [],
   decidedAt: null,
   change: null,
