@@ -9,6 +9,7 @@ import { FileLinks } from "@/ui/file-links";
 import { Problem } from "@/ui/problem";
 import { forOwner } from "@/ui/trace/for-owner";
 import { countFailed } from "@/ui/trace/plan";
+import { tellProgress } from "@/ui/trace/run";
 import { useAction } from "@/ui/use-action";
 import { isApproved, isHandedOver, latestStep, refusedIn } from "./caption";
 
@@ -65,7 +66,7 @@ function newsOf({ run, activity, chat }: Subject): NewsItem {
     const text = lastCall?.sentence ?? (isPlanning ? "Restu menyusun rencananya." : run && !run.finishedAt ? run.goal : "Restu membaca pesan pelanggan.");
     if (lastCall?.decision?.kind === "DENY") return { ...lookOf("deny"), title: "Dilarang aturan", text: `${text}. ${forOwner(lastCall.decision.reason)}` };
     if (activity === "stopping") return { icon: Hand, tone: "text-manual", title: "Sedang berhenti", text: `Tinggal menutup satu langkah: ${text}` };
-    return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text };
+    return { icon: LoaderCircle, tone: "text-agen", title: "Sedang dikerjakan", text: lastCall ? tellProgress({ sentence: text, isRunning: lastCall.state === "running" }) : text };
   }
 
   if (run.status === "failed" || run.status === "cancelled") {

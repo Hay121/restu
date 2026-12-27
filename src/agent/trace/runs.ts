@@ -22,7 +22,7 @@ export async function listActiveRuns(tx: Tx) {
       const { id, goal, events } = await readTrace(tx, run, []);
       const calls = events.filter((event) => event.kind === "tool");
       const latest = calls.find(({ state }) => state === "running") ?? calls.findLast(({ problem }) => problem?.code !== "SKIPPED");
-      return { id, goal, startedAt: run.startedAt, lastStep: latest?.sentence ?? null };
+      return { id, goal, startedAt: run.startedAt, lastStep: latest ? { sentence: latest.sentence, isRunning: latest.state === "running" } : null };
     }),
   );
 }

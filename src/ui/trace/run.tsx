@@ -24,6 +24,9 @@ export const TRIGGER: Record<Trace["trigger"], string> = {
 // Perintah pemilik biasanya diakhiri titik; sebagai judul titiknya dibuang.
 export const titleOf = ({ goal }: Pick<Trace, "goal">) => goal.replace(/\.$/, "");
 
+// Langkah yang sudah jadi tidak disebut masih dikerjakan.
+export const tellProgress = ({ sentence, isRunning }: { sentence: string; isRunning: boolean }) => (isRunning ? sentence : `${sentence}. Restu memilih langkah berikutnya.`);
+
 const LOOK: Record<Trace["status"], { icon: LucideIcon; tone: string }> = {
   queued: { icon: Clock, tone: "" },
   running: { icon: LoaderCircle, tone: CONTROL.auto.text },

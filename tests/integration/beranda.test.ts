@@ -66,13 +66,13 @@ describe("yang sedang dikerjakan", () => {
     expect(await inStore(listActiveRuns)).toEqual([{ id: run.runId, goal: "Menjawab pesan Sari Wulandari", startedAt: expect.any(Date), lastStep: null }]);
     const payload = { text: "", toolCalls: [{ id: "p1", ...call("search_products", { query: "halimun" }) }], usage: { inputTokens: 0, outputTokens: 0 }, model: "uji" };
     await inStore((tx) => appendStep(tx, run, { type: "model", payload, providerRaw: null, durationMs: 0 }));
-    expect(await inStore(listActiveRuns)).toMatchObject([{ lastStep: expect.stringContaining("halimun") }]);
+    expect(await inStore(listActiveRuns)).toMatchObject([{ lastStep: { sentence: expect.stringContaining("halimun") } }]);
     const also = { ...payload, toolCalls: [{ id: "p2", ...call("search_products", { query: "teh" }) }, { id: "p3", ...call("search_products", { query: "madu" }) }] };
     const answered = { type: "tool_result", callId: "p3", toolName: "search_products", payload: { ok: true, data: { products: [] } }, durationMs: 0 } as const;
     await inStore((tx) => appendStep(tx, run, { type: "model", payload: also, providerRaw: null, durationMs: 0 }));
     await inStore((tx) => appendStep(tx, run, { ...answered, callId: "p1" }));
     await inStore((tx) => appendStep(tx, run, answered));
-    expect(await inStore(listActiveRuns), "yang masih dikerjakan, bukan yang terakhir diminta").toMatchObject([{ lastStep: expect.stringContaining("teh") }]);
+    expect(await inStore(listActiveRuns), "yang masih dikerjakan, bukan yang terakhir diminta").toMatchObject([{ lastStep: { sentence: expect.stringContaining("teh"), isRunning: true } }]);
 
     await workOn({ tenantId: storeId(), ...(await say(DISCOUNT_SCENARIO.text, "Dimas Aryo")) });
     expect((await inStore(listActiveRuns)).map(({ id }) => id)).toEqual([run.runId]);

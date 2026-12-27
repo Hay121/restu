@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
 const mission: Mission = {
-  id: "m1", goal: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam.", status: "running", report: null, error: null, files: [], lastStep: "Mengecek pembayaran KTH-1011",
+  id: "m1", goal: "Tagih semua pesanan yang belum dibayar lebih dari 24 jam.", status: "running", report: null, error: null, files: [], lastStep: { sentence: "Mengecek pembayaran KTH-1011", isRunning: true },
   plan: [{ title: "Cari yang belum dibayar", status: "done" }, { title: "Cek pembayarannya", status: "in_progress" }, { title: "Kirim pengingat", status: "pending" }],
   createdAt: new Date("2026-12-25T07:00:00Z"), startedAt: new Date("2026-12-25T07:00:00Z"), finishedAt: null,
 };
@@ -34,6 +34,12 @@ describe("misi yang dibuka", () => {
     expect(text).toMatch(/Tagih semua pesanan .* Perintahmu, 14\.00\. Berjalan\. .*Sedang dikerjakan Mengecek pembayaran KTH-1011/);
     expect(text).toMatch(/Rencana 1 dari 3 langkah selesai Cari yang belum dibayar Cek pembayarannya Kirim pengingat/);
     expect(sheet()).toContain('href="/jejak/m1"');
+  });
+
+  it("langkah yang sudah jadi tidak disebut masih dikerjakan", () => {
+    const text = textOf(sheet({ lastStep: { sentence: "Pesan terkirim ke Bu Ratna dan Fajar Nugroho", isRunning: false } }));
+    expect(text).toContain("Sedang dikerjakan Pesan terkirim ke Bu Ratna dan Fajar Nugroho. Restu memilih langkah berikutnya.");
+    expect(textOf(sheet())).not.toContain("langkah berikutnya");
   });
 
   it("sebelum rencananya jadi, tidak ada rencana kosong", () => {

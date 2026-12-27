@@ -76,7 +76,7 @@ export function Composer({ customerName, problem, sendRef, draft, onDraft, onSen
         <button
           ref={sendRef}
           aria-disabled={!isReady}
-          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-tinta text-kertas ring-kertas/70 not-aria-disabled:ring-4 aria-disabled:cursor-default aria-disabled:bg-manual motion-safe:transition-[background-color,box-shadow,scale] motion-safe:not-aria-disabled:hover:scale-105 lg:ring-meja/45"
+          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-tinta text-kertas ring-kertas/70 not-aria-disabled:ring-4 aria-disabled:cursor-default aria-disabled:opacity-50 motion-safe:transition-[opacity,box-shadow,scale] motion-safe:not-aria-disabled:hover:scale-105 lg:ring-meja/45"
         >
           {isSending ? <LoaderCircle size={20} strokeWidth={2} className="motion-safe:animate-spin" aria-hidden /> : <SendHorizontal size={20} strokeWidth={2} aria-hidden />}
           <span className="sr-only">{isSending ? "Mengirim" : "Kirim"}</span>

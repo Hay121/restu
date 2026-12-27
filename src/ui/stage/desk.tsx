@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { OwnerDecision } from "@/agent/approvals/decide";
 import type { StageView } from "@/agent/trace/stage";
-import type { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import type { MissionTemplate } from "@/domain/demo/scenarios";
 import { CalmDesk } from "@/ui/art/scenes";
 import { MissionBox } from "@/ui/mission-box";
 import { TourLink } from "@/ui/tour/tour-link";
@@ -33,7 +33,7 @@ type Props = {
   ordersWanted?: object | null; // Permintaan untuk memperlihatkan pesanannya. Tiap permintaan objek baru.
   isGuideDone?: boolean;
   isReplay?: boolean; // Mode Tur. Di layar pendek, kotak perintah yang tidak dipakai disembunyikan.
-  mission: { templates: typeof MISSION_TEMPLATES; text: string; onText: (text: string) => void; sendRef: RefObject<HTMLButtonElement | null> };
+  mission: { templates: readonly MissionTemplate[]; text: string; onText: (text: string) => void; sendRef: RefObject<HTMLButtonElement | null> };
 };
 
 // Meja pemilik: yang harus ia putuskan di seluruh toko, lalu balasan, kabar, dan pesanan pelanggan yang sedang dibuka. Kotak
@@ -51,11 +51,12 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   // Balasan yang sedang ditulis, menurut percakapannya. Tidak hilang saat pelanggan lain dibuka.
   const [replies, setReplies] = useState<Record<string, string>>({});
 
-  // Kartu yang baru saja diputuskan di layar ini. Tidak lagi baru begitu pelanggan lain dibuka, jadi capnya tidak menghantam dua kali.
+  // Kartu yang baru saja diputuskan di layar ini. Tidak lagi baru begitu pelanggan lain dibuka atau misi baru dimulai, jadi capnya
+  // tidak menghantam dua kali, dan rencana misinya tampil di atasnya.
   const [freshId, setFreshId] = useState<string | null>(null);
-  const [openedId, setOpenedId] = useState(customerId);
-  if (openedId !== customerId) {
-    setOpenedId(customerId);
+  const [opened, setOpened] = useState({ customerId, missionId: missionRun?.id });
+  if (opened.customerId !== customerId || (missionRun && opened.missionId !== missionRun.id)) {
+    setOpened({ customerId, missionId: missionRun?.id ?? opened.missionId });
     setFreshId(null);
   }
   const decided = approvals.filter(({ status }) => status !== "pending");
@@ -68,8 +69,9 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   );
   // Kartu yang menunggu dan cap yang baru jatuh memakai seluruh mejanya: di laptop yang pendek kotak perintahnya hilang dulu, di
   // ponsel ia menunggu di bawah pesanannya.
-  const isDeciding = pending.length > 0 || (isFresh && (activity === "working" || activity === "stopping"));
-  const isBoxLast = pending.length > 0 || isFresh;
+  // Selama misinya berjalan kotak itu juga belum bisa dipakai, jadi tempatnya untuk rencananya.
+  const isDeciding = pending.length > 0 || missionRun !== undefined || (isFresh && (activity === "working" || activity === "stopping"));
+  const isBoxLast = pending.length > 0 || missionRun !== undefined || isFresh;
   async function decide(approvalId: string, decision: OwnerDecision) {
     const refusal = await act(`approvals/${approvalId}/decide`, { decision });
     if (refusal === null) setFreshId(approvalId);
@@ -80,7 +82,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
   useSteady(aboveOrders);
   const firstPendingId = pending[0]?.id;
   // Kartu yang dicap punya id yang sama dengan yang tadi menunggu, jadi keduanya dibedakan.
-  useWholeCard(aboveOrders, firstPendingId || isTakenOver || freshId ? `${firstPendingId} ${isTakenOver} ${freshId}` : null);
+  useWholeCard(aboveOrders, firstPendingId || isTakenOver || freshId || missionRun ? `${firstPendingId} ${isTakenOver} ${freshId} ${opened.missionId}` : null);
 
   // Menunggu sampai pesanannya terbaca, dan hanya sekali: berpindah pelanggan sesudahnya tidak ikut menggeser panelnya.
   // Judulnya ke puncak panel, atau lebih jauh bila tombol alat demonya belum terlihat: itulah yang disuruh tekan Panduan. Yang

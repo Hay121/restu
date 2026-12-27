@@ -4,6 +4,7 @@ import type { Mission } from "@/agent/console/missions";
 import { formatMoment } from "@/lib/time";
 import { FileLinks } from "@/ui/file-links";
 import { countFailed, Plan, PlanBar } from "@/ui/trace/plan";
+import { tellProgress } from "@/ui/trace/run";
 import { DecisionStack } from "./decision-stack";
 import { TextLink } from "./link";
 import { Note } from "./note";
@@ -59,7 +60,7 @@ function Progress({ status, report, lastStep }: Mission) {
     const [title, text] =
       status === "queued"
         ? ["Segera dikerjakan", "Restu akan membaca perintahmu, lalu menyusun rencananya."]
-        : ["Sedang dikerjakan", lastStep ?? "Restu sedang membaca perintahmu dan menyusun rencananya."];
+        : ["Sedang dikerjakan", lastStep ? tellProgress(lastStep) : "Restu sedang membaca perintahmu dan menyusun rencananya."];
     return (
       <div className="bg-arsip px-5 py-4 shadow-kertas @max-3xs:px-3">
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-agen">

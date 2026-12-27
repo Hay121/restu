@@ -126,7 +126,7 @@ describe("aktivitas terbaru", () => {
 });
 
 describe("yang sedang berjalan", () => {
-  const run = { id: "r1", goal: "Menjawab pesan Sari Wulandari", startedAt: new Date("2026-12-25T07:01:00Z"), lastStep: "Mengecek ongkir ke Tebet" };
+  const run = { id: "r1", goal: "Menjawab pesan Sari Wulandari", startedAt: new Date("2026-12-25T07:01:00Z"), lastStep: { sentence: "Mengecek ongkir ke Tebet", isRunning: true } };
 
   it("menyebut tujuan, sejak kapan, dan langkah terakhirnya, menuju Jejak", () => {
     const html = markupOf(WorkingList, { runs: [run, { ...run, id: "r2", lastStep: null }], now });

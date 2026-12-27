@@ -2,6 +2,7 @@ import type { ActiveRun } from "@/agent/trace/runs";
 import { formatMoment } from "@/lib/time";
 import { Avatar } from "@/ui/avatar";
 import { openTaskNote } from "@/ui/stage/sentences";
+import { tellProgress } from "@/ui/trace/run";
 import { TypingDots } from "@/ui/typing-dots";
 import { ConsoleLink, TextLink } from "./link";
 
@@ -17,7 +18,7 @@ export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) =>
               <span className="text-sm text-tinta-2 tabular-nums">{`sejak ${formatMoment(startedAt, now)}`}</span>
             </p>
             <p className="mt-0.5 flex items-center gap-2 text-sm">
-              <TypingDots className="bg-agen" /> <span className="min-w-0">{lastStep ?? "Belum ada langkah yang selesai."}</span>
+              <TypingDots className="bg-agen" /> <span className="min-w-0">{lastStep ? tellProgress(lastStep) : "Belum ada langkah yang selesai."}</span>
             </p>
           </ConsoleLink>
         </li>
