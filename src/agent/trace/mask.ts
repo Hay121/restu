@@ -1,4 +1,6 @@
-const HIDDEN = "(disamarkan)";
+const HIDDEN = "(disamarkan)"; // Untuk kolom, yang namanya sudah menyebut isinya. Di dalam kalimat, yang disamarkan disebut.
+const HIDDEN_ADDRESS = "(alamat disamarkan)";
+const HIDDEN_NUMBER = "(nomor disamarkan)";
 const HIDDEN_KEYS = ["recipient", "street", "phone"];
 const SECRET_KEYS = ["street", "phone"];
 // Yang diketik di chat belum tentu tersimpan sebagai data pelanggan, jadi dikenali dari bentuknya: nomor ponsel, dan
@@ -13,7 +15,10 @@ const MACHINE_KEYS = ["id", "status", "state", "kind", "startedAt", "finishedAt"
 // secrets adalah isi yang harus dihilangkan dari kalimat, misalnya nama jalan pelanggan.
 export function maskPrivate<T>(value: T, secrets: string[]): T {
   const maskText = (text: string) =>
-    secrets.reduce((rest, secret) => rest.replaceAll(secret, HIDDEN), text).replace(PHONE, HIDDEN).replace(STREET, HIDDEN);
+    secrets
+      .reduce((rest, secret) => rest.replaceAll(secret, /\p{L}/u.test(secret) ? HIDDEN_ADDRESS : HIDDEN_NUMBER), text)
+      .replace(PHONE, HIDDEN_NUMBER)
+      .replace(STREET, HIDDEN_ADDRESS);
   const mask = (inner: unknown): unknown => {
     if (typeof inner === "string") return maskText(inner);
     if (Array.isArray(inner)) return inner.map(mask);

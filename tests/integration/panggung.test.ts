@@ -143,7 +143,7 @@ it("alamat tetap disamarkan di run berikutnya, saat agen membacanya dari pesanan
   await workOn({ tenantId, ...(await say(FIRST_SCENARIO.text)) });
   await runCalling("Dikirim ke mana ya?", send("Ke Jl. Contoh No. 7, Tebet ya Kak."));
   const shown = JSON.stringify((await stageOf(sari)).view.runs[0]);
-  expect(shown).toContain("Ke (disamarkan), Tebet ya Kak.");
+  expect(shown).toContain("Ke (alamat disamarkan), Tebet ya Kak.");
   expect(shown).not.toContain("Jl. Contoh No. 7");
 });
 
@@ -151,7 +151,7 @@ it("alamat baru yang belum tersimpan di pesanan mana pun ikut disamarkan, juga d
   const destination = { street: "Jl. Cempaka 12", city: "Bogor" };
   await runCalling("Kirim ke rumah baruku", call("upsert_draft_order", { destination }), send("Ke Jl. Cempaka 12, Bogor ya Kak?"));
   const shown = JSON.stringify((await stageOf(sari)).view.runs[0]);
-  expect(shown).toContain("Ke (disamarkan), Bogor ya Kak?");
+  expect(shown).toContain("Ke (alamat disamarkan), Bogor ya Kak?");
   expect(shown).not.toContain("Jl. Cempaka 12");
 });
 

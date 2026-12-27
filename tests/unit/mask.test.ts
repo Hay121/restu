@@ -18,13 +18,13 @@ it("menyamarkan kolom pribadi dan menyisakan yang dibutuhkan untuk memahami Jeja
 
 it("menghapus alamat yang ditulis agen di dalam kalimat", () => {
   const args = { text: "Dikirim ke Jl. Contoh No. 7, Tebet. Nomor 0812-0000-0101." };
-  expect(maskPrivate(args, collectSecrets(step)).text).toBe("Dikirim ke (disamarkan), Tebet. Nomor (disamarkan).");
+  expect(maskPrivate(args, collectSecrets(step)).text).toBe("Dikirim ke (alamat disamarkan), Tebet. Nomor (nomor disamarkan).");
 });
 
 // Isi alamat bebas ditulis pelanggan, jadi bisa kebetulan sama dengan nilai yang dipakai layar.
 it("tidak menyentuh kolom yang dibaca kode, walau isinya sama dengan alamat", () => {
   const trace = { status: "completed", events: [{ kind: "tool", state: "completed" }], summary: "Dikirim ke completed." };
-  expect(maskPrivate(trace, ["completed"])).toEqual({ ...trace, summary: "Dikirim ke (disamarkan)." });
+  expect(maskPrivate(trace, ["completed"])).toEqual({ ...trace, summary: "Dikirim ke (alamat disamarkan)." });
 });
 
 // Yang diketik pelanggan di chat belum tentu ada di data pelanggannya, jadi dikenali dari bentuknya.
@@ -40,7 +40,7 @@ it("menghapus nomor ponsel di dalam kalimat, dan membiarkan kode, tanggal, dan n
     },
     [],
   );
-  expect(reason).toBe("Hubungi (disamarkan), (disamarkan), (disamarkan), atau (disamarkan).");
+  expect(reason).toBe("Hubungi (nomor disamarkan), (nomor disamarkan), (nomor disamarkan), atau (nomor disamarkan).");
   expect(rest).toEqual({
     code: "KTH-1016",
     date: "08-12-2026",
@@ -58,7 +58,7 @@ it.each([
   "jalan melati no. 5",
   "Gang Melati Nomor 12",
 ])("menghapus alamat yang belum tersimpan di dalam kalimat: %s", (address) => {
-  expect(maskPrivate({ text: `Kirim ke ${address}, Bandung ya` }, []).text).toBe("Kirim ke (disamarkan), Bandung ya");
+  expect(maskPrivate({ text: `Kirim ke ${address}, Bandung ya` }, []).text).toBe("Kirim ke (alamat disamarkan), Bandung ya");
 });
 
 it("tidak menyangka kalimat biasa sebagai alamat", () => {

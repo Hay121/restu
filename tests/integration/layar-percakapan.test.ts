@@ -117,7 +117,7 @@ describe("isi satu percakapan", () => {
     await workOn({ tenantId: storeId(), conversationId }, { llm: script(look, ending) });
     const chat = await open(conversationId);
     expect(chat.activity).toBe(activity);
-    expect(JSON.stringify(chat.newsRun)).toContain("Untuk dikirim ke (disamarkan).");
+    expect(JSON.stringify(chat.newsRun)).toContain("Untuk dikirim ke (alamat disamarkan).");
     expect(JSON.stringify(chat.newsRun)).not.toContain("Griya Melati");
   });
 
