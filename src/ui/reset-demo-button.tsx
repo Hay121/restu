@@ -16,8 +16,7 @@ async function askServer(): Promise<string | null> {
 }
 
 // Mengembalikan toko demo ke isi awalnya, sesudah ditanya ulang. isShared: tokonya dibuka bersama beberapa juri.
-// isCompact: di ponsel cukup ikonnya.
-export function ResetDemoButton({ isShared = false, isCompact = false }: { isShared?: boolean; isCompact?: boolean }) {
+export function ResetDemoButton({ isShared = false }: { isShared?: boolean }) {
   const { isSending, problem, setProblem, run } = useAction();
   const [isDone, setDone] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -39,7 +38,7 @@ export function ResetDemoButton({ isShared = false, isCompact = false }: { isSha
   return (
     <>
       <button type="button" onClick={ask} className="tombol tombol-polos tombol-kecil">
-        <RotateCcw size={17} strokeWidth={2} aria-hidden /> <span className={isCompact ? "max-sm:sr-only" : ""}>Kembalikan ke awal</span>
+        <RotateCcw size={17} strokeWidth={2} aria-hidden /> Kembalikan ke awal
       </button>
       <Dialog ref={dialog} title="Kembalikan toko ke awal?">
         <p>Semua percakapan, pesanan baru, Kartu Restu, Jejak, dan perubahan Batas Kuasa hilang. Yang tersisa isi awal tokonya.</p>

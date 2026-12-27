@@ -24,21 +24,23 @@ export default async function SettingsPage() {
   const health = await checkHealth();
   return (
     <Page title="Pengaturan">
-      <div className="mt-5 grid max-w-3xl grid-cols-1 gap-10">
+      {/* Di ponsel berurutan. Di layar lebar, reset demonya naik ke bawah kartu nama tokonya. */}
+      <div className="mt-4 grid grid-cols-1 gap-x-10 gap-y-9 @3xl:grid-cols-2 @3xl:grid-rows-[auto_1fr]">
         <Section title="Profil toko">
           <StoreProfile profile={profile} />
         </Section>
-        <Section title="Kartu Restu di Telegram">
-          <TelegramSettings isOn={env().FEATURE_TELEGRAM} isShared={store.isShared} account={content.account} customerId={store.customerId} />
-        </Section>
-        <Section title="Layanan yang dipakai">
-          <dl className="mt-3 divide-y divide-garis border-y border-garis">
-            <OutsideServices health={health} />
-          </dl>
-          <TextLink href="/status">Status semua layanan</TextLink>
-        </Section>
+        <div className="grid min-w-0 content-start gap-y-9 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
+          <Section title="Kartu Restu di Telegram">
+            <TelegramSettings isOn={env().FEATURE_TELEGRAM} isShared={store.isShared} account={content.account} customerId={store.customerId} />
+          </Section>
+          <Section title="Layanan yang dipakai" action={<TextLink href="/status">Status lengkap</TextLink>}>
+            <dl className="@container mt-2 bg-kertas shadow-kertas">
+              <OutsideServices health={health} />
+            </dl>
+          </Section>
+        </div>
         <Section title="Isi toko demo">
-          <p className="mt-2 mb-3 max-w-xl text-tinta-2">Kembalikan ke awal kalau kamu mau mencoba lagi dari nol.{content.account && " Tautan Telegram ikut terlepas."}</p>
+          <p className="mt-1 mb-3">Kembalikan ke awal kalau kamu mau mencoba lagi dari nol.{content.account && " Tautan Telegram ikut terlepas."}</p>
           <ResetDemoButton isShared={store.isShared} />
         </Section>
       </div>
