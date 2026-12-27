@@ -45,6 +45,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
   const [outgoing, setOutgoing] = useState<{ customerId: string; text: string } | null>(null); // Pesan yang belum dijawab server.
   const [ordersWanted, setOrdersWanted] = useState<object | null>(null); // Objek baru tiap kali Panduan meminta pesanannya dibuka.
   const [tab, setTab] = useState<Tab>("phone");
+  const [toldProblem, setToldProblem] = useState(sendProblem);
   const sendButton = useRef<HTMLButtonElement>(null);
   const commandButton = useRef<HTMLButtonElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -57,6 +58,12 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
   // Selama pesanannya belum terbaca, lampirannya dipertahankan. Server yang memastikan tagihannya memang ada.
   const canAttach = isLoading || stage.canAttachProof;
   const hasProof = draft.hasProof && canAttach;
+
+  // Sebab gagalnya tampil di ponselnya. Yang sudah pindah pelanggan tidak ditarik kembali.
+  if (sendProblem !== toldProblem) {
+    setToldProblem(sendProblem);
+    if (sendProblem?.customerId === customerId) setTab("phone");
+  }
 
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
   function prepare({ customer, text, hasProof: withProof = false }: GuideStep) {
@@ -96,15 +103,11 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
     frame.current?.scrollIntoView({ block: "start" });
   }
 
-  // Kotaknya langsung kosong supaya bisa dipakai lagi. Bila gagal, isinya kembali di atas ketikan yang baru, dan
-  // tab Pelanggan dibuka karena sebabnya tampil di sana.
+  // Kotaknya langsung kosong supaya bisa dipakai lagi. Bila gagal, isinya kembali di atas ketikan yang baru.
   async function sendDraft() {
     setDraft(customerId, () => EMPTY);
     setOutgoing({ customerId, text: draft.text });
-    if (!(await send(draft.text, hasProof))) {
-      setDraft(customerId, (typed) => ({ text: typed.text ? `${draft.text}\n${typed.text}` : draft.text, hasProof: hasProof || typed.hasProof }));
-      setTab("phone");
-    }
+    if (!(await send(draft.text, hasProof))) setDraft(customerId, (typed) => ({ text: typed.text ? `${draft.text}\n${typed.text}` : draft.text, hasProof: hasProof || typed.hasProof }));
     setOutgoing(null);
   }
 
@@ -118,7 +121,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         activity={stage.activity}
         isLoading={isLoading}
         isSlow={isSlow}
-        problem={sendProblem}
+        problem={sendProblem?.customerId === customerId ? sendProblem.text : null}
         sendRef={sendButton}
         draft={draft.text}
         onDraft={(text) => setDraft(customerId, () => ({ text }))}

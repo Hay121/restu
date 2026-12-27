@@ -1,5 +1,5 @@
 import { LoaderCircle, Paperclip, SendHorizontal } from "lucide-react";
-import type { RefObject, SubmitEvent } from "react";
+import { useRef, type RefObject, type SubmitEvent } from "react";
 import { Problem } from "@/ui/problem";
 
 export type ComposerProps = {
@@ -19,6 +19,7 @@ const LETTERS_PER_ROW = 28; // Untuk peramban yang belum mengenal field-sizing.
 // Kotak tulis pelanggan. Tumbuh mengikuti isinya, jadi teks dari Panduan terbaca utuh sebelum dikirim.
 export function Composer({ customerName, problem, sendRef, draft, onDraft, onSend, isSending, proof, onProof }: ComposerProps) {
   const isReady = draft.trim() !== "" && !isSending;
+  const clip = useRef<HTMLButtonElement>(null);
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -31,15 +32,29 @@ export function Composer({ customerName, problem, sendRef, draft, onDraft, onSen
       {proof === "attached" && (
         <p className="mb-2 flex min-h-11 flex-wrap items-center gap-x-2 rounded-m bg-salinan px-3.5 text-sm font-semibold">
           <Paperclip size={17} strokeWidth={2} aria-hidden /> <span className="min-w-0 flex-1 basis-32 leading-tight">Bukti transfer contoh terlampir</span>
-          <button type="button" onClick={() => onProof(false)} className="min-h-11 cursor-pointer px-1 font-bold underline decoration-[1.5px] underline-offset-4">
+          <button
+            type="button"
+            onClick={() => {
+              onProof(false);
+              clip.current?.focus(); // Tombol ini hilang bersama lampirannya.
+            }}
+            className="min-h-11 cursor-pointer px-1 font-bold underline decoration-[1.5px] underline-offset-4"
+          >
             Lepas
           </button>
         </p>
       )}
       <div className="flex items-end gap-2">
         <div className="relative flex min-w-0 flex-1 items-end">
-          {proof === "available" && (
-            <button type="button" title="Lampirkan bukti transfer contoh" onClick={() => onProof(true)} className="absolute left-0.5 grid size-11 cursor-pointer place-items-center rounded-full hover:bg-air">
+          {proof !== "unavailable" && (
+            <button
+              ref={clip}
+              type="button"
+              title="Lampirkan bukti transfer contoh"
+              aria-pressed={proof === "attached"}
+              onClick={() => onProof(proof === "available")}
+              className="absolute left-0.5 grid size-11 cursor-pointer place-items-center rounded-full hover:bg-air aria-pressed:text-tinta-2"
+            >
               <Paperclip size={20} strokeWidth={2} aria-hidden /> <span className="sr-only">Lampirkan bukti transfer contoh</span>
             </button>
           )}
@@ -55,7 +70,7 @@ export function Composer({ customerName, problem, sendRef, draft, onDraft, onSen
               event.preventDefault();
               event.currentTarget.form?.requestSubmit();
             }}
-            className={`field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[1.375rem] bg-kertas py-2.5 pr-4 text-[0.9375rem] leading-snug ring-[1.5px] ring-garis-kuat/60 ring-inset placeholder:text-tinta-2 max-lg:text-base max-lg:ring-0 ${proof === "available" ? "pl-12" : "pl-4"}`}
+            className={`field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-[1.375rem] bg-kertas py-2.5 pr-4 text-[0.9375rem] leading-snug ring-[1.5px] ring-garis-kuat/60 ring-inset placeholder:text-tinta-2 max-lg:text-base max-lg:ring-0 ${proof === "unavailable" ? "pl-4" : "pl-12"}`}
           />
         </div>
         <button

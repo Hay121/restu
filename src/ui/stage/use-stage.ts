@@ -27,7 +27,7 @@ export const isTooQuiet = ({ approvals }: StageView, quietMs: number) => quietMs
 export function useStage(initial: StageView) {
   const [stage, setStage] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
-  const [sendProblem, setSendProblem] = useState<string | null>(null);
+  const [sendProblem, setSendProblem] = useState<{ customerId: string; text: string } | null>(null); // Milik pelanggan yang pesannya gagal.
   const [quietMs, setQuietMs] = useState(0);
   const [isVisible, setVisible] = useState(true);
   const [isStale, setStale] = useState(true); // Baru dibuka (bisa lewat tombol kembali) atau pernah tersembunyi.
@@ -85,11 +85,11 @@ export function useStage(initial: StageView) {
   async function send(text: string, attachProof: boolean): Promise<boolean> {
     try {
       show(await post("/api/sim/messages", { customerId, text, attachProof }));
-      setSendProblem(null);
+      setSendProblem((current) => (current?.customerId === customerId ? null : current));
       return true;
     } catch (error) {
       setStale(true); // Bisa saja sudah tersimpan dan hanya jawabannya yang tidak sampai. Layarnya memeriksa dulu.
-      setSendProblem(error instanceof Refusal ? error.message : "Pesannya belum terkirim. Periksa sambunganmu, lalu coba lagi.");
+      setSendProblem({ customerId, text: error instanceof Refusal ? error.message : "Pesannya belum terkirim. Periksa sambunganmu, lalu coba lagi." });
       return false;
     }
   }
@@ -108,7 +108,6 @@ export function useStage(initial: StageView) {
   const open = (nextId: string) => {
     if (nextId === customerId) return;
     setProblem(null);
-    setSendProblem(null);
     setQuietMs(0);
     setStage({ ...stage, ...unread, customerId: nextId }); // Isi tokonya sama untuk semua pelanggan.
   };

@@ -41,7 +41,9 @@ describe("bukti transfer contoh di ponsel pembeli", () => {
   });
 
   it("yang sudah terlampir bisa dilepas lagi", () => {
-    expect(textOf(show({ proof: "attached" }))).toMatch(/Bukti transfer contoh terlampir Lepas/);
+    const html = show({ proof: "attached" });
+    expect(textOf(html)).toMatch(/Bukti transfer contoh terlampir Lepas/);
+    expect(html, "tombolnya tidak hilang bersama fokusnya").toMatch(/<button[^>]*aria-pressed="true"[^>]*>.*Lampirkan bukti transfer contoh/);
   });
 });
 
