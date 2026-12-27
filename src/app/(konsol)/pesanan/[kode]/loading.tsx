@@ -1,5 +1,1 @@
-import { PageSkeleton } from "@/ui/console/page";
-
-export default function OrderLoading() {
-  return <PageSkeleton title="Rincian pesanan" back={{ href: "/pesanan", label: "Pesanan" }} />;
-}
+export { OrderSkeleton as default } from "@/ui/console/goods-skeletons";
