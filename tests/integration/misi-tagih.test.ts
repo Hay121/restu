@@ -5,6 +5,7 @@ import { takeOver } from "@/agent/runtime/control";
 import { DEFAULT_ACTIONS, parseMandate } from "@/agent/policy/mandate";
 import { startMission } from "@/agent/runtime/missions";
 import type { FoundOrders } from "@/agent/tools/query-orders";
+import { openTrace } from "@/agent/trace/runs";
 import { approvals, auditLog, conversations, customers, messages, ORDER_STATUSES, orders, payments, tenants, type BulkMessage } from "@/db/schema";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { cancelOrder } from "@/domain/orders/cancel";
@@ -191,12 +192,14 @@ describe("mengirim banyak pesan", () => {
   });
 
   it.each([
-    ["dibuang saja", [RATNA], "hanya 1 dari 2 pesan"],
-    ["disunting saja", [RATNA, { ...FAJAR, text: "Fajar, jadi?" }], "2 pesan, dengan kalimat yang kamu sunting"],
-  ])("perubahannya disebut apa adanya: %s", async (_case, value, change) => {
-    await ask(RATNA, FAJAR);
+    ["dibuang saja", [RATNA], "hanya 1 dari 2 pesan", "Mengirim 1 pesan ke pelanggan"],
+    ["disunting saja", [RATNA, { ...FAJAR, text: "Fajar, jadi?" }], "2 pesan, dengan kalimat yang kamu sunting", "Mengirim 2 pesan ke pelanggan"],
+  ])("perubahannya disebut apa adanya, juga di Jejak sebelum terkirim: %s", async (_case, value, change, sentence) => {
+    const { run } = await ask(RATNA, FAJAR);
     await decide({ kind: "approve", value });
     expect((await inStore((tx) => listApprovals(tx)))[0]).toMatchObject({ change });
+    const trace = await inStore((tx) => openTrace(tx, run.runId));
+    expect(trace?.events).toContainEqual(expect.objectContaining({ name: "send_bulk_messages", state: "running", sentence }));
   });
 
   it("isi yang sama persis dihitung disetujui apa adanya, walau urutan kuncinya lain", async () => {

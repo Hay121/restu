@@ -84,7 +84,8 @@ function toolEvent(call: ToolCall, calledAt: Date, steps: Step[], card: Approval
     label: tool?.label ?? call.name,
     source: tool?.source ?? null,
     isSimulated: output?.simulated === true,
-    sentence: describeCall(call.name, call.args, output),
+    // Yang dikerjakan adalah isian sesudah diubah pemilik, bukan yang tadinya diminta.
+    sentence: describeCall(call.name, card?.finalArgs ?? call.args, output),
     reason: reasonOf(call.args),
     // Isi balasan yang tertahan. Yang terkirim sudah tampil di percakapannya.
     unsent: result?.payload.ok === false && call.name === sendCustomerMessage.name ? (reply.safeParse(call.args).data?.text ?? null) : null,
