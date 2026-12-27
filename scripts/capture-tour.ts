@@ -20,6 +20,7 @@ const OWNERS_DISCOUNT = 15; // Yang diminta 20%. Pemilik mengubahnya, seperti di
 const LOOK_MS = 2_000; // Penonton melihat keadaan awalnya dulu.
 const THINK_MS = 5_000; // Pemilik membaca kartunya sebelum memutuskan.
 const LIMIT_MS = 4 * 60_000;
+const REST_MS = 45_000; // Jatah gratis Gemini dihitung per menit. Tanpa jeda, bagian terakhirnya dikerjakan model cadangan.
 
 // Yang tidak dipakai layar tayangan tidak ikut disimpan, termasuk pekerjaan sebelum rekaman ini (known). Tautan dan berkasnya
 // dibuang, karena tokonya nanti terhapus.
@@ -85,6 +86,7 @@ const store = await visit();
 if (store.location !== "/demo") throw new Error(`Toko demonya tidak terbuka, malah diarahkan ke ${store.location}.`);
 const recordings: Recording<StageView>[] = [];
 for (const step of GUIDE.filter(({ number }) => number in PHONES)) {
+  if (recordings.length > 0 && !recordings[0]?.models.includes(SCRIPT_MODEL_ID)) await sleep(REST_MS);
   const recording = await record(step, store);
   recordings.push(recording);
   const seconds = Math.round((recording.frames.at(-1)?.at ?? 0) / 1_000);
