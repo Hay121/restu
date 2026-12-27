@@ -105,10 +105,13 @@ async function readClosedPlan(tx: Tx, runId: string) {
 // approvals/decide.ts untuk run yang menunggu restu.
 export async function closeRun(tx: Tx, { tenantId, runId }: RunRef, { status, note }: Ending) {
   const outcome = status === "completed" ? { resultSummary: note, plan: await readClosedPlan(tx, runId) } : { error: note };
-  await tx
+  const [run] = await tx
     .update(agentRuns)
     .set({ status, finishedAt: new Date(), lockToken: null, lockedUntil: null, ...outcome })
-    .where(eq(agentRuns.id, runId));
+    .where(eq(agentRuns.id, runId))
+    .returning({ goal: agentRuns.goal, scope: agentRuns.scope });
+  // Misi yang selesai belum tentu dikerjakan: perintah yang tidak bisa dijalankan juga ditutup dengan laporan.
+  const work = run?.scope === "mission" ? `Laporan ditulis untuk misi: ${run.goal}` : run?.goal;
   await recordAudit(tx, {
     tenantId,
     actorType: "system",
@@ -116,6 +119,6 @@ export async function closeRun(tx: Tx, { tenantId, runId }: RunRef, { status, no
     action: `run.${status}`,
     entityType: "run",
     entityId: runId,
-    summary: status === "completed" ? "Pekerjaan Restu selesai" : `Restu berhenti: ${note}`,
+    summary: status === "completed" ? (work ?? "") : `Restu berhenti: ${note}`,
   });
 }

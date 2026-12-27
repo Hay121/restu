@@ -51,8 +51,9 @@ describe("skenario 1", () => {
     expect(saved.plan).toHaveLength(5);
     expect(saved.steps.map((step) => step.seq)).toEqual(saved.steps.map((_, index) => index + 1));
     expect((await resultsOf(run)).filter(({ code }) => code !== "ok")).toEqual([]);
-    const audit = await inStore((tx) => tx.select({ action: auditLog.action }).from(auditLog));
-    expect(audit.map(({ action }) => action)).toEqual(expect.arrayContaining(["message.sent", "run.completed"]));
+    const audit = await inStore((tx) => tx.select({ action: auditLog.action, summary: auditLog.summary }).from(auditLog));
+    expect(audit.map(({ action }) => action)).toContain("message.sent");
+    expect(audit).toContainEqual({ action: "run.completed", summary: "Menjawab pesan Sari Wulandari" });
   });
 
   // Gemini pernah mengirim tautan bayar tanpa menyebut berapa yang harus dibayar.

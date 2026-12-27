@@ -49,9 +49,10 @@ describe("perintah pemilik", () => {
     expect(llm.seen).toHaveLength(2);
     expect(await readChat()).toEqual([]);
     const entries = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.entityId, run.runId)).orderBy(asc(auditLog.id)));
-    expect(entries.map(({ action, actorType }) => ({ action, actorType }))).toEqual([
-      { action: "mission.started", actorType: "owner" },
-      { action: "run.completed", actorType: "system" },
+    // “Selesai” belum tentu berarti dikerjakan, jadi yang dicatat laporannya.
+    expect(entries.map(({ action, actorType, summary }) => ({ action, actorType, summary }))).toEqual([
+      { action: "mission.started", actorType: "owner", summary: `Misi diberikan: ${GOAL}` },
+      { action: "run.completed", actorType: "system", summary: `Laporan ditulis untuk misi: ${GOAL}` },
     ]);
   });
 
