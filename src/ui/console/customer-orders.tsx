@@ -1,29 +1,20 @@
 import type { ChatView } from "@/agent/console/chats";
 import { formatRupiah } from "@/lib/money";
-import { OrderStatusLabel } from "@/ui/order-status";
-import { ConsoleLink } from "./link";
+import { OrderSlip, type Slip } from "./order-slip";
+import { Section } from "./page";
 
 // Pesanan terakhir pelanggan yang percakapannya dibuka.
-export const CustomerOrders = ({ customer, orders }: Pick<ChatView, "customer" | "orders">) => (
-  <section className="mt-6">
-    <h2 className="text-lg font-bold">Pesanan {customer.name}</h2>
-    <p className="text-sm text-tinta-2">{historyOf(customer, orders.length > 0)}</p>
+export const CustomerOrders = ({ customer, orders, now }: { customer: ChatView["customer"]; orders: Slip[]; now: Date }) => (
+  <Section title={`Pesanan ${customer.name}`}>
+    <p className="mt-0.5">{historyOf(customer, orders.length > 0)}</p>
     {orders.length > 0 && (
-      <ul className="mt-2 divide-y divide-garis rounded-m border border-garis bg-kertas">
-        {orders.map(({ code, status, totalIdr }) => (
-          <li key={code}>
-            <ConsoleLink href={`/pesanan/${code}`} className="group flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-4 py-2">
-              <span className="font-semibold underline-offset-4 group-hover:underline">{code}</span>
-              <span className="tabular-nums">{formatRupiah(totalIdr)}</span>
-              <span className="basis-full *:whitespace-normal">
-                <OrderStatusLabel status={status} />
-              </span>
-            </ConsoleLink>
-          </li>
+      <ul className="mt-3 grid gap-3">
+        {orders.map((order) => (
+          <OrderSlip key={order.code} {...order} now={now} />
         ))}
       </ul>
     )}
-  </section>
+  </Section>
 );
 
 // orderCount hanya menghitung pesanan yang ditagih dan tidak batal, sedangkan daftarnya memuat semuanya.

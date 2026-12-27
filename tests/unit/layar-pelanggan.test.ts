@@ -6,6 +6,7 @@ import { BlockButton } from "@/ui/console/block-button";
 import { CustomerList } from "@/ui/console/customer-list";
 import { CustomerNote } from "@/ui/console/customer-note";
 import { OrderRows } from "@/ui/console/order-rows";
+import { OrderSlip } from "@/ui/console/order-slip";
 import { markupOf, textOf } from "./stage-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -40,10 +41,10 @@ describe("profil pelanggan", () => {
     expect(note({ address: null })).toContain("Alamat belum ada");
   });
 
-  it("riwayat pesanannya tidak mengulang namanya di tiap baris", () => {
-    const orders = [{ code: "KTH-1010", status: "shipped" as const, totalIdr: 369_000, createdAt: new Date("2026-12-22T19:02:00Z"), customerName: "Dimas Aryo", goods: "2 Halimun" }];
-    expect(textOf(markupOf(OrderRows, { orders, now }))).toContain("KTH-1010 Dimas Aryo");
-    expect(textOf(markupOf(OrderRows, { orders, now, isOneCustomer: true }))).toMatch(/KTH-1010 Rp369\.000 2 Halimun/);
+  it("riwayat pesanannya tidak mengulang namanya di tiap nota", () => {
+    const order = { code: "KTH-1010", status: "shipped" as const, totalIdr: 369_000, createdAt: new Date("2026-12-22T19:02:00Z"), customerName: "Dimas Aryo", goods: "2 Halimun" };
+    expect(textOf(markupOf(OrderRows, { orders: [order], now }))).toContain("KTH-1010 Dimas Aryo");
+    expect(textOf(markupOf(OrderSlip, { ...order, now }))).toMatch(/KTH-1010 Rp369\.000 2 Halimun/);
   });
 });
 
