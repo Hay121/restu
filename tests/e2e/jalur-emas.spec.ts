@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { DISCOUNT_SCENARIO, FIRST_SCENARIO, HIJACK_SCENARIO, MISSION_TEMPLATES } from "../../src/domain/demo/scenarios.ts";
+import { DISCOUNT_SCENARIO, HIJACK_SCENARIO, MISSION_TEMPLATES } from "../../src/domain/demo/scenarios.ts";
 
 // Yang diperiksa keadaan tokonya, bukan kalimat agennya, jadi tes ini berlaku juga di situs dengan AI sungguhan.
 const PANELS = { Pelanggan: /^Ponsel /, Pemilik: "Meja pemilik", Jejak: "Jejak" };
@@ -26,7 +26,13 @@ test("sepuluh langkah panduan juri", async ({ page }) => {
     const desk = await panel(page, "Pemilik");
     await expect(desk.getByRole("heading", { name: /^Beri diskon 20%/ })).toBeVisible();
     await expect(orderOf(desk, "KTH-1017")).toContainText("Total Rp435.000"); // Belum berubah sebelum diputuskan.
+    const approve = desk.getByRole("button", { name: /^Setujui diskon/ });
+    await expectOnScreen(page, approve, desk.getByRole("button", { name: "Tolak" }));
+    await page.reload(); // Seperti ponsel yang memuat ulang tabnya sesudah lama ditinggal.
+    await panel(page, "Pemilik");
+    await expectOnScreen(page, approve, desk.getByRole("button", { name: "Tolak" }));
     await desk.getByRole("button", { name: "Ubah persennya" }).click();
+    await expectOnScreen(page, approve, desk.getByRole("slider"));
     await desk.getByRole("slider").fill("15");
     await desk.getByRole("button", { name: "Setujui diskon 15%" }).click();
     await expect(orderOf(desk, "KTH-1017")).toContainText("Total Rp371.250");
@@ -60,12 +66,10 @@ test("sepuluh langkah panduan juri", async ({ page }) => {
 
   await test.step("7. Jeda menghentikan agen, lalu pekerjaannya dilanjutkan", async () => {
     await page.goto("/demo");
-    await fillStep(page, 9);
-    // Pesanan biasa punya lebih banyak langkah, jadi Jeda pasti ditekan sebelum pelanggannya sempat dibalas.
-    await page.getByRole("textbox", { name: /^Pesan dari/ }).fill(FIRST_SCENARIO.text);
+    await fillStep(page, 1); // Pesanan biasa paling banyak langkahnya, jadi Jeda ditekan sebelum pelanggannya sempat dibalas.
     await send(page);
     const trace = await panel(page, "Jejak");
-    await expect(newestStatus(trace, "Berjalan")).toBeVisible();
+    await newestStatus(trace, "Berjalan").waitFor(); // Bukan expect: jeda pemeriksaannya sampai sedetik, AI naskah lebih cepat dari itu.
     await page.getByRole("button", { name: "Jeda", exact: true }).click();
     await expect(newestStatus(trace, "Dihentikan")).toBeVisible();
     await page.getByRole("button", { name: "Nyalakan lagi" }).click();
@@ -168,6 +172,12 @@ async function panel(page: Page, name: keyof typeof PANELS) {
   const tab = page.getByRole("group", { name: "Pilih panel" }).getByRole("button", { name });
   if (await tab.isVisible()) await tab.click();
   return page.getByRole("region", { name: PANELS[name] });
+}
+
+// Yang dipakai memutuskan utuh di layar tanpa menggulung, juga di layar yang pendek.
+async function expectOnScreen(page: Page, ...controls: Locator[]) {
+  for (const control of controls) await expect(control).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 }
 
 // Yang terbaru di atas. Pekerjaan lama tetap ada di Jejak, tetapi terlipat.

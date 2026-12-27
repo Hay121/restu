@@ -16,8 +16,9 @@ export default defineConfig({
     actionTimeout: 15_000,
     screenshot: "only-on-failure",
   },
+  // Tingginya yang tersisa di antara bilah peramban, bukan tinggi layarnya.
   projects: [
-    { name: "ponsel", use: { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true } },
-    { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
+    { name: "ponsel", use: { viewport: { width: 360, height: 664 }, isMobile: true, hasTouch: true } },
+    { name: "desktop", use: { viewport: { width: 1280, height: 660 } } },
   ],
 });
