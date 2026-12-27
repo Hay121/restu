@@ -46,11 +46,11 @@ it("rak yang makin penuh memperlihatkan makin banyak barang, paling banyak tiga"
 });
 
 describe("unggahan stok", () => {
-  it("menjelaskan kolomnya dan yang dihitung, dengan contoh yang bisa diunduh", () => {
+  it("menuntun dari mengunduh daftarnya sampai mengunggahnya lagi, dan menyebut yang dihitung", () => {
     const html = markupOf(StockUpload, { storeSlug: "toko", command: "Perbarui stok." });
-    expect(textOf(html)).toMatch(/kolom sku dan stok\. .*kecuali yang sudah dibayar dan tinggal menunggu kurir\. .*sesudah kamu merestuinya/);
+    expect(textOf(html)).toMatch(/sesudah kamu merestuinya\. .*Unduh daftar barangmu .*kode \(sku\) .*Ganti angka stoknya .*kecuali yang sudah dibayar dan tinggal menunggu kurir\. .*Unggah lagi di sini/);
     expect(html).toMatch(/<input type="file"[^>]*accept="\.csv,text\/csv"/);
-    expect(html).toMatch(/<a href="\/api\/files\/example"[^>]*>.*Unduh contohnya/);
+    expect(html).toMatch(/<a href="\/api\/files\/example"[^>]*>Unduh daftar barangmu/);
   });
 
   it("memberi contoh isi lembarnya dengan barang tokonya sendiri, tanpa dibacakan dua kali", () => {

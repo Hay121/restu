@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Download, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { UploadedStock } from "@/domain/files/stock-file";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
@@ -34,35 +34,44 @@ export function StockUpload({ storeSlug, command, sample = [], className = "" }:
 
   return (
     <section id="perbarui-stok" className={`@container min-w-0 bg-kertas p-5 shadow-kertas @max-3xs:px-3 ${className}`}>
-      {/* Di tempat yang lebar, tempat menaruh berkasnya di sebelah penjelasannya. */}
-      <div className="grid grid-cols-1 @3xl:grid-cols-2 @3xl:items-start @3xl:gap-x-10">
-        <div>
-          <h2 className="text-xl font-extrabold">Perbarui stok dari berkas</h2>
-          <p className="mt-1.5 text-sm">
-            Unggah CSV dengan kolom sku dan stok. Hitung semua barang di rak, kecuali yang sudah dibayar dan tinggal menunggu kurir. Stoknya baru berubah sesudah
-            kamu merestuinya.
-          </p>
-        </div>
-        <DropZone
-          sample={sample}
-          isSending={isSending}
-          isFilled={saved !== null && saved.changes > 0}
-          onFile={send}
-          className="mt-4 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:mt-0"
-        />
-        <a
-          href="/api/files/example"
-          download
-          className="mt-2 inline-flex min-h-11 items-center gap-2 justify-self-start font-bold underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]"
+      <h2 className="text-xl font-extrabold">Perbarui stok dari berkas</h2>
+      <p className="mt-1 text-sm">Stoknya baru berubah sesudah kamu merestuinya.</p>
+      {/* Di tempat yang lebar, tempat menaruh berkasnya di sebelah dua langkah pertamanya. */}
+      <ol className="mt-3 grid grid-cols-1 gap-x-10 gap-y-3 @3xl:grid-cols-2 @3xl:grid-rows-[auto_1fr]">
+        <Step
+          number={1}
+          title={
+            <a href="/api/files/example" download className="inline-flex min-h-11 items-center gap-2 underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px]">
+              Unduh daftar barangmu <Download size={19} strokeWidth={2} className="shrink-0" aria-hidden />
+            </a>
+          }
         >
-          <Download size={19} strokeWidth={2} className="shrink-0" aria-hidden /> Unduh contohnya
-        </a>
-      </div>
+          <p className="-mt-1 pl-10 text-sm">Isinya kode (sku) dan stok tiap barang di tokomu.</p>
+        </Step>
+        <Step number={2} title="Ganti angka stoknya">
+          <p className="-mt-1 pl-10 text-sm">Hitung semua barang di rak, kecuali yang sudah dibayar dan tinggal menunggu kurir. Kodenya jangan diubah.</p>
+        </Step>
+        <Step number={3} title="Unggah lagi di sini" className="@3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
+          <DropZone sample={sample} isSending={isSending} isFilled={saved !== null && saved.changes > 0} onFile={send} className="mt-1" />
+        </Step>
+      </ol>
       <Problem text={problem} />
       <div role="status">{saved && <UploadResult saved={saved} onContinue={() => writeCommand(command)} />}</div>
     </section>
   );
 }
+
+const Step = ({ number, title, className = "", children }: { number: number; title: ReactNode; className?: string; children: ReactNode }) => (
+  <li className={`min-w-0 ${className}`}>
+    <h3 className="flex min-h-11 items-center gap-3 font-bold">
+      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-meja text-sm font-extrabold">
+        {number}
+      </span>
+      {title}
+    </h3>
+    {children}
+  </li>
+);
 
 export function UploadResult({ saved: { name, changes, skipped }, onContinue }: { saved: UploadedStock; onContinue: () => void }) {
   const isUseless = changes === 0 && skipped.length > 0; // Tersimpan, tetapi tidak ada yang bisa dipakai.
