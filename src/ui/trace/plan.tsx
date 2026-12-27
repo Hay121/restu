@@ -1,32 +1,61 @@
-import { Check, Circle, CircleDot, SkipForward, X } from "lucide-react";
+import { Hourglass, Minus, X } from "lucide-react";
 import type { Trace } from "@/agent/trace/read";
 
 type Steps = Trace["plan"];
+type Status = Steps[number]["status"];
 
-const LOOK = {
-  done: { icon: Check, label: "selesai" },
-  in_progress: { icon: CircleDot, label: "sedang dikerjakan" },
-  pending: { icon: Circle, label: "menunggu" },
-  skipped: { icon: SkipForward, label: "dilewati" },
-  failed: { icon: X, label: "gagal" },
-};
+const WORD: Record<Status, string> = { done: "selesai", in_progress: "sedang dikerjakan", pending: "belum dikerjakan", skipped: "dilewati", failed: "gagal" };
 
-// Rencana agen sebagai daftar periksa. Warnanya mengikuti teks di sekitarnya, jadi bisa dipakai di panel gelap maupun terang.
-export function Plan({ steps, className = "" }: { steps: Steps; className?: string }) {
+type Props = { steps: Steps; className?: string; isWaiting?: boolean }; // isWaiting: langkah yang sedang dikerjakan berhenti menunggu pemilik.
+
+// Rencana agen sebagai daftar periksa. Warnanya mengikuti teks di sekitarnya, jadi bisa ditaruh di kertas apa pun atau
+// langsung di atas meja.
+export const Plan = ({ steps, className = "", isWaiting = false }: Props) => (
+  <ol aria-label="Rencana" className={`grid grid-cols-1 gap-1 ${className}`}>
+    {steps.map(({ title, status }, index) => (
+      <li key={index} className={`flex items-start gap-2.5 ${status === "in_progress" ? "font-bold text-tinta" : ""}`}>
+        <Box status={status} isWaiting={isWaiting} delayMs={(index % 3) * 90} />
+        <span className="min-w-0 wrap-anywhere">
+          {title}
+          {(status === "skipped" || status === "failed") && <span aria-hidden> ({WORD[status]})</span>}
+        </span>
+      </li>
+    ))}
+  </ol>
+);
+
+// Kotak centang di formulir cetak. Centangnya selalu digambar dan hanya disembunyikan, supaya tergores saat statusnya
+// berganti dan tidak bergerak saat halamannya baru dibuka. Dua langkah yang selesai bersamaan dicentang bergantian.
+function Box({ status, isWaiting, delayMs }: { status: Status; isWaiting: boolean; delayMs: number }) {
+  const isHeld = status === "in_progress" && isWaiting;
   return (
-    <ol aria-label="Rencana" className={`grid grid-cols-1 gap-1 ${className}`}>
-      {steps.map(({ title, status }, index) => {
-        const { icon: Icon, label } = LOOK[status];
-        return (
-          <li key={index} className={`flex items-start gap-2 ${status === "pending" ? "opacity-70" : ""}`}>
-            <Icon size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" role="img" aria-label={label} />
-            <span className="min-w-0">{title}</span>
-          </li>
-        );
-      })}
-    </ol>
+    <span
+      role="img"
+      aria-label={isHeld ? "menunggu restumu" : WORD[status]}
+      className={`relative mt-[0.1em] grid size-[1.125rem] shrink-0 place-items-center rounded-[3px] border-[1.5px] ${isHeld ? "border-tunggu-isi bg-tunggu-isi" : "border-current"}`}
+    >
+      {isHeld && <Hourglass size={13} strokeWidth={2.4} aria-hidden />}
+      {status === "in_progress" && !isHeld && <span className="size-2 rounded-[1px] bg-current motion-safe:animate-pulse" />}
+      {status === "skipped" && <Minus size={14} strokeWidth={2.4} aria-hidden />}
+      {status === "failed" && <X size={14} strokeWidth={2.4} aria-hidden />}
+      <svg viewBox="0 0 24 24" aria-hidden className="absolute -top-1.5 -left-px size-[1.625rem] overflow-visible fill-none stroke-tinta">
+        <path
+          d="M4.500 13.500c1.800 1.500 3 3.200 4 5C11 12.500 15 7.500 21.500 3.500"
+          pathLength="1"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray="1 2"
+          strokeDashoffset={status === "done" ? 0 : 1}
+          style={{ transitionDelay: `${delayMs}ms` }}
+          className={`motion-safe:transition-[stroke-dashoffset,opacity] motion-safe:duration-200 ${status === "done" ? "" : "opacity-0"}`}
+        />
+      </svg>
+    </span>
   );
 }
+
+const SEGMENT: Record<Status, string> = { done: "bg-tinta", in_progress: "bg-tinta/45 motion-safe:animate-pulse", pending: "bg-tinta/20", skipped: "bg-tinta/45", failed: "bg-tinta/20" };
 
 // Kemajuan rencana: satu ruas untuk tiap langkah, dengan hitungannya dalam kalimat. Hanya memakai span, supaya bisa ditaruh
 // di dalam <summary>.
@@ -34,16 +63,16 @@ export const PlanBar = ({ steps }: { steps: Steps }) => (
   <>
     <span aria-hidden className="flex h-2 gap-1">
       {steps.map(({ status }, index) => (
-        <span key={index} className={`flex-1 rounded-s ${status === "done" ? "bg-tinta" : "bg-garis-kuat/50"}`} />
+        <span key={index} className={`flex-1 rounded-full motion-safe:transition-colors motion-safe:duration-300 ${SEGMENT[status]}`} />
       ))}
     </span>
-    <span className="mt-1 block text-sm text-tinta-2">{countOf(steps)}</span>
+    <span className="mt-1 block text-sm">{countOf(steps)}</span>
   </>
 );
 
 // Misalnya "3 dari 5 langkah selesai, 1 dilewati".
 function countOf(steps: Steps): string {
-  const count = (asked: Steps[number]["status"]) => steps.filter(({ status }) => status === asked).length;
+  const count = (asked: Status) => steps.filter(({ status }) => status === asked).length;
   const skipped = count("skipped"), failed = count("failed");
   return [`${count("done")} dari ${steps.length} langkah selesai`, skipped > 0 && `${skipped} dilewati`, failed > 0 && `${failed} gagal`].filter(Boolean).join(", ");
 }

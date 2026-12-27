@@ -1,23 +1,22 @@
-import { Bot, Hourglass, ShieldX, Stamp, type LucideIcon } from "lucide-react";
+import { Hourglass, type LucideIcon } from "lucide-react";
 import type { ToolEvent } from "@/agent/trace/read";
+import { CONTROL, type Control } from "@/ui/control";
 
 type Decision = NonNullable<ToolEvent["decision"]>;
 type Approval = NonNullable<ToolEvent["approval"]>;
-export type Look = { label: string; icon: LucideIcon; badge: string; rail: string };
+export type Look = { control: Control; label: string; icon: LucideIcon };
 
-// Warna, ikon, dan kata untuk siapa yang memegang kendali (PRD §7.3).
-const waiting: Look = { label: "Perlu restu", icon: Hourglass, badge: "bg-tunggu-lembut text-tunggu", rail: "border-tunggu-isi" };
-const blessed: Look = { label: "Direstui", icon: Stamp, badge: "bg-restu-lembut text-restu", rail: "border-restu" };
-const refused = (label: string): Look => ({ label, icon: ShieldX, badge: "bg-tolak-lembut text-tolak", rail: "border-tolak" });
-const undecided = (label: string): Look => ({ label, icon: Hourglass, badge: "bg-manual-lembut text-manual", rail: "border-manual" });
+// Ikon, kata, dan warna untuk siapa yang memegang kendali (PRD §7.3). Warnanya mengikuti kendalinya di src/ui/control.tsx.
+const look = (control: Control, label = CONTROL[control].label): Look => ({ control, label, icon: CONTROL[control].icon });
+const undecided = (label: string): Look => ({ ...look("manual", label), icon: Hourglass }); // Tidak ada orang yang memutuskannya.
 const LOOK: Record<Decision["kind"] | Approval["status"], Look> = {
-  ALLOW: { label: "Otomatis", icon: Bot, badge: "bg-agen-lembut text-agen", rail: "border-agen" },
-  REQUIRE_APPROVAL: waiting,
-  DENY: refused("Dilarang aturan"),
-  pending: waiting,
-  approved: blessed,
-  edited_approved: blessed,
-  rejected: refused("Ditolak"),
+  ALLOW: look("auto"),
+  REQUIRE_APPROVAL: look("ask"),
+  DENY: look("deny", "Dilarang aturan"),
+  pending: look("ask"),
+  approved: look("blessed"),
+  edited_approved: look("blessed"),
+  rejected: look("deny", "Ditolak"),
   expired: undecided("Kedaluwarsa"),
   cancelled: undecided("Dibatalkan"),
 };
@@ -36,8 +35,9 @@ export function lookOf({ decision, approval }: Call): Look | null {
   return { ...LOOK[approval.status], ...(questionLabel && { label: questionLabel }) };
 }
 
-export const ControlBadge = ({ label, icon: Icon, badge }: Look) => (
-  <span className={`inline-flex items-center gap-1 rounded-s px-2 py-0.5 text-xs font-semibold ${badge}`}>
-    <Icon size={16} strokeWidth={1.75} aria-hidden /> {label}
+// Hanya yang menunggu manusia yang diberi warna penuh, jadi itu yang terlihat lebih dulu.
+export const ControlBadge = ({ control, label, icon: Icon }: Look) => (
+  <span className={`inline-flex items-center gap-1.5 text-sm font-bold ${control === "ask" ? `rounded-s px-2 py-0.5 ${CONTROL.ask.fill}` : CONTROL[control].text}`}>
+    <Icon size={18} strokeWidth={2} className="shrink-0" aria-hidden /> {label}
   </span>
 );
