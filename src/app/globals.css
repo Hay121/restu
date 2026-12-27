@@ -25,6 +25,14 @@
   --color-manual: #5b6472;
   --color-manual-lembut: #eef0f3;
 
+  /* Avatar pelanggan (src/ui/avatar.tsx). Sengaja bukan warna kendali. */
+  --color-orang-1: #7a4a6b;
+  --color-orang-2: #2f6b73;
+  --color-orang-3: #7b5536;
+  --color-orang-4: #5f6b2f;
+  --color-orang-5: #a2506a;
+  --color-orang-6: #4b4f86;
+
   --color-jejak-latar: #0f1522;
   --color-jejak-teks: #d7deea;
   --color-jejak-redup: #8a94a6;
