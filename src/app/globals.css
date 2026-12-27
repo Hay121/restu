@@ -623,6 +623,11 @@
   html:has(#konsol) {
     scroll-padding-block: 5rem 11rem;
   }
+  /* Kerangka muat Panggung lebih pendek daripada halamannya. Tanpa ini peramban menahan yang sedang terlihat di dasar kerangka
+     itu, jadi halaman yang dimuat ulang terbuka di tengah. */
+  html:has([data-panggung]) {
+    overflow-anchor: none;
+  }
   html {
     @apply bg-meja;
   }

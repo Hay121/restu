@@ -30,7 +30,7 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const { store, view } = demo;
   const problem = await tourReason(session.tenantId);
   return (
-    <main>
+    <main data-panggung>
       <h1 className="sr-only">Panggung Demo {store.name}</h1>
       <Stage
         initial={view}

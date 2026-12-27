@@ -3,6 +3,7 @@
 import { useEffect, useState, type SubmitEvent } from "react";
 
 const GIVE_UP_MS = 15_000;
+const LABELS = ["Coba demo", "Menyiapkan…"];
 
 // Formulir biasa, jadi tetap berfungsi sebelum JavaScript selesai dimuat.
 // className: untuk tempat yang memerlukan ukuran atau warna lain.
@@ -31,7 +32,10 @@ export function StartDemoButton({ isSmall = false, className = "" }: { isSmall?:
   return (
     <form action="/api/demo/start" method="post" onSubmit={handleSubmit} className="flex">
       <button aria-disabled={sending} className={`tombol aria-disabled:cursor-progress ${isSmall ? "tombol-kecil" : "min-h-14 px-8 text-lg"} ${className}`}>
-        {sending ? "Menyiapkan toko…" : "Coba demo"}
+        {/* Tulisan satunya ikut ditakar walau tidak terlihat, jadi tombolnya tidak melebar saat ditekan. */}
+        <span data-other={sending ? LABELS[0] : LABELS[1]} className="flex flex-col items-center after:invisible after:h-0 after:overflow-hidden after:content-[attr(data-other)]">
+          {sending ? LABELS[1] : LABELS[0]}
+        </span>
       </button>
     </form>
   );
