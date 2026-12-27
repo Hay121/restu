@@ -13,8 +13,8 @@ export type ActiveRun = Awaited<ReturnType<typeof listActiveRuns>>[number];
 export type RunRow = Awaited<ReturnType<typeof listRuns>>[number];
 export type OpenedTrace = NonNullable<Awaited<ReturnType<typeof openTrace>>>;
 
-// Run yang sedang dikerjakan agen, dengan langkahnya yang sedang atau terakhir dikerjakan. Yang menunggu restu sudah tampil sebagai kartu, dan peristiwa
-// yang antre belum dikerjakan siapa pun.
+// Run yang sedang dikerjakan agen, dengan langkahnya yang sedang atau terakhir dikerjakan. Yang menunggu restu sudah tampil
+// sebagai kartu, dan peristiwa yang antre belum dikerjakan siapa pun.
 export async function listActiveRuns(tx: Tx) {
   const runs = await tx.select().from(agentRuns).where(eq(agentRuns.status, "running")).orderBy(asc(agentRuns.startedAt));
   return Promise.all(

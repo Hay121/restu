@@ -21,7 +21,7 @@ export const handoverToHuman = defineTool({
   scopes: ["customer"],
   source: "pesan",
   card: () => ({
-    title: "Serahkan percakapan ini ke kamu",
+    title: "Serahkan percakapannya kepadamu",
     button: "Ambil alih percakapan ini",
     risk: "sedang",
     undo: "Bisa kamu kembalikan ke Restu kapan saja.",

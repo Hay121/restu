@@ -14,7 +14,6 @@ type Layout = { isStacked?: boolean };
 const BELOW_ON_PHONE = "max-sm:order-2"; // Rincian yang di ponsel turun ke bawah tombolnya, lihat LooseCard.
 
 const HEADLINE = /^(Total|Tagihan)\b/;
-const PEOPLE = ["Pelanggan", "Penerima"];
 const LONGEST_BESIDE = 26; // Huruf yang masih muat di seberang labelnya. Yang lebih panjang ditulis di bawahnya.
 const LABEL_WIDTH = 7.5; // Label terpanjang di samping angka besarnya beserta jaraknya, dalam rem.
 
@@ -120,23 +119,20 @@ export function Impact({ lines, children }: { lines: Line[]; children?: ReactNod
 }
 
 function ImpactLine({ label, before, after }: Line) {
-  if (PEOPLE.includes(label)) return <LedgerLine label={<span className="text-tinta-2">{label}</span>} detail={<People names={after.split(", ")} />} />;
+  if (label === "Pelanggan") return <LedgerLine label={<span className="text-tinta-2">{label}</span>} detail={<Person name={after} />} />;
   const isLong = (before ?? "").length + after.length > LONGEST_BESIDE;
   const value = (
     <>
-      {before && (isLong ? <span className="text-tinta-2">{before} menjadi </span> : <Struck>{before}</Struck>)} {after}
+      {before && (isLong ? <span className="text-tinta-2">{keepUnits(before)} menjadi </span> : <Struck>{before}</Struck>)}{" "}
+      <span className={before && !isLong ? "ml-1" : ""}>{keepUnits(after)}</span>
     </>
   );
   if (!isLong) return <LedgerLine label={label}>{value}</LedgerLine>;
   return <LedgerLine label={<span className="text-tinta-2">{label}</span>} detail={<span className="font-semibold text-tinta">{value}</span>} />;
 }
 
-const People = ({ names }: { names: string[] }) => (
-  <span className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1 pb-0.5 font-semibold text-tinta">
-    {names.map((name) => (
-      <span key={name} className="inline-flex items-center gap-2">
-        <Avatar name={name} size="s" /> {name}
-      </span>
-    ))}
+const Person = ({ name }: { name: string }) => (
+  <span className="inline-flex items-center gap-2 pt-1 pb-0.5 font-semibold text-tinta">
+    <Avatar name={name} size="s" /> {name}
   </span>
 );

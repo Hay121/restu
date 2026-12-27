@@ -21,7 +21,7 @@ export function WaitingChat({ chat, card, isFirst, isPaused, now }: Props) {
       <span className="relative *:first:size-13">
         <Avatar name={customerName} size="l" />
         {Icon && (
-          <span aria-hidden className={`absolute -right-1.5 -bottom-1.5 grid size-6.5 place-items-center rounded-full ring-2 ring-meja ${fill}`}>
+          <span aria-hidden className={`absolute -right-1.5 -bottom-2.5 grid size-6.5 place-items-center rounded-full ring-2 ring-meja ${fill}`}>
             <Icon size={15} strokeWidth={2.4} />
           </span>
         )}

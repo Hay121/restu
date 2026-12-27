@@ -22,7 +22,7 @@ export function RecordingNote({ models, recordedAt }: Pick<Recording<unknown>, "
           <Suspense>
             <Reason />
           </Suspense>
-          <strong>Ini tayangan ulang {isScripted ? "tanpa AI" : "eksekusi nyata"}.</strong>
+          <strong>{`Ini tayangan ulang ${isScripted ? "tanpa AI" : "eksekusi nyata"}.`}</strong>
         </span>
         <ChevronDown size={18} strokeWidth={2.2} aria-hidden className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
       </summary>
