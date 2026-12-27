@@ -2,8 +2,8 @@ import { ChevronDown } from "lucide-react";
 import type { Mission } from "@/agent/console/missions";
 import { formatMoment } from "@/lib/time";
 import { FileLinks } from "@/ui/file-links";
+import { Prose } from "@/ui/prose";
 import { Plan, PlanBar } from "@/ui/trace/plan";
-import { Unbroken } from "@/ui/unbroken";
 import { TextLink } from "./link";
 import { endingOf } from "./run-list";
 
@@ -43,11 +43,7 @@ function PastMission({ mission, now }: { mission: Mission; now: Date }) {
       <div className={`grid grid-cols-1 gap-x-10 gap-y-4 px-5 pb-4 @max-3xs:px-3 ${hasPlan ? "@2xl:grid-cols-[18rem_minmax(0,1fr)]" : ""}`}>
         {hasPlan && <Plan steps={plan} className="content-start text-sm" />}
         <div className="min-w-0">
-          {report && (
-            <p className="max-w-xl whitespace-pre-line wrap-anywhere">
-              <Unbroken text={report} />
-            </p>
-          )}
+          {report && <Prose text={report} className="max-w-xl" />}
           <FileLinks files={files} />
           <TextLink href={`/jejak/${id}`}>Lihat langkahnya di Jejak</TextLink>
         </div>

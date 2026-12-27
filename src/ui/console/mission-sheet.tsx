@@ -3,6 +3,7 @@ import type { ConsoleCard, Decision } from "@/agent/console/decisions";
 import type { Mission } from "@/agent/console/missions";
 import { formatMoment } from "@/lib/time";
 import { FileLinks } from "@/ui/file-links";
+import { Prose } from "@/ui/prose";
 import { countFailed, Plan, PlanBar } from "@/ui/trace/plan";
 import { tellProgress } from "@/ui/trace/run";
 import { Unbroken } from "@/ui/unbroken";
@@ -78,9 +79,7 @@ function Progress({ status, report, lastStep }: Mission) {
       report && (
         <Note>
           <h3 className="text-lg font-extrabold">Laporan</h3>
-          <p className="mt-1.5 text-lg whitespace-pre-line wrap-anywhere">
-            <Unbroken text={report} />
-          </p>
+          <Prose text={report} className="mt-1.5 text-lg" />
         </Note>
       )
     );

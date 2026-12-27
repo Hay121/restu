@@ -1,6 +1,6 @@
 import type { Trace } from "@/agent/trace/read";
+import { Prose } from "@/ui/prose";
 import { TypingDots } from "@/ui/typing-dots";
-import { Unbroken } from "@/ui/unbroken";
 import { lookOf } from "./look";
 import { StepLine } from "./step";
 import { lineKey } from "./use-printing";
@@ -43,10 +43,8 @@ export function RunSteps({ id, events, status, finishedAt, summary, isTechnical,
       </ol>
       {summary && (
         <div className="mt-4 border-t-4 border-double border-tinta pt-2.5">
-          <h4 className="text-sm text-arsip-teks">Hasil</h4>
-          <p className="leading-snug font-bold wrap-anywhere">
-            <Unbroken text={summary} />
-          </p>
+          <h4 className="font-bold">Hasil</h4>
+          <Prose text={summary} className="mt-0.5 leading-snug" />
         </div>
       )}
     </>

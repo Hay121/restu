@@ -8,6 +8,7 @@ import { Barrier } from "@/ui/barrier";
 import { CONTROL, type Control } from "@/ui/control";
 import { FileLinks } from "@/ui/file-links";
 import { Problem } from "@/ui/problem";
+import { Prose } from "@/ui/prose";
 import { forOwner } from "@/ui/trace/for-owner";
 import { countFailed } from "@/ui/trace/plan";
 import { tellProgress } from "@/ui/trace/run";
@@ -43,7 +44,7 @@ export function News({ customerName, onRetry, ...subject }: Props) {
           <Unbroken text={held} />
         </Barrier>
       )}
-      <p className={`wrap-anywhere empty:hidden ${held ? "mt-3" : "mt-1"}`}>{text && <Unbroken text={text} />}</p>
+      {text && <Prose text={text} className={held ? "mt-3" : "mt-1"} />}
       {subject.run?.finishedAt && <FileLinks files={subject.run.files} />}
       {subject.activity === "stuck" && (
         <>
