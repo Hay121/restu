@@ -77,7 +77,16 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
     });
   }
 
-  const offer = useGuide(guide, stage.guideDone, prepare, (step) => phaseOf(stage, step, customerName, isLoading));
+  // Selama belum dijawab server, pesannya belum masuk, jadi teksnya masih dianggap ada di kotaknya. Langkah tanpa teks tidak
+  // punya yang harus diisi.
+  function isFilled({ customer, text }: GuideStep) {
+    if (!text) return true;
+    if (!customer) return command.trim() !== "";
+    const id = customers.find(({ name }) => name === customer)?.id ?? "";
+    return outgoing?.customerId === id || (drafts[id] ?? EMPTY).text.trim() !== "";
+  }
+
+  const offer = useGuide(guide, stage.guideDone, prepare, (step) => phaseOf(stage, step, customerName, { isLoading, isFilled: isFilled(step) }));
   // Contoh pesan untuk pelanggan ini, selama ada langkahnya yang belum dicoba.
   const example = guide.find(({ number, customer, text }) => customer === customerName && text && !stage.guideDone.includes(number));
 
@@ -118,7 +127,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         outgoing={outgoing?.customerId === customerId ? outgoing.text : null}
         proof={hasProof ? "attached" : stage.canAttachProof ? "available" : "unavailable"}
         onProof={(isAttached) => setDraft(customerId, () => ({ hasProof: isAttached }))}
-        emptyHint={draft.text ? "Teksnya sudah siap di bawah. Tinggal tekan tombol kirim." : undefined}
+        emptyHint={offer.isPicked && draft.text === offer.step?.text ? "Teksnya sudah siap di bawah. Tinggal tekan tombol kirim." : undefined}
         example={example?.text && !draft.text ? { text: example.text, onUse: () => offer.pick(example) } : undefined}
         role={{ customers, customerId, cast: [...new Set(guide.flatMap(({ customer }) => customer ?? []))], onPick: open }}
       />
@@ -150,7 +159,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         <div className={`${WIDTH} flex min-h-0 flex-1 flex-col lg:pb-5`}>
           <div className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-2 pt-2 pb-2 max-lg:-mx-1.5 lg:flex-nowrap lg:gap-3 lg:pt-3 lg:pb-1.5">
             <div className="max-lg:-mr-2 max-lg:[&_span]:sr-only">{header}</div>
-            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} obstacle={obstacleOf(stage, offer.step, customerName)} ownerName={ownerName} />
+            <Guide steps={guide} done={stage.guideDone} offer={offer} isPresenting={isPresenting} isShared={isShared} obstacle={obstacleOf(stage, offer.step, customerName, isLoading)} ownerName={ownerName} />
             <AgentSwitch agent={agent} act={act} className="max-lg:flex-1 lg:shrink-0" />
             <Link href="/beranda" className="tombol tombol-polos tombol-kecil shrink-0 max-xl:hidden">
               Buka Beranda
@@ -163,7 +172,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
             tab={tab}
             onTab={openTab}
             countsFrom={`${customerId}-${isLoading}`}
-            caption={isPresenting ? captionOf(stage, offer.isPicked && offer.phase === "idle" ? offer.step : undefined) : null}
+            caption={isPresenting ? captionOf(stage, offer.phase === "ready" ? offer.step : undefined) : null}
             onAnswer={(id) => {
               if (id) open(id);
               openTab("desk");

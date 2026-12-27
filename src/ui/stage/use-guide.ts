@@ -1,9 +1,11 @@
 import { useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep } from "@/domain/demo/scenarios";
+import { calledAs } from "./speech";
 
 export type GuideOffer = ReturnType<typeof useGuide>;
-export type Phase = "idle" | "arriving" | "working" | "waiting";
+// ready: teksnya sudah terisi, tinggal dikirim. idle: kotaknya kosong dan tidak ada yang berjalan.
+export type Phase = "ready" | "idle" | "arriving" | "working" | "waiting";
 
 // Langkah Panduan yang sedang ditawarkan: yang dipilih pengunjung, atau yang berikutnya. Dipegang Stage, karena bisa dipilih
 // dari karcisnya, dari daftarnya, dan dari contoh pesan di ponsel.
@@ -17,11 +19,12 @@ export function useGuide(steps: GuideStep[], done: number[], onPick: (step: Guid
 
   const tried = steps.find(({ number }) => number === chosen?.number);
   const phase = tried ? phaseOfStep(tried) : "idle";
-  const isRepeatDone = chosen?.isRepeat === true && chosen.wasBusy && phase === "idle";
+  const isResting = phase === "idle" || phase === "ready";
+  const isRepeatDone = chosen?.isRepeat === true && chosen.wasBusy && isResting;
   if (isRepeatDone) {
     setSeen({ done, latest: chosen.number, isRepeat: true });
     setChosen(null);
-  } else if (chosen?.isRepeat && !chosen.wasBusy && phase !== null && phase !== "idle") setChosen({ ...chosen, wasBusy: true });
+  } else if (chosen?.isRepeat && !chosen.wasBusy && phase !== null && !isResting) setChosen({ ...chosen, wasBusy: true });
 
   const isDone = chosen !== null && (chosen.isRepeat ? isRepeatDone : done.includes(chosen.number));
   const picked = isDone ? undefined : tried;
@@ -29,9 +32,9 @@ export function useGuide(steps: GuideStep[], done: number[], onPick: (step: Guid
   const following = seen.isRepeat ? steps[steps.findIndex(({ number }) => number === seen.latest) + 1] : undefined;
   return {
     step: picked ?? steps.find(({ number }) => !done.includes(number)) ?? following,
-    isPicked: picked !== undefined, // Teksnya sudah terisi, tinggal dikirim.
+    isPicked: picked !== undefined,
     justDone: picked ? null : (newlyDone ?? seen.latest), // Langkah yang baru saja diselesaikan pengunjung.
-    phase: phase ?? "idle",
+    phase: picked ? phase : ("idle" as const),
     pick: (step: GuideStep) => {
       setChosen({ number: step.number, isRepeat: done.includes(step.number), wasBusy: false });
       setSeen({ done, latest: null, isRepeat: false });
@@ -44,23 +47,33 @@ export function useGuide(steps: GuideStep[], done: number[], onPick: (step: Guid
 export const isArriving = ({ runs, activity, chat }: Pick<StageView, "runs" | "activity"> & { chat: Pick<StageView["chat"][number], "sender">[] }) =>
   activity === "working" && chat.at(-1)?.sender === "customer" && !runs.some(({ status }) => status === "running");
 
-// Yang sedang terjadi pada sebuah langkah: pesannya baru masuk, Restu bekerja, menunggu pemilik, atau belum apa-apa. null
-// bila tidak diketahui, karena activity milik percakapan yang sedang dibuka. Perintah pemilik dibaca dari misinya.
-export function phaseOf(stage: Pick<StageView, "activity" | "runs" | "chat">, step: GuideStep | undefined, customerName: string, isLoading: boolean): Phase | null {
+// Yang sedang terjadi pada sebuah langkah. null bila tidak diketahui, karena activity milik percakapan yang sedang dibuka.
+// Perintah pemilik dibaca dari misinya. isFilled: kotak tulisnya masih berisi. Tidak harus teks aslinya, karena pengunjung
+// boleh mengubahnya dulu.
+export function phaseOf(stage: Pick<StageView, "activity" | "runs" | "chat">, step: GuideStep, customerName: string, { isLoading, isFilled }: { isLoading: boolean; isFilled: boolean }): Phase | null {
   const { activity, runs } = stage;
-  if (step?.customer) {
-    if (isLoading || step.customer !== customerName || activity === "stuck") return null;
+  const resting = isFilled ? "ready" : "idle";
+  if (step.customer) {
+    if (step.customer !== customerName) return null;
+    if (isLoading) return isFilled ? "ready" : null;
+    if (activity === "stuck") return null;
     if (isArriving(stage)) return "arriving";
-    return activity === "stopping" ? "working" : activity;
+    if (activity === "stopping") return "working";
+    return activity === "idle" ? resting : activity;
   }
-  const mission = step && runs.find(({ trigger, finishedAt }) => trigger === "owner_mission" && finishedAt === null);
-  if (!mission) return "idle";
+  const mission = runs.find(({ trigger, finishedAt }) => trigger === "owner_mission" && finishedAt === null);
+  if (!mission) return resting;
   return mission.status === "running" ? "working" : "waiting";
 }
 
-// Yang membuat Restu tidak akan menanggapi langkahnya, walau teksnya dikirim.
-export function obstacleOf({ agent, activity, conversation }: Pick<StageView, "agent" | "activity" | "conversation">, step: GuideStep | undefined, customerName: string): string | null {
+// Yang membuat langkahnya tidak akan selesai, walau teksnya dikirim.
+export function obstacleOf({ agent, activity, conversation, canAttachProof }: Pick<StageView, "agent" | "activity" | "conversation" | "canAttachProof">, step: GuideStep | undefined, customerName: string, isLoading: boolean): string | null {
   if (agent.isPaused) return activity === "stopping" ? null : "Restu masih dijeda. Tekan “Nyalakan lagi” dulu.";
-  if (step?.customer === customerName && conversation?.isTakenOver) return "Percakapannya masih kamu pegang. Tekan “Kembalikan ke Restu” di Meja pemilik dulu.";
+  if (!step?.customer || isLoading) return null;
+  const name = calledAs(step.customer);
+  if (step.customer !== customerName) return `Lanjutkan di percakapan ${name}.`;
+  if (conversation?.isTakenOver) return "Percakapannya masih kamu pegang. Tekan “Kembalikan ke Restu” di Meja pemilik dulu.";
+  if (activity === "stuck") return "Restu berhenti di tengah jalan. Sebabnya ada di Meja pemilik.";
+  if (step.hasProof && !canAttachProof) return `${name} sudah tidak punya tagihan. Langkah ini bisa dicoba lagi sesudah tokonya dikembalikan ke awal.`;
   return null;
 }

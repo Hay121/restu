@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import type { GuideStep } from "@/domain/demo/scenarios";
 import { GuideList } from "./guide-list";
+import { calledAs } from "./speech";
 import type { GuideOffer, Phase } from "./use-guide";
 
 type Props = {
@@ -25,6 +26,7 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
   const dialog = useRef<HTMLDialogElement>(null);
   const count = steps.filter(({ number }) => done.includes(number)).length;
   const progress = `${count} dari ${steps.length} langkah selesai`;
+  const isRunning = phase === "arriving" || phase === "working" || phase === "waiting";
 
   return (
     <section aria-label="Panduan tiga menit" className="@container flex min-h-16 min-w-0 flex-wrap items-stretch bg-kertas shadow-kertas max-lg:order-last max-lg:basis-full lg:min-h-[4.125rem] lg:flex-1">
@@ -61,7 +63,7 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
                 <strong className={`font-extrabold ${isPicked && !isPresenting ? "max-sm:hidden" : ""}`}>
                   {step.number}. {step.title}.
                 </strong>{" "}
-                <span className={isPresenting ? "max-lg:sr-only" : isPicked ? "" : "max-sm:hidden"}>{(isPicked && phase === "idle" && obstacle) || sentenceOf(step, isPicked, phase)}</span>
+                <span className={isPresenting ? "max-lg:sr-only" : isPicked ? "" : "max-sm:hidden"}>{isPicked && !isRunning && obstacle ? obstacle : sentenceOf(step, phase)}</span>
               </>
             ) : isShared ? (
               <>
@@ -91,9 +93,9 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
             ))}
           </span>
         </div>
-        {step && !isPicked && (
+        {step && (!isPicked || phase === "idle") && (
           <button type="button" onClick={() => pick(step)} className="tombol tombol-kecil shrink-0">
-            Coba <span className="sr-only">langkah {step.number}</span>
+            {isPicked ? "Coba lagi" : "Coba"} <span className="sr-only">langkah {step.number}</span>
           </button>
         )}
       </div>
@@ -107,11 +109,13 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
   );
 }
 
-// Mula-mula yang harus dilakukan, yaitu kalimat pertama petunjuknya. Lalu yang sedang dikerjakan Restu. Sisa petunjuknya baru
-// berguna begitu Restu berhenti dan menunggu.
-function sentenceOf({ hint, busy, soon }: GuideStep, isPicked: boolean, phase: Phase): string {
-  if (isPicked && phase === "arriving") return soon ?? "Pesannya sudah masuk. Restu mulai beberapa detik lagi.";
-  if (isPicked && phase === "working") return busy;
+// Mula-mula kalimat pertama petunjuknya. Begitu teksnya terisi, tinggal tombol yang harus ditekan. Lalu yang sedang dikerjakan
+// Restu. Sisa petunjuknya baru berguna begitu Restu berhenti dan menunggu.
+function sentenceOf({ hint, busy, soon, customer, text }: GuideStep, phase: Phase | null): string {
+  if (phase === "arriving") return soon ?? "Pesannya sudah masuk. Restu mulai beberapa detik lagi.";
+  if (phase === "working") return busy;
   const [first = hint, ...rest] = hint.split(/(?<=\.) /);
-  return phase === "waiting" && rest.length > 0 ? rest.join(" ") : first;
+  if (phase === "waiting" && rest.length > 0) return rest.join(" ");
+  if (phase !== "ready" || !text || first.startsWith("Kirim")) return first;
+  return customer ? `Kirim teksnya sebagai ${calledAs(customer)}.` : "Tekan “Kirim perintah”.";
 }
