@@ -48,7 +48,7 @@ export async function readContacts(tx: Tx, codes: string[]) {
 // Mengapa toko tidak boleh menghubunginya lebih dulu, atau null bila boleh.
 export function contactProblem({ isBlocked, isTakenOver }: Pick<Contact, "isBlocked" | "isTakenOver">): string | null {
   if (isBlocked) return "pelanggannya diblokir";
-  return isTakenOver ? "percakapannya sedang ditangani pemilik" : null;
+  return isTakenOver ? "percakapannya sedang diambil alih" : null;
 }
 
 type OrderMessage = { tenantId: string; runId: string; approvalId: string | null; contact: Contact; text: string };
@@ -63,7 +63,7 @@ export async function messageAboutOrder(tx: Tx, { tenantId, runId, approvalId, c
     action: ORDER_MESSAGED,
     entityType: "order",
     entityId: order.id,
-    summary: `Pesan soal ${order.code} dikirim ke ${customerName}`,
+    summary: `Pesan soal pesanan ${order.code} dikirim ke ${customerName}`,
     data: { approval_id: approvalId },
   });
 }

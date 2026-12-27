@@ -111,7 +111,7 @@ describe("saat agen meminta restu", () => {
       return facts;
     });
     const { run } = await askToBill();
-    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "toko dijeda pemilik" });
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "dijeda" });
     expect(await readApprovals()).toEqual([]);
   });
 
@@ -136,8 +136,8 @@ describe("saat agen meminta restu", () => {
 
 describe("lewat mana pemilik memutuskan", () => {
   it.each([
-    ["web", undefined, "Disetujui pemilik: Tagih Rp107.000 untuk pesanan KTH-1016"],
-    ["telegram", "telegram" as const, "Disetujui pemilik lewat Telegram: Tagih Rp107.000 untuk pesanan KTH-1016"],
+    ["web", undefined, "Disetujui: Tagih Rp107.000 untuk pesanan KTH-1016"],
+    ["telegram", "telegram" as const, "Disetujui lewat Telegram: Tagih Rp107.000 untuk pesanan KTH-1016"],
   ])("%s, tercatat di kartunya dan di audit", async (recorded, via, summary) => {
     const { run } = await askToBill();
     const [asked] = await readApprovals();
@@ -167,7 +167,7 @@ describe("kartu yang lewat waktunya", () => {
 
     await expire(run);
     expect((await readApprovals())[0]?.status).toBe("expired");
-    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "waktu restu habis", finishedAt: expect.any(Date) });
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "waktunya habis sebelum diputuskan", finishedAt: expect.any(Date) });
     expect((await readChat()).at(-1)).toMatchObject({ sender: "system", body: expect.stringContaining("belum ada yang berubah") });
     const audit = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "approval.expired")));
     expect(audit).toMatchObject([{ actorType: "system" }]); // Bukan keputusan pemilik.

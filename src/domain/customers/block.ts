@@ -18,6 +18,6 @@ export async function setBlocked(tx: Tx, { tenantId, customerId }: { tenantId: s
     action: isBlocked ? "customer.blocked" : "customer.unblocked",
     entityType: "customer",
     entityId: customerId,
-    summary: `Pemilik ${isBlocked ? "memblokir" : "membuka blokir"} ${changed.name}`,
+    summary: `${isBlocked ? "Pelanggan diblokir" : "Blokir pelanggan dibuka"}: ${changed.name}`,
   });
 }

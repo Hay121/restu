@@ -43,10 +43,10 @@ async function readConversation(tx: Tx, conversationId: string) {
   return conversation;
 }
 
-export const PAUSED = "toko dijeda pemilik";
+export const PAUSED = "dijeda";
 export const BLOWN = "sekring putus";
-export const TAKEN_OVER = "percakapan diambil alih pemilik";
-export const BLOCKED = "pelanggannya diblokir pemilik";
+export const TAKEN_OVER = "percakapannya diambil alih";
+export const BLOCKED = "pelanggannya diblokir";
 export const CUSTOMER_BACK = "pelanggannya menulis lebih dulu";
 
 // Kenapa run ini tidak boleh dilanjutkan, atau null bila boleh. Balasan pemilik di tengah run juga menghentikannya, walau

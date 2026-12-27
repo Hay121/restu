@@ -7,7 +7,7 @@ import { agentRuns, auditLog, messages, orders, tenants } from "@/db/schema";
 import { call, freshStore, openingOf, script, send, work } from "./agent-helpers";
 
 const { inStore, storeId, say, startRun, tryToStart, readRun, readChat, readApprovals, setMandate, decide } = freshStore();
-const PAUSED = "toko dijeda pemilik";
+const PAUSED = "dijeda";
 
 const pause = () => pauseAgent(storeId());
 const resume = () => resumeAgent(storeId());

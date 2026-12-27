@@ -140,7 +140,7 @@ describe("memutuskan lewat tombol", () => {
     expect((await inStore((tx) => tx.select().from(orders).where(eq(orders.code, "KTH-1016"))))[0]).toMatchObject({ discountPct: 20, totalIdr: 340_000 });
     expect(answers()).toEqual([{ text: "Direstui. Restu melanjutkan.", isAlert: false }]);
     expect(telegram.messages).toMatchObject([{ text: expect.stringContaining("Direstui lewat Telegram"), buttons: [] }]);
-    expect((await readAudit()).at(-1)).toEqual({ actorType: "owner", summary: "Disetujui pemilik lewat Telegram: Beri diskon 20% untuk pesanan KTH-1016" });
+    expect((await readAudit()).at(-1)).toEqual({ actorType: "owner", summary: "Disetujui lewat Telegram: Beri diskon 20% untuk pesanan KTH-1016" });
   });
 
   it("Tolak: aksinya tidak dikerjakan", async () => {

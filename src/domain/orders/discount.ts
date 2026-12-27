@@ -88,7 +88,7 @@ export async function setDiscount(tx: Tx, { tenantId, orderId, percent, approval
     action: "order.discounted",
     entityType: "order",
     entityId: orderId,
-    summary: `Diskon ${percent}% (${formatRupiah(price.discountIdr)}) untuk ${draft.code}`,
+    summary: `Diskon ${percent}% (${formatRupiah(price.discountIdr)}) diberikan untuk ${draft.code}`,
     data: { discount_idr: price.discountIdr, approval_id: approvalId },
   });
   return { ...draft, ...price };

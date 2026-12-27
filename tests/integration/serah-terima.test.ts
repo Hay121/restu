@@ -24,7 +24,7 @@ const statuses = () =>
       .orderBy(asc(customers.displayName)),
   );
 
-const TAKEN_OVER = "percakapan diambil alih pemilik";
+const TAKEN_OVER = "percakapannya diambil alih";
 const inHand = (conversationId: string) => ({ tenantId: storeId(), conversationId });
 const conversationOf = async (run: Parameters<typeof readRun>[0]) => inHand((await readRun(run)).conversationId ?? "");
 const waitingIn = async (name = "Sari Wulandari") => (await inStore((tx) => listConversations(tx))).find(({ customerName }) => customerName === name);
@@ -105,7 +105,7 @@ describe("agen menyerahkan percakapan", () => {
       return { calls: [send("Ada, Kak.")] };
     };
     await work(run, script({ calls: [call("search_products", { query: "halimun" })] }, pause));
-    expect(await readRun(run)).toMatchObject({ status: "cancelled", resultSummary: null, error: "toko dijeda pemilik" });
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", resultSummary: null, error: "dijeda" });
     expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer"]);
   });
 

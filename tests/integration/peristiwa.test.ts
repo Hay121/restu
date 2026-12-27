@@ -274,7 +274,7 @@ describe("yang dihentikan atau gagal", () => {
       await pauseAgent(storeId());
       return { calls: [send("Sudah kami terima, Kak.")] };
     }));
-    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "toko dijeda pemilik" });
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "dijeda" });
     expect((await events()).map(({ status }) => status)).toEqual(["cancelled", "queued"]);
     expect(await activity()).toMatchObject({ activity: "idle" });
     expect(await tryToStart(conversationId)).toBeNull();
@@ -347,7 +347,7 @@ describe("yang dihentikan atau gagal", () => {
     expect(await lastText()).toMatchObject(expected);
     await withdrawApprovals(storeId(), addHours(new Date(), 2));
     expect((await readChat()).filter(({ sender }) => sender === "system")).toMatchObject([expected]);
-    expect(await events()).toMatchObject([{ status: "cancelled", error: "waktu restu habis" }]);
+    expect(await events()).toMatchObject([{ status: "cancelled", error: "waktunya habis sebelum diputuskan" }]);
   });
 
   it("kabar tetapnya menyebut pesanan yang sudah dibatalkan", async () => {

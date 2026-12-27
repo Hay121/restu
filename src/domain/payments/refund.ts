@@ -194,7 +194,7 @@ export async function recordRefund(tx: Tx, record: RefundRecord): Promise<{ isCo
     action: "order.refunded",
     entityType: "order",
     entityId: orderId,
-    summary: `Refund ${formatRupiah(amountIdr)} untuk ${order.code}`,
+    summary: `Refund ${formatRupiah(amountIdr)} dibuat untuk ${order.code}`,
     data: { refund_idr: amountIdr, approval_id: approvalId },
   });
   return { isCourierUnplanned };

@@ -24,15 +24,16 @@ describe("tabel audit", () => {
   });
 
   it.each<[string, Partial<AuditEntry>, string, string]>([
-    ["agen sendiri", {}, "No. 12 25 Des 14.01 Restu, otomatis Tagihan dibuat KTH-1016 Tagihan KTH-1016 sebesar Rp204.000 dibuat", "/pesanan/KTH-1016"],
-    ["agen atas restu", { isApproved: true, label: "Diskon diberikan" }, "Restu, direstui Diskon diberikan KTH-1016", "/pesanan/KTH-1016"],
-    ["agen meminta restu", { ...plain, action: "approval.requested", label: "Restu diminta", entityType: "approval", summary: "Minta restu: Beri diskon" }, "Restu, perlu restu Restu diminta Kotak Restu Minta restu: Beri diskon", "/restu"],
-    ["pelanggan menulis", { ...chat, actor: "customer", action: "message.received", label: "Pesan masuk", summary: "Pesan pelanggan masuk" }, "Pelanggan Pesan masuk Dimas Aryo Pesan pelanggan masuk", "/percakapan/c1"],
-    ["keputusan pemilik", { ...plain, actor: "owner", action: "approval.rejected", label: "Ditolak", entityType: "approval", summary: "Ditolak pemilik: Beri diskon" }, "Kamu Ditolak Kotak Restu Ditolak pemilik: Beri diskon", "/restu?tab=diputuskan"],
-    ["pekerjaan selesai", { ...plain, actor: "system", action: "run.completed", label: "Pekerjaan selesai", entityType: "run", entityId: "r1", summary: "Restu selesai bekerja" }, "Sistem Pekerjaan selesai Jejak Restu selesai bekerja", "/jejak/r1"],
+    ["agen sendiri", {}, "No. 12 25 Des 14.01 Restu, otomatis Tagihan KTH-1016 sebesar Rp204.000 dibuat KTH-1016", "/pesanan/KTH-1016"],
+    ["agen atas restu", { isApproved: true, label: "Diskon diberikan", summary: "Diskon 10% (Rp42.500) diberikan untuk KTH-1016" }, "Restu, direstui Diskon 10% (Rp42.500) diberikan untuk KTH-1016 KTH-1016", "/pesanan/KTH-1016"],
+    ["agen meminta izin", { ...plain, action: "approval.requested", label: "Minta izin", entityType: "approval", summary: "Minta izin: Beri diskon" }, "Restu, perlu restu Minta izin: Beri diskon Kotak Restu", "/restu"],
+    ["pelanggan menulis", { ...chat, actor: "customer", action: "message.received", label: "Pesan masuk", summary: "Pesan pelanggan masuk" }, "Pelanggan Pesan pelanggan masuk Dimas Aryo", "/percakapan/c1"],
+    ["keputusan pemilik", { ...plain, actor: "owner", action: "approval.rejected", label: "Ditolak", entityType: "approval", summary: "Ditolak: Beri diskon" }, "Kamu Ditolak: Beri diskon Kotak Restu", "/restu?tab=diputuskan"],
+    ["pekerjaan selesai", { ...plain, actor: "system", action: "run.completed", label: "Pekerjaan selesai", entityType: "run", entityId: "r1", summary: "Pekerjaan Restu selesai" }, "Sistem Pekerjaan Restu selesai Jejak", "/jejak/r1"],
+    ["pekerjaan gagal", { ...plain, actor: "system", action: "run.failed", label: "Pekerjaan gagal", entityType: "run", entityId: "r1", summary: "Restu berhenti: jatah AI habis" }, "Sistem Pekerjaan gagal Jejak Restu berhenti: jatah AI habis", "/jejak/r1"],
     ["Batas Kuasa", { ...plain, actor: "owner", action: "mandate.updated", label: "Batas Kuasa diubah", entityType: "mandate", summary: "Batas Kuasa versi 2" }, "Kamu Batas Kuasa diubah Batas Kuasa Batas Kuasa versi 2", "/batas-kuasa"],
-    ["Catatan Pemilik", { ...plain, actor: "owner", action: "note.added", label: "Catatan Pemilik ditambah", entityType: "owner_note", summary: "Catatan Pemilik ditambah: Stok menipis" }, "Kamu Catatan Pemilik ditambah Batas Kuasa Catatan Pemilik ditambah: Stok menipis", "/batas-kuasa"],
-    ["berkas dari pemilik", { ...plain, actor: "owner", action: "stock.file_uploaded", label: "Berkas stok diunggah", entityType: "file", summary: "Berkas stok toko.csv diunggah" }, "Kamu Berkas stok diunggah Katalog Berkas stok toko.csv diunggah", "/katalog"],
+    ["Catatan Pemilik", { ...plain, actor: "owner", action: "note.added", label: "Catatan Pemilik ditambah", entityType: "owner_note", summary: "Catatan Pemilik ditambah: Stok menipis" }, "Kamu Catatan Pemilik ditambah: Stok menipis Batas Kuasa", "/batas-kuasa"],
+    ["berkas dari pemilik", { ...plain, actor: "owner", action: "stock.file_uploaded", label: "Berkas stok diunggah", entityType: "file", summary: "Berkas stok toko.csv diunggah" }, "Kamu Berkas stok toko.csv diunggah Katalog", "/katalog"],
   ])("%s", (_case, change, text, href) => {
     const html = markup(change);
     expect(bodyOf(html)).toContain(text);
@@ -42,8 +43,14 @@ describe("tabel audit", () => {
   it("yang tidak punya halaman sendiri tidak menjadi tautan, dan waktunya bisa dibaca mesin", () => {
     const html = markup({ ...plain, actor: "system", action: "sandbox.created", label: "Toko demo dibuat", entityType: "tenant", summary: "Toko demo kopi dibuat" });
     expect(html).not.toContain("<a");
-    expect(bodyOf(html)).toContain("Sistem Toko demo dibuat Toko Toko demo kopi dibuat");
+    expect(bodyOf(html)).toContain("Sistem Toko demo kopi dibuat Toko");
     expect(html).toContain('dateTime="2026-12-25T07:01:00.000Z"');
+  });
+
+  // "Tagihan dibuat" di atas "Tagihan KTH-1016 … dibuat" hanya membuat daftarnya dua kali lebih panjang.
+  it("nama aksinya ditulis hanya bila ringkasannya belum menyebutnya", () => {
+    expect(textOf(markup()).match(/dibuat/g)).toHaveLength(1);
+    expect(textOf(markup({ summary: "Kuitansi KTH-1016 dikirim" }))).toMatch(/Tagihan dibuat .*Kuitansi KTH-1016 dikirim/);
   });
 
   it("catatan tanpa rantai mengaku tidak punya nomor", () => {

@@ -32,7 +32,7 @@ async function createMission(tx: Tx, tenantId: string, goal: string): Promise<Ru
   if (!saved) throw new Error("Misi tidak tersimpan.");
   const ref = { tenantId, runId: saved.id };
   await appendStep(tx, ref, { type: "user_message", payload: missionPrompt(goal) });
-  await recordAudit(tx, { tenantId, actorType: "owner", action: "mission.started", entityType: "run", entityId: saved.id, summary: `Pemilik memberi misi: ${goal}` });
+  await recordAudit(tx, { tenantId, actorType: "owner", action: "mission.started", entityType: "run", entityId: saved.id, summary: `Misi diberikan: ${goal}` });
   return ref;
 }
 

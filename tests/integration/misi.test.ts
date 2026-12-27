@@ -121,7 +121,7 @@ describe("Jeda", () => {
       return { calls: [PLAN] };
     });
     await work(run, llm);
-    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "toko dijeda pemilik", plan: [] });
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "dijeda", plan: [] });
     expect(llm.seen).toHaveLength(1);
     expect(await resumeAgent(storeId())).toEqual([]);
     expect(await missions()).toHaveLength(1);
@@ -163,7 +163,7 @@ describe("kartu dari misi", () => {
     const { run } = await ask();
     await owner`update approvals set expires_at = now() - interval '1 second' where run_id = ${run.runId}`;
     await withdrawApprovals(storeId());
-    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "waktu restu habis" });
+    expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "waktunya habis sebelum diputuskan" });
     expect(await readChat()).toEqual([]);
   });
 

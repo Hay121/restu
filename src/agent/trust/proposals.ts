@@ -61,7 +61,7 @@ export async function openProposal(tx: Tx, { tenantId, patternKey, to, streak, m
     action: "approval.requested",
     entityType: "approval",
     entityId: saved?.id ?? "",
-    summary: `Minta restu: ${title}`,
+    summary: `Minta izin: ${title}`,
   });
 }
 

@@ -167,7 +167,7 @@ describe("mengirim banyak pesan", () => {
     expect(sent[0]?.body).not.toBe(sent[1]?.body);
     expect(await readRun(asked.run)).toMatchObject({ status: "completed", resultSummary: "Laporan." });
     const logged = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "order.messaged")));
-    expect(logged.map(({ summary }) => summary).sort()).toEqual(["Pesan soal KTH-1012 dikirim ke Bu Ratna", "Pesan soal KTH-1014 dikirim ke Fajar Nugroho"]);
+    expect(logged.map(({ summary }) => summary).sort()).toEqual(["Pesan soal pesanan KTH-1012 dikirim ke Bu Ratna", "Pesan soal pesanan KTH-1014 dikirim ke Fajar Nugroho"]);
     const [card] = await inStore((tx) => listApprovals(tx));
     expect(card).toMatchObject({ status: "approved", change: null, outcome: { isDone: true, text: "Pesan terkirim ke Bu Ratna dan Fajar Nugroho" } });
   });
@@ -288,7 +288,7 @@ describe("mengirim banyak pesan", () => {
     const asked = await ask(RATNA);
     const { conversationId } = await say("Halo", "Bu Ratna");
     await takeOver({ tenantId: storeId(), conversationId });
-    expect(await approveAndWork(asked)).toEqual({ sent: [], skipped: [{ order_code: "KTH-1012", customer: "Bu Ratna", reason: "percakapannya sedang ditangani pemilik" }] });
+    expect(await approveAndWork(asked)).toEqual({ sent: [], skipped: [{ order_code: "KTH-1012", customer: "Bu Ratna", reason: "percakapannya sedang diambil alih" }] });
     expect(await readSent()).toEqual([]);
   });
 
@@ -309,7 +309,7 @@ describe("mengirim banyak pesan", () => {
       await inStore((tx) => tx.update(customers).set({ isBlocked: true }).where(eq(customers.displayName, "Fajar Nugroho")));
       await takeOver({ tenantId: storeId(), conversationId: (await say("Halo", "Bu Ratna")).conversationId });
       const { message } = await refusalFor(RATNA, FAJAR);
-      expect(message).toContain("KTH-1012: percakapannya sedang ditangani pemilik");
+      expect(message).toContain("KTH-1012: percakapannya sedang diambil alih");
       expect(message).toContain("KTH-1014: pelanggannya diblokir");
     });
 
@@ -324,7 +324,7 @@ describe("mengirim banyak pesan", () => {
       for (const name of ["Fajar Nugroho", "Bu Ratna"]) await takeOver({ tenantId: storeId(), conversationId: (await say("Halo", name)).conversationId });
       await addClosed("Bu Ratna");
       const { message } = await refusalFor(RATNA, FAJAR);
-      for (const code of ["KTH-1012", "KTH-1014"]) expect(message).toContain(`${code}: percakapannya sedang ditangani pemilik`);
+      for (const code of ["KTH-1012", "KTH-1014"]) expect(message).toContain(`${code}: percakapannya sedang diambil alih`);
     });
 
     it("nominal milik pesanan lain, dan tautan yang ditulis sendiri", async () => {

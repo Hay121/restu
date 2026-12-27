@@ -81,7 +81,7 @@ export const retry = (ref: ConversationRef) =>
       action: "conversation.retried",
       entityType: "conversation",
       entityId: ref.conversationId,
-      summary: "Pemilik meminta Restu mencoba lagi",
+      summary: "Restu diminta coba lagi",
     });
   });
 

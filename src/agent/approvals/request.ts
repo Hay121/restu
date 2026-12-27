@@ -18,7 +18,7 @@ import { unsettledSince } from "../runtime/questions.ts";
 import { readStopReason, type RunState } from "../runtime/state.ts";
 import type { ToolCard } from "../tools/tool.ts";
 import { bandOf, patternKeyOf } from "../trust/limits.ts";
-import { sealOf } from "./seal.ts";
+import { isQuestion, sealOf } from "./seal.ts";
 
 const WAITING = "Sebentar ya, Kak. Aku konfirmasi dulu ke pemilik toko.";
 
@@ -67,7 +67,7 @@ export function requestApproval(lock: RunLock, state: RunState, { call, decision
       action: "approval.requested",
       entityType: "approval",
       entityId: saved?.id ?? "",
-      summary: `Minta restu: ${card.title}`,
+      summary: `${isQuestion(request) ? "Bertanya" : "Minta izin"}: ${card.title}`,
     });
 
     if (conversation) {

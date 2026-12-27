@@ -86,7 +86,7 @@ describe("B-06: refund pesanan yang belum dikirim", () => {
     expect(returned).toMatchObject([{ delta: 2, refType: "order", actor: "agent" }]);
     const audit = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "order.refunded")));
     expect(audit).toMatchObject([
-      { actorType: "agent", summary: "Refund Rp148.000 untuk KTH-1015", data: { refund_idr: 148_000, approval_id: approval?.id } },
+      { actorType: "agent", summary: "Refund Rp148.000 dibuat untuk KTH-1015", data: { refund_idr: 148_000, approval_id: approval?.id } },
     ]);
     expect((await readRun(run)).status).toBe("completed");
     expect(JSON.stringify(llm.seen.at(-1)?.messages)).toContain('"simulated":true,"order_code":"KTH-1015","refunded_idr":148000');
@@ -445,7 +445,7 @@ describe("batas otomatis yang dinaikkan pemilik", () => {
     await whole.resume();
     const part = await askForRefund("Mbak Intan", { order_code: "KTH-1015", items: [{ sku: COLD_BREW, qty: 1 }] });
     expect((await readRun(part.run)).status).toBe("waiting_approval");
-    expect((await readApprovals())[0]).toMatchObject({ ruleId: "MND-RFND", policyReason: "Pemilik pernah menolak refund pesanan ini." });
+    expect((await readApprovals())[0]).toMatchObject({ ruleId: "MND-RFND", policyReason: "Kamu pernah menolak refund pesanan ini." });
     expect(await readMoney("KTH-1015")).toMatchObject({ refundedIdr: 0 });
   });
 

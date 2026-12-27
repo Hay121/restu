@@ -14,7 +14,7 @@ export async function pauseStore(tx: Tx, tenantId: string, blownBecause: string 
     .returning({ id: tenants.id });
   if (changed.length === 0) return false;
   if (blownBecause) await record(tx, tenantId, "agent.paused", `Sekring putus: ${blownBecause}`, "system");
-  else await record(tx, tenantId, "agent.paused", "Pemilik menjeda agen di seluruh toko");
+  else await record(tx, tenantId, "agent.paused", "Restu dijeda di seluruh toko");
   return true;
 }
 
@@ -29,7 +29,7 @@ export async function resumeStore(tx: Tx, tenantId: string) {
     })
     .where(eq(tenants.agentPaused, true))
     .returning({ id: tenants.id });
-  if (changed.length > 0) await record(tx, tenantId, "agent.resumed", "Pemilik menyalakan agen lagi");
+  if (changed.length > 0) await record(tx, tenantId, "agent.resumed", "Restu dinyalakan lagi");
   return changed.length > 0;
 }
 

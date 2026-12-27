@@ -120,8 +120,8 @@ describe("rincian pesanan", () => {
       ["Pembayaran Rp369.000 diterima", null],
       [expect.stringMatching(/^Paket diserahkan ke kurir, resi SIM-/), null],
       ["Kiriman KTH-1010 dibatalkan kurir", "system"],
-      ["Minta restu: Pesan kurir untuk pesanan KTH-1010", "agent"],
-      ["Disetujui pemilik: Pesan kurir untuk pesanan KTH-1010", "owner"],
+      ["Minta izin: Pesan kurir untuk pesanan KTH-1010", "agent"],
+      ["Disetujui: Pesan kurir untuk pesanan KTH-1010", "owner"],
       [expect.stringMatching(/^Kurir simulasi \w+ dipesan untuk KTH-1010/), "agent"],
     ]);
   });

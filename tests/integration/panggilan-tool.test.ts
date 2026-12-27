@@ -165,9 +165,9 @@ it("draf dan balasan yang kembar tidak menggandakan apa pun, dan langkah sesudah
 });
 
 it.each([
-  ["menjeda agen", "toko dijeda pemilik", () => inStore((tx) => tx.update(tenants).set({ agentPaused: true }))],
-  ["mengambil alih percakapan", "percakapan diambil alih pemilik", () => inStore((tx) => tx.update(conversations).set({ status: "human" }))],
-  ["memblokir pelanggannya", "pelanggannya diblokir pemilik", () => inStore((tx) => tx.update(customers).set({ isBlocked: true }))],
+  ["menjeda agen", "dijeda", () => inStore((tx) => tx.update(tenants).set({ agentPaused: true }))],
+  ["mengambil alih percakapan", "percakapannya diambil alih", () => inStore((tx) => tx.update(conversations).set({ status: "human" }))],
+  ["memblokir pelanggannya", "pelanggannya diblokir", () => inStore((tx) => tx.update(customers).set({ isBlocked: true }))],
 ])("berhenti begitu pemilik %s, tanpa mengerjakan panggilan yang tersisa", async (_case, error, stop) => {
   const run = await startRun("Halo");
   await work(run, script(async () => {
@@ -185,7 +185,7 @@ it("pelanggan yang diblokir di tengah run tidak dikirimi pesan maaf, dan pertany
     await inStore((tx) => tx.update(customers).set({ isBlocked: true }));
     throw new Error("gangguan");
   }));
-  expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "pelanggannya diblokir pemilik" });
+  expect(await readRun(run)).toMatchObject({ status: "cancelled", error: "pelanggannya diblokir" });
   expect(await inStore((tx) => tx.select({ runId: messages.runId, answeredAt: messages.answeredAt }).from(messages))).toEqual([{ runId: null, answeredAt: null }]);
 });
 

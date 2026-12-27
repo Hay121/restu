@@ -36,13 +36,13 @@ const EXPIRED = "Maaf Kak, pemilik toko belum sempat menjawab, jadi belum ada ya
 
 const VERB: Record<Approval["status"], string> = {
   pending: "Menunggu",
-  approved: "Disetujui pemilik",
-  edited_approved: "Diubah lalu disetujui pemilik",
-  rejected: "Ditolak pemilik",
-  expired: "Kedaluwarsa",
-  cancelled: "Dibatalkan",
+  approved: "Disetujui",
+  edited_approved: "Disetujui dengan perubahan",
+  rejected: "Ditolak",
+  expired: "Permintaan izin kedaluwarsa",
+  cancelled: "Permintaan izin ditarik",
 };
-const ANSWER_VERB: Partial<typeof VERB> = { approved: "Dijawab pemilik", rejected: "Tidak dijawab pemilik" };
+const ANSWER_VERB: Partial<typeof VERB> = { approved: "Dijawab", rejected: "Tidak dijawab" };
 
 const brokenSeal = () => new BusinessError("BROKEN_SEAL", "Isi kartu ini berubah sejak dibuat, jadi tidak bisa disetujui. Tolak saja kartunya.");
 const notEditable = () => new BusinessError("INVALID_EDIT", "Kartu ini hanya bisa disetujui atau ditolak.");
@@ -196,7 +196,7 @@ async function whyWithdrawn(tx: Tx, { run, expiresAt, toolName, args }: Pending,
   if (toolName === CONFIRM && run.scope !== "mission" && (await findOrder(tx, String(args.order_code), "whole_store")).status !== "awaiting_payment") {
     return { status: "cancelled", note: "tagihannya sudah tidak menunggu dibayar" };
   }
-  return expiresAt <= now ? { status: "expired", note: "waktu restu habis" } : null;
+  return expiresAt <= now ? { status: "expired", note: "waktunya habis sebelum diputuskan" } : null;
 }
 
 // Aksinya batal, dan run-nya ditutup tanpa bertanya ke model. Bila waktunya habis, pelanggan dikabari dengan kalimat

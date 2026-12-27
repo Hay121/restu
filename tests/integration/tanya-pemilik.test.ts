@@ -39,7 +39,7 @@ it("jawabannya sampai ke AI apa adanya, dan tercatat sebagai jawaban, bukan seba
   expect(steps.find((step) => step.type === "tool_result")?.payload).toEqual({ ok: true, data: { answer: "Boleh, nanti kutulis kartunya" } });
   expect(JSON.stringify(llm.seen.at(1)?.messages)).toContain("Boleh, nanti kutulis kartunya");
   expect(await readApprovals()).toMatchObject([{ status: "approved" }]);
-  expect(await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "approval.approved")))).toMatchObject([{ actorType: "owner", summary: `Dijawab pemilik: ${QUESTION}` }]);
+  expect(await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "approval.approved")))).toMatchObject([{ actorType: "owner", summary: `Dijawab: ${QUESTION}` }]);
   expect(status).toBe("completed");
   expect((await readChat()).at(-1)).toMatchObject({ sender: "agent", body: "Bisa, Kak!" });
 });

@@ -94,10 +94,10 @@ describe("blokir dan buka blokir", () => {
     expect((await press(block)).status).toBe(200);
     expect((await press(block)).status).toBe(200);
     expect(await profile()).toMatchObject({ isBlocked: true });
-    expect(await auditOf("customer.blocked")).toMatchObject([{ actor: "owner", label: "Pelanggan diblokir", entityType: "customer", entityId: dimas, customerName: "Dimas Aryo", summary: "Pemilik memblokir Dimas Aryo" }]);
+    expect(await auditOf("customer.blocked")).toMatchObject([{ actor: "owner", label: "Pelanggan diblokir", entityType: "customer", entityId: dimas, customerName: "Dimas Aryo", summary: "Pelanggan diblokir: Dimas Aryo" }]);
     expect((await press(unblock)).status).toBe(200);
     expect(await profile()).toMatchObject({ isBlocked: false });
-    expect(await auditOf("customer.unblocked")).toMatchObject([{ actor: "owner", label: "Blokir pelanggan dibuka", summary: "Pemilik membuka blokir Dimas Aryo" }]);
+    expect(await auditOf("customer.unblocked")).toMatchObject([{ actor: "owner", label: "Blokir pelanggan dibuka", summary: "Blokir pelanggan dibuka: Dimas Aryo" }]);
     expect((await inStore(listCustomers)).rows.filter(({ isBlocked }) => isBlocked)).toEqual([]);
   });
 
@@ -124,7 +124,7 @@ describe("blokir dan buka blokir", () => {
       runs: await tx.select({ status: agentRuns.status, error: agentRuns.error }).from(agentRuns).orderBy(agentRuns.createdAt),
       cards: (await tx.select({ status: approvals.status }).from(approvals).orderBy(approvals.createdAt)).map(({ status }) => status),
     }));
-    expect(await read()).toEqual({ runs: [{ status: "cancelled", error: "pelanggannya diblokir pemilik" }], cards: ["cancelled"] });
+    expect(await read()).toEqual({ runs: [{ status: "cancelled", error: "pelanggannya diblokir" }], cards: ["cancelled"] });
     expect(await inStore(listConversations)).toMatchObject([{ activity: "idle", unanswered: [DISCOUNT_SCENARIO.text] }]);
 
     await press(unblock);

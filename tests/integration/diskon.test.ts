@@ -39,7 +39,7 @@ it("B-01: diskon di dalam batas otomatis langsung diberikan", async () => {
   expect((await resultsOf(run)).map(({ code }) => code)).toEqual(["ok", "ok", "ok"]);
   const audit = await inStore((tx) => tx.select().from(auditLog).where(eq(auditLog.action, "order.discounted")));
   expect(audit).toMatchObject([
-    { actorType: "agent", summary: "Diskon 10% (Rp42.500) untuk KTH-1016", data: { discount_idr: 42_500, approval_id: null } },
+    { actorType: "agent", summary: "Diskon 10% (Rp42.500) diberikan untuk KTH-1016", data: { discount_idr: 42_500, approval_id: null } },
   ]);
 });
 
@@ -167,7 +167,7 @@ describe("sesudah pemilik menurunkan 20% menjadi 5%", () => {
     await work(next, script({ calls: [discount(percent)] }, reply));
     const [latest] = await readApprovals();
     if (outcome === "kartu baru") {
-      expect(latest).toMatchObject({ status: "pending", args: { percent }, policyReason: "Pemilik menetapkan diskon 5% untuk isi pesanan ini." });
+      expect(latest).toMatchObject({ status: "pending", args: { percent }, policyReason: "Untuk isi pesanan ini, kamu sudah menetapkan diskon 5%." });
     } else {
       expect((await resultsOf(next))[0]?.code).toBe(outcome);
       expect(await readApprovals()).toHaveLength(1);
@@ -183,7 +183,7 @@ describe("sesudah pemilik menurunkan 20% menjadi 5%", () => {
     expect((await readApprovals())[0]).toMatchObject({
       status: "pending",
       args: { order_code: NEXT_CODE, percent: 10 },
-      policyReason: "Pemilik menetapkan diskon 5% untuk isi pesanan ini.",
+      policyReason: "Untuk isi pesanan ini, kamu sudah menetapkan diskon 5%.",
     });
     expect(await readOrder(NEXT_CODE)).toMatchObject({ status: "draft", discountPct: 5 });
   });
@@ -235,7 +235,7 @@ describe("sesudah diskonnya ditolak", () => {
     const llm = script({ calls: [discount(percent)] }, reply);
     await work(next, llm);
     expect((await resultsOf(next))[0]).toEqual({ tool: "apply_discount", code: "POLICY_DENIED" });
-    expect(JSON.stringify(llm.seen[1])).toContain("Pemilik sudah menolak diskon 20% untuk isi pesanan ini");
+    expect(JSON.stringify(llm.seen[1])).toContain("Diskon 20% untuk isi pesanan ini sudah ditolak");
     expect(await readApprovals()).toHaveLength(1);
   });
 

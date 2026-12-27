@@ -54,7 +54,7 @@ export async function sendAgentMessage(tx: Tx, message: AgentMessage) {
     action: "message.sent",
     entityType: "conversation",
     entityId: conversationId,
-    summary: actor === "agent" ? "Restu membalas pelanggan" : "Pesan otomatis dikirim ke pelanggan",
+    summary: actor === "agent" ? "Pesan keluar ke pelanggan" : "Pesan otomatis keluar ke pelanggan",
     data: { approval_id: approvalId },
   });
 }
@@ -81,7 +81,7 @@ export async function sendOwnerMessage(tx: Tx, { tenantId, conversationId, text 
     action: "message.sent",
     entityType: "conversation",
     entityId: conversationId,
-    summary: "Pemilik membalas pelanggan",
+    summary: "Pesan keluar ke pelanggan",
   });
 }
 

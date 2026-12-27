@@ -57,7 +57,7 @@ describe("blokir", () => {
   });
 
   it.each([["customer.blocked", "Kamu memblokir Dimas Aryo"], ["customer.unblocked", "Kamu membuka blokir Dimas Aryo"]])("tercatat di Aktivitas terbaru: %s", (action, text) => {
-    const row: Activity = { id: 1, actor: "owner", isApproved: false, action, entityType: "customer", entityId: "dimas", orderCode: null, customerName: "Dimas Aryo", summary: "Pemilik memblokir Dimas Aryo", createdAt: now };
+    const row: Activity = { id: 1, actor: "owner", isApproved: false, action, entityType: "customer", entityId: "dimas", orderCode: null, customerName: "Dimas Aryo", summary: "Pelanggan diblokir: Dimas Aryo", createdAt: now };
     const html = markupOf(ActivityList, { rows: [row], now });
     expect(textOf(html)).toContain(`${text} Kamu, 14.02`);
     expect(html).toContain('href="/pelanggan/dimas"');

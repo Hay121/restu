@@ -152,7 +152,7 @@ describe("GET /api/audit/export", () => {
     await decide({ kind: "approve" });
     await workOn(conversation);
     const csv = await (await ask()).text();
-    expect(csv).toMatch(/"Restu","ya","Diskon diberikan","KTH-1016","Diskon 20% \(Rp85\.000\) untuk KTH-1016"/);
+    expect(csv).toMatch(/"Restu","ya","Diskon diberikan","KTH-1016","Diskon 20% \(Rp85\.000\) diberikan untuk KTH-1016"/);
     expect(csv).toMatch(/"Pelanggan","","Pesan masuk","Dimas Aryo","Pesan pelanggan masuk"/);
     expect(csv).toMatch(/"Pemilik","","Disetujui",""/);
   });

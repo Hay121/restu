@@ -4,6 +4,7 @@ import type { AuditCheck, AuditProblem } from "@/domain/audit/verify";
 import { formatClock, formatStamp } from "@/lib/time";
 import { Avatar } from "@/ui/avatar";
 import { Printout } from "@/ui/paper/printout";
+import { Unbroken } from "@/ui/unbroken";
 import { actorLook } from "./actor";
 import { ChainLink, linkOf, type LinkState } from "./audit-link";
 import { ConsoleLink } from "./link";
@@ -27,8 +28,18 @@ const ROW = [
   "grid-cols-[minmax(0,1fr)_auto] [grid-template-areas:'mata_waktu''pelaku_pelaku''aksi_aksi''isi_isi''tentang_tentang']",
   "@3xs:grid-cols-[3rem_minmax(0,1fr)_auto] @3xs:[grid-template-areas:'mata_pelaku_waktu''mata_aksi_aksi''mata_isi_isi''mata_tentang_tentang']",
   "@[19rem]:[grid-template-areas:'mata_pelaku_waktu''mata_aksi_tentang''mata_isi_isi']",
-  "@lg:grid-cols-[3rem_minmax(0,1fr)_auto_2.75rem] @lg:[grid-template-areas:'mata_aksi_pelaku_waktu''mata_isi_tentang_tentang']",
+  "@lg:grid-cols-[3rem_minmax(0,1fr)_auto_2.75rem]",
 ].join(" ");
+const WIDE = "@lg:[grid-template-areas:'mata_aksi_pelaku_waktu''mata_isi_tentang_tentang']";
+const WIDE_SHORT = "@lg:[grid-template-areas:'mata_aksi_pelaku_waktu''mata_aksi_tentang_tentang']"; // Tanpa ringkasan di bawah aksinya.
+
+const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+
+// "Tagihan dibuat" di atas "Tagihan KTH-1016 sebesar Rp204.000 dibuat" hanya mengulang, jadi ringkasannya saja yang ditulis.
+function isRepeated({ label, summary }: AuditEntry): boolean {
+  const words = wordsOf(summary);
+  return wordsOf(label).every((word) => words.includes(word));
+}
 
 type Props = { entries: AuditEntry[]; caption?: string; check?: AuditCheck | null };
 
@@ -75,9 +86,9 @@ type RowProps = { entry: AuditEntry; next: AuditEntry | undefined; order: number
 function AuditRow({ entry, next, order, state, problem }: RowProps) {
   const { createdAt, actor, label, summary } = entry;
   const { icon: Icon, tone, label: how } = actorLook(entry);
-  const clock = formatClock(createdAt);
+  const clock = formatClock(createdAt), isShort = isRepeated(entry);
   return (
-    <tr role="row" className={`${ROW} ${state === "broken" ? "bg-kertas shadow-[inset_4px_0_0_var(--color-tolak)]" : "even:bg-arsip-tua"} has-[a]:hover:bg-kertas`}>
+    <tr role="row" className={`${ROW} ${isShort ? WIDE_SHORT : WIDE} ${state === "broken" ? "bg-kertas shadow-[inset_4px_0_0_var(--color-tolak)]" : "even:bg-arsip-tua"} has-[a]:hover:bg-kertas`}>
       <td role="cell" className="relative flex items-start [grid-area:mata] @3xs:justify-center">
         <ChainLink seq={entry.seq} nextSeq={next?.seq} order={order} state={state} />
       </td>
@@ -94,14 +105,14 @@ function AuditRow({ entry, next, order, state, problem }: RowProps) {
           {actor === "agent" && `, ${how.toLowerCase()}`}
         </span>
       </td>
-      <td role="cell" className="text-base leading-snug font-bold [grid-area:aksi]">
-        {label}
+      <td role="cell" className="text-base leading-snug font-bold wrap-anywhere [grid-area:aksi]">
+        <Unbroken text={isShort ? summary : label} />
       </td>
       <td role="cell" className="font-semibold [grid-area:tentang] @[19rem]:max-w-40 @[19rem]:justify-self-end @[19rem]:text-right @lg:max-w-none">
         <Subject {...entry} />
       </td>
-      <td role="cell" className="wrap-anywhere text-arsip-teks [grid-area:isi]">
-        {summary}
+      <td role="cell" className={`wrap-anywhere text-arsip-teks [grid-area:isi] ${isShort ? "@lg:[grid-area:aksi] @lg:self-end" : ""}`}>
+        {!isShort && <Unbroken text={summary} />}
         {state === "broken" && problem && (
           <span className="mt-1 flex items-center gap-1.5 font-bold text-tolak">
             <ShieldAlert size={17} strokeWidth={2} className="shrink-0" aria-hidden /> {BROKEN[problem]}
