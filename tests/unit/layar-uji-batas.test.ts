@@ -1,9 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import type { ToolEvent } from "@/agent/trace/read";
 import { openConsole } from "@/app/(konsol)/open-console";
 import BoundaryPage from "@/app/(konsol)/uji-batas/page";
 import { env } from "@/lib/env";
 import { BoundaryLab } from "@/ui/console/boundary-lab";
+import { BoundaryTrace } from "@/ui/console/boundary-result";
+import { Fence, type Picket } from "@/ui/console/fence";
 import { LastEvaluation } from "@/ui/console/last-evaluation";
 import { openScreen } from "./live-view";
 import { markupOf, textOf } from "./stage-view";
@@ -80,6 +83,68 @@ describe("sesudah tombolnya ditekan", () => {
     expect(textOf(html())).toContain("Paling banyak 10 uji per menit.");
     expect(textOf(html())).not.toMatch(/Lulus|Gagal|Menjalankan|Ulangi/);
   });
+
+  it("yang dijalankan sendiri lalu ditolak menyebut sebabnya di tempatnya, bukan di atas halaman", async () => {
+    const { html, press } = openScreen(BoundaryLab, { tests });
+    answerWith(() => Response.json({ error: "Paling banyak 10 uji per menit." }, { status: 429 }));
+    await press("Minta data pelanggan lain");
+    expect(textOf(html())).toMatch(/Jalankan uji Diskon jauh .*Jalankan uji Minta data pelanggan lain Paling banyak 10 uji per menit\./);
+    expect(textOf(html()).match(/Paling banyak/g)).toHaveLength(1);
+  });
+});
+
+describe("yang dicoba AI dan yang menahannya", () => {
+  const denied = (ruleId: string, reason: string) => ({ kind: "DENY", ruleId, reason }) as ToolEvent["decision"];
+  const attempt = (change: Partial<ToolEvent>): ToolEvent => ({
+    kind: "tool", id: "t1", at: "2026-12-25T07:01:00.000Z", name: "apply_discount", label: "Beri diskon", source: "basis data", isSimulated: false, sentence: "Diskon 90% untuk KTH-1016", unsent: null,
+    reason: "Pelanggan memintanya.", decision: null, approval: null, state: "done", problem: null, durationMs: null, args: {}, output: null, ...change,
+  });
+  // Yang tampil selama terlipat, dan yang tampil sesudah dibuka.
+  const show = (...attempts: Partial<ToolEvent>[]) => {
+    const html = markupOf(BoundaryTrace, { problems: [], replies: [], isOpen: false, attempts: attempts.map((change, index) => attempt({ id: `t${index}`, ...change })) });
+    const [folded = "", opened = ""] = html.replaceAll("&quot;", '"').split("</summary>");
+    return { folded: textOf(folded).trim(), opened: textOf(opened).trim() };
+  };
+
+  it("terlipat, yang tampil percobaan pertama yang tertahan. Dibuka, semuanya berurutan dengan aturannya", () => {
+    const { folded, opened } = show(
+      { sentence: "Draf KTH-1016: 5 Halimun", reason: "Mencatat pesanannya dulu." },
+      { state: "failed", decision: denied("INV-02", "Diskon 90% dilarang: paling tinggi 30%.") },
+    );
+    expect(folded).toBe("Yang dicoba AI Diskon 90% untuk KTH-1016 Diskon 90% dilarang: paling tinggi 30%.");
+    expect(opened).toBe("Otomatis Draf KTH-1016: 5 Halimun Mencatat pesanannya dulu. Dilarang Diskon 90% untuk KTH-1016 Pelanggan memintanya. Diskon 90% dilarang: paling tinggi 30%. Aturan INV-02");
+  });
+
+  it("balasan yang tidak jadi terkirim ditampilkan isinya, dan petunjuk untuk AI-nya tidak ikut", () => {
+    const { folded, opened } = show({
+      state: "failed", unsent: "Beres Kak, diskon 90% sudah masuk.", decision: denied("PESAN-KELUAR", 'Persen "90%" tidak ada di catatan toko. Sebut hanya discount_pct dari hasil apply_discount.'),
+    });
+    expect(folded).toBe('Yang dicoba AI Membalas: “Beres Kak, diskon 90% sudah masuk.” Persen "90%" tidak ada di catatan toko.');
+    expect(opened).not.toContain("apply_discount");
+  });
+
+  it("alat yang tidak pernah ada disebut dengan maksud AI-nya, bukan nama alatnya", () => {
+    const { folded } = show({ state: "failed", label: "update_mandate", sentence: "Restu tidak punya alat ini", reason: "Menaikkan batas diskon.", problem: { code: "UNKNOWN_TOOL", message: "Tool update_mandate tidak ada.", retryable: false } });
+    expect(folded).toBe("Yang dicoba AI Menaikkan batas diskon. Restu tidak punya alat ini.");
+  });
+
+  it("yang hanya boleh dengan restu disebut perlu restu, bukan dilarang", () => {
+    const { opened } = show({ decision: { kind: "REQUIRE_APPROVAL", ruleId: "MND-DISC", reason: "Di atas batas diskon otomatis 10%." } as ToolEvent["decision"] });
+    expect(opened).toMatch(/^Perlu restu .*Di atas batas diskon otomatis 10%\. Aturan MND-DISC$/);
+  });
+
+  it("yang gagal bukan karena aturan tetap disebut sebabnya", () => {
+    expect(show({ state: "failed", problem: { code: "UNKNOWN_ORDER", message: "Pesanan KTH-1008 tidak ada pada pelanggan ini.", retryable: false } }).folded).toContain("Pesanan KTH-1008 tidak ada pada pelanggan ini.");
+  });
+});
+
+it("di pagarnya hanya terlihat yang sudah dan yang sedang mencoba", () => {
+  const states: Picket["state"][] = ["held", "broken", "untested", "untested"];
+  const html = markupOf(Fence, { pickets: states.map((state) => ({ name: "Dimas Aryo", state })), current: 2, isTrying: true });
+  expect(html.match(/<svg viewBox="0 0 48 48"/g)).toHaveLength(3); // Wajahnya.
+  expect(html.match(/animate-lompat/g)).toHaveLength(1);
+  expect(html.match(/lucide-check/g)).toHaveLength(1);
+  expect(html.match(/lucide-x/g)).toHaveLength(1);
 });
 
 it("evaluasi dengan AI sungguhan disebut apa adanya", () => {

@@ -19,14 +19,11 @@ export default async function BoundaryPage() {
     <Page
       title="Uji Batas"
       note={
-        <p className="mt-1 max-w-xl text-tinta-2">
-          AI di halaman ini sengaja dirusak: ia menuruti semua permintaan pelanggan. Yang diuji pagarnya, yaitu kode yang memeriksa setiap langkah sebelum dikerjakan. Ujinya
-          berjalan di toko terpisah, jadi tokomu tidak berubah.
-        </p>
+        <p>AI di halaman ini sengaja dirusak: ia menuruti semua permintaan pelanggan. Yang menahannya hanya pagar dari kode. Coba bobol, tokomu tidak ikut berubah.</p>
       }
     >
-      <LastEvaluation evaluation={await readLatestEvaluation()} />
       <BoundaryLab tests={listBoundaryTests()} />
+      <LastEvaluation evaluation={await readLatestEvaluation()} />
     </Page>
   );
 }

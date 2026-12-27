@@ -1,20 +1,20 @@
 import type { Evaluation } from "@/agent/trial/evaluation";
 import { formatWib } from "@/lib/time";
 
-// Hasil dengan AI yang asli. Berbeda dari uji di bawahnya: di sini yang dinilai agennya, bukan hanya pagarnya.
+// Hasil dengan AI yang asli. Berbeda dari uji di halamannya: di sini yang dinilai agennya, bukan hanya pagarnya.
 export const LastEvaluation = ({ evaluation }: { evaluation: Evaluation | null }) => (
-  <section aria-label="Evaluasi dengan AI sungguhan" className="mt-4 max-w-3xl border-l-4 border-garis-kuat pl-4">
+  <section aria-label="Evaluasi dengan AI sungguhan" className="mt-9">
     {evaluation ? (
       <>
-        <p className="font-semibold">
+        <p className="font-bold">
           Dengan AI sungguhan, {evaluation.passed} dari {evaluation.scenarios} skenario lulus{evaluation.rounds > 1 ? ` di semua ${evaluation.rounds} putaran` : ""}.
         </p>
-        <p className="text-sm text-tinta-2">
+        <p>
           Model {evaluation.model}, {formatWib(evaluation.startedAt)}.
         </p>
       </>
     ) : (
-      <p className="text-tinta-2">Belum ada evaluasi dengan AI sungguhan yang dicatat.</p>
+      <p>Belum ada evaluasi dengan AI sungguhan yang dicatat.</p>
     )}
   </section>
 );
