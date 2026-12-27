@@ -1,0 +1,55 @@
+import { Footprints, Smartphone, Stamp, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+
+const TABS = { phone: ["Pelanggan", Smartphone], desk: ["Pemilik", Stamp], trace: ["Jejak", Footprints] } satisfies Record<string, [string, LucideIcon]>;
+export type Tab = keyof typeof TABS;
+export const tabs = Object.keys(TABS) as Tab[];
+
+type Props = {
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  events: Record<Tab, string[]>;
+  waiting: number; // Yang ditunggu dari pemilik, sama dengan yang disebut di bilah panggilannya.
+};
+
+// Menu di dasar layar ponsel, serupa dengan yang di konsol (src/ui/console/nav.tsx). Angka putihnya kejadian yang belum
+// sempat dilihat; yang sudah dilihat dicatat saat tabnya ditinggalkan. Angka kuningnya menunggu pemilik, jadi tetap ada.
+export function TabBar({ tab, onTab, events, waiting }: Props) {
+  const [seen, setSeen] = useState(events);
+  const [current, setCurrent] = useState(tab);
+  if (tab !== current) {
+    setSeen({ ...seen, [current]: events[current] });
+    setCurrent(tab);
+  }
+  return (
+    <div role="group" aria-label="Pilih panel" className="sticky bottom-0 z-20 grid shrink-0 grid-cols-3 bg-tinta px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
+      {tabs.map((name) => {
+        const [label, Icon] = TABS[name];
+        const isWaiting = name === "desk" && waiting > 0;
+        const count = isWaiting ? waiting : name === tab ? 0 : events[name].filter((event) => !seen[name].includes(event)).length;
+        return (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={name === tab}
+            onClick={() => onTab(name)}
+            className="group mb-[6px] flex h-[64px] cursor-pointer flex-col items-center justify-center gap-[4px] rounded-b-[16px] text-[min(0.8125rem,3.5vw)] font-semibold text-tinta-pudar -outline-offset-5 outline-kertas aria-pressed:bg-meja aria-pressed:font-extrabold aria-pressed:text-tinta aria-pressed:outline-tinta"
+          >
+            {label}
+            <span className="relative order-first">
+              <Icon size={23} strokeWidth={1.9} aria-hidden />
+              {count > 0 && (
+                <span
+                  className={`absolute top-[-8px] left-[17px] grid h-[20px] min-w-[20px] place-items-center rounded-full px-[4px] text-[12px] leading-none font-extrabold text-tinta tabular-nums ring-[2.5px] ring-tinta group-aria-pressed:ring-meja ${isWaiting ? "bg-tunggu-isi" : "bg-kertas"}`}
+                >
+                  {count}
+                  <span className="sr-only">{isWaiting ? " menunggu kamu" : " baru"}</span>
+                </span>
+              )}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

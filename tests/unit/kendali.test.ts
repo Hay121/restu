@@ -5,6 +5,7 @@ import { AgentSwitch } from "@/ui/stage/agent-switch";
 import { CallBar } from "@/ui/stage/call-bar";
 import { Phone } from "@/ui/stage/phone";
 import { pausedNote } from "@/ui/stage/sentences";
+import { TabBar } from "@/ui/stage/tab-bar";
 import { isTooQuiet, quietFor } from "@/ui/stage/use-stage";
 import { calmStage, deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
@@ -226,10 +227,17 @@ it("bilah di tab lain mendahulukan restu, lalu pelanggan yang menunggu balasan",
   const approval = { customerName: "Mbak Intan", isQuestion: false } as StageView["approvals"][number];
   const show = (pending: StageView["approvals"], awaitingReply: StageView["awaitingReply"]) => textOf(markupOf(CallBar, { pending, awaitingReply, onAnswer: () => {} }));
   expect(show([], [])).toBe("");
-  expect(show([approval], [dimas])).toContain("Restu minta izin untuk Mbak Intan Lihat");
+  expect(show([approval], [dimas])).toContain("Restu minta izin untuk Mbak Intan Putuskan");
   expect(show([approval, approval], [])).toContain("Restu menunggu 2 keputusanmu");
   expect(show([], [dimas])).toContain("Dimas Aryo menunggu balasanmu");
   expect(show([], [dimas, dimas])).toContain("2 pelanggan menunggu balasanmu");
+});
+
+it("menu bawah di ponsel menyebut berapa yang menunggu pemilik, selama masih ada", () => {
+  const show = (tab: "phone" | "desk", waiting: number) => textOf(markupOf(TabBar, { tab, onTab: () => {}, waiting, events: { phone: ["m1"], desk: ["p1"], trace: [] } })).trim();
+  expect(show("phone", 2)).toBe("Pelanggan Pemilik 2 menunggu kamu Jejak");
+  expect(show("desk", 1)).toBe("Pelanggan Pemilik 1 menunggu kamu Jejak");
+  expect(show("phone", 0)).toBe("Pelanggan Pemilik Jejak");
 });
 
 it("ponsel pelanggan menyebut siapa yang melayaninya, dan apa yang sedang terjadi", () => {

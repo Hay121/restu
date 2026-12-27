@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, type ReactNode, type Ref } from "react";
+import { CirclePause, ZapOff } from "lucide-react";
+import type { ReactNode } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { CaptionBar } from "@/ui/caption-bar";
 import { CallBar } from "./call-bar";
 import { askingSentence, pausedNote } from "./sentences";
+import { TabBar, tabs, type Tab } from "./tab-bar";
 
-const TABS = { phone: "Pelanggan", desk: "Pemilik", trace: "Jejak" };
-export type Tab = keyof typeof TABS;
-const tabs = Object.keys(TABS) as Tab[];
+export type { Tab } from "./tab-bar";
 
 type Props = {
   stage: StageView;
@@ -18,91 +18,65 @@ type Props = {
   countsFrom: string; // Hitungan kejadian baru di tiap tab dimulai lagi begitu ini berganti.
   caption: string | null; // Teks penjelas. null: tidak ditampilkan.
   onAnswer: (customerId: string | null) => void;
-  frameRef?: Ref<HTMLDivElement>;
-  children?: ReactNode; // Di atas deretan tab.
+  children?: ReactNode; // Di atas panelnya.
 };
 
-// Ketiga panel berdampingan di layar lebar, dan satu per satu lewat tab di ponsel. Dipakai Panggung dan Mode Tur.
-export function StagePanels({ stage, panels, tab, onTab, countsFrom, caption, onAnswer, frameRef, children }: Props) {
+// Meja di atas kolom lain, karena rangkap dan capnya melayang ke samping. Di ponsel obrolan dan mejanya selebar layar.
+const PLACE: Record<Tab, string> = { phone: "", desk: "lg:relative lg:z-10", trace: "max-lg:px-3.5" };
+
+// Ketiga panel berdampingan di layar lebar, dan satu per satu lewat tab di ponsel. Dipakai Panggung dan Mode Tur. Induknya
+// diberi jarak samping px-5; di ponsel panelnya memakai seluruh lebar layar.
+export function StagePanels({ stage, panels, tab, onTab, countsFrom, caption, onAnswer, children }: Props) {
   const { agent, chat, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   return (
-    // Di ponsel, status agen, deretan tab, dan satu panel bersama-sama setinggi layar. Tinggi terkecilnya 480 px, dan bertambah
-    // lebih cepat daripada hurufnya, supaya isi panelnya tetap kebagian tempat saat hurufnya dibesarkan. Teks penjelas menambah tingginya.
-    <div ref={frameRef} className={`@container flex h-[calc(100dvh-1.25rem)] ${caption === null ? "min-h-[calc(60rem-480px)]" : "min-h-[calc(75rem-640px)]"} scroll-mt-2 scroll-mb-3 flex-col gap-3 wrap-break-word lg:contents`}>
-      {/* Alasnya menutup isi panel yang lewat di belakangnya saat halaman digulir. Lebarnya pas dengan jarak garis fokus. */}
-      <div className="sticky top-1.5 z-10 grid grid-cols-1 gap-2 bg-meja ring-6 ring-meja @max-3xs:static lg:contents">
+    // Di ponsel setinggi layar, atau menyusut bila berbagi layar dengan kepala halamannya. Tinggi terkecilnya 400 px, dan
+    // bertambah lebih cepat daripada hurufnya, supaya isi panelnya tetap kebagian tempat saat hurufnya dibesarkan.
+    <div className="@container flex h-dvh min-h-[calc(60rem-560px)] flex-col wrap-break-word max-lg:-mx-5 lg:h-auto lg:min-h-0 lg:flex-1">
+      <div className="grid shrink-0 grid-cols-1 gap-2 pb-2 empty:hidden max-lg:px-3.5 lg:pt-1.5">
         {children}
-        {agent.isPaused && caption === null && (
-          <p aria-hidden className={`rounded-m px-4 py-2 text-sm font-semibold ${agent.blownBecause ? "bg-tolak-lembut text-tolak" : "bg-manual-lembut text-manual"}`}>
-            {pausedNote(agent)}
-          </p>
-        )}
-        <TabBar
-          key={countsFrom}
-          tab={tab}
-          onTab={onTab}
-          events={{
-            phone: chat.map((message) => message.id),
-            desk: [
-              ...approvals.map((approval) => `${approval.id}-${approval.status}`),
-              ...awaitingReply.map((customer) => `${customer.customerId}-menunggu`),
-              ...orders.map((order) => `${order.code}-${order.status}`),
-              ...runs.filter((run) => run.finishedAt).map((run) => run.id),
-            ],
-            trace: runs.flatMap((run) => run.events.map((event) => `${run.id}-${event.id}`)),
-          }}
-        />
-        {/* Di layar lebar semuanya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
-        <p role="status" className="sr-only">
-          {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...awaitingReply.map(({ customerName: name }) => `${name} menunggu balasanmu.`)].join(" ")}
-        </p>
+        {agent.isPaused && caption === null && <PausedNote {...agent} />}
         {caption !== null && <CaptionBar text={caption} />}
-        {tab !== "desk" && <CallBar pending={pending} awaitingReply={awaitingReply} onAnswer={onAnswer} />}
       </div>
+      {tab !== "desk" && <CallBar pending={pending} awaitingReply={awaitingReply} onAnswer={onAnswer} />}
+      {/* Di layar lebar semuanya sudah terlihat. Untuk pembaca layar, kalimatnya selalu dibacakan. */}
+      <p role="status" className="sr-only">
+        {[agent.isPaused ? pausedNote(agent) : "", ...pending.map(askingSentence), ...awaitingReply.map(({ customerName: name }) => `${name} menunggu balasanmu.`)].join(" ")}
+      </p>
       {/* Panel yang tabnya tertutup tidak tampak tetapi tetap punya ukuran, jadi Jejak tetap mengikuti langkah terbaru. */}
-      <div className="relative min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(19rem,1fr)_minmax(17rem,0.9fr)_minmax(22rem,1.3fr)] lg:grid-rows-1 lg:gap-4">
+      <div className="relative min-h-0 flex-1 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)_17.5rem] lg:grid-rows-1 lg:gap-x-6 xl:grid-cols-[minmax(19.75rem,0.9fr)_minmax(0,1.35fr)_minmax(22.25rem,1fr)] xl:gap-x-11.5">
         {tabs.map((name) => (
-          <div key={name} className={`h-full min-h-0 ${name === tab ? "" : "max-lg:invisible max-lg:absolute max-lg:inset-0"}`}>
+          <div key={name} className={`h-full min-h-0 min-w-0 ${PLACE[name]} ${name === tab ? "" : "max-lg:invisible max-lg:absolute max-lg:inset-0"}`}>
             {panels[name]}
           </div>
         ))}
       </div>
+      <TabBar
+        key={countsFrom}
+        tab={tab}
+        onTab={onTab}
+        waiting={pending.length || awaitingReply.length}
+        events={{
+          phone: chat.map((message) => message.id),
+          desk: [
+            ...approvals.map((approval) => `${approval.id}-${approval.status}`),
+            ...awaitingReply.map((customer) => `${customer.customerId}-menunggu`),
+            ...orders.map((order) => `${order.code}-${order.status}`),
+            ...runs.filter((run) => run.finishedAt).map((run) => run.id),
+          ],
+          trace: runs.flatMap((run) => run.events.map((event) => `${run.id}-${event.id}`)),
+        }}
+      />
     </div>
   );
 }
 
-type TabBarProps = { tab: Tab; onTab: (tab: Tab) => void; events: Record<Tab, string[]> };
-
-// Angka di tab adalah kejadian yang belum sempat dilihat. Yang sudah dilihat dicatat saat tabnya ditinggalkan.
-function TabBar({ tab, onTab, events }: TabBarProps) {
-  const [seen, setSeen] = useState(events);
-  const [current, setCurrent] = useState(tab);
-  if (tab !== current) {
-    setSeen({ ...seen, [current]: events[current] });
-    setCurrent(tab);
-  }
+// Untuk mata. Pembaca layar mendapat kalimat yang sama dari baris statusnya.
+function PausedNote(agent: StageView["agent"]) {
+  const Icon = agent.blownBecause ? ZapOff : CirclePause;
   return (
-    <div role="group" aria-label="Pilih panel" className="flex flex-wrap gap-1 rounded-m bg-manual-lembut p-1 lg:hidden">
-      {tabs.map((name) => {
-        const news = name === tab ? 0 : events[name].filter((event) => !seen[name].includes(event)).length;
-        return (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={name === tab}
-            onClick={() => onTab(name)}
-            className="min-h-11 flex-1 cursor-pointer rounded-s font-semibold text-tinta-2 aria-pressed:bg-kertas aria-pressed:text-tinta"
-          >
-            {TABS[name]}
-            {news > 0 && (
-              <span className="ml-1 inline-block rounded-s bg-tinta px-1 text-xs text-kertas">
-                {news} <span className="sr-only">baru</span>
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
+    <p aria-hidden className={`flex items-center gap-2.5 px-4 py-2.5 text-sm font-bold text-kertas shadow-kertas ${agent.blownBecause ? "bg-tolak" : "bg-manual"}`}>
+      <Icon size={20} strokeWidth={2} className="shrink-0" /> {pausedNote(agent)}
+    </p>
   );
 }
