@@ -56,11 +56,11 @@ export function SideNav({ waiting, hidden }: { waiting: Waiting; hidden: string[
 }
 
 // Menu yang terbuka menyatu dengan mejanya. Tingginya tetap 70 px dan hurufnya mengikuti lebar layar, jadi kelima menunya
-// selalu muat walau huruf peramban dibesarkan.
+// selalu muat walau huruf peramban dibesarkan. Tempatnya disediakan kaki halaman (src/ui/site-footer.tsx).
 export function BottomNav({ waiting }: { waiting: Waiting }) {
   const currentOf = useCurrent();
   return (
-    <nav aria-label="Menu utama" className="sticky bottom-0 z-20 mt-auto bg-tinta px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-20 bg-tinta px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="grid grid-cols-5">
         {DAILY.map(({ href, label, shortLabel, icon: Icon }) => (
           <li key={href}>

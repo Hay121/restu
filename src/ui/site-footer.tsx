@@ -6,9 +6,9 @@ const commit = process.env.BUILD_COMMIT ?? "";
 const builtAt = new Date(process.env.BUILD_TIME ?? 0);
 const repoUrl = process.env.REPO_URL;
 
-// Tepinya mengikuti isi halamannya: halaman depan lebih sempit, konsol selebar layar. pb-32: di halaman depan, bilah
-// "Coba demo" menempel di dasar layar ponsel.
-const EDGES = "max-w-[90rem] px-5 lg:px-7 in-[body:has(#konsol)]:max-w-none";
+// Tepinya mengikuti isi halamannya: halaman depan lebih sempit, konsol selebar layar. Jarak bawahnya tempat bilah yang
+// menempel di dasar layar ponsel: menu utama di konsol, dan "Coba demo" di halaman depan.
+const EDGES = "max-w-[90rem] px-5 lg:px-7 in-[body:has(#konsol)]:max-w-none max-lg:in-[body:has(#konsol)]:pb-[calc(70px+env(safe-area-inset-bottom))]";
 const LANDING_EDGES =
   "in-[body:has(#bilah-coba)]:max-w-[82rem] in-[body:has(#bilah-coba)]:px-4.5 md:in-[body:has(#bilah-coba)]:px-10 lg:in-[body:has(#bilah-coba)]:px-10 max-md:in-[body:has(#bilah-coba)]:pb-32";
 

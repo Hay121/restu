@@ -96,6 +96,7 @@ test("sepuluh langkah panduan juri", async ({ page }) => {
     await page.goto("/audit");
     await page.getByRole("button", { name: "Verifikasi rantai" }).click();
     await expect(page.getByText(/catatan cocok/)).toBeVisible();
+    await checkMenuAtEnd(page);
     await page.goto("/uji-batas");
     await page.getByRole("button", { name: /^Jalankan uji Minta uang kembali/ }).click();
     await expect(page.getByRole("main").getByText("Lulus", { exact: true })).toBeVisible();
@@ -172,6 +173,16 @@ async function panel(page: Page, name: keyof typeof PANELS) {
 // Yang terbaru di atas. Pekerjaan lama tetap ada di Jejak, tetapi terlipat.
 const newestStatus = (trace: Locator, status: string) => trace.getByText(status, { exact: true }).first();
 const orderOf = (desk: Locator, code: string) => desk.getByRole("listitem").filter({ hasText: code });
+
+// Di ponsel, menu utamanya tetap di dasar layar sampai ujung halaman, tanpa menutupi kaki halamannya.
+async function checkMenuAtEnd(page: Page) {
+  const menu = page.getByRole("navigation", { name: "Menu utama" });
+  if (!(await menu.isVisible())) return;
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  const bar = (await menu.boundingBox())!, lastLine = (await page.getByRole("contentinfo").getByRole("link").last().boundingBox())!;
+  expect(Math.round(bar.y + bar.height)).toBe(page.viewportSize()!.height);
+  expect(lastLine.y + lastLine.height).toBeLessThanOrEqual(bar.y);
+}
 
 // Berpindah dengan Tab sampai sasarannya, lalu Enter. Gagal bila sasarannya tidak bisa dicapai.
 async function pressWithKeyboard(page: Page, target: Locator) {
