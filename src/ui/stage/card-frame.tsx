@@ -92,8 +92,9 @@ export function CardFrame({ approval, isFirst, source, badge, problem, actions, 
   );
 }
 
-export const Reason = ({ title, text }: { title: string; text: string | null }) => (
-  <p className="mt-2 text-sm">
-    <strong>{title}:</strong> {text}
-  </p>
-);
+export const Reason = ({ title, text }: { title: string; text: string | null }) =>
+  text && (
+    <p className="mt-2 text-sm">
+      <strong>{title}:</strong> {text}
+    </p>
+  );

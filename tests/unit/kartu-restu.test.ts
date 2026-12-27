@@ -112,6 +112,12 @@ describe("kartu yang menunggu", () => {
     }
   });
 
+  it("alasan yang kosong tidak menyisakan judul tanpa isi", () => {
+    expect(show([pending])).toContain("Alasan Restu: Pelanggan sudah langganan.");
+    expect(show([{ ...pending, reason: null }])).not.toContain("Alasan Restu");
+    expect(show([{ ...pending, reason: "" }])).not.toContain("Alasan Restu");
+  });
+
   it("menampilkan pesan yang masuk sesudah kartunya dibuat", () => {
     expect(show([pending])).not.toContain("menulis lagi");
     const shown = show([{ ...pending, newMessages: ["Eh, tidak jadi deh"] }]);
