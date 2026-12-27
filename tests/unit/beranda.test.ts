@@ -2,11 +2,29 @@ import { describe, expect, it } from "vitest";
 import type { Activity } from "@/domain/audit/latest";
 import type { Today } from "@/domain/store/today";
 import { ActivityList } from "@/ui/console/activity-list";
+import { greetingOf } from "@/ui/console/greeting-text";
 import { TodayNote } from "@/ui/console/today-note";
-import { HeldList, WorkingList } from "@/ui/console/working-list";
+import { HeldList, needsOwner, WorkingList } from "@/ui/console/working-list";
 import { markupOf, textOf } from "./stage-view";
 
 const now = new Date("2026-12-25T07:02:00Z"); // 14.02 WIB
+
+describe("sapaan Restu", () => {
+  const greet = (change: Partial<Parameters<typeof greetingOf>[0]>) => greetingOf({ ownerName: "Rina", pending: 0, hasDecided: false, isPaused: false, ...change });
+
+  it.each([
+    ["ada yang menunggu", { pending: 3 }, "asking", "Permisi, Rina. Ada 3 yang menunggu restumu."],
+    ["tidak ada yang menunggu", {}, "calm", "Belum ada yang perlu kamu putuskan. Restu sedang berjaga."],
+    ["dijeda", { isPaused: true }, "asleep", "Belum ada yang perlu kamu putuskan. Restu sedang dijeda."],
+    ["dijeda, kartunya masih menunggu", { isPaused: true, pending: 1 }, "asleep", "Restu sedang dijeda, Rina. Ada 1 yang menunggu restumu."],
+    ["baru memutuskan, masih ada sisanya", { hasDecided: true, pending: 2 }, "happy", "Terima kasih, Rina. Tinggal 2 lagi."],
+    // Sisanya bisa saja kedaluwarsa atau ditarik, jadi sapaannya tidak mengaku semuanya sudah diputuskan.
+    ["baru memutuskan, tidak ada sisanya", { hasDecided: true }, "happy", "Terima kasih, Rina. Tidak ada lagi yang menunggu restumu."],
+    ["baru memutuskan, lalu dijeda", { hasDecided: true, isPaused: true }, "asleep", "Belum ada yang perlu kamu putuskan. Restu sedang dijeda."],
+  ])("%s", (_case, change, mood, text) => {
+    expect(greet(change)).toEqual({ mood, text });
+  });
+});
 
 describe("nota hari ini", () => {
   const today: Today = {
@@ -39,6 +57,14 @@ describe("nota hari ini", () => {
     // Yang siap dikirim bisa berstatus lunas atau disiapkan, jadi daftarnya tidak boleh disaring menurut satu status.
     expect(html).toMatch(/href="\/pesanan"[^>]*>Lihat 1 lainnya di Pesanan/);
   });
+
+  it("barang yang siap dikirim tampil sebagai gambar, sebanyak yang dipesan", () => {
+    const withGoods = (goods: string) => markupOf(TodayNote, { today, parcels: [{ code: "KTH-1015", goods }], now });
+    const pictures = (html: string) => html.match(/<svg/g)?.length ?? 0;
+    expect(pictures(withGoods("2 Cold Brew 1 liter"))).toBe(2);
+    expect(pictures(withGoods("1 Cold Brew 1 liter, 1 Keripik Talas"))).toBe(2);
+    expect(pictures(markup())).toBe(0);
+  });
 });
 
 describe("aktivitas terbaru", () => {
@@ -58,7 +84,7 @@ describe("aktivitas terbaru", () => {
     ["pemilik membalas", { ...chat, actor: "owner", action: "message.sent" }, "Kamu membalas Dimas Aryo Kamu, 14.01", "/percakapan/c1"],
     ["templat terkirim", { ...chat, actor: "system", action: "message.sent" }, "Pesan otomatis terkirim ke Dimas Aryo Sistem, 14.01", "/percakapan/c1"],
     ["diambil alih", { ...chat, actor: "owner", action: "conversation.taken_over" }, "Kamu mengambil alih percakapan Dimas Aryo Kamu", "/percakapan/c1"],
-    ["run yang gagal", { actor: "system", action: "run.failed", entityType: "run", entityId: "r1", orderCode: null, summary: "Run agen berhenti: jatah AI habis" }, "Run agen berhenti: jatah AI habis Sistem", "/jejak/r1"],
+    ["run yang gagal", { actor: "system", action: "run.failed", entityType: "run", entityId: "r1", orderCode: null, summary: "Restu berhenti: jatah AI habis" }, "Restu berhenti: jatah AI habis Sistem", "/jejak/r1"],
     ["keputusan pemilik", { actor: "owner", action: "approval.approved", entityType: "approval", entityId: "a1", orderCode: null, summary: "Disetujui pemilik: Beri diskon" }, "Disetujui pemilik: Beri diskon Kamu", "/restu?tab=diputuskan"],
     ["Batas Kuasa", { actor: "owner", action: "mandate.updated", entityType: "mandate", entityId: "t1", orderCode: null, summary: "Batas Kuasa versi 2 disimpan" }, "Batas Kuasa versi 2 disimpan Kamu", "/batas-kuasa"],
   ])("%s", (_case, change, text, href) => {
@@ -94,6 +120,20 @@ describe("yang sedang berjalan", () => {
     });
     expect(textOf(html)).toMatch(/Sari Wulandari menunggu balasanmu Kak\? .*Lia Kusuma sudah kamu balas .*Bu Ratna belum selesai Ada diskon\?/);
     expect(html).toContain('href="/percakapan/c1"');
+  });
+
+  it("yang perlu dibalas hanya yang masih menunggu pemilik", () => {
+    const chat = { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, unanswered: [], openTask: null };
+    expect(needsOwner(chat)).toBe(false);
+    expect([{ unanswered: ["Halo?"] }, { isTakenOver: false }, { openTask: "Mengurus pembayaran KTH-1012" }].map((change) => needsOwner({ ...chat, ...change }))).toEqual([true, true, true]);
+  });
+
+  it("paling banyak empat percakapan, sisanya di halaman Percakapan", () => {
+    const chats = ["Sari", "Lia", "Bayu", "Intan", "Yoga", "Fajar"].map((customerName, index) => ({ id: `c${index}`, customerName, isTakenOver: true, unanswered: ["Halo?"], openTask: null }));
+    const html = markupOf(HeldList, { chats });
+    expect(textOf(html)).not.toMatch(/Yoga|Fajar/);
+    expect(html).toMatch(/href="\/percakapan"[^>]*>Lihat 2 lainnya di Percakapan/);
+    expect(markupOf(HeldList, { chats: chats.slice(0, 4) })).not.toContain("lainnya");
   });
 
   it("pembayaran atau kiriman yang belum diurus disebut, walau pesannya sudah dibalas", () => {

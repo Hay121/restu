@@ -23,6 +23,11 @@ it("menyebut angka hari ini, lalu 7 hari", () => {
   );
 });
 
+it("ringkasan seminggunya disebut lebih dulu, dan waktunya disebut perkiraan", () => {
+  expect(show()).toMatch(/^ 7 hari terakhir 1,4 jam perkiraan waktumu yang dihemat 3 dari 4 pesanan selesai tanpa kamu 5 restu kamu putuskan 2 permintaan ditahan aturanmu Waktunya dihitung dari anggapan, belum diukur\. Lihat hitungannya/);
+  expect(show({ savedMinutes: { today: 0, week: 0 } })).not.toMatch(/waktumu yang dihemat|dihitung dari anggapan/);
+});
+
 it("anggapan menitnya selalu tampil bersama perkiraannya, hanya untuk langkah yang memang terjadi", () => {
   expect(show()).toMatch(/Membalas pelanggan 14 × 1 menit Menghitung pesanan dan ongkir 24 × 3 menit Menitnya masih anggapan/);
   expect(show()).not.toContain("Memesan kurir");

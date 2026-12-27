@@ -5,14 +5,19 @@ import { listConversations } from "@/agent/runtime/conversations";
 import { listActiveRuns } from "@/agent/trace/runs";
 import type { Tx } from "@/db/tenant";
 import { listActivity } from "@/domain/audit/latest";
+import { listStoreOrders } from "@/domain/orders/list";
 import { readToday } from "@/domain/store/today";
+import { formatRupiah } from "@/lib/money";
+import { QuietChat } from "@/ui/art/scenes";
 import { ActivityList } from "@/ui/console/activity-list";
-import { DecisionStack } from "@/ui/console/decision-stack";
+import { Board } from "@/ui/console/board";
+import { DecisionDeck } from "@/ui/console/decision-deck";
+import { Greeting } from "@/ui/console/greeting";
 import { ImpactNote } from "@/ui/console/impact-note";
-import { NothingToDecide } from "@/ui/console/nothing-to-decide";
-import { Page, Section } from "@/ui/console/page";
+import { ConsoleLink, TextLink } from "@/ui/console/link";
+import { Section } from "@/ui/console/page";
 import { TodayNote } from "@/ui/console/today-note";
-import { HeldList, WorkingList } from "@/ui/console/working-list";
+import { HeldList, needsOwner, WorkingList } from "@/ui/console/working-list";
 import { NoStore } from "@/ui/no-store";
 import { readPage } from "../open-console";
 
@@ -20,50 +25,74 @@ export const metadata: Metadata = { title: "Beranda" };
 
 const CARDS_SHOWN = 3;
 
-// Beranda (PRD §7.5 S2). Urutannya: yang menunggu pemilik, yang dikerjakan Restu, lalu angka dan kejadian hari ini.
+// Beranda (PRD §7.5 S2). Sapaannya menjawab tiga hal yang dicari pemilik setiap kali membukanya: ada yang perlu diputuskan
+// atau tidak, berapa uang hari ini, dan siapa yang harus dibalas. Sesudah itu kartunya, lalu rinciannya.
 export default async function HomePage() {
   const opened = await readPage(readHome);
   if (!opened) return <NoStore />;
   const { store, agent, content } = opened;
-  const { now, cards, held, runs, today, impact, activity } = content;
+  const { now, cards, held, runs, today, parcels, impact, activity } = content;
+  const pending = cards.filter(({ status }) => status === "pending");
+  const awaiting = held.filter(needsOwner);
+  const inHand = held.length - awaiting.length;
   return (
-    <Page title="Beranda">
-      {/* Di layar sempit kedua kolomnya melebur menjadi satu, dengan urutan PRD: hari ini, dampak, lalu aktivitas. */}
-      <div className="mt-5 grid grid-cols-1 gap-8 @2xl:grid-cols-[minmax(0,1fr)_20rem] @2xl:items-start">
+    <main id="isi" tabIndex={-1} className="@container w-full max-w-[80rem] px-4 pt-2 pb-14 outline-none sm:px-5 lg:px-9 lg:pt-3">
+      <Greeting
+        ownerName={store.ownerName}
+        pending={pending.length}
+        decidedIds={cards.filter(({ status }) => status === "approved" || status === "edited_approved" || status === "rejected").map(({ id }) => id)}
+        isPaused={agent.isPaused}
+      >
+        <p>
+          Omzet hari ini <strong className="font-extrabold">{formatRupiah(today.incomeIdr)}</strong>.
+          {/* Di ponsel, jumlahnya sudah tertulis di menu Chat di dekat ibu jarinya. */}
+          <span className="max-sm:hidden">{awaiting.length > 0 ? ` ${awaiting.length} pelanggan perlu kamu balas.` : " Tidak ada pelanggan yang menunggumu."}</span>
+        </p>
+        {pending.length === 0 && !agent.isPaused && (
+          <ConsoleLink href="/demo" className="tombol tombol-kecil mt-3">
+            Coba minta diskon sebagai pelanggan
+          </ConsoleLink>
+        )}
+      </Greeting>
+
+      {/* Di layar sempit semuanya satu kolom, dengan urutan order-*. Di layar lebar, kartu yang kurang dari satu baris disusul
+          rinciannya di baris yang sama, dan aktivitas mengisi sisa kolom terakhirnya. */}
+      <Board>
+        <h2 className="sr-only">Perlu restu</h2>
+        <DecisionDeck cards={cards} ownerName={store.ownerName} customerId={store.customerId} limit={CARDS_SHOWN} />
         <div className={COLUMN}>
-          <Section title="Perlu restu">
-            <DecisionStack cards={cards} ownerName={store.ownerName} customerId={store.customerId} limit={CARDS_SHOWN}>
-              <NothingToDecide isPaused={agent.isPaused} />
-            </DecisionStack>
+          <Section title="Hari ini" order="order-1">
+            <TodayNote today={today} parcels={parcels} now={now} />
           </Section>
-          {held.length > 0 && (
-            <Section title="Percakapan di tanganmu">
-              <HeldList chats={held} />
-            </Section>
-          )}
-          <Section title="Sedang dikerjakan Restu">
+          <Section title="Sedang dikerjakan Restu" order="order-3">
             <WorkingList runs={runs} now={now} />
           </Section>
-          <Section title="Dampak Restu" order="order-2">
+        </div>
+        <div className={COLUMN}>
+          <Section title="Perlu kamu balas" order="order-2">
+            {awaiting.length > 0 ? <HeldList chats={awaiting} /> : <NobodyWaiting />}
+            {inHand > 0 && <TextLink href="/percakapan">{`${inHand} percakapan masih kamu pegang`}</TextLink>}
+          </Section>
+          <Section title="Dampak Restu" order="order-4">
             <ImpactNote impact={impact} />
           </Section>
         </div>
-        <div className={COLUMN}>
-          <Section title="Hari ini" order="order-1">
-            <div className="mt-2">
-              <TodayNote today={today} now={now} />
-            </div>
-          </Section>
-          <Section title="Aktivitas terbaru" order="order-3">
-            <ActivityList rows={activity} now={now} />
-          </Section>
-        </div>
-      </div>
-    </Page>
+        <Section title="Aktivitas terbaru" order="order-5 @2xl:order-none @2xl:col-span-2 @4xl:col-span-1 @4xl:peer-data-[sisa=1]/deck:col-span-3 @4xl:peer-data-[sisa=2]/deck:col-span-2">
+          <ActivityList rows={activity} now={now} />
+        </Section>
+      </Board>
+    </main>
   );
 }
 
-const COLUMN = "contents @2xl:grid @2xl:grid-cols-1 @2xl:gap-8";
+const COLUMN = "contents @2xl:grid @2xl:grid-cols-1 @2xl:content-start @2xl:gap-9";
+
+const NobodyWaiting = () => (
+  <div className="mt-3 flex items-center gap-4">
+    <QuietChat className="h-16 shrink-0" />
+    <p>Tidak ada pelanggan yang menunggu balasanmu.</p>
+  </div>
+);
 
 async function readHome(tx: Tx) {
   const now = new Date();
@@ -74,6 +103,7 @@ async function readHome(tx: Tx) {
     held: chats.filter(({ isTakenOver, activity }) => isTakenOver || activity === "stuck"),
     runs: await listActiveRuns(tx),
     today: await readToday(tx, now),
+    parcels: [...(await listStoreOrders(tx, "paid")), ...(await listStoreOrders(tx, "processing"))],
     impact: await readImpact(tx, now),
     activity: await listActivity(tx),
   };

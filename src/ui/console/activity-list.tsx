@@ -1,34 +1,53 @@
+import { Fragment } from "react";
 import type { Activity } from "@/domain/audit/latest";
 import { formatMoment } from "@/lib/time";
-import { ActorLine } from "./actor";
+import { Avatar } from "@/ui/avatar";
+import { Printout } from "@/ui/paper/printout";
+import { actorLook } from "./actor";
 import { ConsoleLink } from "./link";
 import { placeOf } from "./place";
 
-// Yang terakhir terjadi di toko. Tiap barisnya menuju tempat kejadiannya.
+// Yang terakhir terjadi di toko, di kertas sambung seperti Jejak dan Audit. Tiap barisnya menuju tempat kejadiannya.
 export const ActivityList = ({ rows, now }: { rows: Activity[]; now: Date }) => (
-  <ol className="mt-1 divide-y divide-garis">
-    {rows.map((row) => {
-      const href = placeOf(row);
-      const content = (
-        <>
-          <p className="text-sm group-hover:underline">{sentenceOf(row)}</p>
-          <ActorLine actor={row.actor} isApproved={row.isApproved} action={row.action} time={formatMoment(row.createdAt, now)} />
-        </>
-      );
-      return (
-        <li key={row.id}>
-          {href ? (
-            <ConsoleLink href={href} className="group block py-2 underline-offset-4">
-              {content}
-            </ConsoleLink>
-          ) : (
-            <div className="py-2">{content}</div>
-          )}
-        </li>
-      );
-    })}
-  </ol>
+  <Printout className="mt-3">
+    <ol>
+      {rows.map((row) => {
+        const href = placeOf(row);
+        const { label, icon: Icon, tone } = actorLook(row);
+        const content = (
+          <>
+            {row.customerName ? (
+              <Avatar name={row.customerName} size="s" />
+            ) : (
+              <span aria-hidden className={`grid size-8 shrink-0 place-items-center rounded-full bg-kertas ${tone}`}>
+                <Icon size={18} strokeWidth={2} />
+              </span>
+            )}
+            <span className="min-w-0">
+              <span className="block leading-snug font-bold wrap-anywhere group-hover:underline"><Unbroken text={sentenceOf(row)} /></span>
+              <span className="block text-arsip-teks tabular-nums">{`${label}, ${formatMoment(row.createdAt, now)}`}</span>
+            </span>
+          </>
+        );
+        return (
+          <li key={row.id} className="-mx-2 text-sm odd:bg-arsip-tua">
+            {href ? (
+              <ConsoleLink href={href} className="group flex items-start gap-2.5 px-2 py-2 underline-offset-4 -outline-offset-3">
+                {content}
+              </ConsoleLink>
+            ) : (
+              <div className="flex items-start gap-2.5 px-2 py-2">{content}</div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </Printout>
 );
+
+// Kode pesanan tidak dipotong di tanda hubungnya, karena barisnya pendek.
+const Unbroken = ({ text }: { text: string }) =>
+  text.split(/([A-Z]+-\d+)/).map((part, index) => (index % 2 === 1 ? <span key={index} className="whitespace-nowrap">{part}</span> : <Fragment key={index}>{part}</Fragment>));
 
 // Audit percakapan tidak menyebut namanya, jadi kalimatnya disusun di sini. Yang lain memakai kalimat auditnya sendiri.
 function sentenceOf({ action, actor, customerName, summary }: Activity): string {
