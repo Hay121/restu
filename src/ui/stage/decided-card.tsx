@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { discountImpact } from "@/lib/money";
 import { SHEET_HIT, Stamping } from "@/ui/stamp/stamping";
@@ -7,10 +8,11 @@ import type { CardApproval } from "./card-frame";
 import { Headline } from "./impact";
 import { isStamped, labelOf, Verdict } from "./verdict";
 
-type Props = { approval: CardApproval; ownerName: string; isFresh: boolean };
+// results: yang dikerjakan Restu sesudah keputusan ini, bila sudah diketahui.
+type Props = { approval: CardApproval; ownerName: string; isFresh: boolean; results?: string[] };
 
 // Keputusan terakhir: notanya tanpa sobekan lagi, dengan cap pemiliknya. isFresh: baru saja diputuskan di layar ini.
-export function DecidedCard({ approval, ownerName, isFresh }: Props) {
+export function DecidedCard({ approval, ownerName, isFresh, results = [] }: Props) {
   const hasStamp = isStamped(approval);
   const total = totalOf(approval);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -32,6 +34,15 @@ export function DecidedCard({ approval, ownerName, isFresh }: Props) {
           </div>
         )}
         <Verdict {...approval} isLarge />
+        {results.length > 0 && (
+          <ul className="mt-3 grid gap-1.5 border-t-[1.5px] border-garis pt-3 text-sm">
+            {results.map((text, index) => (
+              <li key={index} className="flex items-start gap-2 motion-safe:animate-cetak">
+                <Check size={18} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden /> {text}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
