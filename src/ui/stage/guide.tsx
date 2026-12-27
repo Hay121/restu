@@ -116,7 +116,11 @@ export function Guide({ steps, done, offer: { step, isPicked, justDone, phase, p
         )}
         {offered && (
           <button type="button" onClick={() => pick(offered)} className="tombol tombol-kecil shrink-0">
-            {isPicked && !first ? "Coba lagi" : "Coba"} <span className={first ? "" : "sr-only"}>langkah {offered.number}</span>
+            {/* Di ponsel cukup "Langkah 1", supaya sebabnya di sebelah kirinya tetap dua baris. */}
+            <span>
+              <span className={first ? "max-sm:sr-only" : ""}>{isPicked && !first ? "Coba lagi" : "Coba"}</span>{" "}
+              <span className={first ? "inline-block max-sm:first-letter:uppercase" : "sr-only"}>langkah {offered.number}</span>
+            </span>
           </button>
         )}
       </div>

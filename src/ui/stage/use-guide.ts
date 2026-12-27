@@ -73,6 +73,9 @@ export function liveStepOf(runs: StageView["runs"], step: GuideStep | undefined)
   return run && index >= 0 ? `Restu mengerjakan ${index + 1} dari ${run.plan.length}: ${run.plan[index]!.title}` : null;
 }
 
+// Yang baru saja dibayar masih dikerjakan, jadi belum dianggap terlambat.
+export const hasBill = (orders: Pick<StageView["orders"][number], "status">[]) => orders.some(({ status }) => status === "awaiting_payment" || status === "paid" || status === "processing");
+
 // first: nomor langkah yang harus dikerjakan lebih dulu.
 export type Obstacle = { text: string; first?: number };
 
@@ -85,7 +88,6 @@ export function obstacleOf({ agent, activity, conversation, orders, canAttachPro
   if (conversation?.isTakenOver) return { text: "Kamu masih memegang percakapannya. Kembalikan dulu ke Restu." };
   if (activity === "stuck") return { text: "Restu berhenti di tengah jalan. Sebabnya ada di Meja pemilik." };
   if (step.hasProof && !canAttachProof) return { text: `${name} tidak punya tagihan lagi. Kembalikan dulu tokonya ke awal.` };
-  // Yang baru saja dibayar masih dikerjakan, jadi belum dianggap terlambat.
-  if (!step.text && !orders.some(({ status }) => status === "awaiting_payment" || status === "paid" || status === "processing")) return { text: `Belum ada tagihan ${name}.`, first: 1 };
+  if (!step.text && !hasBill(orders)) return { text: `Belum ada tagihan ${name}.`, first: 1 };
   return null;
 }

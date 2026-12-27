@@ -21,6 +21,7 @@ import { RestuSays } from "./restu-says";
 import { eventsAfter, hasReplied, resultsOf } from "./results";
 import { scrollerOf, useWholeCard } from "./scroller";
 import { newsworthy, speechOf } from "./speech";
+import { hasBill } from "./use-guide";
 import { useSteady } from "./use-steady";
 
 type Props = {
@@ -86,21 +87,22 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
 
   // Menunggu sampai pesanannya terbaca, dan hanya sekali: berpindah pelanggan sesudahnya tidak ikut menggeser panelnya.
   // Judulnya ke puncak panel, atau lebih jauh bila tombol alat demonya belum terlihat: itulah yang disuruh tekan Panduan. Yang
-  // digulung hanya panel ini. scrollIntoView ikut menggulung halamannya.
+  // digulung hanya panel ini. scrollIntoView ikut menggulung halamannya. Tanpa tagihan tidak ada yang bisa ditunjukkan.
   const ordersTitle = useRef<HTMLHeadingElement>(null);
   const missionBox = useRef<HTMLDivElement>(null);
   const shown = useRef(ordersWanted);
+  const canShow = hasBill(orders);
   useEffect(() => {
     if (ordersWanted === shown.current || isLoading) return;
     shown.current = ordersWanted;
     const { current: title } = ordersTitle;
-    if (!title) return;
+    if (!title || !canShow) return;
     title.focus({ preventScroll: true });
     const board = scrollerOf(title), edge = board.getBoundingClientRect();
     const floor = Math.min(edge.bottom, missionBox.current?.getBoundingClientRect().top ?? edge.bottom); // Di ponsel kotaknya menempel di dasar.
     const tools = title.nextElementSibling?.querySelector("[role=group]")?.getBoundingClientRect();
     board.scrollBy({ top: Math.max(title.getBoundingClientRect().top - edge.top - 12, tools ? tools.bottom - floor + 12 : 0) });
-  }, [ordersWanted, isLoading]);
+  }, [ordersWanted, isLoading, canShow]);
 
   return (
     <section aria-label="Meja pemilik" className="@container flex h-full flex-col max-lg:panel-gulung max-lg:overflow-x-hidden">
