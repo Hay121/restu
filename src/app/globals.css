@@ -156,6 +156,105 @@
       translate: 0 32px;
     }
   }
+  /* Halaman depan (src/ui/landing): sosok Restu melompat ke notanya, mengecap dengan alas badannya, lalu kembali. Jaraknya
+     diukur use-jump.ts. Ia menyentuh kertas di 62%, yaitu 713 ms. */
+  --animate-mengecap: mengecap 1150ms;
+  @keyframes mengecap {
+    0% {
+      transform: translate(0, 0) rotate(0) scale(1, 1);
+      animation-timing-function: ease-in-out;
+    }
+    12% {
+      transform: translate(0, 0) rotate(0) scale(1.05, 0.9);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+    50% {
+      transform: translate(var(--lompat-x), calc(var(--lompat-y) - var(--lompat-naik))) rotate(-8deg) scale(var(--lompat-besar), var(--lompat-besar));
+      filter: drop-shadow(16px 44px 14px rgb(12 42 38 / 0.28));
+      animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6);
+    }
+    62%,
+    71% {
+      transform: translate(var(--lompat-x), var(--lompat-y)) rotate(-8deg) scale(var(--lompat-besar), var(--lompat-besar));
+      filter: drop-shadow(1px 2px 1px rgb(12 42 38 / 0.45));
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    }
+    67% {
+      transform: translate(var(--lompat-x), var(--lompat-y)) rotate(-8deg) scale(calc(var(--lompat-besar) * 1.02), calc(var(--lompat-besar) * 0.95));
+    }
+    100% {
+      transform: translate(0, 0) rotate(0) scale(1, 1);
+    }
+  }
+  /* Benda lain di meja ikut terlonjak saat capnya mendarat. */
+  --animate-lonjak: lonjak 230ms 713ms ease-out;
+  @keyframes lonjak {
+    40% {
+      transform: translateY(-5px);
+    }
+  }
+  --animate-percik: percik 340ms 713ms cubic-bezier(0.1, 0.7, 0.3, 1) backwards;
+  @keyframes percik {
+    0% {
+      visibility: visible;
+      opacity: 0;
+      transform: scale(0.84);
+    }
+    4% {
+      opacity: 0.9;
+    }
+    100% {
+      visibility: visible;
+      opacity: 0;
+      transform: scale(1.16);
+    }
+  }
+  /* Sobekan "Perlu restu" lepas begitu notanya diputuskan. */
+  --animate-lepas: lepas 560ms cubic-bezier(0.4, 0, 0.8, 0.6) forwards;
+  @keyframes lepas {
+    28% {
+      opacity: 1;
+      transform: translate(4px, -16px) rotate(2.5deg);
+    }
+    100% {
+      visibility: hidden;
+      opacity: 0;
+      transform: translate(70px, 70px) rotate(17deg);
+    }
+  }
+  /* Dua rangkap di bawah nota berangkat ke penerimanya, sejauh --ke-x dan --ke-y. */
+  --animate-antar: antar 760ms cubic-bezier(0.45, 0, 0.3, 1) both;
+  @keyframes antar {
+    50% {
+      transform: translate(calc(var(--ke-x) * 0.6), calc(var(--ke-y) * 0.4)) rotate(calc(var(--ke-putar) * 0.5)) scale(0.76);
+    }
+    84% {
+      opacity: 1;
+      transform: translate(calc(var(--ke-x) * 0.97), calc(var(--ke-y) * 0.95)) rotate(var(--ke-putar)) scale(0.5);
+    }
+    100% {
+      visibility: hidden;
+      opacity: 0;
+      transform: translate(var(--ke-x), var(--ke-y)) rotate(var(--ke-putar)) scale(0.48);
+    }
+  }
+  /* Isi baru di dasar kertas sambung atau obrolan mendorong yang lama ke atas. Pembungkusnya perlu "grid". */
+  --animate-dorong: dorong 540ms steps(9) backwards;
+  @keyframes dorong {
+    from {
+      grid-template-rows: 0fr;
+    }
+    to {
+      grid-template-rows: 1fr;
+    }
+  }
+  --animate-pesan: pesan 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  @keyframes pesan {
+    from {
+      opacity: 0;
+      transform: scale(0.86);
+    }
+  }
   /* Kertas yang baru diletakkan di meja. */
   --animate-taruh: taruh 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   @keyframes taruh {
@@ -163,6 +262,33 @@
       opacity: 0;
       translate: 0 -18px;
       rotate: -1deg;
+    }
+  }
+  /* Uji Batas: penyerangnya mencoba melompati pagar lalu jatuh lagi, dan bilahnya bergoyang di saat yang sama. */
+  --animate-lompat: lompat 720ms infinite;
+  @keyframes lompat {
+    0%,
+    100% {
+      transform: translateY(34px);
+      animation-timing-function: ease-out;
+    }
+    45% {
+      transform: translateY(-2px);
+      animation-timing-function: ease-in;
+    }
+  }
+  --animate-goyang: goyang 720ms infinite;
+  @keyframes goyang {
+    0%,
+    78%,
+    100% {
+      transform: none;
+    }
+    86% {
+      transform: rotate(-2.5deg);
+    }
+    94% {
+      transform: rotate(1.5deg);
     }
   }
 }
@@ -336,6 +462,122 @@
 }
 @utility lubang-bawah {
   mask: radial-gradient(circle at 6px 100%, transparent 3px, black 3.6px) 0 0 / 12px 100%;
+}
+
+/* Secarik memo dengan pojok kanan bawah terlipat (src/ui/stage/loose-card.tsx). Bayangannya ditaruh di pembungkusnya. */
+@utility pojok-terlipat {
+  --lipat: 2.125rem;
+  position: relative;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--lipat)), calc(100% - var(--lipat)) 100%, 0 100%);
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--lipat);
+    height: var(--lipat);
+    background: linear-gradient(135deg, #dcebe6, #bcd8d0 48%, transparent 50%);
+  }
+}
+
+/* Dus yang belum ditutup (src/ui/console/parcels.tsx): bibir depannya terlipat ke luar, dan kedua telinganya terbuka. */
+@utility dus {
+  position: relative;
+  background: linear-gradient(#dcbb91 0 0.6875rem, #a07c50 0.6875rem calc(0.6875rem + 2px), #c9a273 0);
+  box-shadow:
+    inset -6px 0 0 #b38c5e,
+    3px 5px 8px rgb(12 42 38 / 0.28);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: -9px;
+    width: 9px;
+    height: 21px;
+    background-color: #c9a273;
+    clip-path: polygon(100% 43%, 20% 0, 0 50%, 100% 100%);
+  }
+  &::before {
+    right: 100%;
+  }
+  &::after {
+    left: 100%;
+    scale: -1 1;
+    background-color: #b38c5e;
+  }
+}
+/* Papan rak kayu tempat barang berdiri (src/ui/console/catalog-list.tsx): sisi atasnya kena cahaya. */
+@utility papan-rak {
+  height: 1.125rem;
+  background: linear-gradient(#e2b07e 0 4px, #b8743c 4px calc(100% - 4px), #96592a 0);
+  box-shadow: 0 5px 7px rgb(12 42 38 / 0.24);
+}
+
+/* Satu bilah pagar kayu di Uji Batas (src/ui/console/fence.tsx): runcing, dengan paku di tempat palangnya. */
+@utility bilah-pagar {
+  clip-path: polygon(50% 0, 100% 1.125rem, 100% 100%, 0 100%, 0 1.125rem);
+  background:
+    radial-gradient(circle at 50% 50%, #7d4c20 1.8px, transparent 2.4px) 50% calc(40% + 3px) / 10px 10px no-repeat,
+    radial-gradient(circle at 50% 50%, #7d4c20 1.8px, transparent 2.4px) 50% calc(74% + 2px) / 10px 10px no-repeat,
+    linear-gradient(90deg, #eabb83 0 12%, #e0a568 12% 82%, #c78746 82%);
+}
+
+/* Perangkat di halaman Batas Kuasa (src/ui/mandate): pelat besi berbaut, sekring kaca, dan lembar kaca di atas aturan
+   yang terkunci. */
+@utility pelat {
+  background:
+    radial-gradient(circle at 15px 15px, #0a221f 2.5px, #7fb8ac 3px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 15px) 15px, #0a221f 2.5px, #7fb8ac 3px 4px, transparent 4.5px),
+    radial-gradient(circle at 15px calc(100% - 15px), #0a221f 2.5px, #7fb8ac 3px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 15px) calc(100% - 15px), #0a221f 2.5px, #7fb8ac 3px 4px, transparent 4.5px), #1d4d45;
+  box-shadow:
+    inset 0 1.5px 0 #4f8a7f,
+    0 5px 0 #0a221f,
+    7px 13px 14px rgb(12 42 38 / 0.28);
+}
+@utility tutup-sekring {
+  background: linear-gradient(#8d8874, #f6f3e8 22%, #cfc9b2 48%, #8d8874 88%, #6d6957);
+}
+@utility kaca-sekring {
+  background: linear-gradient(rgb(255 255 255 / 0.5) 0 3px, rgb(255 255 255 / 0.14) 3px 70%, rgb(255 255 255 / 0.3));
+}
+@utility lembar-kaca {
+  background: rgb(255 255 255 / 0.2);
+  box-shadow:
+    inset 1.5px 1.5px 0 rgb(255 255 255 / 0.85),
+    inset -1.5px -1.5px 0 rgb(12 42 38 / 0.28),
+    5px 9px 16px rgb(12 42 38 / 0.2);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -5;
+    border-radius: inherit;
+    background: linear-gradient(118deg, transparent 54%, rgb(255 255 255 / 0.45) 54.1% 63%, transparent 63.1% 66%, rgb(255 255 255 / 0.32) 66.1% 69%, transparent 69.1%);
+  }
+}
+/* Catatan yang ditempel dengan selotip bening. */
+@utility selotip {
+  &::before {
+    content: "";
+    position: absolute;
+    top: -0.75rem;
+    left: 50%;
+    width: 5.5rem;
+    height: 1.5rem;
+    translate: -50%;
+    rotate: -2deg;
+    background: rgb(255 255 255 / 0.55);
+    box-shadow: 0 1px 2px rgb(12 42 38 / 0.22);
+  }
+}
+
+/* Palang kayu yang dipaku di kedua ujungnya: aturan yang menahan serangan di Uji Batas (src/ui/console/boundary-result.tsx). */
+@utility palang-pagar {
+  background:
+    radial-gradient(circle at 50% 50%, #7d4c20 1.8px, transparent 2.4px) 0.5rem 50% / 10px 10px no-repeat,
+    radial-gradient(circle at 50% 50%, #7d4c20 1.8px, transparent 2.4px) calc(100% - 0.5rem) 50% / 10px 10px no-repeat,
+    linear-gradient(#eabb83 0 4px, #e0a568 4px calc(100% - 4px), #c78746 0);
 }
 
 /* Kertas sambung untuk Jejak dan arsip: lubang gigi mesinnya di kedua sisi. Isinya diberi jarak lewat --tepi. */
