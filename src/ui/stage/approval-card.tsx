@@ -7,7 +7,7 @@ import type { OwnerDecision } from "@/agent/approvals/decide";
 import { formatField, formatRupiah } from "@/lib/money";
 import { useAction } from "@/ui/use-action";
 import { forgetDraft } from "@/ui/use-draft";
-import { CardFrame, Reason, readerOf, type CardApproval, type CardProps } from "./card-frame";
+import { CardFrame, readerOf, type CardApproval, type CardProps } from "./card-frame";
 import { EditField, isWithinLimit, type NumberForm } from "./edit-field";
 import { DiscountNote, Headline, Impact } from "./impact";
 import { RejectForm } from "./reject-form";
@@ -16,7 +16,7 @@ const EDIT = { percent: "Ubah persennya", amount_idr: "Ubah jumlahnya" };
 
 // Kartu Restu untuk satu aksi (PRD §5.6): setujui, ubah lalu setujui, atau tolak.
 export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: NumberForm | null }) {
-  const { id, card, reason, policyReason, newMessages, isProposal, canSaveNote } = frame.approval;
+  const { id, card, newMessages, isProposal, canSaveNote } = frame.approval;
   const { isSending, problem, setProblem, run } = useAction();
   const [value, setValue] = useState(form?.value ?? 0);
   const [isEditing, setEditing] = useState(false);
@@ -86,11 +86,9 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
   return (
     <CardFrame {...frame} badge="Perlu restu" problem={problem} actions={actions}>
       {card.picture && <SentPicture {...card.picture} />}
-      {form?.field === "percent" ? <DiscountNote form={form} percent={value} /> : <Impact lines={card.impact} />}
-      {form?.field === "amount_idr" && <Headline label="Dikembalikan" after={formatRupiah(value)} />}
+      {form?.field === "percent" ? <DiscountNote form={form} percent={value} isStacked={frame.isLoose} /> : <Impact lines={card.impact} isStacked={frame.isLoose} />}
+      {form?.field === "amount_idr" && <Headline label="Dikembalikan" after={formatRupiah(value)} isStacked={frame.isLoose} />}
       {isEditing && form && <EditField form={form} value={value} onChange={change} />}
-      <Reason title="Alasan Restu" text={reason} />
-      <Reason title="Kenapa ditanyakan" text={policyReason} />
     </CardFrame>
   );
 }

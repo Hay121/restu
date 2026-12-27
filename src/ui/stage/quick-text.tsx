@@ -18,11 +18,12 @@ export function QuickText({ label, hint, options, maxLength, value, isFocused = 
       <label htmlFor={id} className="text-sm font-bold">
         {label}
       </label>
-      <div className="mt-2 flex flex-wrap gap-2 empty:hidden">
+      <div className="mt-2 flex flex-wrap gap-2 *:grow empty:hidden">
         {options.map((text, index) => (
           <button
             key={text}
             type="button"
+            aria-pressed={text === value}
             autoFocus={isFocused && index === 0}
             onClick={() => onChange(text)}
             className={`min-h-11 cursor-pointer rounded-m border-[1.5px] px-3.5 text-sm font-bold ${text === value ? "border-tinta bg-tinta text-kertas" : "border-garis-kuat bg-kertas hover:bg-air"}`}
@@ -36,6 +37,7 @@ export function QuickText({ label, hint, options, maxLength, value, isFocused = 
         type="text"
         autoComplete="off"
         maxLength={maxLength}
+        placeholder={options.length > 0 ? "Atau tulis sendiri" : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-describedby={`${id}-petunjuk`}
