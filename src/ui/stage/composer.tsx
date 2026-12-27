@@ -27,7 +27,7 @@ export function Composer({ customerName, problem, sendRef, draft, onDraft, onSen
   }
 
   return (
-    <form onSubmit={handleSubmit} className="px-2.5 pt-2 pb-2.5 max-lg:col-span-full max-lg:bg-meja max-lg:px-3.5">
+    <form onSubmit={handleSubmit} className="px-2.5 pt-2 pb-2.5 max-lg:col-span-full max-lg:row-start-5 max-lg:bg-meja max-lg:px-3.5 max-lg:@xs:row-start-4">
       <Problem text={problem} />
       {proof === "attached" && (
         <p className="mb-2 flex min-h-11 flex-wrap items-center gap-x-2 rounded-m bg-salinan px-3.5 text-sm font-semibold">

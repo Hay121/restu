@@ -20,17 +20,18 @@ const INTROS: Record<number, string> = {
 export default function TourPage() {
   if (!process.env.HAS_TOUR) notFound();
   const recordings = readRecordings();
+  // Tidak semua langkah Panduan direkam, jadi bagiannya bernomor sendiri.
   const parts = GUIDE.flatMap(({ number, title, customer, text }) => {
     const recording = recordings.find(({ step }) => step === number);
-    return recording ? [{ title: `${number}. ${title}`, intro: INTROS[number] ?? "", ...(customer ? { message: text } : { command: text }), recording }] : [];
-  });
+    return recording ? [{ title, intro: INTROS[number] ?? "", ...(customer ? { message: text } : { command: text }), recording }] : [];
+  }).map((part, index) => ({ ...part, title: `${index + 1}. ${part.title}` }));
   return (
     <main className="mx-auto w-full max-w-[90rem] px-5 lg:px-7">
       <TourPlayer parts={parts} storeName={STORE.name} ownerName={STORE.ownerName} missions={MISSION_TEMPLATES}>
-        <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <header className="flex items-center justify-between gap-x-4 lg:contents">
           <Logo />
-          <h1 className="text-lg font-extrabold max-sm:sr-only">Tayangan ulang</h1>
-          <div className="ml-auto">
+          <h1 className="sr-only">Tayangan ulang</h1>
+          <div className="lg:order-last">
             <StartDemoButton isSmall />
           </div>
         </header>

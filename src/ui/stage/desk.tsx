@@ -32,12 +32,13 @@ type Props = {
   onOpenChat: (customerId: string) => void;
   ordersWanted?: object | null; // Permintaan untuk memperlihatkan pesanannya. Tiap permintaan objek baru.
   isGuideDone?: boolean;
+  isReplay?: boolean; // Mode Tur. Di layar pendek, kotak perintah yang tidak dipakai disembunyikan.
   mission: { templates: typeof MISSION_TEMPLATES; text: string; onText: (text: string) => void; sendRef: RefObject<HTMLButtonElement | null> };
 };
 
 // Meja pemilik: yang harus ia putuskan di seluruh toko, lalu balasan, kabar, dan pesanan pelanggan yang sedang dibuka. Kotak
 // perintahnya tetap di dasar meja. Di ponsel seluruh mejanya yang menggulung, supaya layar yang pendek cukup untuk satu kartu.
-export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, isGuideDone = false, mission }: Props) {
+export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, isGuideDone = false, isReplay = false, mission }: Props) {
   const { customerId, conversation, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   const othersAwaiting = awaitingReply.filter((customer) => customer.customerId !== customerId);
@@ -154,7 +155,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
           </ul>
         )}
       </div>
-      <div ref={missionBox} className={`shrink-0 pt-2 max-lg:mt-auto max-lg:px-3.5 max-lg:pb-2.5 ${isBoxLast ? "" : "max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:bg-meja"} ${isDeciding && mission.text === "" ? "lg:[@media(max-height:46rem)]:hidden" : ""}`}>
+      <div ref={missionBox} className={`shrink-0 pt-2 max-lg:mt-auto max-lg:px-3.5 max-lg:pb-2.5 ${isBoxLast ? "" : "max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:bg-meja"} ${isDeciding && mission.text === "" ? "lg:[@media(max-height:46rem)]:hidden" : ""} ${isReplay && mission.text === "" ? "max-lg:hidden lg:[@media(max-height:46rem)]:hidden" : ""}`}>
         <MissionBox {...mission} isSlim isBusy={stage.isMissionActive} onSend={(text) => act("missions", { text })} />
       </div>
     </section>

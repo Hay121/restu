@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import type { Ref } from "react";
 import { Meter } from "@/ui/meter";
 
@@ -20,7 +20,7 @@ export function TourControls({ titles, chosen, done, isPlaying, onPlay, onChoose
   const [Icon, label] = isOver ? [RotateCcw, "Putar lagi"] : isPlaying ? [Pause, "Hentikan sebentar"] : [Play, "Lanjutkan"];
   const following = titles[chosen + 1];
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 bg-kertas px-3 pt-2.5 pb-2 shadow-kertas max-lg:-mx-1.5 sm:px-4">
+    <div className="flex items-center gap-x-3 bg-kertas px-3 pt-2 pb-1.5 shadow-kertas max-lg:-mx-1.5 sm:flex-wrap sm:gap-x-4 sm:gap-y-1.5 sm:px-4">
       <button ref={playRef} type="button" onClick={onPlay} className="tombol tombol-kecil shrink-0 sm:min-w-48">
         <Icon size={18} strokeWidth={2.2} aria-hidden /> <span className="max-sm:sr-only">{label}</span>
       </button>
@@ -28,7 +28,7 @@ export function TourControls({ titles, chosen, done, isPlaying, onPlay, onChoose
         <p aria-hidden className="pointer-events-none absolute inset-x-0 top-0 truncate text-[min(0.875rem,3.7vw)] font-bold sm:hidden">
           {titles[chosen]}
         </p>
-        <ol className="flex gap-1.5 sm:gap-3">
+        <ol className="flex gap-1 sm:gap-3">
           {titles.map((title, position) => (
             <li key={title} className="min-w-0 flex-auto">
               <button
@@ -48,8 +48,12 @@ export function TourControls({ titles, chosen, done, isPlaying, onPlay, onChoose
         <progress aria-label="Kemajuan tayangan" value={done} className="sr-only" />
       </div>
       {isOver && following && (
-        <button type="button" onClick={() => onChoose(chosen + 1)} className="tombol tombol-kecil max-sm:basis-full">
-          Lanjut: {following}
+        <button type="button" onClick={() => onChoose(chosen + 1)} className="tombol tombol-kecil shrink-0">
+          {/* Di ponsel yang sempit cukup ikonnya, supaya tiap ruasnya tetap selebar ujung jari. */}
+          <SkipForward size={18} strokeWidth={2.2} aria-hidden className="min-[23.5rem]:hidden" />
+          <span className="max-[23.5rem]:sr-only">
+            Lanjut<span className="max-sm:sr-only">: {following}</span>
+          </span>
         </button>
       )}
     </div>

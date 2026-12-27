@@ -44,8 +44,8 @@ export const RolePicker = ({ customers, customerId, onPick }: Role) => (
 
 // Di rekaman Mode Tur orangnya tidak bisa diganti.
 export const FixedRole = ({ name }: { name: string }) => (
-  <p className="flex min-w-0 grow flex-col gap-1.5">
+  <p className="flex min-w-0 grow flex-col gap-1">
     <span className={LABEL}>Pelanggan</span>
-    <span className="truncate leading-none font-extrabold">{name}</span>
+    <span className="truncate leading-tight font-extrabold">{name}</span>
   </p>
 );

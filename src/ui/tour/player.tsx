@@ -10,6 +10,7 @@ import { StagePanels, type Tab } from "@/ui/stage/panels";
 import { Phone } from "@/ui/stage/phone";
 import { TracePanel } from "@/ui/stage/trace-panel";
 import { TourControls } from "./controls";
+import { busiestTab } from "./follow";
 import { RecordingNote } from "./recording-note";
 
 export type Part = {
@@ -22,9 +23,13 @@ export type Part = {
 
 type Props = { parts: Part[]; storeName: string; ownerName: string; missions: typeof MISSION_TEMPLATES; children: ReactNode };
 
-// Panel yang hanya untuk dilihat: tombol dan isiannya tidak bisa dipakai.
+// Waktu sebelum pindah dari sebuah panel, supaya yang baru terjadi di sana sempat terlihat. Di meja pemilik, capnya.
+const HOLD_MS: Record<Tab, number> = { phone: 1_200, desk: 2_600, trace: 900 };
+
+// Panel yang hanya untuk dilihat: tombol dan isiannya tidak bisa dipakai. Tombolnya rata seperti tercetak, karena di aplikasi
+// ini yang menonjol berarti bisa ditekan.
 const ToLookAt = ({ children }: { children: ReactNode }) => (
-  <fieldset disabled className="contents [&_button]:cursor-default">
+  <fieldset disabled className="contents [&_.tombol]:pointer-events-none [&_.tombol]:[--sisi:transparent] [&_button]:cursor-default">
     {children}
   </fieldset>
 );
@@ -37,6 +42,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
   const [{ chosen, round, index }, setPlace] = useState({ chosen: 0, round: 0, index: 0 }); // index: perubahan terakhir yang sudah tampil.
   const [isPlaying, setPlaying] = useState(true);
   const [tab, setTab] = useState<Tab>("phone");
+  const [isFollowing, setFollowing] = useState(true); // Sampai penontonnya memilih panelnya sendiri.
   const playButton = useRef<HTMLButtonElement>(null);
   const unused = useRef<HTMLButtonElement>(null);
 
@@ -52,9 +58,27 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
     return () => clearTimeout(timer);
   }, [isPlaying, round, now, next]);
 
+  const busiest = busiestTab(stage, part.command !== undefined);
+  const newest = useRef(busiest);
+  useEffect(() => {
+    newest.current = busiest;
+  }, [busiest]);
+  const isLeaving = isFollowing && isPlaying && index > 0 && busiest !== tab;
+  useEffect(() => {
+    if (!isLeaving) return;
+    const timer = setTimeout(() => setTab(newest.current), HOLD_MS[tab]);
+    return () => clearTimeout(timer);
+  }, [isLeaving, tab]);
+
+  function open(chosenTab: Tab) {
+    setTab(chosenTab);
+    setFollowing(false);
+  }
+
   function start(position: number) {
     setPlace({ chosen: position, round: round + 1, index: 0 });
     setPlaying(true);
+    setFollowing(true);
     setTab(parts[position]?.command ? "desk" : "phone");
   }
 
@@ -85,6 +109,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
           proof="unavailable"
           onProof={nothing}
           emptyHint=""
+          isReplay
         />
       </ToLookAt>
     ),
@@ -98,6 +123,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
           act={async () => null}
           onOpenChat={nothing}
           mission={{ templates: missions, text: index === 0 ? (part.command ?? "") : "", onText: nothing, sendRef: unused }}
+          isReplay
         />
       </ToLookAt>
     ),
@@ -106,9 +132,14 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
 
   return (
     // Setinggi layar juga di ponsel, supaya balon terbaru langsung kelihatan. Panelnya menyusut sampai batas terkecilnya sendiri.
-    <div className="flex h-dvh flex-col gap-3 pt-3 *:shrink-0 *:last:shrink lg:max-h-240 lg:min-h-160 lg:pb-5">
-      {children}
-      <RecordingNote {...part.recording} />
+    <div className="flex h-dvh flex-col gap-2 pt-2 *:shrink-0 lg:gap-3 lg:pt-3 *:last:shrink lg:max-h-240 lg:min-h-160 lg:pb-5">
+      {/* Di laptop keterangannya sebaris dengan logonya, supaya layar yang pendek tetap cukup untuk ketiga panelnya. */}
+      <div className="grid grid-cols-1 gap-2 lg:flex lg:items-start lg:gap-6">
+        {children}
+        <div className="min-w-0 lg:grow">
+          <RecordingNote {...part.recording} />
+        </div>
+      </div>
       <TourControls
         titles={parts.map(({ title }) => title)}
         chosen={chosen}
@@ -119,7 +150,7 @@ export function TourPlayer({ parts, storeName, ownerName, missions, children }: 
         playRef={playButton}
       />
       {/* Tiap bagian dimulai dengan layar yang benar-benar baru: gulungan, hitungan di tab, dan teks penjelasnya. */}
-      <StagePanels key={round} stage={stage} panels={panels} tab={tab} onTab={setTab} countsFrom="" caption={index === 0 ? part.intro : captionOf(stage)} onAnswer={() => setTab("desk")} />
+      <StagePanels key={round} stage={stage} panels={panels} tab={tab} onTab={open} countsFrom="" caption={index === 0 ? part.intro : captionOf(stage)} onAnswer={() => open("desk")} />
     </div>
   );
 }

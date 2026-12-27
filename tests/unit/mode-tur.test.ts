@@ -6,6 +6,7 @@ import { captionOf } from "@/ui/stage/caption";
 import { Phone } from "@/ui/stage/phone";
 import { TracePanel } from "@/ui/stage/trace-panel";
 import { TourControls } from "@/ui/tour/controls";
+import { busiestTab } from "@/ui/tour/follow";
 import { RecordingNote } from "@/ui/tour/recording-note";
 import { calmStage, deskMarkup, markupOf, textOf } from "./stage-view";
 
@@ -65,6 +66,18 @@ describe("rekaman", () => {
     expect(viewAt(frames, frames.length - 1).orders[0]?.discountPct).toBe(15);
   });
 
+  // Di ponsel hanya satu panel yang tampak, jadi tayangannya pindah sendiri ke panel yang ada kejadiannya.
+  it.each([
+    [1, "phone trace phone"],
+    [2, "phone trace desk trace phone"],
+    [3, "phone trace phone"],
+    [5, "desk trace desk trace desk"],
+  ])("langkah %i: panelnya berganti mengikuti kejadiannya", (step, path) => {
+    const { frames = [] } = recordings.find((recording) => recording.step === step) ?? {};
+    const tabs = frames.map((_, index) => busiestTab(viewAt(frames, index), step === 5));
+    expect(tabs.filter((tab, index) => tab !== tabs[index - 1]).join(" ")).toBe(path);
+  });
+
   it("yang nomor 3 tidak menyebut kuitansinya tautan bayar", () => {
     const { frames = [] } = recordings.find(({ step }) => step === 3) ?? {};
     const texts = viewAt(frames, frames.length - 1).chat.map(({ text }) => text).join("\n");
@@ -88,7 +101,8 @@ describe("yang dikatakan tentang tayangannya", () => {
   ])("menjelaskan sebab pengunjung diarahkan ke sini: %s", (query, sentence) => {
     expect(describeNote(["gemini-contoh"])).not.toContain(sentence);
     address.query = query;
-    expect(describeNote(["gemini-contoh"])).toContain(`${sentence} Pesan baru di toko demo mungkin belum dijawab.`);
+    expect(describeNote(["gemini-contoh"])).toContain(`${sentence} Ini tayangan ulang eksekusi nyata.`);
+    expect(describeNote(["gemini-contoh"])).toContain("Pesan baru di toko demo mungkin belum dijawab.");
   });
 
   it("sebab yang tidak dikenal diabaikan", () => {
@@ -111,10 +125,10 @@ describe("pita rekamannya", () => {
   it("tombolnya mengikuti keadaan, dan bagian berikutnya baru ditawarkan sesudah selesai", () => {
     expect(textOf(controlsAt(1, 0.25))).toContain("Hentikan sebentar");
     expect(textOf(controlsAt(1, 0.25, false))).toContain("Lanjutkan");
-    expect(textOf(controlsAt(1, 0.25))).not.toContain("Lanjut:");
+    expect(textOf(controlsAt(1, 0.25))).not.toMatch(/Lanjut ?:/);
     expect(textOf(controlsAt(1, 1))).toContain("Putar lagi");
-    expect(textOf(controlsAt(1, 1))).toContain("Lanjut: 3. Bayar sampai kurir");
-    expect(textOf(controlsAt(2, 1))).not.toContain("Lanjut:");
+    expect(textOf(controlsAt(1, 1))).toMatch(/Lanjut ?: 3\. Bayar sampai kurir/);
+    expect(textOf(controlsAt(2, 1))).not.toMatch(/Lanjut ?:/);
   });
 });
 
@@ -125,7 +139,7 @@ describe("halaman /tur", () => {
     const shown = textOf(html);
     expect(shown).toContain("Sari memesan lewat chat.");
     expect(shown).toContain("Hentikan sebentar");
-    for (const title of ["1. Pesanan biasa", "2. Diskon di atas batas", "3. Bayar sampai kurir", "5. Tagih sekaligus"]) expect(shown).toContain(title);
+    for (const title of ["1. Pesanan biasa", "2. Diskon di atas batas", "3. Bayar sampai kurir", "4. Tagih sekaligus"]) expect(shown).toContain(title);
     // Tombol Kirim di ponsel dan Kirim perintah di meja pemilik ada di dalam bingkai yang dimatikan. Jejaknya tetap bisa dibuka.
     const locked = [...html.matchAll(/<fieldset disabled=""[^>]*>(.*?)<\/fieldset>/g)].map(([, inside]) => textOf(inside ?? ""));
     expect(locked).toHaveLength(2);

@@ -18,12 +18,13 @@ type Props = ComposerProps & {
   emptyHint?: string;
   example?: { text: string; onUse: () => void }; // Ditawarkan selama obrolannya masih kosong.
   role?: Role; // Tanpa ini pelanggannya tidak bisa diganti, seperti di Mode Tur.
+  isReplay?: boolean; // Mode Tur. Di layar pendek, obrolannya memakai tempat kotak tulis yang tidak dipakai.
 };
 
 // Ponsel pelanggan (PRD §7.9). Di laptop tergeletak di atas meja lengkap dengan bingkainya. Di ponsel sungguhan bingkainya
 // dilepas dan obrolannya memenuhi layar: kepala tokonya di kiri, dan siapa kamu di kanan.
-export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlow, outgoing = null, emptyHint = "Tulis pesanmu seperti di aplikasi chat.", example, role, ...composer }: Props) {
-  const { customerName } = composer;
+export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlow, outgoing = null, emptyHint = "Tulis pesanmu seperti di aplikasi chat.", example, role, isReplay = false, ...composer }: Props) {
+  const { customerName, draft } = composer;
   return (
     <section aria-label={`Ponsel ${customerName}`} className="@container flex h-full min-h-0 flex-col">
       <div className="flex min-h-13 items-center justify-between gap-2 max-lg:hidden">
@@ -45,11 +46,11 @@ export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlo
               <p className="text-xs text-tinta-2">{isTakenOver ? "Dilayani pemilik toko" : "Dilayani Restu, asisten AI"}</p>
             </div>
           </header>
-          <p id="catatan-demo" className="bg-arsip px-2 py-1 text-center text-xs text-balance text-arsip-teks max-lg:col-span-full">
+          <p id="catatan-demo" className={`bg-arsip px-2 py-1 text-center text-xs text-balance text-arsip-teks max-lg:col-span-full ${isReplay ? "hidden" : ""}`}>
             Ini demo. Jangan tulis alamat atau nomor aslimu.
           </p>
           {/* Dibalik supaya selalu menempel ke pesan terbaru tanpa JavaScript. */}
-          <div className="panel-gulung flex min-h-0 flex-1 flex-col-reverse max-lg:col-span-full" tabIndex={0} role="log" aria-label="Percakapan">
+          <div className="panel-gulung flex min-h-0 flex-1 flex-col-reverse max-lg:col-span-full max-lg:row-start-4 max-lg:@xs:row-start-3" tabIndex={0} role="log" aria-label="Percakapan">
             {chat.length === 0 && outgoing === null ? (
               <div className="flex shrink-0 grow flex-col px-3 py-3">
                 <div className="m-auto max-w-68 py-2 text-center">
@@ -69,7 +70,9 @@ export function Phone({ storeName, chat, isTakenOver, activity, isLoading, isSlo
               </div>
             )}
           </div>
-          <Composer {...composer} />
+          <div className={isReplay && draft === "" ? "max-lg:hidden lg:[@media(max-height:46rem)]:hidden" : "max-lg:contents"}>
+            <Composer {...composer} />
+          </div>
         </div>
       </div>
     </section>
