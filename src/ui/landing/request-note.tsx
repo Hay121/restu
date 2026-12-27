@@ -5,6 +5,7 @@ import { Ruler } from "@/ui/ruler";
 import { DiscountNote, DiscountTotal } from "@/ui/stage/impact";
 import { SHEET_HIT, Stamping } from "@/ui/stamp/stamping";
 import { FORM, ORDER_CODE, OWNER, verdictOf, type Play } from "./story";
+import { isCalm } from "./use-play";
 
 const ZONES = [
   { control: "auto" as const, from: 0, upTo: FORM.autoMax },
@@ -97,9 +98,12 @@ const TIGHT = "xl:[@media(max-height:47rem)]:mt-4"; // Laptop yang layarnya pend
 type ControlsProps = Pick<Props, "isReplay" | "onPercent" | "onDecide"> & { percent: number };
 
 function Controls({ percent, isReplay, onPercent, onDecide }: ControlsProps) {
+  const approve = useRef<HTMLButtonElement>(null);
+  // Di ponsel yang pendek tombolnya masih di balik bilah "Coba demo" saat mistarnya sudah terlihat.
+  const showApprove = () => approve.current?.scrollIntoView({ block: "nearest", behavior: isCalm() ? "auto" : "smooth" });
   return (
     <>
-      <div className={`relative mt-7 max-md:mt-4 ${TIGHT}`}>
+      <div onPointerUp={showApprove} className={`relative mt-7 max-md:mt-4 ${TIGHT}`}>
         <Ruler
           zones={ZONES}
           max={FORM.max}
@@ -118,7 +122,7 @@ function Controls({ percent, isReplay, onPercent, onDecide }: ControlsProps) {
         )}
       </div>
       <div className={`mt-6 flex gap-3 @max-[13rem]:flex-wrap max-md:mt-5 max-md:gap-2.5 ${TIGHT}`}>
-        <button type="button" onClick={() => onDecide(true)} className="tombol tombol-setuju min-h-14 grow px-2 text-lg max-md:gap-2 max-md:text-base">
+        <button ref={approve} type="button" onClick={() => onDecide(true)} className="tombol tombol-setuju min-h-14 grow px-2 text-lg max-md:gap-2 max-md:text-base">
           <Stamp size={22} strokeWidth={2} aria-hidden className="shrink-0" /> Setujui diskon {percent}%
         </button>
         <button type="button" onClick={() => onDecide(false)} className="tombol tombol-polos min-h-14 text-lg max-md:px-4 max-md:text-base">

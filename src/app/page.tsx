@@ -22,7 +22,7 @@ export default function HomePage() {
               <LandingCaption />
             </Suspense>
           </div>
-          <h1 className="text-[2.0625rem]/[1.07] font-extrabold tracking-[-0.04em] text-pretty max-[23.5rem]:text-[1.875rem]/[1.07] md:text-4xl/[1.04] xl:text-3xl/[1.04] xl:[@media(min-height:47rem)]:text-[3.25rem]/[1.04]">
+          <h1 className="text-[2.0625rem]/[1.07] font-extrabold tracking-[-0.04em] text-pretty max-[23.5rem]:text-[1.875rem]/[1.07] md:text-[2.6rem]/[1.05] md:text-balance min-[56rem]:text-4xl/[1.04] xl:text-3xl/[1.04] xl:[@media(min-height:47rem)]:text-[3.25rem]/[1.04]">
             <span className="md:block">Pesanan chat diurus Restu.</span> <span className="md:block">Keputusan penting menunggu capmu.</span>
           </h1>
           {/* Di ponsel sependek mungkin, supaya mistar di notanya sudah terlihat tanpa menggulir. */}

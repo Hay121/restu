@@ -14,8 +14,8 @@ const DESK =
 const PLACE = {
   middle:
     "z-10 @max-6xl:mx-auto @max-6xl:w-full @max-6xl:max-w-120 @2xl:col-span-2 @6xl:col-span-1 @6xl:col-start-2 @6xl:row-start-1 @6xl:grid-cols-[minmax(0,1fr)_25.5rem] @6xl:gap-x-2 @6xl:[&>:first-child]:col-start-2",
-  left: "@max-6xl:mx-auto @max-6xl:w-full @max-6xl:max-w-82 @6xl:col-start-1 @6xl:row-start-1 @6xl:-mr-7",
-  right: "@max-6xl:mx-auto @max-6xl:w-full @max-6xl:max-w-82 @6xl:col-start-3 @6xl:row-start-1",
+  left: "@max-6xl:mx-auto @max-6xl:w-full @max-2xl:max-w-120 @2xl:@max-6xl:max-w-82 @6xl:col-start-1 @6xl:row-start-1 @6xl:-mr-7",
+  right: "@max-6xl:mx-auto @max-6xl:w-full @max-2xl:max-w-120 @2xl:@max-6xl:max-w-82 @6xl:col-start-3 @6xl:row-start-1",
 };
 
 // Meja yang bisa dimainkan tanpa server: satu keputusan, dan akibatnya di ponsel pelanggan dan di Jejak.
