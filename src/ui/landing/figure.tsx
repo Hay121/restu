@@ -29,7 +29,7 @@ export function Figure({ play }: { play: Play }) {
       <div className={`order-2 min-w-0 flex-1 basis-32 @max-4xl:-translate-y-2 @4xl:order-1 @4xl:flex-none ${isAway ? "invisible" : ""}`}>
         {/* key: balonnya muncul lagi saat ucapannya berganti, tetapi tidak selagi mistarnya digeser. */}
         <Bubble key={play.step} tail="left" className={`px-4.5 py-3 @4xl:px-5 @4xl:py-3.5 ${play.step === "asking" ? "" : "motion-safe:animate-taruh"} ${TAIL}`}>
-          <p className="text-lg leading-snug font-bold text-balance">{restuSays(play)}</p>
+          <p className="text-lg leading-snug font-bold text-balance @max-[15rem]:text-base">{restuSays(play)}</p>
           {play.step === "done" && (
             <div className="mt-3 mb-0.5 max-md:hidden">
               <StartDemoButton isSmall />
