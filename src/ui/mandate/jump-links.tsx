@@ -14,7 +14,7 @@ export const JumpLinks = ({ hasNotes }: { hasNotes: boolean }) => (
     <ul className="flex flex-wrap gap-x-3.5 text-sm sm:gap-x-5 sm:text-base">
       {PLACES.filter(({ id }) => hasNotes || id !== "catatan").map(({ id, label }) => (
         <li key={id}>
-          <a href={`#${id}`} className={TEXT_LINK}>
+          <a href={`#${id}`} className={`${TEXT_LINK} min-w-11`}>
             {label}
           </a>
         </li>

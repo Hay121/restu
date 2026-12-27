@@ -76,7 +76,7 @@ export function ApprovalCard({ form, onDecide, ...frame }: CardProps & { form: N
         />
       )}
       <div className="flex flex-wrap gap-x-3 gap-y-2">
-        <button type="button" aria-disabled={isSending} onClick={approve} className={`tombol tombol-setuju min-h-14 px-4 text-lg ${form ? "w-full" : "grow-5 @max-xs:text-base"}`}>
+        <button type="button" aria-disabled={isSending} onClick={approve} className={`tombol tombol-setuju min-h-14 px-4 text-lg ${form ? "w-full @max-xs:px-2" : "grow-5 @max-xs:text-base"}`}>
           <Stamp size={22} strokeWidth={2} className={isSending ? "motion-safe:animate-bounce" : ""} aria-hidden />
           {isSending ? "Menyimpan keputusanmu…" : `${card.button}${form ? ` ${formatField(form.field, value)}` : ""}`}
         </button>
