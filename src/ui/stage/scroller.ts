@@ -20,7 +20,7 @@ export function stopFor({ top, height, above, room }: Card): number {
 
 // part: isi meja yang diawali sosok Restu. Yang harus utuh kepala dan kaki kartunya. Kakinya menempel di dasar, jadi yang
 // dihitung tingginya, bukan letaknya.
-export function showWhole(part: Element, card: Element) {
+function showWhole(part: Element, card: Element) {
   const board = scrollerOf(part);
   const topOf = (element: Element) => element.getBoundingClientRect().top - board.getBoundingClientRect().top + board.scrollTop;
   const pinned = [...card.querySelectorAll("[data-kepala], [data-kaki]")];

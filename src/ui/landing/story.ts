@@ -21,7 +21,7 @@ export const FORM = {
 export const OWNER = { name: "Rina", time: "16.41" };
 
 // asking: menunggu pengunjung. stamping: capnya sedang dihantamkan. replying: Restu melanjutkan. done: balasannya terkirim.
-export type Step = "asking" | "stamping" | "replying" | "done";
+type Step = "asking" | "stamping" | "replying" | "done";
 export type Play = { step: Step; percent: number; isApproved: boolean };
 
 const priceAt = (discountPct: number) => applyDiscount({ ...FORM, discountPct });

@@ -29,7 +29,7 @@ const OTHER: Item[] = [
 ];
 
 // Yang menunggu pemilik, menurut menunya.
-export type Waiting = { decisions: number; replies: number };
+type Waiting = { decisions: number; replies: number };
 
 // Yang sedang terbuka: secarik kertas yang terselip dari tepi layar.
 const SIDE_LINK =

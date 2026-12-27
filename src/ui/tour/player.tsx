@@ -13,7 +13,7 @@ import { TourControls } from "./controls";
 import { busiestTab } from "./follow";
 import { RecordingNote } from "./recording-note";
 
-export type Part = {
+type Part = {
   title: string;
   intro: string; // Kalimat penjelas sebelum ada yang terjadi.
   message?: string; // Yang akan dikirim pelanggan.

@@ -49,7 +49,7 @@ export const CustomerContact = ({ name, phone, address }: Contact) => (
 function Portrait({ name }: { name: string }) {
   const face = FACES.get(name);
   return (
-    <span aria-hidden className="relative -mt-1 h-26 w-22 shrink-0 -rotate-2 self-start bg-white p-1.5 shadow-kertas">
+    <span aria-hidden className="relative -mt-1 h-26 w-22 shrink-0 -rotate-2 self-start bg-kertas p-1.5 shadow-kertas">
       {face ? (
         <svg viewBox="0 0 48 48" className="size-full" preserveAspectRatio="xMidYMid slice">
           {face}

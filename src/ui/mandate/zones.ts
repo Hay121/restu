@@ -6,7 +6,7 @@ export type Control = "auto" | "ask" | "deny";
 export type ActionRow = MandateView["actions"][number];
 export type RangedAction = "apply_discount" | "create_payment_link" | "book_courier" | "issue_refund";
 
-export const formatPercent = (value: number) => `${value}%`;
+const formatPercent = (value: number) => `${value}%`;
 const millions = new Intl.NumberFormat("id-ID");
 // Untuk di atas mistar, misalnya "1,5 jt", dengan spasi yang tidak bisa patah. Angka lengkapnya ada di kalimatnya.
 const formatShort = (idr: number) => (idr >= 1_000_000 ? `${millions.format(idr / 1_000_000)}\u00a0jt` : idr > 0 ? `${idr / 1_000}\u00a0rb` : "Rp0");

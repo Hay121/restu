@@ -1,4 +1,4 @@
-export type JsonLine = { depth: number; text: string };
+type JsonLine = { depth: number; text: string };
 
 const isPlain = (value: unknown) => value === null || typeof value !== "object" || Object.keys(value).length === 0;
 

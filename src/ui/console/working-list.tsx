@@ -28,7 +28,7 @@ export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) =>
     <p className="mt-1">Tidak ada yang sedang dikerjakan. Restu mulai begitu ada pesan pelanggan atau perintahmu.</p>
   );
 
-export type HeldChat = { id: string; customerName: string; isTakenOver: boolean; isOnHold: boolean; unanswered: string[]; openTask: string | null };
+type HeldChat = { id: string; customerName: string; isTakenOver: boolean; isOnHold: boolean; unanswered: string[]; openTask: string | null };
 
 const CHATS_SHOWN = 4;
 

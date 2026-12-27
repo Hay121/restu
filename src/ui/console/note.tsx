@@ -8,12 +8,12 @@ export const Note = ({ className = "", children }: { className?: string; childre
   </div>
 );
 
-type LineProps = { label: string; detail?: ReactNode; isMain?: boolean; children: ReactNode };
+type LineProps = { label: string; detail?: ReactNode; children: ReactNode };
 
 // Satu baris nota: namanya di kiri, isinya di kanan. Isinya turun ke baris berikut bila tidak muat.
-export const NoteLine = ({ label, detail, isMain = false, children }: LineProps) => (
+export const NoteLine = ({ label, detail, children }: LineProps) => (
   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-    <dt className={`min-w-0 ${isMain ? "font-extrabold" : "font-semibold"}`}>{label}</dt>
+    <dt className="min-w-0 font-semibold">{label}</dt>
     <dd className="ml-auto text-right font-bold tabular-nums">{children}</dd>
     {detail && <dd className="basis-full text-sm text-tinta-2">{detail}</dd>}
   </div>

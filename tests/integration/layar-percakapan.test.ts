@@ -7,6 +7,7 @@ import { simulateStep } from "@/agent/runtime/simulate";
 import { workOn } from "@/agent/runtime/triggers";
 import { customers, messages } from "@/db/schema";
 import { withTenant } from "@/db/tenant";
+import { readCustomer } from "@/domain/customers/list";
 import { createSandbox } from "@/domain/demo/sandbox";
 import { DISCOUNT_SCENARIO, FIRST_SCENARIO } from "@/domain/demo/scenarios";
 import { call, freshStore, script, send, work } from "./agent-helpers";
@@ -50,7 +51,7 @@ describe("daftar percakapan", () => {
 describe("isi satu percakapan", () => {
   it("langkah agen tampil di antara pesan yang memicunya dan balasannya", async () => {
     const { conversationId } = await answer(FIRST_SCENARIO.text);
-    const { timeline, customer, orders } = await open(conversationId);
+    const { timeline, customer, customerId } = await open(conversationId);
     expect(timeline.map(({ kind }) => kind)).toEqual(["message", "steps", "message"]);
     expect(timeline).toMatchObject([
       { sender: "customer", text: FIRST_SCENARIO.text },
@@ -62,7 +63,7 @@ describe("isi satu percakapan", () => {
     expect(steps.map(({ label }) => label)).not.toEqual(expect.arrayContaining(["Kirim pesan"]));
     expect(steps.map(({ label }) => label)).not.toEqual(expect.arrayContaining(["Menyusun rencana"]));
     expect(customer).toMatchObject({ name: "Sari Wulandari" });
-    expect(orders[0]).toMatchObject({ code: "KTH-1016", status: "awaiting_payment" });
+    expect((await inStore((tx) => readCustomer(tx, customerId)))?.orders[0]).toMatchObject({ code: "KTH-1016", status: "awaiting_payment" });
   });
 
   it("panggilan yang isiannya salah tidak meninggalkan kelompok langkah yang kosong", async () => {

@@ -1,6 +1,6 @@
 import type { RunGroupKey } from "@/agent/trace/runs";
 
-export type RunGroup = { key: RunGroupKey; address: string; tab: string; empty: string };
+type RunGroup = { key: RunGroupKey; address: string; tab: string; empty: string };
 
 // Saringan Jejak menurut siapa yang ikut menentukan hasilnya. Syaratnya ada di src/agent/trace/runs.ts.
 export const RUN_GROUPS: RunGroup[] = [

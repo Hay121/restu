@@ -4,7 +4,7 @@ import type { Zone } from "@/ui/ruler";
 import { controlOf, isRanged, RANGES, zonesOf, type ActionRow, type Control, type RangedAction } from "./zones";
 
 // Aturan yang sedang diatur, dalam kata-kata Restu sendiri: apa yang ia kerjakan, tanyakan, dan tidak pernah lakukan.
-export type ReadBack = Record<Control, string[]>;
+type ReadBack = Record<Control, string[]>;
 
 const PHRASE: Record<Action, Record<Control, string>> = {
   send_customer_message: { auto: "membalas pelanggan", ask: "balasan ke pelanggan", deny: "" },

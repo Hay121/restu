@@ -8,15 +8,14 @@ type PageProps = {
   lead?: ReactNode; // Di kiri judulnya, misalnya wajah pelanggannya. Keterangan di action lalu ikut di samping atau di bawah judulnya.
   action?: ReactNode; // Di seberang judulnya.
   note?: ReactNode; // Di bawah judul.
-  isNarrow?: boolean; // Untuk halaman yang dibaca atau diisi, bukan yang dipindai.
   children: ReactNode;
 };
 
 // Judul dan lebar yang sama untuk semua halaman konsol. Judulnya ditulis langsung di atas meja, isinya di atas kertas.
 // @container: kolom di dalamnya (kelas @2xl, @3xl) mengikuti lebar tempatnya, bukan lebar layar, jadi tetap benar di samping
 // menu dan saat hurufnya dibesarkan.
-export const Page = ({ title, back, lead, action, note, isNarrow = false, children }: PageProps) => (
-  <main id="isi" tabIndex={-1} className={`@container w-full px-4 pb-14 outline-none sm:px-5 lg:px-9 ${isNarrow ? "max-w-[56rem]" : "max-w-[80rem]"} ${back ? "" : "pt-2 lg:pt-3"}`}>
+export const Page = ({ title, back, lead, action, note, children }: PageProps) => (
+  <main id="isi" tabIndex={-1} className={`@container w-full max-w-[80rem] px-4 pb-14 outline-none sm:px-5 lg:px-9 ${back ? "" : "pt-2 lg:pt-3"}`}>
     {back && (
       <ConsoleLink href={back.href} className="-ml-1.5 inline-flex min-h-11 items-center gap-1 pr-2 font-semibold underline-offset-4 hover:underline">
         <ChevronLeft size={20} strokeWidth={2} aria-hidden /> {back.label}

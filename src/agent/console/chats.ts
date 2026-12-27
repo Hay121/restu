@@ -42,8 +42,7 @@ export async function listChats(tx: Tx, now = Date.now()) {
   return chats.sort((a, b) => Number(b.needsYou) - Number(a.needsYou) || b.latest.at.getTime() - a.latest.at.getTime());
 }
 
-// Satu percakapan untuk dibaca pemilik: pesannya, langkah agen di antaranya, dan pesanan pelanggannya. null bila tidak ada
-// di toko ini.
+// Satu percakapan untuk dibaca pemilik: pesannya dan langkah agen di antaranya. null bila tidak ada di toko ini.
 export async function readChat(tx: Tx, conversationId: string, now = Date.now()) {
   const chat = (await listConversations(tx, now)).find(({ id }) => id === conversationId);
   if (!chat) return null;
@@ -58,7 +57,6 @@ export async function readChat(tx: Tx, conversationId: string, now = Date.now())
   return {
     ...chat,
     customer: { name: customer.displayName, orderCount: customer.orderCount, totalSpentIdr: customer.totalSpentIdr },
-    orders: orders.map(({ code, status, totalIdr }) => ({ code, status, totalIdr })),
     newsRun: chat.activity === "stuck" ? await readStuckRun(tx, chat, secrets) : (traces[0] ?? null), // Yang dikabarkan di atas percakapannya.
     timeline: timelineOf(shown, traces),
   };

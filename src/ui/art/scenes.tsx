@@ -100,20 +100,6 @@ export const QuietChat = ({ className }: Props) => (
   </svg>
 );
 
-// Cap karetnya sendiri, untuk saat keputusan dicap.
-export const RubberStamp = ({ className }: Props) => (
-  <svg viewBox="0 0 96 88" className={className} aria-hidden>
-    <path d="M48 6c9 0 15 6.5 15 14.5 0 6-3.5 9.5-5.2 14-1.3 3.5-1.3 8.5-.8 13.5H39c.5-5 .5-10-.8-13.5C36.5 30 33 26.5 33 20.5 33 12.5 39 6 48 6z" fill="#b8743c" />
-    <path d="M52 6.6c6.6 1.7 11 7.3 11 13.9 0 6-3.5 9.5-5.2 14-1.3 3.5-1.3 8.5-.8 13.5h-7c1.3-9 .7-13 2.5-19 1.6-5.3 2.5-14-.5-22.4z" fill="#96592a" />
-    <path d="M39.5 14c1.8-2.8 4.5-4 7-4" stroke="#e2b07e" strokeWidth="2.4" strokeLinecap="round" fill="none" />
-    <path d="M36.5 46h23a3 3 0 0 1 3 3v3h-29v-3a3 3 0 0 1 3-3z" fill="#e5c79f" />
-    <path d="M20 58a6 6 0 0 1 6-6h44a6 6 0 0 1 6 6v12H20z" fill="#b8743c" />
-    <path d="M60 52h10a6 6 0 0 1 6 6v12H62c1-6 .5-13-2-18z" fill="#96592a" />
-    <path d="M18 70h60v7a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3z" fill="#1d4d45" />
-    <path d="M22 80h52v3.5a1.5 1.5 0 0 1-1.5 1.5h-49a1.5 1.5 0 0 1-1.5-1.5z" fill="#0b7a5b" />
-  </svg>
-);
-
 // Lambang Kopi Tepi Hujan: secangkir kopi di bawah rintik.
 export const StoreEmblem = ({ className }: Props) => (
   <svg viewBox="0 0 64 64" className={className} aria-hidden>

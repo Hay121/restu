@@ -30,11 +30,9 @@
   --color-tunggu-lembut: #ffefc9;
   --color-tunggu-isi: #f2a20c;
   --color-restu: #0b7a5b;
-  --color-restu-lembut: #dff3eb;
   --color-tolak: #c0392b;
   --color-tolak-lembut: #fce6e3;
   --color-manual: #5b6472;
-  --color-manual-lembut: #e8edef;
 
   /* Avatar pelanggan (src/ui/avatar.tsx). Sengaja bukan warna kendali. */
   --color-orang-1: #7a4a6b;
@@ -62,8 +60,6 @@
   /* Jumlah uang yang sedang diputuskan, dan judul halaman depan. */
   --text-4xl: 2.875rem;
   --text-4xl--line-height: 1;
-  --text-5xl: 3.625rem;
-  --text-5xl--line-height: 1;
 
   /* Kertas bersudut tajam, tuts dan isian sedikit tumpul, layar ponsel membulat. */
   --radius-*: initial;

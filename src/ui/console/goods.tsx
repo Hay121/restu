@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { kindOf, ProductArt } from "@/ui/art/product-art";
 
-export type Goods = { name: string; qty: number };
+type Goods = { name: string; qty: number };
 
 // Batas gambar tiap barang di kanvasnya yang 64 satuan: kiri, atas, kanan, bawah. Kantong kopi memakai yang bawaan.
 type Edges = [left: number, top: number, right: number, bottom: number];

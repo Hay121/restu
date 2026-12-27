@@ -7,7 +7,7 @@ export type Steps = Extract<Entry, { kind: "steps" }>;
 
 // Satu bagian obrolan: pesannya, dan langkah Restu yang menghasilkannya. isFirst: awal dari pesan berurutan orang yang sama,
 // jadi wajah dan namanya cukup sekali. day: hanya di pesan pertama hari itu.
-export type Turn = { key: string; message?: Message; isFirst: boolean; steps?: Steps; day?: string };
+type Turn = { key: string; message?: Message; isFirst: boolean; steps?: Steps; day?: string };
 
 // Langkah selalu tercatat sebelum balasannya. Di layar balasannya yang dibaca dulu, lalu cara Restu sampai ke sana. Langkah
 // yang belum menghasilkan balasan berdiri sendiri. days: hari tiap pesan menurut id-nya.
