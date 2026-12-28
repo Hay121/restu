@@ -17,8 +17,10 @@ Yang juga dicoba:
 - **Huruf yang dibesarkan.** Setelan huruf peramban 20, 24, dan 32 px (dua kali biasa) di lebar 390 dan 1280 px. Tidak ada teks yang terpotong atau bertumpuk.
 - **Layar yang pendek.** Tinggi yang tersisa di ponsel dan laptop biasanya hanya kira-kira 660 px, jadi ukuran itu yang dipakai tes jalur emas.
 - **Papan ketik di bawah bilah yang menempel.** Yang difokus tidak pernah tertutup bilah atas, navigasi bawah, atau tombol kartu, karena `scroll-padding` menyisakan tempat untuk ketiganya.
+- **Di situs produksi**, 28 Desember 2026: lima belas halaman dan semua keadaan Kartu Restu, di kedua lebar. Lighthouse memberi 100 untuk halaman depan dan `/status`; layar konsol tidak bisa dibukanya karena perlu sesi.
+- **Satu laporan axe yang keliru.** Panel tengah Mode Tur disebut tidak terjangkau papan ketik, karena axe menganggap semua isi `fieldset` yang dimatikan ikut mati. Di peramban, tombol Tab tetap sampai ke sana.
 - **Tanpa gerak.** Dengan `prefers-reduced-motion`, capnya langsung tampak dan tidak ada yang bergerak sendiri.
 
 ## Yang belum
 
-Pembaca layar belum pernah dicoba. Lighthouse pernah memberi 100 untuk halaman depan dan `/status` di situs produksi, tetapi itu sebelum rupanya diganti, jadi perlu diulang sesudah versi ini dipasang. Layar konsol tidak bisa dibukanya karena perlu sesi. Di ponsel sungguhan aplikasinya sudah dicoba satu orang, juga sebelum rupanya diganti.
+Pembaca layar belum pernah dicoba. Di ponsel sungguhan aplikasinya sudah dicoba satu orang, tetapi sebelum rupanya diganti.
