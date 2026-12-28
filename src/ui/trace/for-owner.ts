@@ -12,6 +12,9 @@ const PLAIN: [RegExp, string][] = [
   [/\bquote_id\b/g, "kutipan ongkir"],
   [/\bSKU\b/g, "kode barang"],
   [/\bhasil tool\b/g, "catatan toko"],
+  [/\bkemampuan tool(?:-ku| saya| yang tersedia)?\b/g, "kemampuan saya"],
+  [/ oleh tool\b/g, ""],
+  [/\btool\b/g, "alat"],
 ];
 
 // Alasan dan ringkasan yang ditulis AI kadang memakai istilah dari kode. Yang ada padanannya diganti, sisanya disaring seperti

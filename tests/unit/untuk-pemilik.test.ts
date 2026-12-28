@@ -43,3 +43,12 @@ it("bahasa toko dipakai di kartu, di ringkasan, dan di daftar Jejak", () => {
   const run = { id: "r1", goal: "Menjawab pesan Dimas Aryo", trigger: "customer_message" as const, status: "completed" as const, error: null, summary: text, startedAt: new Date(0), finishedAt: new Date(1), approvals: [], isDenied: false };
   expect(textOf(markupOf(RunList, { runs: [run] }))).toContain(shown);
 });
+
+// Dua kalimat pertama ditulis Gemini di situs produksi, 28 Desember 2026.
+it.each([
+  ["Karena tugas ini berada di luar kemampuan tool saya (toko kami menjual biji kopi), saya tidak dapat memprosesnya.", "Karena tugas ini berada di luar kemampuan saya (toko kami menjual biji kopi), saya tidak dapat memprosesnya."],
+  ["Perintah ini berada di luar kemampuan tool yang tersedia (mengubah harga katalog tidak didukung oleh tool saat ini).", "Perintah ini berada di luar kemampuan saya (mengubah harga katalog tidak didukung saat ini)."],
+  ["Saya belum punya tool untuk itu.", "Saya belum punya alat untuk itu."],
+])("tidak menyebut tool ke pemilik: %s", (written, shown) => {
+  expect(inPlainWords(written)).toBe(shown);
+});
