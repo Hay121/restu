@@ -7,7 +7,7 @@ export default defineConfig({
   expect: { timeout: 90_000 },
   workers: 2,
   fullyParallel: true,
-  reporter: "list",
+  reporter: process.env.CI ? [["list"], ["github"]] : "list", // Di GitHub, sebab gagalnya juga tampil di ringkasan CI.
   use: {
     baseURL: process.env.E2E_URL,
     channel: "msedge", // Sudah terpasang di Windows dan di mesin CI GitHub, jadi tidak ada peramban yang diunduh.
