@@ -26,7 +26,7 @@ export class LlmUnavailableError extends Error {
 }
 
 // Apa pun sebab gagalnya (penuh, gangguan, ID model yang sudah dipensiunkan), model berikutnya dicoba sekali.
-export function chain(models: ChainModel[], { attemptMs = 20_000, totalMs = CHAIN_SECONDS * 1_000 } = {}): LlmClient {
+export function chain(models: ChainModel[], { attemptMs = 12_000, totalMs = CHAIN_SECONDS * 1_000 } = {}): LlmClient {
   return {
     async generate(request) {
       const timeIsUp = AbortSignal.timeout(totalMs);

@@ -10,13 +10,13 @@ import { goodAgentFor } from "./agen-contoh";
 import { call, script } from "./agent-helpers";
 import { owner } from "./helpers";
 
-// Agen menunggu 30 detik saat modelnya penuh (BUSY_WAIT_SECONDS). Hanya tunggu sepanjang itu yang dilewati di sini.
+// Agen menunggu sampai 30 detik saat modelnya penuh (BUSY_WAIT_SECONDS). Hanya tunggu sepanjang itu yang dilewati di sini.
 const waits = vi.hoisted((): number[] => []);
 vi.mock("node:timers/promises", async (original) => {
   const timers = await original<typeof import("node:timers/promises")>();
   const setTimeout = (ms: number) => {
     waits.push(ms);
-    return timers.setTimeout(ms >= 30_000 ? 0 : ms);
+    return timers.setTimeout(ms > 20_000 ? 0 : ms);
   };
   return { ...timers, setTimeout };
 });

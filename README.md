@@ -78,7 +78,7 @@ Salin `.env.example` menjadi `.env.local`. Lima yang pertama wajib. Sisanya bole
 | `LLM_MODEL_AGENT`, `LLM_DAILY_REQUEST_LIMITS` | Bila `live` | `model-a`, `model-a=500,model-b=20` | Model utama, dan jatah permintaan per hari untuk tiap model |
 | `LLM_FALLBACK_CHAIN`, `LLM_MODEL_VISION` | Tidak | `model-b`, `model-a` | Model cadangan menurut urutan, dan model pembaca gambar bukti transfer |
 | `LLM_JUDGE_RESERVE_PCT` | Tidak | `25` | Persen jatah AI yang disisihkan untuk toko juri |
-| `LLM_THINKING_LEVEL`, `LLM_TIMEOUT_SECONDS` | Tidak | `low`, `20` | Ketelitian model dan batas waktu satu panggilan |
+| `LLM_THINKING_LEVEL`, `LLM_TIMEOUT_SECONDS` | Tidak | `low`, `12` | Ketelitian model dan batas waktu satu panggilan |
 | `PAYMENT_PROVIDER` | Tidak | `mock` | `xendit` atau `mock` |
 | `XENDIT_SECRET_KEY`, `XENDIT_WEBHOOK_TOKEN` | Bila `xendit` | `xnd_development_…`, token dari dasbor | Kunci mode uji dan token *webhook* |
 | `SHIPPING_PROVIDER` | Tidak | `mock` | `biteship` atau `mock` |

@@ -100,16 +100,18 @@ async function takeStep(lock: RunLock, worker: Worker): Promise<boolean> {
 }
 
 // Batas laju dihitung per menit, jadi model yang penuh biasanya terbuka lagi sebentar kemudian. Agen menunggu dulu
-// selama waktunya cukup, dan kuncinya diperpanjang supaya run ini tidak disangka ditinggal. Jawaban yang rusak
-// langsung dicoba lagi, karena menunggu tidak menolong.
+// selama waktunya cukup, dan kuncinya diperpanjang supaya run ini tidak disangka ditinggal. Jedanya dihitung sejak model
+// pertama dicoba, supaya pelanggan tidak menunggu dua kali saat cadangannya juga lambat. Jawaban yang rusak langsung dicoba
+// lagi, karena menunggu tidak menolong.
 async function askModel(lock: RunLock, worker: Worker, request: LlmRequest, maxRetries: number): Promise<LlmTurn> {
   const { llm, deadline, busyWaitMs = BUSY_WAIT_SECONDS * 1_000 } = worker;
   for (let retries = 0; ; retries += 1) {
+    const startedAt = Date.now();
     try {
       return await llm.generate(request);
     } catch (error) {
       const reason = error instanceof LlmUnavailableError ? error.reason : null;
-      const waitMs = reason === "busy" ? busyWaitMs : 0;
+      const waitMs = reason === "busy" ? Math.max(0, busyWaitMs - (Date.now() - startedAt)) : 0;
       const isWorthRetrying = reason === "busy" || reason === "bad_answer";
       if (!isWorthRetrying || retries === maxRetries || Date.now() + waitMs >= deadline) throw error;
       await extendLock(lock);

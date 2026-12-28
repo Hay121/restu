@@ -210,6 +210,31 @@ describe("run yang gagal", () => {
     expect((await readChat()).map(({ sender }) => sender)).toEqual(["customer", "agent"]);
   });
 
+  // Batas laju Google dihitung per menit sejak panggilannya, jadi waktu yang habis untuk mencoba semua cadangan ikut mengurangi jedanya.
+  it("tidak menunggu lagi bila mencoba semua modelnya saja sudah selama jedanya", async () => {
+    const run = await startRun("Halo");
+    const llm = script({ calls: [send("Halo Kak!")] });
+    let failedAt = 0;
+    let waitedMs = 0;
+    await advance(run, {
+      llm: {
+        async generate(request) {
+          if (failedAt > 0) {
+            waitedMs ||= Date.now() - failedAt;
+            return llm.generate(request);
+          }
+          await setTimeout(1_500);
+          failedAt = Date.now();
+          throw new LlmUnavailableError("utama: 429; cadangan: terlalu lama", "busy");
+        },
+      },
+      deadline: Date.now() + 20_000,
+      busyWaitMs: 1_500,
+    });
+    expect((await readRun(run)).status).toBe("completed");
+    expect(waitedMs).toBeLessThan(1_000);
+  });
+
   it.each([
     ["jatah hariannya habis", "out_of_quota", 10],
     ["modelnya rusak", "broken", 10],
