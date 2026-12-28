@@ -62,7 +62,7 @@ it("memakai model utama dan menghitung satu permintaan", async () => {
   expect(body).toMatchObject({
     systemInstruction: { parts: [{ text: "Kamu adalah Restu." }] },
     contents: [{ role: "user", parts: [{ text: "Halo" }] }],
-    generationConfig: { maxOutputTokens: 8_192, thinkingConfig: { thinkingLevel: "low" } },
+    generationConfig: { maxOutputTokens: 8_192, thinkingConfig: { thinkingLevel: "minimal" } },
   });
   expect(JSON.stringify(body.tools)).toContain("search_products");
 });

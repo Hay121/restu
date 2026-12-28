@@ -192,8 +192,13 @@ describe("model AI", () => {
       LLM_MODEL_AGENT: "model-a",
       LLM_FALLBACK_CHAIN: ["model-b", "model-c"],
       LLM_DAILY_REQUEST_LIMITS: { "model-a": 20, "model-b": 500, "model-c": 0 },
-      LLM_THINKING_LEVEL: "low",
+      LLM_THINKING_LEVEL: "minimal",
     });
+  });
+
+  it("menolak tingkat berpikir yang tidak dikenal Gemini", () => {
+    expect(parseEnv({ ...live, LLM_THINKING_LEVEL: "low" }).values.LLM_THINKING_LEVEL).toBe("low");
+    expect(() => parseEnv({ ...live, LLM_THINKING_LEVEL: "sedikit" })).toThrow("LLM_THINKING_LEVEL: pilih minimal, low, medium, atau high");
   });
 
   it("menolak model tanpa jatah, supaya kuota gratis tidak habis tanpa disadari", () => {

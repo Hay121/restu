@@ -26,7 +26,7 @@ function liveLlm(ids: string[], tenantId: string, config: Env): LlmClient {
       async call(request, signal) {
         const slot = quotaSlot(id); // Jawabannya bisa datang sesudah harinya berganti.
         try {
-          // Model Gemma juga bisa dipakai, tetapi tidak mengenal tingkat low dan medium.
+          // Model Gemma juga bisa dipakai, tetapi tidak mengenal semua tingkatnya.
           const reasoning = id.startsWith("gemini-") ? config.LLM_THINKING_LEVEL : undefined;
           return await callModel(google(id), request, { reasoning, signal });
         } catch (error) {
