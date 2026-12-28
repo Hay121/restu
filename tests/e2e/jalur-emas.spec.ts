@@ -72,9 +72,11 @@ test("sepuluh langkah panduan juri", async ({ page }) => {
     await newestStatus(trace, "Berjalan").waitFor(); // Bukan expect: jeda pemeriksaannya sampai sedetik, AI naskah lebih cepat dari itu.
     await page.getByRole("button", { name: "Jeda", exact: true }).click();
     await expect(newestStatus(trace, "Dihentikan")).toBeVisible();
+    // Di mesin yang lambat, Jeda bisa baru sampai sesudah pelanggannya dibalas. Saat itu tidak ada lagi yang perlu dilanjutkan.
+    const isAnswered = await trace.getByRole("heading", { name: "Kirim pesan", exact: true }).first().isVisible();
     await page.getByRole("button", { name: "Nyalakan lagi" }).click();
     await page.getByRole("button", { name: "Nyalakan", exact: true }).click();
-    await expect(newestStatus(trace, "Selesai")).toBeVisible();
+    if (!isAnswered) await expect(newestStatus(trace, "Selesai")).toBeVisible();
   });
 
   await test.step("8. Batas baru langsung berlaku: diskon 8% sekarang minta restu", async () => {

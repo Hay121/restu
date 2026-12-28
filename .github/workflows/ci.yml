@@ -55,6 +55,7 @@ jobs:
           pnpm test:e2e
         env:
           DEMO_SANDBOX_PER_IP_PER_HOUR: 20
+          LLM_FAKE_TURN_MS: 1200 # Mesin ini lambat. Tanpa ini, Jeda di langkah 7 bisa kalah cepat dari agennya.
           APP_URL: http://localhost:3000
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
           SESSION_SECRET: khusus-ci-sesi-khusus-ci-sesi-khusus-ci
