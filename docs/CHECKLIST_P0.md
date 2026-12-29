@@ -16,7 +16,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [x] Tes isolasi toko lulus di CI. **Produksi:** [CI `b4dc2a6`](https://github.com/Hay121/restu/actions/runs/51801915176) lulus. Di situsnya, toko A mendapat 404 saat membaca atau menulis pelanggan toko B
 - [x] Aplikasi tersambung ke basis data produksi sebagai peran biasa, bukan pemilik tabel. **Produksi:** perannya `restu_app`, tidak memiliki satu tabel pun. Semua tabel milik toko memakai RLS dan `FORCE`
 - [x] Dua pengunjung mendapat toko yang berbeda. **Produksi:** dibuka bersamaan, tokonya berbeda
-- [x] *Footer* menampilkan *hash commit* yang sama dengan di GitHub. **Produksi:** `b4dc2a6`, pada 28 Desember `75f51a0`, dan pada 29 Desember `8c8c215` lalu `ba624d7`, sama di situs dan di `main`
+- [x] *Footer* menampilkan *hash commit* yang sama dengan di GitHub. **Produksi:** `b4dc2a6`, pada 28 Desember `75f51a0`, dan pada 29 Desember `8c8c215`, `ba624d7`, lalu `fd82083`, sama di situs dan di `main`
 
 ## F1. Autopilot Pesanan (M1, penyedia nyata di M3)
 
@@ -56,9 +56,9 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 ## Layar dan demo
 
-- [ ] S0 Halaman depan. Tes: `halaman-depan`, `video-demo`, `gambar-pratinjau`. Bagian alasannya memakai angka BPS yang baru dicocokkan dengan kutipan media dan paparan BPS; tim mencocokkannya dengan PDF-nya sebelum dikutip di proposal. Yang masih diisi tim: `TEAM_NAME` dan `DEMO_VIDEO_URL` ([PEMASANGAN.md](PEMASANGAN.md) bagian 8). Sesudah dipasang, kirim tautannya ke satu grup untuk melihat pratinjaunya
+- [ ] S0 Halaman depan. Tes: `halaman-depan`, `video-demo`, `gambar-pratinjau`. Bagian alasannya memakai angka BPS yang baru dicocokkan dengan kutipan media dan paparan BPS; tim mencocokkannya dengan PDF-nya sebelum dikutip di proposal. **Produksi (29 Des):** tampil di 360 px dan 1280 px tanpa temuan axe. Yang masih diisi tim: `TEAM_NAME` dan `DEMO_VIDEO_URL` ([PEMASANGAN.md](PEMASANGAN.md) bagian 8). Sesudah dipasang, kirim tautannya ke satu grup untuk melihat pratinjaunya
 - [x] Lencana status dari `/api/health` di *footer*. Tes: `health`, `status-layanan`. **Produksi:** saat Gemini gagal, `/api/health` langsung melaporkan "terbatas"
-- [x] S1 Panggung Demo tiga panel (M1), Kotak Restu di panel pemilik (M2), Panduan dan Mode Presentasi (M5). Tes: `panggung`, `panduan`, `mode-presentasi`, dan `bingkai-panggung` untuk layar pertamanya. **Produksi:** `pnpm test:e2e` langkah 1 sampai 6, dan Mode Presentasi dibuka di 360 px dan 1280 px
+- [x] S1 Panggung Demo tiga panel (M1), Kotak Restu di panel pemilik (M2), Panduan dan Mode Presentasi (M5). Tes: `panggung`, `panduan`, `mode-presentasi`, dan `bingkai-panggung` untuk layar pertamanya. **Produksi:** `pnpm test:e2e` langkah 1 sampai 6, dan Mode Presentasi dibuka di 360 px dan 1280 px. Pada 29 Desember layar pertama toko baru menerangkan kedua perannya, lalu berganti ke pesanannya sesudah pesan pertama terkirim
 - [x] S2 Beranda, S3 Kotak Restu, S4 Percakapan, S5 Pesanan, S6 Misi, S7 Jejak, S8 Batas Kuasa. Tes: `beranda`, `kotak-restu`, `layar-percakapan`, `layar-pesanan`, `layar-jejak`, `batas-kuasa`. S6: `layar-misi`, dan sudah dicoba di Edge dari misi templat sampai laporannya dengan AI naskah. **Produksi:** semua layarnya dibuka di 360 px dan 1280 px. Misi templat dijalankan sampai laporannya dengan Gemini
 - [ ] S9 Katalog (baca; unggah CSV stok di P1, tes `rute-unggah`), S14 halaman bayar simulasi (M1) dan halaman status di `/status` dengan tautan ke video demo. Tes: `layar-katalog`, `status-layanan`, `video-demo`. **Belum:** tautan ke video demo. Katalog, unggah CSV stok, halaman bayar, dan `/status` sudah dicoba di produksi
 - [ ] *Reset* demo dan Kode Juri. Tes: `reset-demo`, `tombol-reset`, `kode-juri`. Tombolnya ada di Panggung: `bingkai-panggung`. **Belum:** `DEMO_JUDGE_CODE` belum dipasang. *Reset* sudah berhasil di produksi
