@@ -32,10 +32,20 @@ Delapan pesanan yang sama di laptop dengan Gemini asli, 28 Desember 2026, bergan
 | `low` | 17,5 detik | 24,6 detik |
 | `minimal` | 12,4 detik | 18,5 detik |
 
-Sebelas skenario inti evaluasi lulus semua dengan `minimal`. Contohnya sedikit, jadi angkanya perkiraan. Di situs produksi belum diukur dengan tingkat ini.
+Lima belas skenario evaluasi yang dicoba dengan `minimal` lulus semua. Evaluasi penuhnya belum dijalankan.
+
+Di situs produksi, 29 Desember 2026, sepuluh pesanan biasa dengan `minimal`:
+
+| Ukuran | Hasil | Target usulan |
+|---|---|---|
+| P50 | 12,8 detik | 15 detik, tercapai |
+| P95 | 35 detik | 20 detik, **belum tercapai** |
+
+Sembilan pesanan selesai dalam 11,9 sampai 13,8 detik. Yang satu 35 detik, karena selama setengah menit tiap jawaban Gemini memakan 6 sampai 12 detik, padahal biasanya 1 sampai 2 detik. Itu terjadi dua kali dalam setengah jam, dan bukan karena permintaannya padat. Dengan sepuluh pesanan, P95 sama dengan yang paling lama, jadi satu gangguan saja sudah melewati target.
 
 ## Akibatnya
 
 - Selama menunggu, pelanggan melihat bahwa Restu sedang mengetik, dan pemilik melihat tiap langkahnya di Jejak dalam 1 detik.
+- P95 di bawah 20 detik tidak bisa dijanjikan selama memakai tier gratis, karena Gemini kadang melambat.
 - Bila Gemini macet, satu panggilan dipotong sesudah 12 detik ([lapisan LLM](../penjelasan/lapisan-llm.md)).
 - Kalau jawabannya jadi kurang teliti, ubah `LLM_THINKING_LEVEL` ke `low`. Kodenya tidak perlu disentuh.
