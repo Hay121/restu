@@ -207,7 +207,7 @@ Dijalankan 28 dan 29 Desember 2026 di komputer pengembangan (Windows 11, basis d
 
 | Yang diuji | Hasil |
 |---|---|
-| Tes unit dan integrasi | 3.696 lulus |
+| Tes unit dan integrasi | 3.703 lulus |
 | Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik. Kesepuluh langkahnya juga lulus di situs produksi dengan Gemini asli |
 | Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,8 detik (P95) |
 | Latihan kebakaran, 25 Desember 2026: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
@@ -218,6 +218,7 @@ Dijalankan 28 dan 29 Desember 2026 di komputer pengembangan (Windows 11, basis d
 
 - **Pembayaran dan kurir di situs demo adalah simulasi.** Xendit dan Biteship sudah dicoba dalam mode uji dari laptop: tagihan, pembayaran, *refund*, ongkir, dan resi. *Webhook* yang dikirim keduanya sendiri belum pernah dicoba. Restu lewat Telegram sudah berhasil sekali dengan bot asli; tombol Tolak dan kartu pesan massalnya belum dicoba di sana.
 - Rupa yang sekarang hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan laptop, belum di ponsel sungguhan, Safari, atau pembaca layar.
+- Belum ada wawancara atau uji waktu dengan penjual sungguhan. Menit yang dihemat di Dampak Restu masih anggapan, dan layarnya mengatakan begitu.
 - Tanpa AI, agen hanya mengenali pesan di Panduan. Pesan lain dijawab jujur bahwa demonya sedang tanpa AI.
 - Satu toko satu pemilik. Akun pengguna, banyak pegawai, dan chat WhatsApp sungguhan tidak dibuat.
 - Yang sengaja disederhanakan dari rancangan awal, beserta alasannya, dicatat di [ADR](docs/adr/README.md).
