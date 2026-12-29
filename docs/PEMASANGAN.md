@@ -224,7 +224,7 @@ Kerjakan sesudah bagian 4 berhasil. Evaluasi memainkan 42 skenario di toko semen
 
 ## 8. Sebelum dibagikan ke juri dan publik
 
-Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena halaman depan membacanya saat *build*.
+Semua variabel di bagian ini diisi di Vercel. Sesudahnya pasang ulang, karena halaman depan membacanya saat *build*. Hitung dulu panjangnya: Kode Juri di bawah 10 karakter atau nama tim di atas 60 huruf membuat seluruh situs menjawab galat 500. Sesudah terpasang, buka `/status`.
 
 1. **Kode Juri.** Isi `DEMO_JUDGE_CODE` dengan kode buatan sendiri, minimal 10 karakter, misalnya tiga kata acak yang dipisah tanda hubung. Kolomnya muncul di halaman depan, dan seperempat jatah AI mulai disisihkan. Coba kodenya sekali.
 
