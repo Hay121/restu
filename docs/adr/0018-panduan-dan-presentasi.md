@@ -13,7 +13,7 @@ PRD §7.5 meminta *chip* skenario bernomor dan tautan "Panduan 3 menit" di Pangg
 | *Chip* skenario | Semuanya berderet | Satu karcis untuk langkah berikutnya. Sisanya di dalam Panduan | Ketiga panelnya terlihat tanpa menggulung di layar 1280 × 800 |
 | Tanda selesai | Tidak disebut | Dibaca dari catatan tokonya, misalnya diskon yang diputuskan atau tagihan yang lunas | Tetap benar bila layarnya dimuat ulang atau dibuka dari perangkat lain. Menekan tombolnya saja tidak memberi centang |
 | Teks penjelas | Ditampilkan di Mode Presentasi | Dirakit dari Jejak yang sama. Satu kalimat untuk tiap *tool*, paling cepat berganti tiap 1,5 detik | Yang gagal, belum pasti, atau masih menunggu disebut begitu, dan langkah simulasi diberi "(simulasi)" |
-| Pembuka di halaman depan | Angka BPS di video | Hanya tampil dengan `?presentasi=1` | Pengunjung biasa langsung melihat produknya |
+| Pembuka di halaman depan | Angka BPS di video | Kalimat besarnya hanya tampil dengan `?presentasi=1`. Sejak 29 Desember angkanya juga ada di satu bagian pendek di bawah meja | Pengunjung biasa tetap melihat produknya lebih dulu, tetapi peninjau pertama tidak menemukan alasan kenapa Restu dibuat |
 
 ## Yang perlu diketahui
 
