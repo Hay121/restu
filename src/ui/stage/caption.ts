@@ -49,7 +49,9 @@ export const STEP: Record<string, string> = {
 
 // Satu kalimat untuk penonton tentang yang sedang terjadi. Dibaca dari Jejak yang sama dengan yang tampil di layar.
 // next: langkah Panduan yang sudah dipilih tetapi belum dimulai. Yang terakhir di Jejak milik langkah sebelumnya.
-export function captionOf({ agent, activity, runs: [run] }: Pick<StageView, "agent" | "activity" | "runs">, next?: GuideStep): string {
+export function captionOf({ agent, activity, runs }: Pick<StageView, "agent" | "activity" | "runs">, next?: GuideStep): string {
+  // Yang terbaru, kecuali ia sudah selesai dan masih ada yang menunggu restu: kartunya itulah yang sedang dilihat penonton.
+  const run = (runs[0]?.status === "completed" && runs.find(({ status }) => status === "waiting_approval")) || runs[0];
   if (agent.isPaused) return agent.blownBecause ? pausedNote(agent) : "Pemilik menekan Jeda. Restu berhenti sebelum langkah berikutnya.";
   if (next) return next.scene;
   if (activity === "working" && run?.status !== "running") return "Ada yang baru masuk. Restu mulai bekerja.";

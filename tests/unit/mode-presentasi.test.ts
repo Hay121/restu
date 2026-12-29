@@ -109,6 +109,13 @@ describe("teks penjelas", () => {
     expect(caption([], { status: "completed", plan }, { activity: "idle" })).toBe("Selesai, tetapi ada langkah yang belum berhasil.");
   });
 
+  it("yang menunggu restu didahulukan dari pekerjaan lain yang baru selesai", () => {
+    const mission = run([call("send_bulk_messages", card("pending"))], { id: "r2", trigger: "owner_mission", status: "waiting_approval" });
+    const told = (status: Trace["status"]) => captionOf({ ...calmStage, activity: "idle", runs: [run([call("book_courier")], { status }), mission] });
+    expect(told("completed")).toContain("Restu berhenti dan minta izin.");
+    expect(told("running")).toBe(STEP.book_courier);
+  });
+
   it("menyebut jeda, sekring, kegagalan, dan yang baru masuk", () => {
     const { agent } = calmStage;
     expect(caption([], {}, { agent: { ...agent, isPaused: true } })).toBe("Pemilik menekan Jeda. Restu berhenti sebelum langkah berikutnya.");
