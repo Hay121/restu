@@ -24,14 +24,15 @@ export type Tracking = {
 export const trackShipment = defineTool({
   name: "track_shipment",
   label: "Lacak kiriman",
-  description: "Menanyakan ke kurirnya sampai di mana paket satu pesanan. Kurir tidak memberi perkiraan tanggal sampai, jadi jangan menjanjikannya.",
+  description: "Menanyakan ke kurirnya sampai di mana paket satu pesanan yang sudah dikirim. Kurir tidak memberi perkiraan tanggal sampai, jadi jangan menjanjikannya.",
   input: z.object({ reason, order_code: orderCode }),
   risk: "read",
   scopes: ["customer", "event", "mission"],
   source: "kurir",
   async load(tx, { order_code: code }, ctx) {
-    const order = await findOrder(tx, code, reachOf(ctx));
-    return { order, shipment: await requireShipment(tx, order) };
+    const reach = reachOf(ctx);
+    const order = await findOrder(tx, code, reach);
+    return { order, shipment: await requireShipment(tx, order, reach) };
   },
   // Paket yang sudah sampai tidak punya kabar baru.
   callOut: async ({ facts: { shipment } }) => (shipment.status === "delivered" ? null : shippingProvider(shipment.provider).getStatus(shipment)),

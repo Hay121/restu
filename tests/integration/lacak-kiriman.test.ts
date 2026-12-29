@@ -92,6 +92,12 @@ describe("ditanya pelanggannya", () => {
     expect(await ask(customer, code)).toMatchObject({ ok: false, error: { code: error } });
   });
 
+  it("salah memilih pesanan: ditunjukkan paketnya yang masih di jalan", async () => {
+    const messageOf = async (run: ReturnType<typeof ask>) => ((await run) as { error: { message: string } }).error.message;
+    expect(await messageOf(ask(INTAN, "KTH-1015"))).toContain(`sedang dikirim: ${SHIPPED}.`);
+    expect(await messageOf(ask("Fajar Nugroho", "KTH-1014"))).not.toContain("sedang dikirim"); // Paket orang lain tidak disebut (INV-06).
+  });
+
   it("kurirnya sedang tidak menjawab: tidak ada yang berubah, dan agennya diberi tahu", async () => {
     await moveParcel(SHIPPED, "delivered");
     vi.spyOn(mockShipping, "getStatus").mockRejectedValue(new ProviderError("mock", "unavailable", "mati"));

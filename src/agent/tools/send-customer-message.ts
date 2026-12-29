@@ -53,7 +53,7 @@ export const sendCustomerMessage = defineTool({
     const problem = outboundProblem(text, ctx.knownFigures);
     if (problem) return { problem };
     const bill = billed ? await requireOpenBill(tx, await findOrder(tx, billed, reachOf(ctx))) : null;
-    const shipment = shipped ? await requireShipment(tx, await findOrder(tx, shipped, reachOf(ctx))) : null;
+    const shipment = shipped ? await requireShipment(tx, await findOrder(tx, shipped, reachOf(ctx)), reachOf(ctx)) : null;
     const receipt = receipted ? await requireReceipt(tx, await findOrder(tx, receipted, reachOf(ctx))) : null;
     const { conversationId } = servedBy(ctx);
     const { isBlocked } = await readRecipient(tx, conversationId);

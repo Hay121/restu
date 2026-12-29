@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { customers, orders, products, shipments, shippingQuotes, tenants, type RefundItem, type TrackingEntry } from "../../db/schema.ts";
 import type { Tx } from "../../db/tenant.ts";
 import { courierName } from "../../lib/courier.ts";
@@ -6,7 +6,7 @@ import { formatRupiah } from "../../lib/money.ts";
 import type { AuditAction } from "../audit/actions.ts";
 import { recordAudit } from "../audit/record.ts";
 import { BusinessError } from "../errors.ts";
-import { readOrder } from "../orders/find.ts";
+import { isWithin, readOrder, type OrderReach } from "../orders/find.ts";
 import { moveOrder, reopenOrder } from "../orders/status.ts";
 import { findLatestPayment } from "../payments/bill.ts";
 
@@ -24,10 +24,19 @@ export async function findActiveShipment(tx: Tx, orderId: string): Promise<Shipm
 export const trackingLine = ({ waybill, ...courier }: Pick<Shipment, "courier" | "service" | "waybill">) =>
   `Dikirim dengan kurir ${courierName(courier)}. ${waybill ? `Nomor resi: ${waybill}` : "Nomor resinya menyusul."}`;
 
-export async function requireShipment(tx: Tx, order: Pick<Order, "id" | "code">): Promise<Shipment> {
+export async function requireShipment(tx: Tx, order: Pick<Order, "id" | "code" | "customerId">, reach: OrderReach): Promise<Shipment> {
   const shipment = await findActiveShipment(tx, order.id);
-  if (!shipment) throw new BusinessError("NOT_SHIPPED", `Kurir untuk ${order.code} belum dipesan, jadi belum ada nomor resinya.`);
-  return shipment;
+  if (shipment) return shipment;
+  // Pelanggan jarang menyebut kodenya, dan model kadang memilih pesanan yang terbaru, bukan yang sudah dikirim.
+  const onTheWay = await listParcelsOnTheWay(tx, order.customerId, reach);
+  const hint = onTheWay.length > 0 ? ` Pesanan lain pelanggan ini yang sedang dikirim: ${onTheWay.join(", ")}.` : "";
+  throw new BusinessError("NOT_SHIPPED", `Kurir untuk ${order.code} belum dipesan, jadi belum ada nomor resinya.${hint}`);
+}
+
+async function listParcelsOnTheWay(tx: Tx, customerId: string, reach: OrderReach): Promise<string[]> {
+  const isTheirs = and(eq(orders.customerId, customerId), isWithin(reach), inArray(shipments.status, ["booked", "in_transit"]));
+  const rows = await tx.select({ code: orders.code }).from(orders).innerJoin(shipments, eq(shipments.orderId, orders.id)).where(isTheirs).orderBy(desc(orders.createdAt));
+  return rows.map(({ code }) => code);
 }
 
 export type ShipmentPlan = Exclude<Awaited<ReturnType<typeof planShipment>>, { problem: unknown }>;
