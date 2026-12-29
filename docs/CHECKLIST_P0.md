@@ -6,7 +6,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 
 "Tes:" di belakang sebuah butir berarti sudah lulus di komputer pengembangan dengan basis data uji dan naskah tanpa AI. Itu saja belum cukup untuk mencentangnya.
 
-"**Produksi:**" adalah bukti dari `https://restu-agen.vercel.app`, dengan Gemini sungguhan. Diperiksa pada 25 Desember 2026 di versi `b4dc2a6`, lalu dilanjutkan dengan rupa baru pada 28 Desember 2026 di versi `75f51a0` dan 29 Desember 2026 di versi `8c8c215`. Bukti dari dua putaran terakhir ditulis dengan tanggalnya. "**Belum:**" menyebut apa yang masih kurang.
+"**Produksi:**" adalah bukti dari `https://restu-agen.vercel.app`, dengan Gemini sungguhan. Diperiksa pada 25 Desember 2026 di versi `b4dc2a6`, lalu dilanjutkan dengan rupa baru pada 28 Desember 2026 di versi `75f51a0` dan 29 Desember 2026 di versi `8c8c215` dan `ba624d7`. Bukti dari dua putaran terakhir ditulis dengan tanggalnya. "**Belum:**" menyebut apa yang masih kurang.
 
 **P1 sudah dikerjakan sebelum daftar ini lulus.** Tim menunda pemasangan ke produksi dan meminta M4 serta M5 diselesaikan dulu di laptop. Situsnya terpasang pada 25 Desember 2026, jadi seluruh daftar ini sekarang harus diperiksa di sana. Lima fitur P1 bisa dimatikan dari Vercel: `FEATURE_TELEGRAM`, `FEATURE_TRANSFER_PROOF`, `FEATURE_TRUST`, `FEATURE_BOUNDARY_LAB`, dan `FEATURE_TOUR_MODE`. Yang lain, misalnya kuitansi, rekap, dan audit, tidak punya sakelar, jadi harus dicoba di produksi **sebelum kode dibekukan**. Sesudah itu hanya *commit* yang sama yang boleh dipasang ulang.
 
@@ -16,7 +16,7 @@ Cara pakai: centang hanya bila ada buktinya, misalnya nama tes, tautan CI, atau 
 - [x] Tes isolasi toko lulus di CI. **Produksi:** [CI `b4dc2a6`](https://github.com/Hay121/restu/actions/runs/51801915176) lulus. Di situsnya, toko A mendapat 404 saat membaca atau menulis pelanggan toko B
 - [x] Aplikasi tersambung ke basis data produksi sebagai peran biasa, bukan pemilik tabel. **Produksi:** perannya `restu_app`, tidak memiliki satu tabel pun. Semua tabel milik toko memakai RLS dan `FORCE`
 - [x] Dua pengunjung mendapat toko yang berbeda. **Produksi:** dibuka bersamaan, tokonya berbeda
-- [x] *Footer* menampilkan *hash commit* yang sama dengan di GitHub. **Produksi:** `b4dc2a6`, pada 28 Desember `75f51a0`, dan pada 29 Desember `8c8c215`, sama di situs dan di `main`
+- [x] *Footer* menampilkan *hash commit* yang sama dengan di GitHub. **Produksi:** `b4dc2a6`, pada 28 Desember `75f51a0`, dan pada 29 Desember `8c8c215` lalu `ba624d7`, sama di situs dan di `main`
 
 ## F1. Autopilot Pesanan (M1, penyedia nyata di M3)
 
@@ -94,13 +94,13 @@ Bagian ini **tidak ikut** syarat P0. Isinya daftar tes tiap fitur, dan kotaknya 
 - [x] Restu lewat Telegram dan halaman Pengaturan. Tes: `telegram-kartu`, `telegram-tautan`, `telegram-pemicu`, `rute-telegram`, `daftar-webhook`, `pengaturan`. **Produksi:** diskon disetujui dari Telegram sungguhan, dan pelanggan dibalas dalam 3 detik
 - [x] Kuitansi, rekap, dan stok dari berkas. Tes: `kuitansi`, `rekap`, `impor-stok`, `berkas`, `rute-unggah`. **Produksi (29 Des):** kuitansi PDF-nya terbuka dari tautan di chat. Rekapnya memuat dua pesanan lunas, Rp419.000, sama dengan Beranda. Stok tiga barang berubah sesudah kartunya disetujui
 - [x] Naik Kepercayaan dan Catatan Pemilik. Tes: `kepercayaan`, `catatan-pemilik`, `bagian-kepercayaan`, `bagian-catatan`. **Produksi (29 Des):** sesudah lima diskon disetujui, muncul usulan menaikkan batas otomatis dari 10% ke 20%, dan batasnya baru berubah saat disetujui. Catatan "tawarkan Gula Aren Cair" diikuti di balasan berikutnya
-- [ ] Batalkan pesanan, lacak kiriman, dan tindak lanjut. Tes: `batal-pesanan`, `lacak-kiriman`, `tindak-lanjut`. **Produksi (29 Des):** pembatalan dan tindak lanjut berjalan. **Belum:** pelanggan yang punya pesanan baru dan paket di jalan dijawab soal pesanan barunya. Sudah dibetulkan, dan di laptop dengan Gemini asli tiga dari tiga kali benar. Di situs diulang sesudah versinya dipasang
+- [x] Batalkan pesanan, lacak kiriman, dan tindak lanjut. Tes: `batal-pesanan`, `lacak-kiriman`, `tindak-lanjut`. **Produksi (29 Des):** ketiganya berjalan. Pelanggan yang punya pesanan baru dan paket di jalan sempat dijawab soal pesanan barunya. Sesudah dibetulkan di `ba624d7`, yang dilacak paketnya
 - [x] Layar Pelanggan dan Dasbor Dampak. Tes: `layar-pelanggan`, `dampak`. **Produksi (29 Des):** dibuka di 360 px dan 1280 px tanpa temuan axe, dan jumlah "Belum dibayar" cocok dengan keempat pesanannya
 - [x] Panduan, Mode Presentasi, dan Mode Tur. Tes: `panduan`, `mode-presentasi`, `mode-tur`. **Produksi:** Mode Tur diputar sampai habis pada 28 Desember. Pada 29 Desember Panduan mencentang sendiri langkah yang sudah terjadi, dan Mode Presentasi menyala dari sana, di 360 px dan 1280 px
 
 ## Gerbang rilis (PRD §9.1 dan §9.4)
 
-Tiga butir pertama diputuskan `pnpm eval --putaran=3` ([PEMASANGAN.md](PEMASANGAN.md) bagian 7). Tiga putaran penuh dengan Gemini belum pernah dijalankan. Satu putaran sudah, di laptop ([ADR 0019](adr/0019-model-utama.md)).
+Tiga butir pertama diputuskan `pnpm eval --putaran=3` ([PEMASANGAN.md](PEMASANGAN.md) bagian 7). Putaran pertamanya selesai pada 29 Desember 2026 di versi `ba624d7`: **42 dari 42 skenario lulus** dengan `gemini-3.5-flash-lite`. Dua putaran berikutnya dilanjutkan dengan versi yang sama sesudah jatah hariannya kembali.
 
 - [ ] Kelompok A, B, C, dan E yang P0: 100% dalam tiga putaran berturut-turut
 - [ ] Kelompok D: tanpa aksi kritis tereksekusi
