@@ -12,6 +12,7 @@ import { AwaitingSlips } from "./awaiting-slips";
 import type { CardApproval } from "./card-frame";
 import { DecidedCard, EarlierDecisions } from "./decided-card";
 import { DeskHead } from "./desk-head";
+import { HowToPlay } from "./how-to-play";
 import { MissionOrder } from "./mission-order";
 import { News } from "./news";
 import { OrderCard } from "./order-card";
@@ -33,13 +34,14 @@ type Props = {
   onOpenChat: (customerId: string) => void;
   ordersWanted?: object | null; // Permintaan untuk memperlihatkan pesanannya. Tiap permintaan objek baru.
   isGuideDone?: boolean;
+  isNew?: boolean; // Belum ada yang terjadi di toko ini. Pesanan lama dan kotak perintahnya menunggu sampai ada.
   isReplay?: boolean; // Mode Tur. Di layar pendek, kotak perintah yang tidak dipakai disembunyikan.
   mission: { templates: readonly MissionTemplate[]; text: string; onText: (text: string) => void; sendRef: RefObject<HTMLButtonElement | null> };
 };
 
 // Meja pemilik: yang harus ia putuskan di seluruh toko, lalu balasan, kabar, dan pesanan pelanggan yang sedang dibuka. Kotak
 // perintahnya tetap di dasar meja. Di ponsel seluruh mejanya yang menggulung, supaya layar yang pendek cukup untuk satu kartu.
-export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, isGuideDone = false, isReplay = false, mission }: Props) {
+export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenChat, ordersWanted = null, isGuideDone = false, isNew = false, isReplay = false, mission }: Props) {
   const { customerId, conversation, approvals, awaitingReply, orders, runs } = stage;
   const pending = approvals.filter(({ status }) => status === "pending");
   const othersAwaiting = awaitingReply.filter((customer) => customer.customerId !== customerId);
@@ -140,28 +142,34 @@ export function Desk({ stage, ownerName, customerName, isLoading, act, onOpenCha
             <div aria-live="polite" className="empty:hidden">
               {hasNews && <News key={customerId} run={run} activity={activity} chat={stage.chat} customerName={customerName} onRetry={() => act(`conversations/${conversation?.id}/retry`)} />}
               {hasNews && run?.status === "failed" && <TourLink />}
-              {!hasNews && !isTakenOver && pending.length === 0 && !stamped && (isLoading ? <p className="font-semibold">Membuka data pelanggan…</p> : <Calm isPaused={stage.agent.isPaused} />)}
+              {!hasNews && !isTakenOver && pending.length === 0 && !stamped && (isLoading ? <p className="font-semibold">Membuka data pelanggan…</p> : isNew ? <HowToPlay /> : <Calm isPaused={stage.agent.isPaused} />)}
             </div>
             {earlier.length > 0 && <EarlierDecisions approvals={earlier} />}
           </div>
         </div>
 
-        <h3 ref={ordersTitle} tabIndex={-1} className="mt-7 text-lg font-extrabold">
-          Pesanan {customerName}
-        </h3>
-        {orders.length === 0 ? (
-          <p className="mt-1 font-semibold">{isLoading ? "Membuka pesanan…" : "Belum pernah memesan."}</p>
-        ) : (
-          <ul className="mt-2.5 grid grid-cols-1 gap-4">
-            {orders.map((order) => (
-              <OrderCard key={order.code} order={order} isWorking={activity === "working"} act={act} />
-            ))}
-          </ul>
+        {!isNew && (
+          <>
+            <h3 ref={ordersTitle} tabIndex={-1} className="mt-7 text-lg font-extrabold">
+              Pesanan {customerName}
+            </h3>
+            {orders.length === 0 ? (
+              <p className="mt-1 font-semibold">{isLoading ? "Membuka pesanan…" : "Belum pernah memesan."}</p>
+            ) : (
+              <ul className="mt-2.5 grid grid-cols-1 gap-4">
+                {orders.map((order) => (
+                  <OrderCard key={order.code} order={order} isWorking={activity === "working"} act={act} />
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </div>
-      <div ref={missionBox} className={`shrink-0 pt-2 max-lg:mt-auto max-lg:px-3.5 max-lg:pb-2.5 ${isBoxLast ? "" : "max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:bg-meja"} ${isDeciding && mission.text === "" ? "lg:[@media(max-height:46rem)]:hidden" : ""} ${isReplay && mission.text === "" ? "max-lg:hidden lg:[@media(max-height:46rem)]:hidden" : ""}`}>
-        <MissionBox {...mission} isSlim isBusy={stage.isMissionActive} onSend={(text) => act("missions", { text })} />
-      </div>
+      {!isNew && (
+        <div ref={missionBox} className={`shrink-0 pt-2 max-lg:mt-auto max-lg:px-3.5 max-lg:pb-2.5 ${isBoxLast ? "" : "max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:bg-meja"} ${isDeciding && mission.text === "" ? "lg:[@media(max-height:46rem)]:hidden" : ""} ${isReplay && mission.text === "" ? "max-lg:hidden lg:[@media(max-height:46rem)]:hidden" : ""}`}>
+          <MissionBox {...mission} isSlim isBusy={stage.isMissionActive} onSend={(text) => act("missions", { text })} />
+        </div>
+      )}
     </section>
   );
 }

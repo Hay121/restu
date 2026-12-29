@@ -1,6 +1,6 @@
 # Panggung Demo dan Jejak
 
-Berkas: `src/app/demo/`, `src/app/api/sim/messages/`, `src/app/api/sync/`, `src/agent/trace/`, `src/domain/demo/`, `src/ui/stage/`, `src/ui/trace/`. Tes: `tests/integration/panggung.test.ts`, `tests/integration/rute-pesan.test.ts`, `tests/unit/mask.test.ts`, `tests/unit/panel-jejak.test.ts`, dan di `tests/unit/`: `kendali`, `ponsel`, `panduan`, `meja-pemilik`, `nota-panggung`, dan `mode-presentasi`.
+Berkas: `src/app/demo/`, `src/app/api/sim/messages/`, `src/app/api/sync/`, `src/agent/trace/`, `src/domain/demo/`, `src/ui/stage/`, `src/ui/trace/`. Tes: `tests/integration/panggung.test.ts`, `tests/integration/rute-pesan.test.ts`, `tests/unit/mask.test.ts`, `tests/unit/panel-jejak.test.ts`, dan di `tests/unit/`: `bingkai-panggung`, `kendali`, `ponsel`, `panduan`, `meja-pemilik`, `nota-panggung`, dan `mode-presentasi`.
 
 ## Apa
 
@@ -19,6 +19,8 @@ Juri perlu melihat bahwa agen benar-benar bekerja, bukan memutar rekaman. Karena
 5. `readTrace` menggabungkan panggilan *tool*, keputusan kebijakan, dan hasilnya menjadi satu langkah. Nama jalan dan nomor telepon di Jejak disamarkan sebelum dikirim ke peramban, juga di tampilan teknis. Yang sudah tersimpan dicocokkan dengan data toko. Yang baru diketik dikenali dari bentuknya, misalnya "0812-…" atau "Jl. … No. 5", jadi "Komplek Permata 12" masih lolos. Chat di ponsel pelanggan tidak disamarkan.
 
 **Meja pemilik** (`desk.tsx`) menaruh yang menunggu keputusan paling atas: Kartu Restu, lalu pelanggan yang menunggu balasan pemilik. Sesudah itu misi yang berjalan, kabar terakhir, pesanan pelanggan yang dibuka, dan kotak perintah untuk [misi](misi.md). Kartu yang baru dicap tetap di tempatnya, dan langkah Restu sesudahnya ditulis di sana. Kalau urusan percakapannya belum selesai, kabarnya diambil dari run yang gagal itu, walau sesudahnya ada pertanyaan lain yang dijawab. Permintaan yang dilarang aturan digambar di balik pagar, dengan aturannya sebagai palang. **Jeda** menghentikan agen di seluruh toko, **Ambil alih** hanya di percakapan yang dibuka. Kalau sekringnya putus, pita merah menulis sebabnya.
+
+**Layar pertama** (`how-to-play.tsx`) menerangkan bahwa pengunjung memainkan dua peran, dan apa isi ketiga panelnya. Pesanan lama dan kotak perintah baru muncul sesudah ada yang terjadi di toko itu, atau sesudah langkah Panduan yang membutuhkannya dipilih. Jadi pada awalnya hanya ada satu hal yang perlu dikerjakan: mengirim pesan pertama.
 
 **Alat demo** di bawah nota pesanan menggantikan dunia luar: **Pelanggan membayar** dan langkah kurirnya. Tombolnya hanya mengubah catatan di penyedia simulasi. Pesanannya baru berubah sesudah Restu bertanya balik ke sana, sama seperti dengan Xendit dan Biteship ([pengiriman.md](pengiriman.md)).
 

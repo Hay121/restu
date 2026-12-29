@@ -38,6 +38,8 @@ const EMPTY: Draft = { text: "", hasProof: false };
 
 const WIDTH = "mx-auto w-full max-w-[90rem] px-5 lg:px-7";
 
+const hasStarted = ({ conversation, runs, approvals, guideDone }: StageView) => conversation !== null || runs.length + approvals.length + guideDone.length > 0;
+
 // Panggung Demo (PRD §7.9): pelanggan, pemilik, dan agen dalam satu bingkai. Di ponsel menjadi tiga tab.
 export function Stage({ initial, storeName, ownerName, isShared, guide, missions, isPresenting = false, about = "", header, children }: Props) {
   const { stage, problem, sendProblem, isLoading, isSlow, send, act, open } = useStage(initial);
@@ -47,6 +49,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
   const [outgoing, setOutgoing] = useState<{ customerId: string; text: string } | null>(null); // Pesan yang belum dijawab server.
   const [ordersWanted, setOrdersWanted] = useState<object | null>(null); // Objek baru tiap kali Panduan meminta pesanannya dibuka.
   const [tab, setTab] = useState<Tab>("phone");
+  const [isUntouched, setUntouched] = useState(true); // Belum ada yang terjadi sejak tokonya dibuat, dan belum ada yang dipilih di sisi pemiliknya.
   const [toldProblem, setToldProblem] = useState(sendProblem);
   const sendButton = useRef<HTMLButtonElement>(null);
   const commandButton = useRef<HTMLButtonElement>(null);
@@ -67,10 +70,14 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
     if (sendProblem?.customerId === customerId) setTab("phone");
   }
 
+  // Sekali hilang, cara mainnya tidak muncul lagi, walau yang dibuka berikutnya pelanggan yang belum pernah menulis.
+  if (isUntouched && hasStarted(stage)) setUntouched(false);
+
   // Hanya mengisi teksnya, lalu membawa pengunjung ke tombol Kirim. Yang menekan tetap pengunjung.
   function prepare({ customer, text, hasProof: withProof = false }: GuideStep) {
     const id = customers.find(({ name }) => name === customer)?.id ?? customerId;
     open(id);
+    if (!customer || !text) setUntouched(false); // Yang dibutuhkan langkahnya ada di meja: kotak perintah atau pesanannya.
     if (!text) {
       setOrdersWanted({});
       return openTab("desk");
@@ -79,10 +86,10 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
     if (isMission) setCommand(text);
     else setDraft(id, () => ({ text, hasProof: withProof }));
     setTab(isMission ? "desk" : "phone");
-    const { current: button } = isMission ? commandButton : sendButton;
+    const button = isMission ? commandButton : sendButton; // Kotak perintahnya bisa baru muncul sesudah ini.
     requestAnimationFrame(() => {
-      button?.focus({ preventScroll: true });
-      button?.form?.scrollIntoView({ block: "nearest" });
+      button.current?.focus({ preventScroll: true });
+      button.current?.form?.scrollIntoView({ block: "nearest" });
     });
   }
 
@@ -151,6 +158,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         }}
         ordersWanted={ordersWanted}
         isGuideDone={!isShared && guide.every(({ number }) => stage.guideDone.includes(number))}
+        isNew={isUntouched && !agent.isPaused}
         mission={{ templates: missions, text: command, onText: setCommand, sendRef: commandButton }}
       />
     ),
