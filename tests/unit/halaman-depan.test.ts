@@ -43,10 +43,25 @@ describe("kolom Kode Juri di halaman depan", () => {
   });
 });
 
-it("angka BPS hanya tampil di Mode Presentasi, beserta sumbernya", () => {
-  expect(markupOf(HomePage, {})).not.toContain("94,76%");
-  address.query = "presentasi=1";
-  expect(textOf(markupOf(HomePage, {}))).toContain("94,76% usaha e-commerce di Indonesia berjualan lewat aplikasi pesan (BPS, 2024).");
+describe("kenapa Restu dibuat", () => {
+  it("angka BPS tampil bersama sumber yang bisa dibuka", () => {
+    const html = markupOf(HomePage, {});
+    expect(textOf(html)).toMatch(/94,76% Aplikasi pesan .*29,66% Media sosial .*17,23% Marketplace /);
+    expect(textOf(html)).toContain("Sumber: BPS, Statistik E-Commerce 2024");
+    expect(html).toContain("https://www.bps.go.id/id/publication/2025/11/28/647323224ecc656c2933571b/statistik-e-commerce-2024.html");
+  });
+
+  it("turusnya satu garis untuk tiap satu dari 100 usaha", () => {
+    const drawn = [...markupOf(HomePage, {}).matchAll(/<path data-turus[^>]* d="([^"]+)"/g)];
+    expect(drawn.map(([, path = ""]) => path.match(/M/g)?.length)).toEqual([95, 30, 17]);
+  });
+
+  it("di Mode Presentasi, masalahnya juga menjadi kalimat pembuka videonya", () => {
+    const opening = "94,76% usaha e-commerce di Indonesia berjualan lewat aplikasi pesan (BPS, 2024).";
+    expect(textOf(markupOf(HomePage, {}))).not.toContain(opening);
+    address.query = "presentasi=1";
+    expect(textOf(markupOf(HomePage, {}))).toContain(opening);
+  });
 });
 
 it.each([

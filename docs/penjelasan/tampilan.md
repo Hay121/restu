@@ -13,6 +13,7 @@ Seluruh layar digambar sebagai meja kerja pemilik toko. Bendanya sama di semua h
 | Kertas sambung kuning | `Printout`, kelas `kertas-sambung` | Arsip |
 | Cap | `Stamping`, `StampMark` | Keputusan pemilik. Di kuitansi dan halaman bayar bertulisan LUNAS |
 | Mistar | `Ruler` | Batas, dengan warna kendalinya |
+| Turus | `Tally` di `why-chat.tsx` | Hitungan: satu garis, satu dari 100 usaha |
 | Pagar | `Barrier`, `Rail` | Yang ditahan aturan |
 | Tombol tebal | kelas `tombol` | Yang bisa ditekan |
 | Sosok Restu | `Restu`, `Bubble` | Restu yang berbicara |

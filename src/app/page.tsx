@@ -4,6 +4,7 @@ import { DemoVideo } from "@/ui/demo-video";
 import { JudgeCodeForm } from "@/ui/judge-code-form";
 import { LandingCaption } from "@/ui/landing-caption";
 import { Playground } from "@/ui/landing/playground";
+import { WhyChat } from "@/ui/landing/why-chat";
 import { Logo } from "@/ui/logo";
 import { StartDemoButton } from "@/ui/start-demo-button";
 
@@ -35,6 +36,7 @@ export default function HomePage() {
       </section>
 
       <Playground />
+      <WhyChat />
       <Extras video={video} />
     </main>
   );
