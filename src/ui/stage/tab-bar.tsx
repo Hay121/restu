@@ -34,7 +34,7 @@ export function TabBar({ tab, onTab, events, waiting }: Props) {
             type="button"
             aria-pressed={name === tab}
             onClick={() => onTab(name)}
-            className="group mb-[6px] flex h-[64px] cursor-pointer flex-col items-center justify-center gap-[4px] rounded-b-[16px] text-[min(0.8125rem,3.5vw)] font-semibold text-tinta-pudar -outline-offset-5 outline-kertas aria-pressed:bg-meja aria-pressed:font-extrabold aria-pressed:text-tinta aria-pressed:outline-tinta"
+            className="group mb-[6px] flex h-[64px] cursor-pointer flex-col items-center justify-center gap-[4px] rounded-b-[16px] text-[min(0.8125rem,3.5vw)] leading-[min(1.5em,31px)] font-semibold text-tinta-pudar -outline-offset-5 outline-kertas aria-pressed:bg-meja aria-pressed:font-extrabold aria-pressed:text-tinta aria-pressed:outline-tinta"
           >
             {label}
             <span className="relative order-first">

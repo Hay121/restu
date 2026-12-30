@@ -3,10 +3,11 @@ import { ConsoleLink } from "./link";
 type Tab = { href: string; label: string; total?: number; isCurrent: boolean };
 
 // Pilihan yang mengganti isi halaman lewat alamatnya, jadi tombol Kembali dan tautan yang disalin tetap benar. Di ponsel,
-// jumlahnya di atas tulisannya, supaya kelima pilihannya muat sebaris.
+// jumlahnya di atas tulisannya, supaya kelima pilihannya muat sebaris. Di layar lebar, pilihannya turun ke baris berikutnya
+// bila huruf peramban diperbesar.
 export const Tabs = ({ label, tabs }: { label: string; tabs: Tab[] }) => (
   <nav aria-label={label} className="mt-3">
-    <ul className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-m bg-tinta/12 p-1 @min-[20rem]:flex-nowrap @min-[20rem]:max-sm:w-full sm:gap-1">
+    <ul className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-m bg-tinta/12 p-1 @min-[20rem]:max-sm:flex-nowrap @min-[20rem]:max-sm:w-full sm:gap-1">
       {tabs.map(({ href, label: text, total, isCurrent }) => (
         <li key={href} className="grow">
           <ConsoleLink

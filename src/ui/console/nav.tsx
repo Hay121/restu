@@ -54,8 +54,8 @@ export function SideNav({ waiting }: { waiting: Waiting }) {
   );
 }
 
-// Menu yang terbuka menyatu dengan mejanya. Tingginya tetap 70 px dan hurufnya mengikuti lebar layar, jadi kelima menunya
-// selalu muat walau huruf peramban dibesarkan. Tempatnya disediakan kaki halaman (src/ui/site-footer.tsx).
+// Menu yang terbuka menyatu dengan mejanya. Tingginya tetap 70 px, sedangkan ukuran huruf dan tinggi barisnya dibatasi, jadi
+// kelima menunya selalu muat walau huruf peramban dibesarkan. Tempatnya disediakan kaki halaman (src/ui/site-footer.tsx).
 export function BottomNav({ waiting }: { waiting: Waiting }) {
   const currentOf = useCurrent();
   return (
@@ -66,7 +66,7 @@ export function BottomNav({ waiting }: { waiting: Waiting }) {
             <ConsoleLink
               href={href}
               aria-current={currentOf(href)}
-              className="group mb-[6px] flex h-[64px] flex-col items-center justify-center gap-[4px] rounded-b-[16px] text-[min(0.8125rem,3.5vw)] font-semibold text-tinta-pudar -outline-offset-5 outline-kertas aria-[current]:bg-meja aria-[current]:font-extrabold aria-[current]:text-tinta aria-[current]:outline-tinta"
+              className="group mb-[6px] flex h-[64px] flex-col items-center justify-center gap-[4px] rounded-b-[16px] text-[min(0.8125rem,3.5vw)] leading-[min(1.5em,31px)] font-semibold text-tinta-pudar -outline-offset-5 outline-kertas aria-[current]:bg-meja aria-[current]:font-extrabold aria-[current]:text-tinta aria-[current]:outline-tinta"
             >
               {shortLabel ?? label}
               <span className="relative order-first">
