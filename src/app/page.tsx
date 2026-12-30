@@ -3,8 +3,9 @@ import { readDemoVideo } from "@/lib/demo-video";
 import { DemoVideo } from "@/ui/demo-video";
 import { JudgeCodeForm } from "@/ui/judge-code-form";
 import { LandingCaption } from "@/ui/landing-caption";
+import { Chores } from "@/ui/landing/chores";
 import { Playground } from "@/ui/landing/playground";
-import { WhyChat } from "@/ui/landing/why-chat";
+import { ThreeAnswers } from "@/ui/landing/three-answers";
 import { Logo } from "@/ui/logo";
 import { StartDemoButton } from "@/ui/start-demo-button";
 
@@ -36,8 +37,9 @@ export default function HomePage() {
       </section>
 
       <Playground />
-      <WhyChat />
-      <Extras video={video} />
+      <Chores />
+      <ThreeAnswers />
+      <Closing video={video} />
     </main>
   );
 }
@@ -56,8 +58,13 @@ const TryBar = () => (
   </div>
 );
 
-const Extras = ({ video }: { video: ReturnType<typeof readDemoVideo> }) => (
-  <div className="mt-12 grid items-start gap-x-10 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+// Ajakan terakhir. Di ponsel tombolnya sudah menetap di dasar layar.
+const Closing = ({ video }: { video: ReturnType<typeof readDemoVideo> }) => (
+  <div className="mt-16 flex flex-wrap items-center gap-x-10 gap-y-6 lg:mt-24">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 max-md:hidden">
+      <StartDemoButton className="text-xl" />
+      <p className="max-w-80 text-lg leading-snug font-bold">Tiga babak: Sari memesan, Dimas menawar, lalu kamu memutuskan.</p>
+    </div>
     {video && <DemoVideo {...video} />}
     <div className="text-sm">
       <p className="md:hidden">Toko demomu nanti terhapus otomatis. Jangan masukkan data pribadi asli.</p>

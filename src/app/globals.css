@@ -480,6 +480,37 @@
     }
   }
 }
+/* Daftar kerja di halaman depan (src/ui/landing/chores.tsx): tiap barisnya dicoret pena selagi daftarnya digulung masuk ke
+   layar. Peramban yang belum mengenal geraknya, dan pengunjung yang meminta layar tanpa gerak, melihatnya sudah tercoret. */
+@utility daftar-coret {
+  view-timeline: --daftar block;
+}
+@utility coretan {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 50% -4px auto;
+    height: 2px;
+    rotate: -2.5deg;
+    border-radius: 2px;
+    background: var(--color-tinta);
+    transform-origin: left;
+  }
+  @supports (animation-timeline: --daftar) {
+    @media (prefers-reduced-motion: no-preference) {
+      &::after {
+        animation: coret linear both;
+        animation-timeline: --daftar;
+        animation-range: contain calc(var(--urut) * 5%) contain calc(var(--urut) * 5% + 8%);
+      }
+    }
+  }
+}
+@keyframes coret {
+  from {
+    transform: scaleX(0);
+  }
+}
 /* Garis sobekan: deretan lubang setengah lingkaran di tepi atas atau bawah. */
 @utility lubang-atas {
   mask: radial-gradient(circle at 6px 0, transparent 3px, black 3.6px) 0 0 / 12px 100%;

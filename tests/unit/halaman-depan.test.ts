@@ -5,6 +5,8 @@ import HomePage from "@/app/page";
 import PostponedPage from "@/app/tertunda/page";
 import { CUSTOMERS, DEFAULT_MANDATE, ORDERS, PRODUCTS, STORE } from "@/db/seed/data";
 import { DISCOUNT_SCENARIO } from "@/domain/demo/scenarios";
+import { applyDiscount, formatRupiah } from "@/lib/money";
+import { CHORES } from "@/ui/landing/chores";
 import { CustomerPhone } from "@/ui/landing/customer-phone";
 import { Playground } from "@/ui/landing/playground";
 import { RequestNote } from "@/ui/landing/request-note";
@@ -46,14 +48,16 @@ describe("kolom Kode Juri di halaman depan", () => {
 describe("kenapa Restu dibuat", () => {
   it("angka BPS tampil bersama sumber yang bisa dibuka", () => {
     const html = markupOf(HomePage, {});
-    expect(textOf(html)).toMatch(/94,76% Aplikasi pesan .*29,66% Media sosial .*17,23% Marketplace /);
-    expect(textOf(html)).toContain("Sumber: BPS, Statistik E-Commerce 2024");
+    expect(textOf(html)).toMatch(/94,76% dari perkiraan 4,40 juta usaha e-commerce memakai aplikasi pesan\. Sumber: BPS, Statistik E-Commerce 2024/);
     expect(html).toContain("https://www.bps.go.id/id/publication/2025/11/28/647323224ecc656c2933571b/statistik-e-commerce-2024.html");
   });
 
-  it("turusnya satu garis untuk tiap satu dari 100 usaha", () => {
-    const drawn = [...markupOf(HomePage, {}).matchAll(/<path data-turus[^>]* d="([^"]+)"/g)];
-    expect(drawn.map(([, path = ""]) => path.match(/M/g)?.length)).toEqual([95, 30, 17]);
+  it("daftarnya berisi dua belas pekerjaan, seperti yang disebut judulnya", () => {
+    const html = markupOf(HomePage, {});
+    expect(textOf(html)).toContain("Satu pesanan, dua belas pekerjaan.");
+    const listed = [...html.matchAll(/<span class="coretan[^"]*">([^<]+)<\/span>/g)].map(([, chore]) => chore);
+    expect(listed).toEqual(CHORES);
+    expect(new Set(listed).size).toBe(12);
   });
 
   it("di Mode Presentasi, masalahnya juga menjadi kalimat pembuka videonya", () => {
@@ -61,6 +65,28 @@ describe("kenapa Restu dibuat", () => {
     expect(textOf(markupOf(HomePage, {}))).not.toContain(opening);
     address.query = "presentasi=1";
     expect(textOf(markupOf(HomePage, {}))).toContain(opening);
+  });
+});
+
+describe("apa bedanya Restu", () => {
+  const section = () => textOf(markupOf(HomePage, {}).split('id="bedanya"')[1]!);
+
+  it("permintaan yang sama dijawab tiga cara, dan hanya Restu yang bertanya ke pemiliknya", () => {
+    const [, automatic = "", unlimited = "", restu = ""] = section().split(`Diskon ${FORM.value}% dong, Kak.`);
+    expect(automatic).toContain("Pekerjaannya tetap menunggumu.");
+    expect(unlimited).toContain("tanpa seizinmu.");
+    expect(automatic + unlimited).not.toContain("pemiliknya");
+    expect(restu).toMatch(/Kutanya pemiliknya dulu\. .*Beri diskon 15%\? .*Bisa 15%, Kak\./);
+  });
+
+  it("rupiahnya dihitung seperti di toko demo", () => {
+    const price = (discountPct: number) => applyDiscount({ ...FORM, discountPct });
+    expect(section()).toContain(`${formatRupiah(price(FORM.value).discountIdr)} lepas`);
+    expect(section()).toContain(`Totalnya ${formatRupiah(price(15).totalIdr)}`);
+  });
+
+  it("disebut sebagai contoh, bukan kutipan dari produk lain", () => {
+    expect(section()).toContain("Contoh untuk menjelaskan bedanya, bukan kutipan dari produk tertentu.");
   });
 });
 
