@@ -3,13 +3,12 @@
 import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { discountImpact } from "@/lib/money";
-import { Fold } from "@/ui/fold";
 import { SHEET_HIT, Stamping } from "@/ui/stamp/stamping";
 import { Unbroken } from "@/ui/unbroken";
 import type { CardApproval } from "./card-frame";
 import { Headline } from "./impact";
 import { calledAs } from "./speech";
-import { isStamped, labelOf, Verdict } from "./verdict";
+import { isStamped, Verdict } from "./verdict";
 
 type Props = {
   approval: CardApproval;
@@ -80,18 +79,3 @@ function totalOf({ card: { form }, status, change, outcome }: CardApproval) {
   if (form?.field !== "percent" || !["approved", "edited_approved"].includes(status) || outcome?.isDone === false) return null;
   return discountImpact(form, change ? parseInt(change, 10) : form.value)[0];
 }
-
-export const EarlierDecisions = ({ approvals }: { approvals: CardApproval[] }) => (
-  <Fold title="Diputuskan sebelumnya" className="text-base">
-    <ul className="grid text-sm gap-3 bg-kertas px-5 py-4 shadow-kertas">
-      {approvals.map((approval) => (
-        <li key={approval.id} className="not-first:border-t-[1.5px] not-first:border-garis not-first:pt-3">
-          <p className="font-bold">
-            {approval.decidedAt} {labelOf(approval)}: {approval.card.title}
-          </p>
-          <Verdict {...approval} />
-        </li>
-      ))}
-    </ul>
-  </Fold>
-);

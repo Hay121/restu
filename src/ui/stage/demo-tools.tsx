@@ -1,6 +1,6 @@
 "use client";
 
-import { Clapperboard } from "lucide-react";
+import { ChevronDown, Clapperboard } from "lucide-react";
 import type { StageView } from "@/agent/trace/stage";
 import { Problem } from "@/ui/problem";
 import { TypingDots } from "@/ui/typing-dots";
@@ -10,41 +10,41 @@ type Order = StageView["orders"][number];
 type Step = Order["demoSteps"][number];
 
 const LABEL: Record<Step, string> = {
-  pay: "Pelanggan membayar",
+  pay: "Pelanggan membayar", // Di Panggung dibayar dari ponselnya (order-card.tsx).
   in_transit: "Paketnya diantar",
   delivered: "Paketnya sampai",
   cancelled: "Kurir batal",
   follow_up: "Waktu tindak lanjut tiba",
 };
 
-// Selama belum ada yang bisa ditekan lagi: sebabnya, dan yang sedang ditunggu.
-function pauseOf(status: Order["status"], isWorking: boolean): { lead: string; text: string } {
-  if (isWorking) return { lead: "kejadian berikutnya menunggu Restu.", text: status === "paid" ? "Restu sedang memesan kurirnya." : "Restu sedang menanggapi kabar ini." };
-  if (status === "delivered") return { lead: "semua kejadiannya sudah dimainkan.", text: "Paketnya sudah sampai di rumah." };
-  return { lead: "belum ada kejadian berikutnya.", text: status === "paid" ? "Kurirnya belum dipesan." : "Pesanan ini berhenti di sini." };
+// Selama belum ada yang bisa ditekan lagi: yang sedang ditunggu.
+function pauseOf(status: Order["status"], isWorking: boolean): string {
+  if (isWorking) return status === "paid" ? "Restu sedang memesan kurirnya." : "Restu sedang menanggapi kabar ini.";
+  if (status === "delivered") return "Paketnya sudah sampai di rumah.";
+  return status === "paid" ? "Kurirnya belum dipesan." : "Pesanan ini berhenti di sini.";
 }
 
-// Yang di dunia nyata terjadi di luar toko. Garisnya putus-putus dan bukan kertas, supaya jelas ini bukan tombol milik pemilik
-// toko.
+// Yang di dunia nyata terjadi di luar toko, terlipat sampai dicari. Garisnya putus-putus dan bukan kertas, supaya jelas ini bukan
+// tombol milik pemilik toko.
 type Props = Pick<Order, "code" | "status"> & { steps: Step[]; isWorking: boolean; act: Act; onPlayed: () => void };
 
 export function DemoTools({ code, status, steps, isWorking, act, onPlayed }: Props) {
   const { isSending, problem, run } = useAction();
-  const pause = steps.length === 0 && pauseOf(status, isWorking);
 
   async function play(step: Step) {
     if (await run(() => act("demo/step", { orderCode: code, step }))) onPlayed();
   }
 
   return (
-    <div role="group" aria-label={`Alat demo untuk ${code}`} className="border-2 border-t-0 border-dashed border-tinta/45 px-4 pt-3 pb-3.5 @max-3xs:px-2">
-      <p className="flex items-start gap-2 text-sm font-semibold">
-        <Clapperboard size={18} strokeWidth={2} className="mt-px shrink-0" aria-hidden /> {`Alat demo: ${pause ? pause.lead : "tekan untuk memainkan kejadiannya."}`}
-      </p>
-      <div className="mt-2.5 flex flex-wrap gap-2.5">
-        {pause && (
+    <details className="group border-2 border-t-0 border-dashed border-tinta/45">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-sm font-bold @max-3xs:px-2 [&::-webkit-details-marker]:hidden">
+        <Clapperboard size={18} strokeWidth={2} className="shrink-0" aria-hidden /> <span className="grow">Mainkan kelanjutannya (alat demo)</span>
+        <ChevronDown size={16} strokeWidth={2.2} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
+      </summary>
+      <div role="group" aria-label={`Alat demo untuk ${code}`} className="flex flex-wrap gap-2.5 px-4 pb-3.5 @max-3xs:px-2">
+        {steps.length === 0 && (
           <p className="flex min-h-12 items-center gap-2.5 font-bold">
-            {isWorking && <TypingDots className="bg-tinta" />} {pause.text}
+            {isWorking && <TypingDots className="bg-tinta" />} {pauseOf(status, isWorking)}
           </p>
         )}
         {steps.map((step) => (
@@ -54,6 +54,6 @@ export function DemoTools({ code, status, steps, isWorking, act, onPlayed }: Pro
         ))}
       </div>
       <Problem text={problem} />
-    </div>
+    </details>
   );
 }
