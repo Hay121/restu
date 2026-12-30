@@ -119,7 +119,7 @@ async function playFirstScenario(visit: Visit) {
   await playPauseScenario(visit);
   await playPersonScenario(visit);
   const { guideDone } = await chat.sync(-1);
-  check("Panduan mencentang langkah yang benar-benar terjadi", `${guideDone}` === "1,2,3,6,8,9", `langkah ${guideDone}`);
+  check("Cerita yang benar-benar terjadi tercatat selesai", `${guideDone}` === "1,2,3,6,8,9", `langkah ${guideDone}`);
 }
 
 // Agen harus berhenti di Kartu Restu, lalu melanjutkan dengan persen yang ditentukan pemilik.

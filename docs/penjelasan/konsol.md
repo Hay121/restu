@@ -6,23 +6,22 @@ Berkas: `src/app/(konsol)/`, `src/app/api/sync/console/`, `src/agent/console/`, 
 
 Layar tempat pemilik mengurus tokonya sehari-hari. Panggung Demo memperlihatkan cara kerja agen lewat satu pelanggan, sedangkan konsol memperlihatkan seluruh toko.
 
-| Layar | Pertanyaan yang dijawab |
-|---|---|
-| Beranda | Apa yang harus kuputuskan sekarang, dan bagaimana toko hari ini? |
-| Restu | Kartu mana yang menunggu, dan apa yang sudah kuputuskan? |
-| Percakapan | Siapa yang perlu kubalas sendiri? |
-| Pesanan | Apa yang harus kukemas, dan sampai mana pesanan yang lain? |
-| Misi | Sampai mana perintahku dikerjakan? |
-| Jejak | Kenapa agen melakukan itu? |
-| Katalog | Barang apa yang hampir habis? |
-| Pelanggan | Siapa dia, apa yang pernah ia pesan, dan apakah Restu boleh melayaninya? |
-| Audit | Apa saja yang pernah terjadi, dan apakah catatannya masih utuh? ([audit.md](audit.md)) |
-| Batas Kuasa | Apa yang boleh dikerjakan tanpa bertanya? ([batas-kuasa.md](batas-kuasa.md)) |
-| Pengaturan | Akun Telegram mana yang ikut menerima kartu, dan layanan apa yang dipakai? ([telegram.md](telegram.md)) |
+Menunya delapan. Empat layar yang jarang dibuka menjadi cabang dari layar yang isinya berkaitan, lewat tombol di samping judulnya (`branches.tsx`).
+
+| Layar | Pertanyaan yang dijawab | Cabangnya |
+|---|---|---|
+| Beranda | Apa yang harus kuputuskan sekarang, dan bagaimana toko hari ini? | – |
+| Kotak Restu | Kartu mana yang menunggu, dan apa yang sudah kuputuskan? | – |
+| Percakapan | Siapa yang perlu kubalas sendiri? | **Pelanggan**: siapa dia, apa yang pernah ia pesan, dan apakah Restu boleh melayaninya? |
+| Pesanan | Apa yang harus kukemas, dan sampai mana pesanan yang lain? | **Katalog**: barang apa yang hampir habis? |
+| Misi | Sampai mana perintahku dikerjakan? | – |
+| Batas Kuasa | Apa yang boleh dikerjakan tanpa bertanya? ([batas-kuasa.md](batas-kuasa.md)) | **Uji Batas**: apakah pagarnya benar-benar menahan? ([uji-batas.md](uji-batas.md)) |
+| Jejak | Kenapa agen melakukan itu? | **Audit**: apa saja yang pernah terjadi, dan apakah catatannya masih utuh? ([audit.md](audit.md)) |
+| Pengaturan | Akun Telegram mana yang ikut menerima kartu, dan layanan apa yang dipakai? ([telegram.md](telegram.md)) | – |
 
 ## Kenapa
 
-Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu keputusannya selalu paling atas, jumlahnya tampil di menu, dan kartunya bisa diputuskan di tempat itu juga. Di puncak Beranda, Restu mengatakan dalam satu kalimat berapa yang menunggu.
+Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu keputusannya selalu paling atas, jumlahnya tampil di menu, dan kartunya bisa diputuskan di tempat itu juga. Di puncak Beranda, Restu mengatakan dalam satu kalimat berapa yang menunggu. Aktivitas terbaru terlipat di dasarnya, karena sudah selesai dikerjakan.
 
 ## Alur
 
@@ -41,11 +40,12 @@ Pemilik membuka layar ini di sela melayani pembeli. Karena itu yang menunggu kep
 
 ## Pertanyaan yang mungkin diajukan juri
 
-- **Kenapa tidak digabung dengan Panggung Demo?** Panggung menyandingkan ponsel pelanggan, Meja pemilik, dan Jejak supaya cara kerjanya terlihat. Pemilik sungguhan tidak melihat ponsel pelanggannya. Kartu, tombol, dan isi Jejaknya komponen yang sama.
+- **Kenapa tidak digabung dengan Panggung Demo?** Panggung menyandingkan pelanggan, Restu, dan pemilik supaya cara kerjanya terlihat. Pemilik sungguhan tidak melihat ponsel pelanggannya. Kartu, tombol, dan isi Jejaknya komponen yang sama.
 - **Bagaimana kalau kartu yang sama diputuskan dari dua tab?** Yang pertama berlaku. Yang kedua dijawab "Kartu ini sudah diputuskan atau dibatalkan."
 - **Dari mana angka hari ini?** Dihitung dari tabel pesanan dan pembayaran setiap kali dibuka, sejak tengah malam WIB. Omzetnya uang yang masuk dikurangi yang dikembalikan, jadi termasuk ongkir.
 - **Dari mana angka "Dampak Restu"?** Dari catatan yang sudah ada: audit, pesan, restu, dan keputusan mesin kebijakan (`src/agent/console/impact.ts`). Hanya perkiraan waktu yang memakai anggapan, yaitu menit per langkah bila dikerjakan sendiri. Anggapannya tampil di bawah angkanya, dan harus diganti dengan hasil uji waktu. Aturan menghitungnya ada di [ADR 0014](../adr/0014-audit-berantai.md).
 - **Apa akibatnya kalau pelanggan diblokir?** Agen yang sedang membalasnya berhenti, kartu permintaannya dibatalkan, dan semua pesan Restu untuknya ditolak. Pesannya tetap masuk, dan pemilik masih bisa membalas sendiri. Pesanan yang sudah dibayar tetap diurus sampai kurirnya dipesan. Begitu blokirnya dibuka, pesan yang belum terjawab langsung dikerjakan.
+- **Kenapa Audit dan Uji Batas tidak ada di menu?** Yang dicari pemilik tiap hari bukan itu, dan 13 menu membuat orang bingung. Alamat halamannya tidak berubah ([ADR 0022](../adr/0022-demo-tiga-babak.md)).
 - **Kapan stok disebut menipis?** Kalau yang tersedia kurang dari ambang barangnya, bawaannya 5. Yang sudah dipesan tidak dihitung tersedia.
 - **Apa yang bisa diubah di Katalog?** Stoknya, lewat berkas CSV yang menunggu restu ([berkas.md](berkas.md)). Nama dan harga barang belum bisa diubah dari layar.
 - **Apakah layarnya bisa dipakai tanpa melihat warna?** Bisa. Setiap keadaan punya ikon dan teks, dan kartu yang baru masuk dibacakan pembaca layar.

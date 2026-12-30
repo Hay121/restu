@@ -32,7 +32,7 @@ Menulis dan menghapusnya tercatat di audit. `FEATURE_TRUST=false` mematikan kedu
 
 ## Cara uji
 
-`pnpm test:unit kepercayaan catatan wewenang` dan `pnpm test:integration kepercayaan catatan-pemilik`. Di Panggung, tekan **Kembalikan ke awal** dulu (di toko juri, itu ikut menghapus pekerjaan juri lain). Lalu pakai langkah 2 di Panduan lima kali dengan persen yang berbeda, misalnya 20, 19, 18, 17, dan 16, lalu setujui semuanya. Persennya perlu diganti karena permintaan yang sama persis tidak ditanyakan dua kali.
+`pnpm test:unit kepercayaan catatan wewenang` dan `pnpm test:integration kepercayaan catatan-pemilik`. Di Panggung, tekan **Kembalikan ke awal** dulu (di toko juri, itu ikut menghapus pekerjaan juri lain). Lalu mainkan babak **Dimas minta diskon** lima kali dengan persen yang berbeda, misalnya 20, 19, 18, 17, dan 16, lalu setujui semuanya. Persennya perlu diganti karena permintaan yang sama persis tidak ditanyakan dua kali.
 
 ## Pertanyaan yang mungkin diajukan juri
 

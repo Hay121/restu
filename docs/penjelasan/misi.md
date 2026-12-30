@@ -24,7 +24,7 @@ Pekerjaan seperti menagih memakan waktu karena harus dicek satu per satu. Yang b
 
 ## Cara uji
 
-`pnpm test:integration misi`. Di aplikasi: menu **Misi**, atau langkah 5 di Panduan Panggung Demo.
+`pnpm test:integration misi`. Di aplikasi: menu **Misi**, atau **Percobaan lain** di Panggung Demo.
 
 ## Pertanyaan yang mungkin diajukan juri
 

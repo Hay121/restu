@@ -103,7 +103,7 @@ Tanpa bagian ini agen di produksi hanya memutar naskah untuk skenario 1 sampai 8
 
 1. Masuk ke [aistudio.google.com/apikey](https://aistudio.google.com/apikey) dengan akun Google salah satu anggota, lalu buat kunci. **Jangan menyambungkan akun penagihan**; tier gratis tidak memerlukannya. Google mungkin meminta proyeknya diverifikasi dulu.
 2. Buka [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) dan catat batas permintaan per hari (RPD) untuk `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.8-flash`, dan `gemini-helium`. Angkanya berbeda untuk tiap proyek. Jadikan model dengan RPD terbesar sebagai model utama: satu pesan pelanggan memakan 5 sampai 8 permintaan, jadi RPD 20 hanya cukup untuk kira-kira tiga pesan sehari.
-3. **Coba dulu di laptop.** Isi variabel ini di `.env.local`, jalankan `pnpm dev`, lalu kirim **1. Pesanan biasa** di Panggung Demo.
+3. **Coba dulu di laptop.** Isi variabel ini di `.env.local`, jalankan `pnpm dev`, lalu tekan **Kirim pesan Sari** di Panggung Demo.
 
    | Variabel | Nilai |
    |---|---|
@@ -162,7 +162,7 @@ Untuk menghentikannya: `select cron.unschedule('restu-tick');`. Riwayat tugas ti
 
 Tanpa bagian ini, pembayaran dan kurir memakai simulasi. Langkahnya disusun dari dokumentasi [Xendit](https://docs.xendit.co/llms.txt) dan [Biteship](https://biteship.com/id/docs). Xendit dicoba dari laptop pada 25 Desember 2026: tagihan dari aplikasi, pembayaran, penutupan, dan *refund* ([hasilnya](adr/0007-penyedia-luar.md#yang-sudah-terjawab)). Biteship dicoba pada hari yang sama: ongkir, pemesanan sampai resinya keluar, dan pembatalan. *Webhook* yang dikirim keduanya sendiri (langkah 5 sampai 7) **belum pernah dicoba**, jadi letak menunya bisa berbeda. Pakai **mode uji** saja; kunci aslinya tidak pernah diperlukan.
 
-**Untuk situs yang dibuka juri, biarkan `PAYMENT_PROVIDER=mock`.** Tombol **Pelanggan membayar** hanya bisa melunasi tagihan simulasi, dan halaman QRIS uji milik Xendit tidak punya tombol untuk melunasinya. Dengan Xendit, juri berhenti di langkah 4. Perekam Mode Tur juga memerlukannya, dan `pnpm test:e2e` memerlukan keduanya simulasi. Penyedia yang asli dicoba di laptop, atau di produksi sebelum hari penjurian lalu dikembalikan.
+**Untuk situs yang dibuka juri, biarkan `PAYMENT_PROVIDER=mock`.** Tombol **Bayar** di ponsel pelanggan hanya bisa melunasi tagihan simulasi, dan halaman QRIS uji milik Xendit tidak punya tombol untuk melunasinya. Dengan Xendit, juri berhenti di langkah 4. Perekam Mode Tur juga memerlukannya, dan `pnpm test:e2e` memerlukan keduanya simulasi. Penyedia yang asli dicoba di laptop, atau di produksi sebelum hari penjurian lalu dikembalikan.
 
 Kurirnya boleh Biteship, dan resinya keluar saat itu juga. Tetapi tombol demo yang membuat paketnya sampai hanya bekerja untuk kurir simulasi, jadi `SHIPPING_PROVIDER=mock` tetap disarankan. Keputusannya menunggu tim ([ADR 0007](adr/0007-penyedia-luar.md)).
 
@@ -277,7 +277,7 @@ Tanpa bagian ini, Kartu Restu hanya menunggu di web, dan halaman Pengaturan meng
    ```
 
    Perintah ini mencocokkan token dengan nama botnya, mencoba rahasianya ke aplikasi, baru mendaftarkan. Kalau ada yang GAGAL, sebabnya ikut ditulis. Ulangi setiap kali token, rahasia, atau alamatnya diganti.
-5. **Coba sekali.** Buka situsnya, tekan **Coba demo**, lalu buka **Pengaturan** dan tekan **Tautkan Telegram**. Tekan **Mulai** di chat yang terbuka; bot menyebut nama tokonya. Kembali ke Panggung Demo dan jalankan nomor 2, permintaan diskon 20%. Kartunya datang ke Telegram. Tekan **Setujui**: pesannya berubah menjadi "Direstui lewat Telegram", dan agen melanjutkan di Panggung.
+5. **Coba sekali.** Buka situsnya, tekan **Coba demo**, lalu buka **Pengaturan** dan tekan **Tautkan Telegram**. Tekan **Mulai** di chat yang terbuka; bot menyebut nama tokonya. Kembali ke Panggung Demo dan mainkan babak **Dimas minta diskon**. Kartunya datang ke Telegram. Tekan **Setujui**: pesannya berubah menjadi "Direstui lewat Telegram", dan agen melanjutkan di Panggung.
 6. **Coba arah sebaliknya.** Jalankan nomor 5, misi menagih pesanan yang belum dibayar. Kartunya memuat beberapa pesan sekaligus, jadi di Telegram hanya ada tombol **Buka di Restu**. Putuskan di web, dan pesannya ikut berubah.
 
 Kalau tidak ada yang datang, jalankan lagi perintah di langkah 4. Dua baris terakhirnya memuat berapa kabar yang masih menunggu dan masalah terakhir yang dicatat Telegram. Untuk mematikannya, ubah `FEATURE_TELEGRAM` menjadi `false` di Vercel, lalu pasang ulang. *Webhook* tidak bisa sampai ke laptop, jadi penautannya hanya bisa dicoba di alamat Vercel.
@@ -289,7 +289,7 @@ PRD §6.12 meminta latihan ini sebelum kode dibekukan. Tiap keadaan dibuat denga
 | Yang dirusak | Yang diubah | Yang harus terjadi |
 |---|---|---|
 | Model utama | `LLM_MODEL_AGENT=gemini-salah`, model yang benar dipindah ke `LLM_FALLBACK_CHAIN`, dan `gemini-salah=50` ditambahkan di `LLM_DAILY_REQUEST_LIMITS` | Skenario 1 tetap selesai. Di Jejak, nyalakan **Tampilan teknis**: **Model** menyebut model cadangannya |
-| Semua model | Seperti di atas, dengan `LLM_FALLBACK_CHAIN` kosong | Pelanggan menerima satu pesan maaf, dan Meja pemilik menawarkan **Coba lagi**. Selama 15 menit berikutnya, pengunjung baru dibawa ke `/tur` |
+| Semua model | Seperti di atas, dengan `LLM_FALLBACK_CHAIN` kosong | Pelanggan menerima satu pesan maaf, dan sisi pemilik di Panggung menawarkan **Coba lagi**. Selama 15 menit berikutnya, pengunjung baru dibawa ke `/tur` |
 | Pembayaran dan kurir | `XENDIT_SECRET_KEY=xnd_development_salah` dan `BITESHIP_API_KEY=biteship_test.salah`, sedangkan `PAYMENT_PROVIDER`, `SHIPPING_PROVIDER`, dan rahasia *webhook*-nya tetap terisi, dengan `ALLOW_SIM_FALLBACK=true` | Skenario 1 sampai 3 tetap selesai. Tagihan dan kurirnya berlabel simulasi |
 | Jatah harian | `LLM_DAILY_REQUEST_LIMITS=<model utama>=1`, dengan `LLM_FALLBACK_CHAIN` kosong. Kirim satu pesan kalau modelnya belum dipakai hari itu | Di jendela penyamaran baru, **Coba demo** membuka `/tur` dengan tulisan bahwa kuota hari ini habis. `/api/health` menjawab `terbatas` |
 

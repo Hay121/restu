@@ -15,6 +15,8 @@ Halaman tempat pemilik menentukan apa yang boleh dikerjakan agen tanpa bertanya.
 
 ## Kenapa
 
+Yang langsung terlihat hanya tuas tingkatnya dan soal uang. Tujuh bagian lain ada di laci yang tertutup (`drawer.tsx`), masing-masing dengan ringkasan isinya. Laci sekring membuka sendiri bila sekringnya putus.
+
 Toko yang baru mencoba ingin melihat semuanya dulu. Toko yang sudah percaya tidak mau ditanya terus. Karena itu batasnya milik pemilik, bukan angka di kode.
 
 Selagi diatur, Restu mengulangi seluruh aturannya dalam kalimat biasa (`read-back.ts`): apa yang ia kerjakan sendiri, tanyakan dulu, dan tidak pernah lakukan. Wajah Dimas di bawah mistar diskon bisa digeser untuk mencoba satu permintaan. Keduanya memakai fungsi wilayah yang sama dengan mistarnya (`zones.ts`), jadi tidak bisa berbeda.

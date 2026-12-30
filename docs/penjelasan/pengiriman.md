@@ -24,7 +24,7 @@ Kabar dari luar bisa datang dua kali, terlambat, atau palsu. AI-nya pun bisa sed
 
 ## Cara uji
 
-`pnpm test:integration peristiwa kurir sekali webhook`. Di Panggung Demo, dengan pembayaran dan kurir simulasi: jalankan skenario 1, lalu tekan **Pelanggan membayar** dan **Paketnya diantar** di bawah nota pesanannya.
+`pnpm test:integration peristiwa kurir sekali webhook`. Di Panggung Demo, dengan pembayaran dan kurir simulasi: mainkan babak 1 dan 3, lalu buka **Mainkan kelanjutannya** di bawah nota pesanannya dan tekan **Paketnya diantar**.
 
 ## Pertanyaan yang mungkin diajukan juri
 

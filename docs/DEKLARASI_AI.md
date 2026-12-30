@@ -44,6 +44,7 @@ Bahan untuk Surat Pernyataan Orisinalitas dan *pitch deck* (PRD §11.5). Ditulis
 | 28 Des 2026 | Claude Code (model Claude Opus 5.6) | Menilai rupa barunya dengan enam peran penilai AI, membetulkan temuannya, menguji ulang seluruh layar di lebar ponsel dan laptop, merekam ulang Mode Tur dengan Gemini asli, dan memperbarui dokumennya | _diisi tim setelah membaca dan menggabungkan_ |
 | 28 Des 2026 | Claude Code (model Claude Opus 5.6) | Melanjutkan pemeriksaan daftar P0 di situs produksi dengan Gemini asli, mempercepat jawaban Restu, membatasi waktu tunggu saat Gemini macet, dan memperbarui buktinya | _diisi tim setelah membaca dan menggabungkan_ |
 | 29 Des 2026 | Claude Code (model Claude Opus 5.6) | Mencoba fitur P1 di situs produksi dengan Gemini asli, mengukur ulang waktu tautan bayar, membetulkan agen yang melacak pesanan yang salah, menulis alasan Restu dibuat di halaman depan dengan data BPS, dan menerangkan dua peran di layar pertama Panggung Demo | _diisi tim setelah membaca dan menggabungkan_ |
+| 30 Des 2026 | Claude Code (model Claude Opus 5.6) | Meringkas Panggung Demo menjadi cerita tiga babak, menu toko dari 13 menjadi 8, Beranda, dan Batas Kuasa; menulis bagian "kenapa penting" dan "apa bedanya" di halaman depan; menyusun draf Proposal Teknis dari PRD dan hasil pengujian | Menilai versi sebelumnya terlalu rumit bagi orang awam, lalu menentukan apa yang harus diringkas |
 
 **Diisi tim:** alat AI lain yang dipakai, misalnya untuk menyusun PRD, proposal, poster, atau video.
 

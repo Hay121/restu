@@ -25,5 +25,6 @@ Satu berkas untuk satu keputusan: konteks, keputusan, dan akibatnya. PRD tidak d
 | [0019](0019-model-utama.md) | `gemini-3.5-flash-lite` sebagai model utama, dan hasil evaluasi pertamanya | **Menunggu tim** |
 | [0020](0020-rupa-antarmuka.md) | Rupa antarmuka: meja, nota rangkap, cap, dan sosok Restu | **Menunggu tim** |
 | [0021](0021-waktu-tautan-bayar.md) | Tingkat berpikir `minimal`, dan target waktu yang realistis untuk tautan bayar | **Menunggu tim** |
+| [0022](0022-demo-tiga-babak.md) | Demo menjadi cerita tiga babak, dan menu toko tinggal delapan | **Menunggu tim** |
 
 Yang menunggu tim sudah dipakai di cabang `m1/…` sampai `m5/…`. Menggabungkan cabang itu berarti menyetujuinya; kalau ada yang tidak disetujui, cabangnya diubah dulu.

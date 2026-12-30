@@ -1,14 +1,16 @@
 # Panggung Demo dan Jejak
 
-Berkas: `src/app/demo/`, `src/app/api/sim/messages/`, `src/app/api/sync/`, `src/agent/trace/`, `src/domain/demo/`, `src/ui/stage/`, `src/ui/trace/`. Tes: `tests/integration/panggung.test.ts`, `tests/integration/rute-pesan.test.ts`, `tests/unit/mask.test.ts`, `tests/unit/panel-jejak.test.ts`, dan di `tests/unit/`: `bingkai-panggung`, `kendali`, `ponsel`, `panduan`, `meja-pemilik`, `nota-panggung`, dan `mode-presentasi`.
+Berkas: `src/app/demo/`, `src/app/api/sim/messages/`, `src/app/api/sync/`, `src/agent/trace/`, `src/domain/demo/`, `src/ui/stage/`, `src/ui/trace/`. Tes di `tests/integration/`: `panggung`, `rute-pesan`, dan `panduan`. Di `tests/unit/`: `cerita-panggung`, `bingkai-panggung`, `kendali`, `ponsel`, `meja-pemilik`, `nota-panggung`, `panel-jejak`, `cetakan-jejak`, `mask`, dan `mode-presentasi`.
 
 ## Apa
 
-Satu layar dengan tiga panel: ponsel pelanggan, Meja pemilik, dan Jejak. Pengunjung menulis sebagai pelanggan, memutuskan sebagai pemilik, lalu melihat apa yang dikerjakan agen dan alasannya. Di ponsel, ketiganya menjadi tab, dan bilah kuning memanggil pemilik ke kartu yang menunggu dari tab mana pun.
+Satu layar dengan tiga pelaku, dibaca dari kiri ke kanan menurut urutan kejadiannya: **Pelanggan**, **Restu**, lalu **Kamu, pemilik toko**. Pengunjung menulis sebagai pelanggan, melihat Restu bekerja langkah demi langkah, lalu memutuskan sebagai pemilik. Di ponsel ketiganya menjadi tab.
+
+Ceritanya tiga babak: Sari pesan kopi, Dimas minta diskon, dan Sari membayar. Enam skenario lain ada di **Percobaan lain**. Kenapa tidak semuanya sekaligus, ada di [ADR 0022](../adr/0022-demo-tiga-babak.md).
 
 ## Kenapa
 
-Juri perlu melihat bahwa agen benar-benar bekerja, bukan memutar rekaman. Karena itu Jejak dibaca dari langkah yang tersimpan di basis data, dan daftar stok serta pesanan di bawah panggung ikut berubah saat agen bekerja. Tanpa kunci AI, langkah dan jawabannya dari naskah, dan layarnya mengatakan begitu. Harga, stok, dan pesanannya tetap dihitung sungguhan.
+Orang yang baru datang harus paham dalam setengah menit, dan juri perlu melihat bahwa agen benar-benar bekerja, bukan memutar rekaman. Karena itu hanya ada satu hal yang jelas untuk ditekan, dan langkah agen dibaca dari yang tersimpan di basis data. Tanpa kunci AI, langkah dan jawabannya dari naskah, dan layarnya mengatakan begitu. Harga, stok, dan pesanannya tetap dihitung sungguhan.
 
 ## Alur
 
@@ -18,19 +20,21 @@ Juri perlu melihat bahwa agen benar-benar bekerja, bukan memutar rekaman. Karena
 4. `readStage` merakit semua isi layar dalam satu bentuk. Halaman pertama dan sinkronisasi memakai fungsi yang sama, jadi isinya tidak bisa berbeda. Semua kuerinya membaca satu potret basis data (`readTenant`), jadi isinya tidak saling bertentangan.
 5. `readTrace` menggabungkan panggilan *tool*, keputusan kebijakan, dan hasilnya menjadi satu langkah. Nama jalan dan nomor telepon di Jejak disamarkan sebelum dikirim ke peramban, juga di tampilan teknis. Yang sudah tersimpan dicocokkan dengan data toko. Yang baru diketik dikenali dari bentuknya, misalnya "0812-…" atau "Jl. … No. 5", jadi "Komplek Permata 12" masih lolos. Chat di ponsel pelanggan tidak disamarkan.
 
-**Meja pemilik** (`desk.tsx`) menaruh yang menunggu keputusan paling atas: Kartu Restu, lalu pelanggan yang menunggu balasan pemilik. Sesudah itu misi yang berjalan, kabar terakhir, pesanan pelanggan yang dibuka, dan kotak perintah untuk [misi](misi.md). Kartu yang baru dicap tetap di tempatnya, dan langkah Restu sesudahnya ditulis di sana. Kalau urusan percakapannya belum selesai, kabarnya diambil dari run yang gagal itu, walau sesudahnya ada pertanyaan lain yang dijawab. Permintaan yang dilarang aturan digambar di balik pagar, dengan aturannya sebagai palang. **Jeda** menghentikan agen di seluruh toko, **Ambil alih** hanya di percakapan yang dibuka. Kalau sekringnya putus, pita merah menulis sebabnya.
+**Satu tombol besar** di ponselnya ditentukan `nextMoveOf` di `story.ts`: mengirim, membuka babak berikutnya, membayar, atau menawarkan percobaan lain. Kalau bukan giliran ponselnya, tempat itu berisi satu kalimat, misalnya "Giliranmu sebagai pemilik: putuskan kartunya." Berpindah babak hanya mengisi pesannya; yang mengirim selalu pengunjung. Babak yang selesai dihitung `listDoneSteps` dari catatan toko, misalnya diskon yang sudah diputuskan. Menekan tombolnya saja tidak memberi centang.
 
-**Layar pertama** (`how-to-play.tsx`) menerangkan bahwa pengunjung memainkan dua peran, dan apa isi ketiga panelnya. Pesanan lama dan kotak perintah baru muncul sesudah ada yang terjadi di toko itu, atau sesudah langkah Panduan yang membutuhkannya dipilih. Jadi pada awalnya hanya ada satu hal yang perlu dikerjakan: mengirim pesan pertama.
+**Yang diucapkan Restu** (`speech.ts`) selalu satu kalimat, dirakit dari keadaan yang sama dengan layarnya: ajakan memulai, yang sedang dikerjakan, yang ditanyakan, atau kenapa ia berhenti. Di bawah kakinya tercetak pekerjaan terakhirnya, satu baris tiap langkah. Sebuah baris ditekan untuk membaca alasannya. Kertasnya mengikuti langkah terbaru selama ujungnya masih terlihat, jadi yang sedang membaca bagian lain tidak ditarik. Pekerjaan yang lama ada di halaman Jejak.
 
-**Alat demo** di bawah nota pesanan menggantikan dunia luar: **Pelanggan membayar** dan langkah kurirnya. Tombolnya hanya mengubah catatan di penyedia simulasi. Pesanannya baru berubah sesudah Restu bertanya balik ke sana, sama seperti dengan Xendit dan Biteship ([pengiriman.md](pengiriman.md)).
+**Sisi pemilik** (`desk.tsx`) hanya berisi yang harus diputuskan: Kartu Restu, pelanggan yang menunggu balasan, atau kabar yang gagal dan ditolak. Selebihnya satu kalimat, dan batas diskonnya selama belum ada apa-apa. Kartu yang baru dicap tetap di tempatnya, dan langkah Restu sesudahnya ditulis di sana. **Jeda** menghentikan agen di seluruh toko, **Ambil alih** hanya di percakapan yang dibuka. Kalau sekringnya putus, pita merah menulis sebabnya.
 
-**Jejak** mengikuti langkah terbaru selama ujungnya masih terlihat, jadi yang sedang membaca bagian lain tidak ditarik. Alasan sebuah larangan juga dibaca model. Petunjuk untuk model disaring `forOwner`, dan istilah kode di tulisan AI diganti `inPlainWords`, misalnya "SKU" menjadi "kode barang". Aslinya ada di Tampilan teknis.
+**Di ponsel** tabnya berpindah sendiri ke tempat kejadiannya (`use-story-tab.ts`): ke Restu selama ia bekerja, ke pemilik begitu ada kartu, lalu ke pelanggan yang dijawab. Begitu pengunjung memilih tab sendiri, ia tidak ditarik lagi sampai mengirim atau memutuskan sesuatu.
+
+**Alat demo** menggantikan dunia luar: tombol membayar di ponsel Sari, dan langkah kurir di bawah nota pesanannya. Tombolnya hanya mengubah catatan di penyedia simulasi. Pesanannya baru berubah sesudah Restu bertanya balik ke sana, sama seperti dengan Xendit dan Biteship ([pengiriman.md](pengiriman.md)).
+
+**Tulisan untuk model** tidak ikut tampil. Alasan sebuah larangan juga dibaca model, jadi petunjuknya disaring `forOwner`, dan istilah kode di tulisan AI diganti `inPlainWords`, misalnya "SKU" menjadi "kode barang". Aslinya ada di Tampilan teknis.
 
 **Rincian harga di obrolan** digambar sebagai nota merah muda (`bill.ts`) hanya bila baris-barisnya berjumlah tepat sama dengan totalnya. AI menulis pesannya dengan kata-katanya sendiri, dan nota yang salah hitung lebih berbahaya daripada teks tanpa hiasan.
 
-**Panduan tiga menit** (`guide.tsx`) berupa karcis dengan satu langkah berikutnya dan tombol **Coba** yang mengisi teksnya. Sesudah itu karcisnya menceritakan yang sedang terjadi, atau yang menghalangi (`obstacleOf`). Kesembilan langkahnya ada di dialognya. Tanda selesainya dihitung `listDoneSteps` dari catatan toko, misalnya diskon yang sudah diputuskan. Menekan tombolnya saja tidak memberi centang.
-
-**Mode Presentasi** (`/demo?presentasi=1`, atau tombol di Panduan) menambah satu kalimat besar tentang langkah terakhir agen, untuk video demo. Kalimatnya dirakit `caption.ts` dari isi layar yang sama, dan aksi yang gagal atau masih menunggu tidak disebut selesai. Tanpa AI, naikkan `LLM_FAKE_TURN_MS` menjadi 1500 supaya tidak ada langkah yang terlewat ([ADR 0018](../adr/0018-panduan-dan-presentasi.md)).
+**Mode Presentasi** (`/demo?presentasi=1`, atau dari tombol tiga garis) menambah satu kalimat besar tentang langkah terakhir agen, untuk video demo. Kalimatnya dirakit `caption.ts` dari isi layar yang sama, dan aksi yang gagal atau masih menunggu tidak disebut selesai. Tanpa AI, naikkan `LLM_FAKE_TURN_MS` menjadi 1500 supaya tidak ada langkah yang terlewat ([ADR 0018](../adr/0018-panduan-dan-presentasi.md)).
 
 ## Cara uji
 

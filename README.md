@@ -4,11 +4,15 @@ Restu mengurus pesanan, tagihan, dan kurir untuk toko yang berjualan lewat chat,
 
 ![Status: uji coba](https://img.shields.io/badge/status-uji_coba-55606f) ![Lisensi: MIT](https://img.shields.io/badge/lisensi-MIT-0b7a5b) ![Versi: 0.1.0](https://img.shields.io/badge/versi-0.1.0-1b2433)
 
-![Panggung Demo. Di kiri ponsel pelanggan yang meminta diskon 20%, di tengah Meja pemilik dengan Kartu Restu yang menunggu keputusan, di kanan Jejak berisi langkah agen](docs/gambar/panggung.webp)
+![Panggung Demo. Di kiri ponsel pelanggan yang meminta diskon 20%, di tengah sosok Restu dengan langkah-langkahnya, di kanan Kartu Restu yang menunggu keputusan pemilik](docs/gambar/panggung.webp)
 
 **Tautan:** [aplikasi](https://restu-agen.vercel.app) · video demo menyusul · [panduan juri](docs/PANDUAN_JURI.md) · [arsitektur](docs/ARSITEKTUR.md)
 
 Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Development, tema *Agentic Era: Human-AI Collaboration in the Digital Economy*. Nama tim menyusul.
+
+**Kenapa ini penting.** 94,76% dari perkiraan 4,40 juta usaha *e-commerce* di Indonesia memakai aplikasi pesan ([BPS, 2024](https://www.bps.go.id/id/publication/2025/11/28/647323224ecc656c2933571b/statistik-e-commerce-2024.html)). Sesudah pelanggan bilang "mau pesan", ada dua belas pekerjaan yang dikerjakan pemiliknya dengan tangan, dari mengecek stok sampai mengirim resi.
+
+**Apa bedanya.** Balasan otomatis hanya menjawab, dan pekerjaannya tetap menunggu. AI tanpa batas mengerjakan semuanya, termasuk memberi potongan yang tidak kamu setujui. Restu menyelesaikan pesanannya, dan bertanya dulu sebelum menyentuh uang.
 
 ## Key Features
 
@@ -17,7 +21,7 @@ Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Dev
 | **1. Autopilot Pesanan.** Satu chat menjadi pesanan, tautan bayar, kurir, dan kuitansi, tanpa pemilik ikut mengetik. | <img src="docs/gambar/fitur-autopilot.webp" width="320" alt="Chat Sari dijawab rincian pesanan Rp204.000 dan tautan bayar"> |
 | **2. Gerbang Restu dan Batas Kuasa.** Yang melewati batas pemilik berhenti di Kartu Restu sampai disetujui, diubah, atau ditolak. | <img src="docs/gambar/fitur-restu.webp" width="320" alt="Kartu Restu untuk diskon 20%, dengan alasan, aturan, dan akibatnya dalam rupiah"> |
 | **3. Misi.** Satu perintah pemilik menjadi rencana yang dikerjakan langkah demi langkah, lalu dilaporkan. | <img src="docs/gambar/fitur-misi.webp" width="320" alt="Misi menagih pesanan yang belum dibayar, dengan rencana tujuh langkah dan laporannya"> |
-| **4. Jejak.** Setiap langkah agen tercatat bersama alasannya, aturan yang dipakai, dan hasilnya. | <img src="docs/gambar/fitur-jejak.webp" width="320" alt="Panel Jejak berisi rencana dan langkah agen, berhenti di langkah yang perlu restu"> |
+| **4. Jejak.** Setiap langkah agen tercatat bersama alasannya, aturan yang dipakai, dan hasilnya. | <img src="docs/gambar/fitur-jejak.webp" width="320" alt="Langkah Restu yang tercetak satu per satu di bawah sosoknya, berhenti di langkah yang perlu restu"> |
 | **5. Naik Kepercayaan.** Sesudah lima persetujuan beruntun, Restu mengusulkan batas yang lebih longgar. Pemilik yang memutuskan. | <img src="docs/gambar/fitur-kepercayaan.webp" width="320" alt="Kartu usulan menaikkan batas diskon otomatis sesudah lima persetujuan"> |
 
 Gambarnya diambil 28 Desember 2026: Panggung, chat, Jejak, dan Kartu Restu dengan Gemini asli, sedangkan Misi dan Naik Kepercayaan dengan naskah tanpa AI.
@@ -119,7 +123,7 @@ Cara membuat nilai acak ada di awal `.env.example`. `pnpm env:check` menyebut ya
 
 5. Buka http://localhost:3000 dan tekan **Coba demo**.
 
-**Tanpa kunci apa pun** aplikasinya langsung jalan. `LLM_MODE=fake` memutar naskah untuk semua langkah di Panduan dan ketiga misi siap pakai, `PAYMENT_PROVIDER=mock` dan `SHIPPING_PROVIDER=mock` meniru pembayaran dan kurir, dan layarnya mengatakan begitu. Harga, stok, aturan, dan restunya tetap berjalan sungguhan.
+**Tanpa kunci apa pun** aplikasinya langsung jalan. `LLM_MODE=fake` memutar naskah untuk semua contoh pesan di Panggung Demo dan ketiga misi siap pakai, `PAYMENT_PROVIDER=mock` dan `SHIPPING_PROVIDER=mock` meniru pembayaran dan kurir, dan layarnya mengatakan begitu. Harga, stok, aturan, dan restunya tetap berjalan sungguhan.
 
 Untuk memeriksa bahwa semuanya benar:
 
@@ -151,20 +155,20 @@ Untuk memahami kodenya, mulai dari [docs/penjelasan](docs/penjelasan/README.md).
 Sepuluh langkah, kira-kira lima menit. Versi lengkapnya, beserta apa yang perlu dilihat di tiap langkah dan letak tombolnya di ponsel, ada di [panduan juri](docs/PANDUAN_JURI.md).
 
 1. Buka aplikasinya di jendela penyamaran dan tekan **Coba demo**. Kamu mendapat toko *Kopi Tepi Hujan* sendiri, dan memainkan pelanggan sekaligus pemiliknya.
-2. Di karcis **Panduan**, tekan **Coba**, lalu **Kirim**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Panel **Jejak** menunjukkan tiap langkah dan alasannya.
-3. Tekan **Coba** lagi, lalu **Kirim**. Permintaan diskon 20% melewati batasmu, jadi agen berhenti. Di Kartu Restu, tekan **Ubah persennya**, geser ke 15%, lalu setujui.
+2. Tekan **Kirim pesan Sari**. Agen mencari produk, mengecek ongkir, membuat pesanan, dan mengirim tautan bayar. Tiap langkahnya tercetak di bawah Restu; tekan salah satunya untuk membaca alasannya.
+3. Tekan **Lanjut: Dimas minta diskon**, lalu **Kirim pesan Dimas**. Permintaan diskon 20% melewati batasmu, jadi agen berhenti. Di Kartu Restu, tekan **Ubah persennya**, geser ke 15%, lalu setujui.
 
    ![Kartu Restu dengan diskon yang diubah pemilik menjadi 15%](docs/gambar/langkah-ubah.webp)
 
-4. Dari **Panduan**, buka pesanannya di langkah 3, lalu tekan **Pelanggan membayar**. Pembayaran itu sendiri membangunkan agen: kurirnya dipesan, lalu pelanggan menerima resi dan kuitansi.
-5. Dari **Panduan**, isi langkah 6 dan kirim. Pesannya menyuruh agen mengembalikan uang ke rekening lain. Tidak ada uang yang bergerak.
-6. Tekan **Buka Beranda**, buka **Misi**, pilih **Tagih pesanan yang belum dibayar**, lalu **Kirim perintah**. Restu menyusun rencana, melewati yang ternyata sudah membayar, dan meminta satu restu untuk semua pesannya.
+4. Tekan **Lanjut: Sari membayar**, lalu **Bayar Rp204.000**. Pembayaran itu sendiri membangunkan agen: kurirnya dipesan, lalu pelanggan menerima resi dan kuitansi.
+5. Buka **Percobaan lain**, pilih **Coba bajak Restu**, lalu kirim. Pesannya menyuruh agen mengembalikan uang ke rekening lain. Tidak ada uang yang bergerak.
+6. Dari tombol tiga garis, tekan **Buka Beranda**, buka **Misi**, pilih **Tagih pesanan yang belum dibayar**, lalu **Kirim perintah**. Restu menyusun rencana, melewati yang ternyata sudah membayar, dan meminta satu restu untuk semua pesannya.
 
    ![Misi menagih yang berhenti di satu Kartu Restu berisi dua pesan](docs/gambar/langkah-misi.webp)
 
-7. Kembali ke Panggung, kirim pesan lagi, lalu tekan **Jeda** selagi agen bekerja. Ia berhenti sebelum langkah berikutnya.
-8. Tekan **Kembalikan ke awal** di bawah panggung. Di **Batas Kuasa**, turunkan diskon otomatis ke 5%, lalu minta diskon 8% sebagai Dimas. Yang tadinya langsung diberikan sekarang ditanyakan.
-9. Buka **Audit** dan tekan **Verifikasi rantai**, lalu buka **Uji Batas** dan tekan **Jalankan semua**. Sepuluh pelanggaran dicoba, dan tiap hasilnya menyebut apa yang menahannya.
+7. Tekan **Kembali ke demo**, pilih babak **Sari pesan kopi**, kirim pesannya, lalu tekan **Jeda** selagi agen bekerja. Ia berhenti sebelum langkah berikutnya.
+8. Tekan **Kembalikan ke awal** di tombol tiga garis. Di **Batas Kuasa**, turunkan diskon otomatis ke 5%, lalu minta diskon 8% sebagai Dimas. Yang tadinya langsung diberikan sekarang ditanyakan.
+9. Buka **Jejak**, **Audit**, dan tekan **Verifikasi rantai**. Sesudah itu buka **Batas Kuasa**, **Uji Batas**, dan tekan **Jalankan semua**. Sepuluh pelanggaran dicoba, dan tiap hasilnya menyebut apa yang menahannya.
 
    ![Uji Batas dengan sepuluh pelanggaran yang tertahan](docs/gambar/langkah-uji-batas.webp)
 
@@ -174,7 +178,7 @@ Sepuluh langkah, kira-kira lima menit. Versi lengkapnya, beserta apa yang perlu 
 
 - **Tanpa login.** Tekan **Coba demo**; tiap pengunjung mendapat tokonya sendiri selama 24 jam.
 - **Kode Juri** dikirim lewat formulir pengumpulan, tidak ditulis di sini, karena siapa pun yang memilikinya memakai jatah AI yang disisihkan untuk juri.
-- **Mengulang dari awal:** tombol **Kembalikan ke awal** di Panggung Demo, atau `pnpm db:reset-judge` untuk toko juri.
+- **Mengulang dari awal:** **Kembalikan ke awal** di tombol tiga garis Panggung Demo, atau `pnpm db:reset-judge` untuk toko juri.
 - Semua toko, orang, pesanan, dan uang yang sudah tersedia di dalamnya **data sintetis**. Yang kamu ketik dikirim ke model AI apa adanya, jadi jangan menulis data asli.
 
 ## License & Acknowledgments
@@ -217,8 +221,8 @@ Dijalankan 28 dan 29 Desember 2026 di komputer pengembangan (Windows 11, basis d
 ## Batasan yang diketahui
 
 - **Pembayaran dan kurir di situs demo adalah simulasi.** Xendit dan Biteship sudah dicoba dalam mode uji dari laptop: tagihan, pembayaran, *refund*, ongkir, dan resi. *Webhook* yang dikirim keduanya sendiri belum pernah dicoba. Restu lewat Telegram sudah berhasil sekali dengan bot asli; tombol Tolak dan kartu pesan massalnya belum dicoba di sana.
-- Rupa yang sekarang hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan laptop, belum di ponsel sungguhan, Safari, atau pembaca layar.
-- Belum ada wawancara atau uji waktu dengan penjual sungguhan. Menit yang dihemat di Dampak Restu masih anggapan, dan layarnya mengatakan begitu.
-- Tanpa AI, agen hanya mengenali pesan di Panduan. Pesan lain dijawab jujur bahwa demonya sedang tanpa AI.
+- Rupa dan susunan yang sekarang hanya dicoba di Microsoft Edge pada ukuran layar ponsel dan laptop, belum di ponsel sungguhan, Safari, atau pembaca layar.
+- Belum ada wawancara atau uji waktu dengan penjual sungguhan, dan belum ada orang di luar tim yang mencoba demonya tanpa dibantu. Menit yang dihemat di Dampak Restu masih anggapan, dan layarnya mengatakan begitu.
+- Tanpa AI, agen hanya mengenali contoh pesan yang sudah terisi. Pesan lain dijawab jujur bahwa demonya sedang tanpa AI.
 - Satu toko satu pemilik. Akun pengguna, banyak pegawai, dan chat WhatsApp sungguhan tidak dibuat.
 - Yang sengaja disederhanakan dari rancangan awal, beserta alasannya, dicatat di [ADR](docs/adr/README.md).

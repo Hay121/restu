@@ -79,7 +79,7 @@ async function record({ number, text }: GuideStep, store: Visit): Promise<Record
   return { step: number, recordedAt: new Date(startedAt).toISOString(), models, frames };
 }
 
-// Alat demo "Pelanggan membayar" hanya bisa melunasi tagihan simulasi.
+// Tombol bayar di ponsel pelanggan hanya bisa melunasi tagihan simulasi.
 const { checks }: Health = await (await get("/api/health")).json();
 if (checks.payments !== "simulasi") throw new Error("Rekaman ini butuh pembayaran simulasi. Pasang PAYMENT_PROVIDER=mock, pasang ulang situsnya, lalu coba lagi.");
 const store = await visit();

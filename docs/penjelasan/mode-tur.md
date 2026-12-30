@@ -4,7 +4,7 @@ Berkas: `src/app/tur/`, `src/ui/tour/`, `src/lib/recording.ts`, `scripts/capture
 
 ## Apa
 
-Halaman `/tur` memutar ulang skenario 1, 2, 3, dan 5 di panel yang sama dengan Panggung Demo, dengan jeda yang sama seperti saat direkam. Penonton bisa memilih bagian, menghentikan sebentar, dan membuka Jejak. Tombol lain di layarnya dimatikan. Di ponsel tabnya pindah sendiri ke panel yang sedang ada kejadiannya (`follow.ts`), kecuali penonton memilih tab lain.
+Halaman `/tur` memutar ulang tiga babak Panggung Demo dan satu misi, di layar yang sama dengan Panggung dan dengan jeda yang sama seperti saat direkam. Penonton bisa memilih bagian, menghentikan sebentar, dan membuka tiap langkah Restu. Tombol lain di layarnya dimatikan. Di ponsel tabnya pindah sendiri ke tempat kejadiannya, dengan aturan yang sama seperti di Panggung (`use-story-tab.ts`), kecuali penonton memilih tab lain.
 
 ## Kenapa
 

@@ -37,7 +37,7 @@ Orang percaya pada angka yang tercetak. Kuitansi dipakai sebagai bukti, dan stok
 
 Di aplikasi, juga tanpa AI:
 
-- **Kuitansi:** jalankan skenario 1 di Panggung dengan `PAYMENT_PROVIDER=mock`, tekan **Pelanggan membayar**, lalu buka tautan di chatnya.
+- **Kuitansi:** mainkan babak 1 dan 3 di Panggung dengan `PAYMENT_PROVIDER=mock`, lalu buka tautan di chatnya.
 - **Rekap:** kirim **Rekap penjualan hari ini** di Misi, lalu unduh berkasnya.
 - **Stok:** di Katalog, tekan **Unduh contohnya**, unggah lagi berkas itu, lalu tekan **Lanjut ke Misi**.
 

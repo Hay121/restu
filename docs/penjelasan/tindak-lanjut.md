@@ -23,7 +23,7 @@ Pelanggan yang bilang "nanti sore kubayar" sering lupa, dan pemilik juga lupa me
 
 ## Cara uji
 
-`pnpm test:integration tindak-lanjut`. Di Panggung Demo: jalankan skenario 5, setujui, lalu tekan **Waktu tindak lanjut tiba** di kartu pesanan KTH-1014.
+`pnpm test:integration tindak-lanjut`. Di Panggung Demo: jalankan **Beri satu perintah** dari **Percobaan lain**, setujui, buka percakapan Fajar, lalu tekan **Waktu tindak lanjut tiba** di kartu pesanan KTH-1014.
 
 ## Pertanyaan yang mungkin diajukan juri
 
