@@ -18,11 +18,12 @@ export function busiestTab(stage: Scene): Tab {
   return runs[0]?.trigger === "owner_mission" ? "restu" : "phone";
 }
 
+type Place = { tab: Tab; isFollowing: boolean; choices: number }; // choices: berapa kali pengunjung memilih panelnya sendiri.
+
 // Di ponsel hanya satu panel yang tampak. Selama ceritanya diikuti, panelnya berganti sendiri. Begitu pengunjung memilih
 // panelnya, ia tidak ditarik lagi sampai mulai lagi.
-export function useStoryTab(stage: Parameters<typeof busiestTab>[0], { startsFollowing = false, isMoving = true } = {}) {
-  const [tab, setTab] = useState<Tab>("phone");
-  const [isFollowing, setFollowing] = useState(startsFollowing);
+export function useStoryTab(stage: Scene, { startsFollowing = false, isMoving = true } = {}) {
+  const [{ tab, isFollowing, choices }, setPlace] = useState<Place>({ tab: "phone", isFollowing: startsFollowing, choices: 0 });
   const busiest = busiestTab(stage);
   const newest = useRef(busiest);
   useEffect(() => {
@@ -31,18 +32,13 @@ export function useStoryTab(stage: Parameters<typeof busiestTab>[0], { startsFol
   const isLeaving = isFollowing && isMoving && busiest !== tab;
   useEffect(() => {
     if (!isLeaving) return;
-    const timer = setTimeout(() => setTab(newest.current), HOLD_MS[tab]);
+    const timer = setTimeout(() => setPlace((now) => ({ ...now, tab: newest.current })), HOLD_MS[tab]);
     return () => clearTimeout(timer);
   }, [isLeaving, tab]);
   return {
     tab,
-    choose: (chosen: Tab) => {
-      setTab(chosen);
-      setFollowing(false);
-    },
-    followFrom: (start: Tab) => {
-      setTab(start);
-      setFollowing(true);
-    },
+    choose: (chosen: Tab) => setPlace((now) => ({ tab: chosen, isFollowing: false, choices: now.choices + 1 })),
+    // Sering baru dipanggil sesudah servernya menjawab. Yang selama menunggu sudah memilih panelnya sendiri tidak ditarik kembali.
+    followFrom: (start: Tab) => setPlace((now) => (now.choices === choices ? { ...now, tab: start, isFollowing: true } : now)),
   };
 }

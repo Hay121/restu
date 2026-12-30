@@ -14,8 +14,10 @@ test("sepuluh langkah panduan juri", async ({ page }) => {
   await test.step("2. Pesanan biasa selesai tanpa bertanya, dan tiap langkah punya alasannya", async () => {
     await press(page, "Kirim pesan Sari");
     await expect((await panel(page, "Pelanggan")).getByRole("link", { name: /\/bayar\// })).toBeVisible();
-    const steps = (await panel(page, "Restu")).getByRole("group", { name: "Langkah Restu" });
+    const restu = await panel(page, "Restu");
+    const steps = restu.getByRole("group", { name: "Langkah Restu" });
     await expect(steps.getByText(/^Ongkir ke 12810/)).toBeVisible();
+    await expect(statusOf(restu, "Selesai")).toBeVisible(); // Selama kertasnya masih bergerak, Playwright ikut menggeser halamannya untuk menekan barisnya.
     await steps.getByText(/^Tagihan KTH-1016 sebesar Rp204\.000/).click();
     await expect(steps.getByText(/^Alasan Restu: /).filter({ visible: true })).toBeVisible();
     const desk = await panel(page, "Pemilik");

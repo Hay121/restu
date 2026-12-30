@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StageView } from "@/agent/trace/stage";
 import { GUIDE } from "@/domain/demo/scenarios";
 import { ActBar } from "@/ui/stage/act-bar";
@@ -16,6 +16,8 @@ const open = (change: Partial<StageView> = {}, { isShared = false, about = "" } 
   openScreen(Stage, { initial: { ...fresh, ...change }, storeName: "Kopi Tepi Hujan", ownerName: "Rina", isShared, about, guide: GUIDE, limit: discountLimit, header: null, children: null });
 const show = (...input: Parameters<typeof open>) => textOf(open(...input).html());
 const typed = (html: string) => html.match(/<textarea[^>]*>([^<]*)</)?.[1] ?? "";
+const openTab = (html: string) => textOf(html.match(/<div role="group" aria-label="Pilih panel".*?aria-pressed="true"[^>]*>(.*?)<\/button>/s)?.[1] ?? "").trim();
+afterEach(() => void vi.unstubAllGlobals());
 
 describe("detik pertama di Panggung", () => {
   it("tiga sisi yang bernama, satu ajakan, dan satu tombol besar", () => {
@@ -61,6 +63,32 @@ it("toko bersama yang ceritanya sudah dimainkan orang lain mengaku begitu, bukan
   expect(show(done, { isShared: true })).toContain("ceritanya sudah pernah dimainkan. Pilih babaknya di atas, atau kembalikan ke awal lewat menu.");
   expect(show(done)).not.toContain("sudah pernah dimainkan");
   expect(show({ ...done, guideDone: [1] }, { isShared: true })).not.toContain("sudah pernah dimainkan");
+});
+
+describe("tab di ponsel sesudah tagihannya dibayar", () => {
+  const bill = { code: "KTH-1016", status: "awaiting_payment", items: [], discountPct: 0, discountIdr: 0, shippingCostIdr: 12_000, totalIdr: 204_000, delivery: null, refund: null, shipment: null, payUrl: "https://toko.test/bayar/a", demoSteps: ["pay"] };
+  const unpaid = { ...fresh, conversation: calmStage.conversation, guideDone: [1, 2], orders: [bill] } as unknown as StageView;
+  // chosen: tab yang dibuka pengunjung selagi pembayarannya diproses.
+  async function pay(chosen?: string) {
+    const answer = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", () => answer.promise);
+    const { press, html } = open(unpaid);
+    press("Restu"); // Tab sebelumnya bukan ponselnya, jadi perpindahannya terlihat.
+    press("Bayar Rp204.000", { preventDefault: () => {} });
+    if (chosen) press(chosen);
+    expect(html()).toContain("Mengirim…");
+    answer.resolve(Response.json({ ...unpaid, cursor: 9 }));
+    await vi.waitFor(() => expect(html()).not.toContain("Mengirim…"));
+    return openTab(html());
+  }
+
+  it("mengikuti ceritanya lagi", async () => {
+    expect(await pay()).toBe("Pelanggan");
+  });
+
+  it("tetap di tab yang dipilih pengunjung selagi menunggu", async () => {
+    expect(await pay("Pemilik")).toBe("Pemilik");
+  });
 });
 
 describe("karcis tiga babak", () => {
