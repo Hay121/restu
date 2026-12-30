@@ -34,27 +34,34 @@ function failureOf({ code, message }: NonNullable<ToolEvent["problem"]>): string
   return `Tidak berhasil: ${forOwner(message)}`;
 }
 
-type Props = {
+// Yang harus terbaca dari satu langkah selain kalimatnya: yang menahan, yang diputuskan, dan yang gagal.
+export function outcomeOf({ decision, approval, state, problem }: ToolEvent, isRunOver: boolean) {
+  const isWaiting = approval?.status === "pending";
+  const limit = decision && decision.kind !== "ALLOW" ? forOwner(decision.reason) : null;
+  const isApproved = approval?.status === "approved" || approval?.status === "edited_approved";
+  return {
+    isWaiting,
+    isOpen: state === "running" && !isRunOver && (isWaiting || !approval),
+    limit,
+    verdict: approval && verdictOf(approval),
+    failure: problem && (!limit || (isApproved && decision?.kind !== "DENY")) ? failureOf(problem) : null, // Yang ditahan aturan sudah menyebut sebabnya.
+  };
+}
+
+export type StepProps = {
   step: ToolEvent;
   look: Look | null; // null: mesin kebijakan belum atau tidak ditanya.
   isFirst: boolean; // Langkah pertama di bawah kendali ini, jadi kendalinya disebut di sini.
-  isStriped?: boolean;
   isRunOver: boolean;
   isRefused?: boolean; // Larangan yang menutup ceritanya. Panelnya berhenti di sini, bukan di ujungnya.
-  isTechnical: boolean;
   delayMs?: number; // Jeda baris yang baru tercetak.
 };
 
 // Satu langkah agen: hasilnya dulu, lalu alasannya, siapa yang mengizinkan, dan akibatnya. Rel di tepi kirinya
 // memperlihatkan siapa yang memegang kendali. Yang sedang berjalan atau ditunggu memakai kertas putih.
-export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, isRefused = false, isTechnical, delayMs }: Props) {
-  const { name, label, sentence, unsent, reason, decision, approval, state, problem, source, isSimulated } = step;
-  const isWaiting = approval?.status === "pending";
-  const isOpen = state === "running" && !isRunOver && (isWaiting || !approval);
-  const limit = decision && decision.kind !== "ALLOW" ? forOwner(decision.reason) : null;
-  const verdict = approval && verdictOf(approval);
-  const isApproved = approval?.status === "approved" || approval?.status === "edited_approved";
-  const failure = problem && failureOf(problem);
+export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, isRefused = false, isTechnical, delayMs }: StepProps & { isStriped?: boolean; isTechnical: boolean }) {
+  const { name, label, sentence, unsent, reason, approval, state, problem, source, isSimulated } = step;
+  const { isWaiting, isOpen, limit, verdict, failure } = outcomeOf(step, isRunOver);
   const isHeld = limit !== null; // Hanya di sini ada dua yang bicara, jadi hanya di sini disebut siapa yang mana.
   return (
     <li data-denied={isRefused ? "" : undefined} className={`border-l-[5px] ${look ? CONTROL[look.control].rail : isOpen ? CONTROL.auto.rail : "border-garis-kuat"} ${isFirst ? "not-first:mt-2.5" : ""}`}>
@@ -83,10 +90,10 @@ export function StepLine({ step, look, isFirst, isStriped = false, isRunOver, is
             </p>
           )}
           {verdict && <p className="mt-1 font-bold">{verdict}</p>}
-          {failure && (!limit || (isApproved && decision?.kind !== "DENY")) && <p className="mt-1 font-semibold">{failure}</p>}
+          {failure && <p className="mt-1 font-semibold">{failure}</p>}
           {isOpen && (
             <p className="mt-1 flex items-center gap-2 text-tinta-2">
-              {isWaiting ? `Restu berhenti di sini, menunggu ${approval.isQuestion ? "jawabanmu" : "keputusanmu"}.` : "Langkah ini sedang berjalan"}
+              {isWaiting ? `Restu berhenti di sini, menunggu ${approval?.isQuestion ? "jawabanmu" : "keputusanmu"}.` : "Langkah ini sedang berjalan"}
               {!isWaiting && <TypingDots />}
             </p>
           )}

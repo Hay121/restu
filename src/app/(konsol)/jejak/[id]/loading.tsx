@@ -1,6 +1,6 @@
 import { Page } from "@/ui/console/page";
 import { Printout } from "@/ui/paper/printout";
-import { LoadingTrace } from "@/ui/trace/blank";
+import { LoadingTrace } from "@/ui/trace/loading";
 
 export default function TraceLoading() {
   return (
