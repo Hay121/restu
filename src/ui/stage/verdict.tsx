@@ -6,13 +6,6 @@ type Status = Exclude<CardApproval["status"], "pending">;
 type Decided = Pick<CardApproval, "status" | "customerId" | "isQuestion" | "isProposal" | "change" | "note" | "outcome"> & { asked?: string | null }; // Rekaman Mode Tur dibuat sebelum ada asked.
 
 type Texts = Record<Status, string>;
-const LABEL: Texts = {
-  approved: "Direstui",
-  edited_approved: "Direstui",
-  rejected: "Ditolak",
-  expired: "Kedaluwarsa",
-  cancelled: "Dibatalkan",
-};
 const NEXT: Texts = {
   approved: "Direstui. Restu melanjutkan.",
   edited_approved: "Direstui. Restu melanjutkan.",
@@ -20,7 +13,6 @@ const NEXT: Texts = {
   expired: "Waktu habis. Aksi dibatalkan dengan aman.",
   cancelled: "Dibatalkan sebelum diputuskan, jadi tidak ada yang dikerjakan.",
 };
-const QUESTION_LABEL: Texts = { ...LABEL, approved: "Dijawab", rejected: "Dilewati" };
 const QUESTION_NEXT: Texts = {
   ...NEXT,
   approved: "Restu melanjutkan dengan jawabanmu.",
@@ -38,7 +30,6 @@ const PROPOSAL_NEXT: Texts = {
 const MISSION_REJECTED = "Ditolak. Restu melanjutkan misimu tanpa aksi ini.";
 const MISSION_SKIPPED = "Dilewati. Restu melanjutkan misimu tanpa jawabanmu.";
 const statusOf = ({ status }: Decided) => (status === "pending" ? "cancelled" : status);
-export const labelOf = (approval: Decided) => (approval.isQuestion ? QUESTION_LABEL : LABEL)[statusOf(approval)];
 
 function nextOf(approval: Decided): string {
   const status = statusOf(approval);
