@@ -2,31 +2,33 @@ import { Restu } from "@/ui/art/restu";
 import { Bubble } from "@/ui/bubble";
 import { Logo } from "@/ui/logo";
 
-// Bentuknya sama dengan panggung yang akan muncul: karcis, ponsel, dan kertas sambungnya, dengan Restu di mejanya. Di layar
-// sempit cukup obrolannya.
+// Bentuknya sama dengan panggung yang akan muncul: karcis ceritanya, ponsel pelanggan, dan Restu di atas kertasnya, jadi di layar
+// lebar Restu tidak berpindah tempat. Di layar sempit ia berdiri di tengah obrolannya.
 export default function DemoLoading() {
   return (
-    <main data-panggung className="mx-auto flex h-dvh w-full max-w-[90rem] flex-col px-5 pt-2 lg:max-h-240 lg:min-h-160 lg:px-7 lg:pt-3 lg:pb-5">
-      <div className="flex min-h-11 shrink-0 items-center gap-5 lg:min-h-[4.125rem]">
+    <main data-panggung className="mx-auto flex h-dvh w-full max-w-[90rem] flex-col px-5 lg:max-h-272 lg:min-h-160 lg:px-7 lg:pb-5">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 pt-2 pb-2 max-lg:-mx-1.5 lg:flex-nowrap lg:gap-3 lg:pt-3 lg:pb-1.5">
         <Logo />
-        <div aria-hidden className="h-[4.125rem] max-w-170 flex-1 bg-kertas shadow-kertas max-lg:hidden" />
+        <div aria-hidden className="h-13 bg-kertas shadow-kertas max-lg:order-last max-lg:w-full lg:mx-auto lg:w-full lg:max-w-170" />
+        <div aria-hidden className="h-12 w-36.5 shrink-0 max-lg:ml-auto" />
       </div>
-      <div aria-hidden className="mt-2 h-[4.375rem] shrink-0 bg-kertas shadow-kertas max-lg:-mx-1.5 lg:hidden" />
-      <div className="relative min-h-0 flex-1 pt-3 lg:pt-14.5">
-        <div aria-hidden className="grid h-full gap-x-6 motion-safe:animate-pulse lg:grid-cols-[16rem_minmax(0,1fr)_17.5rem] xl:grid-cols-[minmax(19.75rem,0.9fr)_minmax(0,1.35fr)_minmax(22.25rem,1fr)] xl:gap-x-11.5">
-          <div className="flex flex-col overflow-hidden bg-air max-lg:-mx-5 max-lg:rounded-t-[1.375rem] lg:rounded-[2.5rem] lg:bg-tinta lg:p-2.5 lg:pt-15">
-            <div className="h-15 shrink-0 bg-kertas lg:rounded-t-[1.25rem]" />
+      <div className="relative min-h-0 flex-1 max-lg:-mx-5 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-x-6 xl:grid-cols-[minmax(18.5rem,0.8fr)_minmax(0,1fr)_minmax(0,1.25fr)] xl:gap-x-9">
+        <div aria-hidden className="flex h-full flex-col pt-20.5 motion-safe:animate-pulse lg:pt-34.5">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[1.375rem] bg-air lg:rounded-[2.5rem] lg:bg-tinta lg:p-2.5">
+            <div className="h-14 shrink-0 bg-kertas lg:rounded-t-[1.875rem]" />
             <div className="flex-1 bg-air lg:rounded-b-[1.875rem]" />
           </div>
-          <div className="kertas-sambung col-start-3 shadow-kertas max-lg:hidden" />
         </div>
-        <div className="absolute inset-0 flex items-center justify-center gap-4 pb-[15%]">
-          <Restu mood="happy" className="h-28 lg:h-36" />
-          <Bubble className="mb-8 px-5 py-3">
-            <p role="status" className="text-lg leading-snug font-bold">
-              Sebentar, kubuka tokomu.
-            </p>
-          </Bubble>
+        <div className="max-lg:absolute max-lg:inset-0 max-lg:flex max-lg:items-center max-lg:justify-center lg:pt-13">
+          <div className="flex items-end gap-3.5">
+            <Restu mood="happy" className="h-28" />
+            <Bubble className="mb-6 px-4 py-2.5">
+              <p role="status" className="leading-snug font-bold">
+                Sebentar, kubuka tokomu.
+              </p>
+            </Bubble>
+          </div>
+          <div aria-hidden className="h-24 bg-arsip shadow-kertas motion-safe:animate-pulse max-lg:hidden" />
         </div>
       </div>
     </main>
