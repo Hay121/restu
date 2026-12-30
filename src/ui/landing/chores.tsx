@@ -40,9 +40,9 @@ export const Chores = () => (
       <Restu mood="happy" className="absolute right-5 bottom-full -z-10 -mb-22 h-44 lg:right-9 lg:-mb-26 lg:h-52" />
       <div className="daftar-coret bg-kertas px-4 pt-4 pb-4 shadow-kertas md:px-8 md:pt-6 md:pb-6">
         <h3 className="font-bold text-tinta-2">Untuk satu pesanan</h3>
-        <ol className="mt-1 grid grid-flow-col grid-cols-2 grid-rows-6 gap-x-4 md:gap-x-8">
+        <ol className="mt-1 grid grid-flow-col grid-cols-2 grid-rows-6 gap-x-3 max-[21.5rem]:grid-cols-1 max-[21.5rem]:grid-rows-12 md:gap-x-8">
           {CHORES.map((chore, index) => (
-            <li key={chore} style={{ "--urut": index } as React.CSSProperties} className="flex min-h-10 items-center gap-2 border-b-[1.5px] border-garis max-md:text-[0.9375rem] md:min-h-11.5 md:gap-2.5 md:text-lg">
+            <li key={chore} style={{ "--urut": index } as React.CSSProperties} className="flex min-h-10 items-center gap-1.5 border-b-[1.5px] border-garis max-md:text-sm md:min-h-11.5 md:gap-2.5 md:text-lg">
               <span className="w-4 shrink-0 text-right text-sm text-tinta-2 tabular-nums md:w-5">{index + 1}</span>
               <span className="coretan relative font-semibold">{chore}</span>
             </li>
