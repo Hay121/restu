@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import type { StageView } from "@/agent/trace/stage";
+import { GUIDE, listGuide } from "@/domain/demo/scenarios";
+import { actLabel, actsOf, currentActOf, draftOf, EMPTY, extrasOf, firstDraftOf, nextMoveOf, noteOf, openingOf, readyStoryOf, type Draft } from "@/ui/stage/story";
+import { calmStage } from "./stage-view";
+
+const step = (number: number) => GUIDE.find((one) => one.number === number)!;
+const SARI = "Sari Wulandari", DIMAS = "Dimas Aryo";
+const order = { code: "KTH-1016", status: "awaiting_payment", items: [], discountPct: 0, discountIdr: 0, shippingCostIdr: 12_000, totalIdr: 204_000, delivery: null, refund: null, shipment: null, payUrl: "https://toko.test/bayar/a", followUpAt: null, awaitsProvider: false, demoSteps: ["pay"] } satisfies StageView["orders"][number];
+const card = { status: "pending" } as StageView["approvals"][number];
+
+type Change = { draft?: Draft; isLoading?: boolean; playing?: number };
+const moveOf = (customerName: string, stage: Partial<StageView> = {}, { draft = EMPTY, isLoading = false, playing }: Change = {}) =>
+  nextMoveOf({ stage: { ...calmStage, ...stage }, guide: GUIDE, customerName, isLoading, draft, playing: playing === undefined ? null : step(playing) });
+
+describe("babak dan percobaan di Panggung", () => {
+  it("ceritanya tiga babak, dan setiap langkah Panduan lain tetap bisa dicoba", () => {
+    expect(actsOf(GUIDE).map(actLabel)).toEqual(["Sari pesan kopi", "Dimas minta diskon", "Sari membayar"]);
+    expect([...actsOf(GUIDE), ...extrasOf(GUIDE)].map(({ number }) => number).sort()).toEqual(GUIDE.map(({ number }) => number));
+  });
+
+  it("percobaan yang fiturnya dimatikan ikut hilang", () => {
+    expect(extrasOf(listGuide({ mayAttachProof: false })).map(({ number }) => number)).toEqual([6, 4, 8, 5, 9]);
+  });
+
+  // Balonnya paling banyak tiga baris, dan baris di daftarnya dua.
+  it("tiap cerita punya pembuka dan keterangan yang pendek", () => {
+    for (const story of GUIDE) expect(openingOf(story)?.length, story.title).toBeLessThanOrEqual(84);
+    for (const story of extrasOf(GUIDE)) expect(noteOf(story).length, story.title).toBeLessThanOrEqual(74);
+  });
+});
+
+describe("isi awal kotak tulis", () => {
+  it("cerita pertama orang itu, lengkap dengan lampirannya", () => {
+    expect(firstDraftOf(GUIDE, SARI, [])).toEqual({ text: step(1).text, hasProof: false, story: step(1) });
+    expect(firstDraftOf(GUIDE, "Fajar Nugroho", [1, 2])).toMatchObject({ hasProof: true, story: { number: 7 } });
+  });
+
+  // Sari dan Yoga masing-masing punya dua cerita. Yang kedua hanya terisi bila dipilih.
+  it("kosong bila ceritanya sudah dicoba, atau orangnya tidak punya cerita", () => {
+    expect(firstDraftOf(GUIDE, SARI, [1])).toEqual(EMPTY);
+    expect(firstDraftOf(GUIDE, "Bu Ratna", [])).toEqual(EMPTY);
+  });
+});
+
+describe("tombol langkah berikutnya", () => {
+  it("mengirim teksnya selama kotaknya berisi, juga saat ada kartu yang menunggu", () => {
+    expect(moveOf(SARI, {}, { draft: draftOf(step(1)) })).toEqual({ kind: "send" });
+    expect(moveOf(SARI, { approvals: [card] }, { draft: { ...EMPTY, text: "Halo kak" } })).toEqual({ kind: "send" });
+    expect(moveOf(SARI, {}, { draft: { ...EMPTY, text: "  " } }).kind).not.toBe("send");
+  });
+
+  it("mengantar ke babak yang belum dicoba, lalu ke percobaan lain", () => {
+    expect(moveOf(SARI)).toMatchObject({ kind: "go", story: { number: 1 } });
+    expect(moveOf(SARI, { guideDone: [1] })).toMatchObject({ kind: "go", story: { number: 2 } });
+    expect(moveOf(DIMAS, { guideDone: [1, 2] })).toMatchObject({ kind: "go", story: { number: 3 }, isRepeat: false });
+    expect(moveOf(SARI, { guideDone: [1, 2, 3] })).toEqual({ kind: "more" });
+    expect(moveOf(DIMAS, { guideDone: [1, 2, 3, 6] })).toEqual({ kind: "more" });
+  });
+
+  it("membayar hanya di babak membayar, dan hanya bila Sari punya tagihan", () => {
+    expect(moveOf(SARI, { guideDone: [1], orders: [order] }), "Dimas lebih dulu").toMatchObject({ kind: "go", story: { number: 2 } });
+    expect(moveOf(SARI, { guideDone: [1, 2], orders: [order] })).toEqual({ kind: "pay", orderCode: "KTH-1016", totalIdr: 204_000 });
+    expect(moveOf(SARI, { guideDone: [1, 2], orders: [{ ...order, demoSteps: [] }] })).toMatchObject({ kind: "wait", text: expect.stringContaining("Bayar di sini") });
+    expect(moveOf(SARI, { guideDone: [1, 2], orders: [{ ...order, status: "cancelled", demoSteps: [], payUrl: null }] })).toMatchObject({ kind: "go", story: { number: 1 }, isRepeat: true });
+  });
+
+  it.each<[string, Partial<StageView>, RegExp, boolean]>([
+    ["kartunya menunggu", { activity: "waiting", approvals: [card] }, /Giliranmu sebagai pemilik/, false],
+    ["Restu bekerja", { activity: "working" }, /sedang bekerja/, true],
+    ["Restu sedang berhenti", { activity: "stopping" }, /sedang berhenti/, true],
+    ["misinya berjalan", { isMissionActive: true }, /perintahmu/, true],
+    ["Restu macet", { activity: "stuck" }, /di tengah jalan/, false],
+    ["pemilik yang melayani", { conversation: { id: "c1", isBlocked: false, isTakenOver: true, unanswered: ["Halo?"], openTask: null } }, /Sari menunggu balasanmu/, false],
+  ])("bukan giliran ponselnya selama %s", (_case, stage, text, isBusy) => {
+    expect(moveOf(SARI, { guideDone: [1], ...stage })).toEqual({ kind: "wait", text: expect.stringMatching(text), isBusy });
+  });
+
+  it("selama percakapannya dibuka tidak menawarkan apa pun", () => {
+    expect(moveOf(SARI, {}, { isLoading: true })).toMatchObject({ kind: "wait", isBusy: true });
+  });
+
+  it("di percobaan Jeda mengingatkan tombolnya, sampai ditekan", () => {
+    const working = { activity: "working" as const };
+    expect(moveOf("Yoga Pratama", working, { playing: 9 })).toMatchObject({ text: "Sekarang tekan Jeda di atas." });
+    expect(moveOf("Yoga Pratama", working, { playing: 4 })).toMatchObject({ text: "Restu sedang bekerja…" });
+    expect(moveOf("Yoga Pratama", { ...working, agent: { ...calmStage.agent, isPaused: true } }, { playing: 9 })).not.toMatchObject({ text: expect.stringContaining("Jeda") });
+  });
+});
+
+describe("cerita yang tinggal dimulai", () => {
+  it("dikenali dari kotaknya walau teksnya diubah, atau dari tagihannya", () => {
+    const edited = { ...draftOf(step(2)), text: "Kak, diskon 8% dong" };
+    expect(readyStoryOf(GUIDE, edited, { kind: "send" })).toBe(step(2));
+    expect(readyStoryOf(GUIDE, EMPTY, { kind: "pay", orderCode: "KTH-1016", totalIdr: 1 })).toBe(step(3));
+    expect(readyStoryOf(GUIDE, EMPTY, { kind: "more" })).toBeUndefined();
+  });
+
+  it("disorot di karcisnya bila termasuk babak, selain itu babak yang berikutnya", () => {
+    expect(currentActOf(GUIDE, [1, 2, 3], step(1))).toBe(step(1)); // Mengulang.
+    expect(currentActOf(GUIDE, [1], step(6))).toBe(step(2));
+    expect(currentActOf(GUIDE, [1, 2, 3], undefined)).toBeUndefined();
+  });
+});
