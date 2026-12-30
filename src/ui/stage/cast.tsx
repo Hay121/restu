@@ -20,9 +20,9 @@ export function Cast({ customers, customerId, names, onPick }: CastProps) {
           aria-label={name}
           aria-pressed={id === customerId}
           onClick={() => onPick(id)}
-          className="group flex cursor-pointer flex-col items-center gap-0.5 rounded-m pt-1.5 pb-1 text-xs font-semibold aria-pressed:bg-kertas aria-pressed:font-extrabold aria-pressed:shadow-kertas"
+          className="group flex cursor-pointer flex-col items-center gap-0.5 rounded-m pt-1.5 pb-1 text-xs font-semibold max-[19rem]:text-[4.4vw] aria-pressed:bg-kertas aria-pressed:font-extrabold aria-pressed:shadow-kertas"
         >
-          <span className="rounded-full motion-safe:transition-transform motion-safe:group-not-aria-pressed:group-hover:-translate-y-0.5">
+          <span className="rounded-full max-[19rem]:*:size-[14vw] motion-safe:transition-transform motion-safe:group-not-aria-pressed:group-hover:-translate-y-0.5">
             <Avatar name={name} />
           </span>
           {calledAs(name).replace("Pembeli ", "")}

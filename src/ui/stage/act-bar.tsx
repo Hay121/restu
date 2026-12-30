@@ -5,7 +5,8 @@ import { actLabel, shortLabel } from "./story";
 
 type Props = { acts: GuideStep[]; done: number[]; current: GuideStep | undefined; onPick: (act: GuideStep) => void; className: string };
 
-// Cerita demonya sebagai karcis tiga sobekan. Yang sudah dimainkan tercentang, dan semuanya boleh dipilih atau diulang.
+// Cerita demonya sebagai karcis tiga sobekan. Yang sudah dimainkan tercentang, dan semuanya boleh dipilih atau diulang. Kalau
+// hurufnya dibesarkan di layar ponsel, angkanya naik ke atas tulisannya.
 export function ActBar({ acts, done, current, onPick, className }: Props) {
   const [doneBefore] = useState(done); // Centang yang sudah ada saat dibuka tidak dianimasikan.
   return (
@@ -19,7 +20,7 @@ export function ActBar({ acts, done, current, onPick, className }: Props) {
               type="button"
               aria-current={isCurrent ? "step" : undefined}
               onClick={() => onPick(act)}
-              className={`flex size-full min-h-13 cursor-pointer items-center justify-center gap-2 px-2 py-1.5 text-left leading-tight -outline-offset-3 hover:bg-air max-sm:text-sm lg:gap-2.5 ${isCurrent ? "font-extrabold shadow-[inset_0_-4px_0_var(--color-tinta)]" : "font-semibold"}`}
+              className={`flex size-full min-h-13 cursor-pointer items-center justify-center gap-2 px-2 py-1.5 text-left leading-tight -outline-offset-3 hover:bg-air max-sm:text-sm max-[19rem]:flex-col max-[19rem]:gap-1 max-[19rem]:px-1 max-[19rem]:text-center lg:gap-2.5 ${isCurrent ? "font-extrabold shadow-[inset_0_-4px_0_var(--color-tinta)]" : "font-semibold"}`}
             >
               <span
                 aria-hidden

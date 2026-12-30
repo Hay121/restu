@@ -14,7 +14,7 @@ Setiap layar dibuka di Edge pada lebar 1280 px dan 360 px, lalu diperiksa axe-co
 
 Yang juga dicoba:
 
-- **Huruf yang dibesarkan.** Setelan huruf peramban 20, 24, dan 32 px (dua kali biasa) di lebar 390 dan 1280 px. Tidak ada teks yang terpotong atau bertumpuk.
+- **Huruf yang dibesarkan.** Setelan huruf peramban 20, 24, dan 32 px (dua kali biasa) di lebar ponsel dan laptop, dan perbesaran halaman 200%. Teksnya turun baris, tidak terpotong atau bertumpuk.
 - **Layar yang pendek.** Tinggi yang tersisa di ponsel dan laptop biasanya hanya kira-kira 660 px, jadi ukuran itu yang dipakai tes jalur emas.
 - **Papan ketik di bawah bilah yang menempel.** Yang difokus tidak pernah tertutup bilah atas, navigasi bawah, atau tombol kartu, karena `scroll-padding` menyisakan tempat untuk ketiganya.
 - **Di situs produksi**, 28 Desember 2026, sebelum susunannya diringkas: lima belas halaman dan semua keadaan Kartu Restu, di kedua lebar. Lighthouse memberi 100 untuk halaman depan dan `/status`; layar konsol tidak bisa dibukanya karena perlu sesi.
