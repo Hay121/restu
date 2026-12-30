@@ -121,6 +121,6 @@ function describeEnd(calls: ToolEvent[], hasFailure: boolean): string {
   return hasFailure ? "Selesai, tetapi ada langkah yang belum berhasil." : "Selesai tanpa pemilik perlu turun tangan.";
 }
 
-const hasDoubtfulProof = (calls: ToolEvent[]) =>
+export const hasDoubtfulProof = (calls: ToolEvent[]) =>
   calls.some(({ name, state }) => name === "read_transfer_proof" && state === "done") &&
   calls.some(({ name, output }) => name === "check_payment_status" && (output as { payment?: string } | null)?.payment === "pending");
