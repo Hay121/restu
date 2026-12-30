@@ -7,6 +7,7 @@ import { useAction } from "@/ui/use-action";
 import { ActionRow } from "./action-row";
 import { changesOf } from "./changes";
 import { DecisionTime } from "./decision-time";
+import { Drawer } from "./drawer";
 import { Fuses } from "./fuses";
 import { History } from "./history";
 import { LevelKnob } from "./level-knob";
@@ -20,8 +21,8 @@ const SAVED_SHOWN_MS = 8_000; // Sesudah itu bilahnya pergi, supaya tidak terus 
 
 type Props = { initial: MandateView; ownerName?: string; isPaused?: boolean; children?: ReactNode };
 
-// Batas Kuasa (PRD §7.5 S8). Perubahan baru berlaku sesudah disimpan, dan tiap simpanan menjadi versi baru.
-// children: bagian yang tidak ikut disimpan bersama batasnya.
+// Batas Kuasa (PRD §7.5 S8). Perubahan baru berlaku sesudah disimpan, dan tiap simpanan menjadi versi baru. Yang langsung
+// terlihat hanya tingkat kebebasannya dan soal uang; sisanya di laci. children: laci yang isinya tidak ikut disimpan.
 export function MandateForm({ initial, ownerName, isPaused = false, children }: Props) {
   const [saved, setSaved] = useState(initial);
   const [settings, setSettings] = useState(initial.settings);
@@ -113,35 +114,35 @@ export function MandateForm({ initial, ownerName, isPaused = false, children }: 
             </div>
           </div>
         </div>
-        <div className="grid min-w-0 content-start gap-10">
-          <section aria-labelledby="uang">
-            <h2 id="uang" className="mb-3 text-xl font-extrabold">
-              Soal uang
-            </h2>
-            <div className="grid gap-6">
-              {discount && sheetOf([discount])}
-              {sheetOf(amounts)}
-            </div>
-          </section>
-          <section aria-labelledby="pekerjaan">
-            <h2 id="pekerjaan" className="mb-3 text-xl font-extrabold">
-              Pekerjaan lainnya
-            </h2>
-            {sheetOf(others, "py-4")}
-          </section>
-          <DecisionTime minutes={settings.approval.ttl_minutes} isToldAutomatically={isToldAutomatically} onChange={(ttl_minutes) => change({ ...settings, approval: { ttl_minutes } })} />
-        </div>
+        <section aria-labelledby="uang" className="min-w-0">
+          <h2 id="uang" className="mb-3 text-xl font-extrabold">
+            Soal uang
+          </h2>
+          <div className="grid gap-6">
+            {discount && sheetOf([discount])}
+            {sheetOf(amounts)}
+          </div>
+        </section>
       </div>
 
-      <div className="mt-12 grid grid-cols-1 gap-y-12">
-        {/* Pemakaiannya dari halaman yang terbaru, bukan dari simpanan terakhir: ia berjalan terus selama halamannya terbuka. */}
-        <Fuses settings={settings} usage={initial.usage} blown={initial.blown} onChange={change} />
-        <LockedRules />
-        {/* Yang pertama, catatannya, setinggi kedua bagian di sebelahnya. */}
-        <div className="grid grid-cols-1 items-start gap-x-11 gap-y-10 @3xl:grid-cols-2 @3xl:[&>:first-child:not(:last-child)]:row-span-2 [&>:only-child]:col-span-full">
-          {children}
+      <div className="mt-10 grid grid-cols-1 gap-2.5">
+        <Drawer title="Pekerjaan lainnya" note="Kirim pesan, buat pesanan, dan buat dokumen">
+          {sheetOf(others, "py-4")}
+        </Drawer>
+        <Drawer title="Waktu untuk memutuskan" note={`${settings.approval.ttl_minutes} menit`}>
+          <DecisionTime minutes={settings.approval.ttl_minutes} isToldAutomatically={isToldAutomatically} onChange={(ttl_minutes) => change({ ...settings, approval: { ttl_minutes } })} />
+        </Drawer>
+        <Drawer title="Sekring" note={initial.blown ? "Sedang putus" : "Restu berhenti sendiri bila terlalu banyak"} isOpen={initial.blown !== null}>
+          {/* Pemakaiannya dari halaman yang terbaru, bukan dari simpanan terakhir: ia berjalan terus selama halamannya terbuka. */}
+          <Fuses settings={settings} usage={initial.usage} blown={initial.blown} onChange={change} />
+        </Drawer>
+        <Drawer title="Selalu dilarang" note="Terkunci untuk siapa pun, termasuk kamu">
+          <LockedRules />
+        </Drawer>
+        {children}
+        <Drawer title="Riwayat perubahan" note={`Versi ${saved.version} sedang berlaku`}>
           <History versions={saved.history} />
-        </div>
+        </Drawer>
       </div>
 
       <SaveBar

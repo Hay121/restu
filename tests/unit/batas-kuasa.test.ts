@@ -7,9 +7,7 @@ import { discountRule, orderRule, refundRule } from "@/agent/policy/rules";
 import { findTool, TOOLS } from "@/agent/tools/registry";
 import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { changesOf } from "@/ui/mandate/changes";
-import { JumpLinks } from "@/ui/mandate/jump-links";
 import { MandateForm } from "@/ui/mandate/mandate-form";
-import { OwnerNotes } from "@/ui/mandate/owner-notes";
 import { readBack } from "@/ui/mandate/read-back";
 import { SaveBar } from "@/ui/mandate/save-bar";
 import { TryDiscount } from "@/ui/mandate/try-discount";
@@ -170,13 +168,19 @@ describe("halamannya", () => {
   const choicesOf = (html: string, name: Action) => [...html.matchAll(/<input[^>]*type="radio"[^>]*>/g)].map(([tag]) => tag).filter((tag) => tag.includes(`name="${name}"`));
   const checkedIn = (tags: string[]) => tags.filter((tag) => tag.includes("checked")).map((tag) => tag.match(/value="(\w+)"/)?.[1]);
 
-  it("tiap jalan pintasnya menuju bagian yang memang ada", () => {
-    const notes = markupOf(OwnerNotes, { notes: [], max: 20, maxLength: 200, draftKey: "toko-catatan" });
-    const html = markupOf(MandateForm, { initial: view }) + notes;
-    const places = (hasNotes: boolean) => [...markupOf(JumpLinks, { hasNotes }).matchAll(/href="#([^"]+)"/g)].map(([, id]) => id);
-    expect(places(true)).toHaveLength(5);
-    for (const id of places(true)) expect(html, id).toContain(`id="${id}"`);
-    expect(places(false)).not.toContain("catatan");
+  const drawersIn = (html: string) => [...html.matchAll(/<details( open="")?.*?<summary.*?<h2[^>]*>(.*?)<\/h2>/g)].map(([, isOpen, title]) => (isOpen ? `${title} (terbuka)` : title));
+
+  it("yang langsung terlihat hanya tingkatnya dan soal uang, sisanya di laci yang tertutup", () => {
+    const html = htmlOf();
+    expect(drawersIn(html)).toEqual(["Pekerjaan lainnya", "Waktu untuk memutuskan", "Sekring", "Selalu dilarang", "Riwayat perubahan"]);
+    const open = textOf(html.slice(0, html.indexOf("<details")));
+    for (const text of ["Seberapa bebas Restu bekerja", "Beri diskon", "Buat tagihan", "Pesan kurir", "Refund"]) expect(open).toContain(text);
+  });
+
+  it("sekring yang putus membuka lacinya sendiri", () => {
+    const html = markupOf(MandateForm, { initial: { ...view, blown: { fuse: "refunds_per_day", reason: "Refund otomatis hari ini sudah 5 kali." } } });
+    expect(drawersIn(html)).toContain("Sekring (terbuka)");
+    expect(textOf(html)).toContain("Sekring Sedang putus");
   });
 
   it("riwayatnya menandai versi yang sedang berlaku", () => {

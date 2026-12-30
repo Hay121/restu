@@ -18,12 +18,9 @@ type Props = Pick<MandateView, "usage" | "blown"> & { settings: OwnerSettings; o
 // jadi dikerjakan, jadi pemakaian sekring yang putus berhenti di batasnya.
 export function Fuses({ settings, usage, blown, onChange }: Props) {
   return (
-    <section aria-labelledby="sekring" className="pelat grid gap-x-8 gap-y-6 rounded-l px-6 py-7 text-kertas @xl:grid-cols-2 @3xl:grid-cols-3 @3xl:px-8">
+    <div className="pelat grid gap-x-8 gap-y-6 rounded-l px-6 py-7 text-kertas @xl:grid-cols-2 @3xl:grid-cols-3 @3xl:px-8">
       <div>
-        <h2 id="sekring" className="scroll-mt-8 text-xl font-extrabold">
-          Sekring
-        </h2>
-        <p className="mt-1.5 text-sm">
+        <p className="text-sm">
           Begitu satu batas ini terlewati, Restu berhenti di seluruh toko sampai kamu menyalakannya lagi. Diskon dan refund yang kamu setujui sendiri tidak dihitung. Pesan massal tetap dihitung.
         </p>
         {blown && <p className="mt-3 rounded-s bg-tunggu-isi px-3 py-2 text-sm font-bold text-tinta">{blown.reason} Restu berhenti sampai kamu menekan Nyalakan lagi.</p>}
@@ -46,7 +43,7 @@ export function Fuses({ settings, usage, blown, onChange }: Props) {
           </div>
         );
       })}
-    </section>
+    </div>
   );
 }
 

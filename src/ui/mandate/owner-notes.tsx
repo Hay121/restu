@@ -2,7 +2,6 @@
 
 import { useId, useRef, useState, type SubmitEvent } from "react";
 import type { OwnerNote } from "@/domain/notes/owner-notes";
-import { Section } from "@/ui/console/page";
 import { useSend } from "@/ui/console/use-owner-act";
 import { Problem } from "@/ui/problem";
 import { useAction } from "@/ui/use-action";
@@ -43,8 +42,8 @@ export function OwnerNotes({ notes, max, maxLength, draftKey }: Props) {
   }
 
   return (
-    <Section id="catatan" title="Catatan Pemilik">
-      <p className="mt-1">
+    <>
+      <p className="max-w-[42rem]">
         Kebiasaan toko yang perlu diingat. Restu membacanya di setiap pekerjaan. Untuk uang, pakai batas di halaman ini, karena catatan tidak bisa mengubahnya.
       </p>
       <form onSubmit={handleSubmit} className="selotip relative mt-6 bg-kertas px-5 pt-6 pb-4 shadow-kertas">
@@ -93,7 +92,7 @@ export function OwnerNotes({ notes, max, maxLength, draftKey }: Props) {
           ))}
         </ul>
       )}
-    </Section>
+    </>
   );
 }
 

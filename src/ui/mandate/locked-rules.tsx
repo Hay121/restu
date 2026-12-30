@@ -13,20 +13,15 @@ const RULES = [
 // lembar kaca yang disekrup ke meja: terbaca, tetapi tidak bisa disentuh.
 export function LockedRules() {
   return (
-    <section aria-labelledby="terkunci" className="lembar-kaca relative isolate rounded-m px-9 py-9 @3xl:px-14 @3xl:py-11">
+    <div className="lembar-kaca relative isolate rounded-m px-9 py-9 @3xl:px-14 @3xl:py-11">
       <span aria-hidden className="absolute inset-4 -z-10 -rotate-[0.35deg] bg-[#d6ebe6] shadow-kertas @3xl:inset-5" />
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="grow basis-40">
-          <h2 id="terkunci" className="text-xl font-extrabold">
-            Selalu dilarang
-          </h2>
-          <p>Aturan ini terkunci untuk siapa pun, termasuk kamu.</p>
-        </div>
-        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-tinta text-kertas">
-          <Lock size={24} strokeWidth={2} />
+      <div className="flex items-center gap-3.5">
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-tinta text-kertas">
+          <Lock size={22} strokeWidth={2} />
         </span>
+        <p className="font-semibold">Dijaga oleh kode, bukan oleh AI. Tidak ada tombol untuk membukanya.</p>
       </div>
-      <ul className="mt-4 grid gap-x-10 gap-y-4 @3xl:grid-cols-2">
+      <ul className="mt-5 grid gap-x-10 gap-y-4 @3xl:grid-cols-2">
         {RULES.map(([title, text]) => (
           <li key={title}>
             <p className="font-bold">{title}</p>
@@ -34,6 +29,6 @@ export function LockedRules() {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
