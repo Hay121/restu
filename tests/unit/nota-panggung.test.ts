@@ -29,8 +29,9 @@ const open = (change: Partial<Order> = {}) => {
   const props = { order: { ...order, ...change }, isWorking: false, act: async () => null };
   return { props, ...openScreen(OrderCard, props) };
 };
-const openNotes = (...orders: Partial<Order>[]) => {
-  const props: Parameters<typeof OrderNotes>[0] = { orders: orders.map((change) => ({ ...order, ...change })), customerName: "Yoga Pratama", isWorking: false, act: async () => null, children: "Belum ada yang berjalan" };
+const openNotes = (...orders: Partial<Order>[]) => openNotesAbout(undefined, ...orders);
+const openNotesAbout = (focus: string | undefined, ...orders: Partial<Order>[]) => {
+  const props: Parameters<typeof OrderNotes>[0] = { focus, orders: orders.map((change) => ({ ...order, ...change })), customerName: "Yoga Pratama", isWorking: false, act: async () => null, children: "Belum ada yang berjalan" };
   const { html } = openScreen(OrderNotes, props);
   const parts = () => {
     const [running = "", old = ""] = html().split("Pesanan lama");
@@ -59,6 +60,18 @@ describe("nota pesanan yang sudah selesai", () => {
     props.orders = [order];
     expect(parts().running).toMatch(/Sampai .*Total Rp148\.000/);
     expect(parts().old).toBe("");
+  });
+
+  // Nota kedua di bawah capnya ikut meminta perhatian, padahal ceritanya bukan tentang pesanan itu.
+  it("selagi capnya membicarakan satu pesanan, yang lain ikut terlipat walau masih berjalan", () => {
+    const { props, parts } = openNotesAbout("KTH-1017", { code: "KTH-1017", status: "paid" }, { code: "KTH-1010", status: "shipped", demoSteps: ["delivered"] }, {});
+    const [opened = "", folded = ""] = parts().running.split("Pesanan lain");
+    expect(opened).toMatch(/KTH-1017 .*Total Rp148\.000/);
+    expect(opened).not.toMatch(/KTH-1010|KTH-1015/);
+    expect(folded).toMatch(/^ Yoga \(2\) .*KTH-1010 .*Paketnya sampai .*KTH-1015/);
+    props.focus = undefined;
+    expect(parts().running).toMatch(/KTH-1017 .*KTH-1010/);
+    expect(parts().old).toMatch(/^Yoga \(1\) .*KTH-1015/);
   });
 
   it("skuternya diantar sampai ke rumah hanya bila sampainya selagi dilihat", () => {

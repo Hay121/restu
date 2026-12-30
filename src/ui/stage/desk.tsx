@@ -50,6 +50,7 @@ export function Desk({ stage, ownerName, customerName, isLoading, freshId, decid
 
   const firstPendingId = pending[0]?.id;
   const stamped = firstPendingId ? undefined : approvals.find((approval) => approval.id === freshId || isAboutOpened(approval, stage));
+  const stampedOrder = orders.find(({ code }) => stamped?.card.title.includes(code))?.code;
   const hasNews = !firstPendingId && isAlarming(news, stage.agent.isPaused);
   const isCalm = !firstPendingId && !stamped && !hasNews && !isTakenOver && !command && othersAwaiting.length === 0;
 
@@ -110,7 +111,14 @@ export function Desk({ stage, ownerName, customerName, isLoading, freshId, decid
         </div>
         {/* Pesanan yang sedang ditanyakan atau baru dicap sudah tertulis di kartunya. */}
         {!firstPendingId && (
-          <OrderNotes key={`${customerId}-${isLoading}`} orders={stamped ? orders.filter(({ status }) => status !== "awaiting_payment") : orders} customerName={customerName} isWorking={stage.activity === "working"} act={act}>
+          <OrderNotes
+            key={`${customerId}-${isLoading}`}
+            orders={stamped ? orders.filter(({ status }) => status !== "awaiting_payment") : orders}
+            customerName={customerName}
+            isWorking={stage.activity === "working"}
+            act={act}
+            focus={stampedOrder}
+          >
             {isCalm && !isLoading && limit && <LimitNote zones={limit} />}
           </OrderNotes>
         )}

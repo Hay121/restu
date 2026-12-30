@@ -68,8 +68,18 @@ describe("keputusan yang sudah lewat di meja", () => {
     const orders = [{ ...order, code: "KTH-1016", status: "awaiting_payment" as const }, { ...order, code: "KTH-1018", status: "paid" as const }];
     const shown = showDesk({ approvals: [approved], runs: [run(over)], orders });
     expect(shown.split("KTH-1016")).toHaveLength(2);
-    expect(shown).toContain("KTH-1018");
+    expect(shown).toMatch(/DIRESTUI .*Pesanan lain Dimas \(1\) .*KTH-1018/);
     expect(showDesk({ orders })).toContain("KTH-1016");
+  });
+
+  it("begitu dibayar, notanya terbuka di bawah capnya", () => {
+    const orders = [{ ...order, code: "KTH-1016", status: "paid" as const }, { ...order, code: "KTH-1010", status: "shipped" as const }];
+    expect(showDesk({ approvals: [approved], runs: [run(over)], orders })).toMatch(/DIRESTUI .*KTH-1016 Lunas .*Pesanan lain Dimas \(1\) .*KTH-1010/);
+  });
+
+  it("cap yang tidak menyebut pesanan tidak melipat nota yang berjalan", () => {
+    const question = { ...approved, card: { ...approved.card, title: "Boleh kirim ke Jayapura?", form: null } };
+    expect(showDesk({ approvals: [question], runs: [run(over)], orders: [{ ...order, status: "paid" as const }] })).not.toContain("Pesanan lain");
   });
 
   it("cap untuk misi tampil selama misinya yang terakhir dikerjakan", () => {
