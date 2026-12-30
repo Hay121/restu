@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { listChats } from "@/agent/console/chats";
 import { listCards } from "@/agent/console/decisions";
 import { QuietChat } from "@/ui/art/scenes";
+import { BranchLink } from "@/ui/console/branches";
 import { ChatList } from "@/ui/console/chat-list";
 import { ConsoleLink } from "@/ui/console/link";
 import { EmptyState, Page } from "@/ui/console/page";
@@ -17,7 +18,7 @@ export default async function ChatsPage() {
   if (!opened) return <NoStore />;
   const { agent, content } = opened;
   return (
-    <Page title="Percakapan">
+    <Page title="Percakapan" action={<BranchLink from="/percakapan" />}>
       {content.chats.length > 0 ? (
         <ChatList {...content} isPaused={agent.isPaused} now={now} />
       ) : (

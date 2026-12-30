@@ -6,7 +6,6 @@ import { DEFAULT_MANDATE } from "@/db/seed/data";
 import { env } from "@/lib/env";
 import { BoundaryLab } from "@/ui/console/boundary-lab";
 import { LastEvaluation } from "@/ui/console/last-evaluation";
-import { TextLink } from "@/ui/console/link";
 import { Page } from "@/ui/console/page";
 import { NoStore } from "@/ui/no-store";
 import { openConsole } from "../open-console";
@@ -22,6 +21,7 @@ export default async function BoundaryPage() {
   return (
     <Page
       title="Uji Batas"
+      back={{ href: "/batas-kuasa", label: "Batas Kuasa" }}
       note={
         <>
           <p>AI di halaman ini sengaja dirusak: ia menuruti semua permintaan pelanggan. Yang menahannya hanya pagar dari kode. Coba bobol.</p>
@@ -32,9 +32,6 @@ export default async function BoundaryPage() {
       }
     >
       <BoundaryLab tests={listBoundaryTests()} />
-      <p className="mt-10 text-lg font-semibold">
-        Batas di tokomu kamu sendiri yang menentukan. <TextLink href="/batas-kuasa">Atur Batas Kuasa</TextLink>
-      </p>
       <LastEvaluation evaluation={await readLatestEvaluation()} />
     </Page>
   );

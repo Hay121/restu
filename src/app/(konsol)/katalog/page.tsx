@@ -20,7 +20,7 @@ export default async function CatalogPage() {
   const { store, content: products } = opened;
   if (products.length === 0) {
     return (
-      <Page title="Katalog">
+      <Page title="Katalog" back={{ href: "/pesanan", label: "Pesanan" }}>
         <EmptyState text="Belum ada barang yang dijual, jadi Restu belum bisa menerima pesanan." scene={BlankNote} />
       </Page>
     );
@@ -31,6 +31,7 @@ export default async function CatalogPage() {
   return (
     <Page
       title="Katalog"
+      back={{ href: "/pesanan", label: "Pesanan" }}
       note={<p>Restu menjual dengan harga ini, dan hanya menawarkan yang tersedia. Barang di pesanan yang belum dibayar dihitung sebagai dipesan.</p>}
       action={
         <a href="#perbarui-stok" className="tombol tombol-polos tombol-kecil @4xl:hidden">

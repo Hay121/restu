@@ -5,12 +5,12 @@ import { Logo } from "@/ui/logo";
 import { PausedBand } from "@/ui/stage/paused-band";
 import { askingSentence, pausedNote } from "@/ui/stage/sentences";
 import { LiveUpdates } from "./live-updates";
-import { BottomNav, MoreMenu, SideNav } from "./nav";
+import { BottomNav, DemoLink, MoreMenu, SideNav } from "./nav";
 import { TopBar } from "./top-bar";
 
 // Kerangka semua layar konsol (PRD §7.4): menu, bilah atas, lalu isi halamannya. --dasar-lekat adalah tempat bilah tombol
 // menempel di dasar layar: di ponsel tepat di atas navigasi bawah.
-export function ConsoleShell({ shell, hidden, children }: { shell: Shell; hidden: string[]; children: React.ReactNode }) {
+export function ConsoleShell({ shell, children }: { shell: Shell; children: React.ReactNode }) {
   const { mark, store, agent, pending, needsYou } = shell;
   const waiting = { decisions: pending.length, replies: needsYou.length };
   const validity = (
@@ -28,12 +28,15 @@ export function ConsoleShell({ shell, hidden, children }: { shell: Shell; hidden
         <div className="pl-6">
           <Logo />
         </div>
-        <SideNav waiting={waiting} hidden={hidden} />
-        <div className="mt-auto flex items-start gap-3 pt-4 pr-3 pl-6">
-          <Avatar name={store.ownerName} />
-          <div className="min-w-0">
-            <p className="text-sm font-bold">{store.ownerName}, pemilik</p>
-            {validity}
+        <SideNav waiting={waiting} />
+        <div className="mt-auto grid gap-4 pt-4 pr-4 pl-6">
+          <DemoLink />
+          <div className="flex items-start gap-3">
+            <Avatar name={store.ownerName} />
+            <div className="min-w-0">
+              <p className="text-sm font-bold">{store.ownerName}, pemilik</p>
+              {validity}
+            </div>
           </div>
         </div>
       </aside>
@@ -41,8 +44,8 @@ export function ConsoleShell({ shell, hidden, children }: { shell: Shell; hidden
         {/* Menempel di atas, jadi dari layar mana pun agen bisa dihentikan dan sambungan yang putus ketahuan. */}
         <div className="sticky top-0 z-20">
           <TopBar storeName={store.name} customerId={store.customerId} agent={agent}>
-            <MoreMenu ownerName={store.ownerName} hidden={hidden}>
-              <div className="mt-2 border-t-[1.5px] border-garis px-3 pt-3 pb-1 text-tinta-2">{validity}</div>
+            <MoreMenu ownerName={store.ownerName}>
+              <div className="mt-1 border-t-[1.5px] border-garis px-3 pt-3 pb-1 text-tinta-2">{validity}</div>
             </MoreMenu>
           </TopBar>
           <LiveUpdates mark={mark} />

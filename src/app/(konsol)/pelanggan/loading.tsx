@@ -3,7 +3,7 @@ import { Page } from "@/ui/console/page";
 // Daftarnya sudah berbentuk selama isinya dibaca: wajah di kiri, nama dan belanjanya di kanan.
 export default function CustomersLoading() {
   return (
-    <Page title="Pelanggan">
+    <Page title="Pelanggan" back={{ href: "/percakapan", label: "Percakapan" }}>
       <p role="status" className="sr-only">
         Membuka pelanggan…
       </p>

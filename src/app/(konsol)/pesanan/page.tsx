@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { listOrdersByStatus } from "@/domain/orders/list";
 import { BlankNote } from "@/ui/art/scenes";
+import { BranchLink } from "@/ui/console/branches";
 import { ConsoleLink, TextLink } from "@/ui/console/link";
 import { countIn, groupOf, hrefOf, ORDER_GROUPS, type OrderGroup } from "@/ui/console/order-groups";
 import { OrderSection } from "@/ui/console/order-section";
@@ -29,7 +30,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/pesanan">
     <OrderSection key={group.title} group={group} orders={orders} total={countIn(group, totals)} isAlone={Boolean(only)} now={now} storeSlug={store.slug} billingCommand={BILLING_COMMAND} />
   );
   return (
-    <Page title="Pesanan">
+    <Page title="Pesanan" action={<BranchLink from="/pesanan" />}>
       {all > 0 && (
         <Tabs
           label="Saring pesanan"

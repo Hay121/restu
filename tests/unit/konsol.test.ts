@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Shell } from "@/agent/console/shell";
+import { BranchLink } from "@/ui/console/branches";
 import { ConsoleShell } from "@/ui/console/shell";
 import { markupOf, textOf } from "./stage-view";
 
@@ -18,7 +19,7 @@ const calm: Shell = {
   needsYou: [],
 };
 const held = { customerName: "Sari Wulandari", awaitsReply: true };
-const markup = (change: Partial<Shell> = {}, hidden: string[] = []) => markupOf(ConsoleShell, { shell: { ...calm, ...change }, hidden, children: "ISI HALAMAN" });
+const markup = (change: Partial<Shell> = {}) => markupOf(ConsoleShell, { shell: { ...calm, ...change }, children: "ISI HALAMAN" });
 const partOf = (html: string, start: string, end: string) => {
   const from = html.indexOf(start);
   return from < 0 ? "" : textOf(html.slice(from, html.indexOf(end, from))).replace(/^[^>]*>/, "").trim();
@@ -27,24 +28,39 @@ const sideNav = (html: string) => partOf(html, '<nav aria-label="Menu"', "</nav>
 const bottomNav = (html: string) => partOf(html, '<nav aria-label="Menu utama"', "</nav>");
 
 describe("navigasi konsol", () => {
+  const current = (path: string) => {
+    opened.path = path;
+    const links = markup().matchAll(/<a[^>]*aria-current="(\w+)"[^>]*href="([^"]+)"|<a[^>]*href="([^"]+)"[^>]*aria-current="(\w+)"/g);
+    return [...links].map((match) => [match[2] ?? match[3], match[1] ?? match[4]]);
+  };
+
   it("di ponsel lima menu, sisanya di menu profil; di desktop semuanya di samping", () => {
     const html = markup();
     expect(bottomNav(html)).toBe("Beranda Restu Chat Pesanan Misi");
-    expect(partOf(html, 'id="menu-lain"', "</ul>")).toMatch(/^Jejak .*Batas Kuasa .*Katalog .*Pelanggan .*Audit .*Uji Batas .*Pengaturan .*Panggung Demo Coba sebagai pelanggan$/);
-    expect(sideNav(html)).toBe("Beranda Kotak Restu Percakapan Pesanan Misi Jejak Batas Kuasa Katalog Pelanggan Audit Uji Batas Pengaturan Panggung Demo");
+    expect(partOf(html, 'id="menu-lain"', "</ul>")).toBe("Batas Kuasa Batas diskon dan izin Restu Jejak Langkah demi langkah kerja Restu Pengaturan Telegram dan toko demomu");
+    expect(sideNav(html)).toBe("Beranda Kotak Restu Percakapan Pesanan Misi Batas Kuasa Jejak Pengaturan");
   });
 
-  it("fitur yang dimatikan tidak punya menu", () => {
-    const html = markup({}, ["/uji-batas"]);
-    expect(partOf(html, 'id="menu-lain"', "</ul>")).not.toContain("Uji Batas");
-    expect(sideNav(html)).not.toContain("Uji Batas");
+  it("jalan kembali ke demo ada di samping dan di menu profil", () => {
+    expect(markup().match(/<a[^>]*href="\/demo"/g)).toHaveLength(2);
   });
 
   it("menandai halaman yang terbuka, juga dari halaman rinciannya", () => {
-    const current = (html: string) => [...html.matchAll(/<a[^>]*aria-current="(\w+)"[^>]*href="([^"]+)"|<a[^>]*href="([^"]+)"[^>]*aria-current="(\w+)"/g)].map((match) => [match[2] ?? match[3], match[1] ?? match[4]]);
-    expect(current(markup())).toEqual([["/beranda", "page"], ["/beranda", "page"]]);
-    opened.path = "/pesanan/KTH-1010";
-    expect(current(markup())).toEqual([["/pesanan", "true"], ["/pesanan", "true"]]);
+    expect(current("/beranda")).toEqual([["/beranda", "page"], ["/beranda", "page"]]);
+    expect(current("/pesanan/KTH-1010")).toEqual([["/pesanan", "true"], ["/pesanan", "true"]]);
+  });
+
+  // Halaman yang tidak punya menunya sendiri dibuka dari kepala halaman induknya.
+  it.each([
+    ["/percakapan", "/pelanggan", "Pelanggan"],
+    ["/pesanan", "/katalog", "Katalog"],
+    ["/batas-kuasa", "/uji-batas", "Uji Batas"],
+    ["/jejak", "/audit", "Audit"],
+  ] as const)("dari %s ada jalan ke %s, dan di sana menu induknya yang ditandai", (parent, branch, label) => {
+    const link = markupOf(BranchLink, { from: parent });
+    expect(link).toContain(`href="${branch}"`);
+    expect(textOf(link).trim()).toBe(label);
+    for (const path of [branch, `${branch}/rincian`]) expect(new Set(current(path).map(([href, state]) => `${href} ${state}`))).toEqual(new Set([`${parent} true`]));
   });
 
   it("menghitung yang menunggu pemilik, dengan sebutannya untuk pembaca layar", () => {

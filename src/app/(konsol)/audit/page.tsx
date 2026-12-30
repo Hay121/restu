@@ -29,17 +29,10 @@ export default async function AuditPage({ searchParams }: PageProps<"/audit">) {
   return (
     <Page
       title="Audit"
+      back={{ href: "/jejak", label: "Jejak" }}
       note={
         <p>
-          Pesan, uang, dan keputusan di tokomu. Tidak bisa diubah atau dihapus, juga olehmu.
-          <span className="max-sm:hidden">
-            {" "}
-            Yang ditahan aturan ada di{" "}
-            <ConsoleLink href="/jejak" className="font-bold underline underline-offset-4">
-              Jejak
-            </ConsoleLink>
-            .
-          </span>
+          Pesan, uang, dan keputusan di tokomu. Tidak bisa diubah atau dihapus, juga olehmu.<span className="max-sm:hidden"> Yang ditahan aturan ada di Jejak.</span>
         </p>
       }
     >

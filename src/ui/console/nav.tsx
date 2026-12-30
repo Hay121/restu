@@ -1,8 +1,9 @@
 "use client";
 
-import { Footprints, House, ListChecks, Menu, MessageCircle, MonitorPlay, Package, ReceiptText, ScrollText, Settings, ShieldCheck, SlidersHorizontal, Stamp, Users, type LucideIcon } from "lucide-react";
+import { Footprints, House, ListChecks, Menu, MessageCircle, MonitorPlay, ReceiptText, Settings, SlidersHorizontal, Stamp, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/ui/avatar";
+import { covers } from "./branches";
 import { ConsoleLink } from "./link";
 import { PendingIcon } from "./pending-icon";
 
@@ -18,14 +19,9 @@ const DAILY: Item[] = [
   { href: "/misi", label: "Misi", icon: ListChecks },
 ];
 const OTHER: Item[] = [
-  { href: "/jejak", label: "Jejak", note: "Langkah demi langkah kerja Restu", icon: Footprints },
   { href: "/batas-kuasa", label: "Batas Kuasa", note: "Batas diskon dan izin Restu", icon: SlidersHorizontal },
-  { href: "/katalog", label: "Katalog", note: "Barang, harga, dan stok", icon: Package },
-  { href: "/pelanggan", label: "Pelanggan", note: "Kontak dan riwayat belanjanya", icon: Users },
-  { href: "/audit", label: "Audit", note: "Siapa mengubah apa, dan kapan", icon: ScrollText },
-  { href: "/uji-batas", label: "Uji Batas", note: "Coba akali Restu dengan aman", icon: ShieldCheck },
+  { href: "/jejak", label: "Jejak", note: "Langkah demi langkah kerja Restu", icon: Footprints },
   { href: "/pengaturan", label: "Pengaturan", note: "Telegram dan toko demomu", icon: Settings },
-  { href: "/demo", label: "Panggung Demo", note: "Coba sebagai pelanggan", icon: MonitorPlay },
 ];
 
 // Yang menunggu pemilik, menurut menunya.
@@ -35,14 +31,13 @@ type Waiting = { decisions: number; replies: number };
 const SIDE_LINK =
   "relative isolate flex min-h-11 items-center gap-3 pr-4 pl-7 font-semibold -outline-offset-3 not-aria-[current]:hover:bg-tinta/10 aria-[current]:font-extrabold aria-[current]:bayang-kertas aria-[current]:before:absolute aria-[current]:before:inset-0 aria-[current]:before:-z-10 aria-[current]:before:bg-kertas aria-[current]:before:lubang-kanan";
 
-// hidden: alamat menu yang fiturnya dimatikan.
-export function SideNav({ waiting, hidden }: { waiting: Waiting; hidden: string[] }) {
+export function SideNav({ waiting }: { waiting: Waiting }) {
   const currentOf = useCurrent();
   return (
     <nav aria-label="Menu" className="grid gap-3">
       {[DAILY, OTHER].map((items, index) => (
         <ul key={index} className="grid pr-4 not-first:border-t-2 not-first:border-dashed not-first:border-tinta/30 not-first:pt-3">
-          {shown(items, hidden).map(({ href, label, icon: Icon }) => (
+          {items.map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <ConsoleLink href={href} aria-current={currentOf(href)} className={SIDE_LINK}>
                 <PendingIcon>
@@ -88,9 +83,15 @@ export function BottomNav({ waiting }: { waiting: Waiting }) {
   );
 }
 
+export const DemoLink = () => (
+  <ConsoleLink href="/demo" className="tombol tombol-polos tombol-kecil w-full">
+    <MonitorPlay size={18} strokeWidth={2} aria-hidden /> Kembali ke demo
+  </ConsoleLink>
+);
+
 // Menu profil di ponsel. Buka dan tutupnya dikerjakan peramban (popover); yang perlu ditutup sendiri hanya sesudah
 // tautannya ditekan, karena berpindah halaman tidak memuat ulang kerangkanya.
-export function MoreMenu({ ownerName, hidden, children }: { ownerName: string; hidden: string[]; children: React.ReactNode }) {
+export function MoreMenu({ ownerName, children }: { ownerName: string; children: React.ReactNode }) {
   const currentOf = useCurrent();
   return (
     <div className="lg:hidden">
@@ -107,7 +108,7 @@ export function MoreMenu({ ownerName, hidden, children }: { ownerName: string; h
         className="fixed inset-auto top-16 right-3 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto bg-kertas p-2 text-tinta shadow-angkat motion-safe:open:animate-taruh"
       >
         <ul>
-          {shown(OTHER, hidden).map(({ href, label, note, icon: Icon }) => (
+          {OTHER.map(({ href, label, note, icon: Icon }) => (
             <li key={href}>
               <ConsoleLink
                 href={href}
@@ -123,18 +124,19 @@ export function MoreMenu({ ownerName, hidden, children }: { ownerName: string; h
             </li>
           ))}
         </ul>
+        <div className="p-2">
+          <DemoLink />
+        </div>
         {children}
       </div>
     </div>
   );
 }
 
-const shown = (items: Item[], hidden: string[]) => items.filter(({ href }) => !hidden.includes(href));
-
-// "page" untuk halaman yang terbuka, "true" untuk menu induk dari halaman rincian.
+// "page" untuk halaman yang terbuka, "true" untuk menu yang menaunginya.
 function useCurrent() {
   const pathname = usePathname();
-  return (href: string) => (pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "true" : undefined);
+  return (href: string) => (pathname === href ? "page" : covers(href, pathname) ? "true" : undefined);
 }
 
 function Count({ href, waiting: { decisions, replies }, className }: { href: string; waiting: Waiting; className: string }) {

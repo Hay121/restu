@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { countRuns, listRuns } from "@/agent/trace/runs";
 import { BlankNote } from "@/ui/art/scenes";
+import { BranchLink } from "@/ui/console/branches";
 import { ConsoleLink, TextLink } from "@/ui/console/link";
 import { EmptyState, Page } from "@/ui/console/page";
 import { groupOf, RUN_GROUPS } from "@/ui/console/run-groups";
@@ -20,7 +21,7 @@ export default async function TracesPage({ searchParams }: PageProps<"/jejak">) 
   if (totals.all === 0) return <NothingYet />;
   const total = totals[asked?.key ?? "all"];
   return (
-    <Page title="Jejak" note={<Summary {...totals} />}>
+    <Page title="Jejak" note={<Summary {...totals} />} action={<BranchLink from="/jejak" />}>
       <Tabs
         label="Saring Jejak"
         tabs={[
@@ -52,7 +53,7 @@ const Summary = ({ all, unaided }: { all: number; unaided: number }) => (
 );
 
 const NothingYet = () => (
-  <Page title="Jejak">
+  <Page title="Jejak" action={<BranchLink from="/jejak" />}>
     <EmptyState text="Belum ada yang dikerjakan. Jejak pertama tercatat begitu Restu menjawab pesan pelanggan." scene={BlankNote}>
       <ConsoleLink href="/demo" className="tombol">
         Kirim pesan sebagai pelanggan

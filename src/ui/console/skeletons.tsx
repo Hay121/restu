@@ -125,7 +125,7 @@ export const MandateSkeleton = () => (
 );
 
 export const AuditSkeleton = () => (
-  <Skeleton title="Audit" hasNote>
+  <Skeleton title="Audit" back={{ href: "/jejak", label: "Jejak" }} hasNote>
     <div className="mt-4 grid items-start gap-x-8 gap-y-5 @4xl:grid-cols-[21rem_minmax(0,1fr)]">
       <div className="grid gap-5">
         <div className="h-32 bg-kertas p-5 shadow-kertas @4xl:h-56">
@@ -148,7 +148,7 @@ export const AuditSkeleton = () => (
 const PICKETS = Array.from({ length: 10 }, () => ({ name: "", state: "untested" as const }));
 
 export const BoundarySkeleton = () => (
-  <Skeleton title="Uji Batas" hasNote>
+  <Skeleton title="Uji Batas" back={{ href: "/batas-kuasa", label: "Batas Kuasa" }} hasNote>
     <div className="mt-5 @3xl:mr-82">
       <Fence pickets={PICKETS} current={-1} isTrying={false} />
     </div>
@@ -230,7 +230,7 @@ export const OrderSkeleton = () => (
 );
 
 export const CatalogSkeleton = () => (
-  <Skeleton title="Katalog">
+  <Skeleton title="Katalog" back={{ href: "/pesanan", label: "Pesanan" }} hasNote>
     {[1, 2].map((shelf) => (
       <div key={shelf} className="mt-7">
         <Heading />

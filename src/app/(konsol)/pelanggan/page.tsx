@@ -17,7 +17,7 @@ export default async function CustomersPage() {
   const { total, rows } = opened.content;
   if (rows.length === 0) {
     return (
-      <Page title="Pelanggan">
+      <Page title="Pelanggan" back={{ href: "/percakapan", label: "Percakapan" }}>
         <EmptyState scene={QuietChat} text="Belum ada pelanggan. Nama dan kontaknya tersimpan sendiri begitu ada yang menulis lewat chat.">
           <ConsoleLink href="/demo" className="tombol">
             Coba menulis sebagai pelanggan
@@ -27,7 +27,7 @@ export default async function CustomersPage() {
     );
   }
   return (
-    <Page title="Pelanggan" note={`${rows.length < total ? `${rows.length} dari ${total}` : total} orang, belanja terbanyak di atas.`}>
+    <Page title="Pelanggan" back={{ href: "/percakapan", label: "Percakapan" }} note={`${rows.length < total ? `${rows.length} dari ${total}` : total} orang, belanja terbanyak di atas.`}>
       <CustomerList customers={rows} now={now} />
     </Page>
   );
