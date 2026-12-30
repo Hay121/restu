@@ -14,7 +14,7 @@ export function ImpactNote({ impact }: { impact: Impact }) {
   return (
     <div className="@container mt-3 bg-kertas px-5 pt-4 pb-1.5 shadow-kertas">
       <p className="text-sm text-tinta-2">7 hari terakhir</p>
-      <ul className="mt-1.5 grid grid-cols-1 gap-2">
+      <ul className="mt-1.5 grid grid-cols-1 gap-x-8 gap-y-2 @xl:grid-cols-2">
         {savedMinutes.week > 0 && <Fact figure={formatRoughly(savedMinutes.week * MINUTE_MS)} text="perkiraan waktumu yang dihemat" />}
         {orders.week.total > 0 && <Fact figure={`${orders.week.alone} dari ${orders.week.total}`} text="pesanan selesai tanpa kamu" />}
         {decided.week > 0 && <Fact figure={String(decided.week)} text="keputusan yang kamu ambil" />}

@@ -19,6 +19,7 @@ import { ConsoleLink, TextLink } from "@/ui/console/link";
 import { Section } from "@/ui/console/page";
 import { TodayNote } from "@/ui/console/today-note";
 import { HeldList, needsOwner, WorkingList } from "@/ui/console/working-list";
+import { Fold } from "@/ui/fold";
 import { NoStore } from "@/ui/no-store";
 import { readPage } from "../open-console";
 
@@ -28,7 +29,8 @@ const CARDS_SHOWN = 3;
 const [{ text: BILLING_COMMAND }] = MISSION_TEMPLATES;
 
 // Beranda (PRD §7.5 S2). Sapaannya menjawab tiga hal yang dicari pemilik setiap kali membukanya: ada yang perlu diputuskan
-// atau tidak, berapa uang hari ini, dan siapa yang harus dibalas. Sesudah itu kartunya, lalu rinciannya.
+// atau tidak, berapa uang hari ini, dan siapa yang harus dibalas. Sesudah itu kartunya, lalu rinciannya. Aktivitasnya
+// dilipat, karena yang mencari rincian kejadian membuka Jejak.
 export default async function HomePage() {
   const opened = await readPage(readHome);
   if (!opened) return <NoStore />;
@@ -66,7 +68,7 @@ export default async function HomePage() {
       </Greeting>
 
       {/* Di layar sempit semuanya satu kolom, dengan urutan order-*: pelanggan yang menunggu didahulukan. Di layar lebar, kartu yang kurang dari satu baris disusul
-          rinciannya di baris yang sama, dan aktivitas mengisi sisa kolom terakhirnya. */}
+          rinciannya di baris yang sama, dan dampaknya mengisi sisa kolom terakhirnya. */}
       <Board>
         <h2 className="sr-only">Perlu restu</h2>
         <DecisionDeck cards={cards} ownerName={store.ownerName} customerId={store.customerId} limit={CARDS_SHOWN} />
@@ -74,23 +76,23 @@ export default async function HomePage() {
           <Section title="Hari ini" order={awaiting.length > 0 ? "order-2" : "order-1"}>
             <TodayNote today={today} parcels={parcels} now={now} storeSlug={store.slug} billingCommand={BILLING_COMMAND} />
           </Section>
-          <Section title="Sedang dikerjakan Restu" order="order-3">
-            <WorkingList runs={runs} now={now} />
-          </Section>
+          {runs.length > 0 && (
+            <Section title="Sedang dikerjakan Restu" order="order-3">
+              <WorkingList runs={runs} now={now} />
+            </Section>
+          )}
         </div>
-        <div className={COLUMN}>
-          <Section title="Perlu kamu balas" order={awaiting.length > 0 ? "order-1" : "order-2"}>
-            {awaiting.length > 0 ? <HeldList chats={awaiting} /> : <NobodyWaiting />}
-            {inHand > 0 && <TextLink href="/percakapan">{`${inHand} percakapan masih kamu pegang`}</TextLink>}
-          </Section>
-          <Section title="Dampak Restu" order="order-4">
-            <ImpactNote impact={impact} />
-          </Section>
-        </div>
-        <Section title="Aktivitas terbaru" order="order-5 @2xl:order-none @2xl:col-span-2 @4xl:col-span-1 @4xl:peer-data-[sisa=1]/deck:col-span-3 @4xl:peer-data-[sisa=2]/deck:col-span-2">
-          <ActivityList rows={activity} now={now} />
+        <Section title="Perlu kamu balas" order={`${awaiting.length > 0 ? "order-1" : "order-2"} @2xl:order-none`}>
+          {awaiting.length > 0 ? <HeldList chats={awaiting} /> : <NobodyWaiting />}
+          {inHand > 0 && <TextLink href="/percakapan">{`${inHand} percakapan masih kamu pegang`}</TextLink>}
+        </Section>
+        <Section title="Dampak Restu" order="order-4 @2xl:order-none @2xl:col-span-2 @4xl:col-span-1 @4xl:peer-data-[sisa=1]/deck:col-span-3 @4xl:peer-data-[sisa=2]/deck:col-span-2">
+          <ImpactNote impact={impact} />
         </Section>
       </Board>
+      <Fold title="Aktivitas terbaru" className="mt-6">
+        <ActivityList rows={activity} now={now} />
+      </Fold>
     </main>
   );
 }

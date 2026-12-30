@@ -132,7 +132,6 @@ describe("yang sedang berjalan", () => {
     const html = markupOf(WorkingList, { runs: [run, { ...run, id: "r2", lastStep: null }], now });
     expect(textOf(html)).toMatch(/Menjawab pesan Sari Wulandari sejak 14\.01 Mengecek ongkir ke Tebet .*sejak 14\.01 Belum ada langkah/);
     expect(html).toContain('href="/jejak/r1"');
-    expect(textOf(markupOf(WorkingList, { runs: [], now }))).toContain("Tidak ada yang sedang dikerjakan.");
   });
 
   const held = { id: "c1", customerName: "Sari Wulandari", isTakenOver: true, isOnHold: false, unanswered: [], openTask: null };

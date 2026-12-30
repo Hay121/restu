@@ -7,26 +7,23 @@ import { TypingDots } from "@/ui/typing-dots";
 import { ConsoleLink, TextLink } from "./link";
 
 // Yang sedang dikerjakan agen saat ini, menuju Jejaknya.
-export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) =>
-  runs.length > 0 ? (
-    <ul className="mt-3 bg-kertas shadow-kertas">
-      {runs.map(({ id, goal, startedAt, lastStep }) => (
-        <li key={id} className="not-first:border-t-[1.5px] not-first:border-garis">
-          <ConsoleLink href={`/jejak/${id}`} className="group block border-l-4 border-agen py-3 pr-5 pl-4 hover:bg-air">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="min-w-0 font-bold wrap-anywhere group-hover:underline">{goal}</span>
-              <span className="text-sm text-tinta-2 tabular-nums">{`sejak ${formatMoment(startedAt, now)}`}</span>
-            </p>
-            <p className="mt-0.5 flex items-center gap-2 text-sm">
-              <TypingDots className="bg-agen" /> <span className="min-w-0">{lastStep ? tellProgress(lastStep) : "Belum ada langkah yang selesai."}</span>
-            </p>
-          </ConsoleLink>
-        </li>
-      ))}
-    </ul>
-  ) : (
-    <p className="mt-1">Tidak ada yang sedang dikerjakan. Restu mulai begitu ada pesan pelanggan atau perintahmu.</p>
-  );
+export const WorkingList = ({ runs, now }: { runs: ActiveRun[]; now: Date }) => (
+  <ul className="mt-3 bg-kertas shadow-kertas">
+    {runs.map(({ id, goal, startedAt, lastStep }) => (
+      <li key={id} className="not-first:border-t-[1.5px] not-first:border-garis">
+        <ConsoleLink href={`/jejak/${id}`} className="group block border-l-4 border-agen py-3 pr-5 pl-4 hover:bg-air">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="min-w-0 font-bold wrap-anywhere group-hover:underline">{goal}</span>
+            <span className="text-sm text-tinta-2 tabular-nums">{`sejak ${formatMoment(startedAt, now)}`}</span>
+          </p>
+          <p className="mt-0.5 flex items-center gap-2 text-sm">
+            <TypingDots className="bg-agen" /> <span className="min-w-0">{lastStep ? tellProgress(lastStep) : "Belum ada langkah yang selesai."}</span>
+          </p>
+        </ConsoleLink>
+      </li>
+    ))}
+  </ul>
+);
 
 type HeldChat = { id: string; customerName: string; isTakenOver: boolean; isOnHold: boolean; unanswered: string[]; openTask: string | null };
 
