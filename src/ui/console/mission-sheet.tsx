@@ -17,7 +17,7 @@ type Props = { mission: Mission; cards: ConsoleCard[]; decisions: Decision[]; no
 // Satu misi lengkap: surat perintahnya, keputusan yang dimintanya, lalu laporannya. Di layar sempit kartunya tampil sebelum
 // rencananya, karena itu yang ditunggu. Begitu tempatnya cukup, rencananya menyambung di bawah perintahnya.
 export function MissionSheet({ mission, cards, decisions, now, ownerName, customerId }: Props) {
-  const { id, goal, plan, status, createdAt } = mission;
+  const { id, goal, plan, status, createdAt, finishedAt } = mission;
   const hasPlan = plan.length > 0;
   const failed = countFailed(plan);
   return (
@@ -46,9 +46,9 @@ export function MissionSheet({ mission, cards, decisions, now, ownerName, custom
         <div className="self-start bg-kertas px-5 pt-4 pb-6 shadow-kertas @3xl:col-start-1 @3xl:border-t-2 @3xl:border-dashed @3xl:border-meja @max-3xs:px-3">
           <h3 className="text-lg font-extrabold">Rencana</h3>
           <div role="status" className="mt-2.5">
-            <PlanBar steps={plan} />
+            <PlanBar steps={plan} isOver={finishedAt !== null} />
           </div>
-          <Plan steps={plan} isWaiting={status === "waiting_approval"} className="mt-4 gap-2.5" />
+          <Plan steps={plan} isWaiting={status === "waiting_approval"} isOver={finishedAt !== null} className="mt-4 gap-2.5" />
         </div>
       )}
     </section>

@@ -277,11 +277,21 @@ describe("kertas Restu di Panggung", () => {
     const plan = [{ title: "Cek ongkir ke Tebet", status: "done" as const }, { title: "Buat tagihan", status: "in_progress" as const }];
     const planIn = (change: Partial<Trace>) => restuMarkup({ runs: [{ ...run, plan, ...change }] });
 
-    it("cukup kemajuannya sampai dibuka, kecuali untuk perintah pemilik", () => {
-      expect(textOf(planIn({}))).toMatch(/1 dari 2 langkah selesai .*Buat tagihan/);
-      expect(planIn({})).toMatch(/<details(?![^>]*open)[^>]*class="group mt-1"/);
-      expect(planIn({ trigger: "owner_mission" })).toMatch(/<details[^>]*open=""[^>]*class="group mt-1"/);
-      expect(textOf(planIn({ plan: [] }))).not.toContain("langkah selesai");
+    it("di percakapan cukup disebut sampai dibuka, sedangkan perintah pemilik langsung memperlihatkan kemajuannya", () => {
+      expect(textOf(planIn({}))).toMatch(/Rencananya 2 langkah .*Buat tagihan/);
+      expect(textOf(planIn({}))).not.toContain("langkah selesai");
+      expect(planIn({})).toMatch(/<details(?![^>]*open)[^>]*><summary[^>]*>(?:(?!<\/summary>).)*Rencananya/);
+      expect(planIn({ trigger: "owner_mission" })).toMatch(/<details open=""[^>]*><summary[^>]*>(?:(?!<\/summary>).)*1 dari 2 langkah selesai/);
+      expect(textOf(planIn({ plan: [] }))).not.toMatch(/Rencana|langkah selesai/);
+    });
+
+    // Model cadangan sering menulis rencana tanpa pernah mencentangnya.
+    it("yang tidak pernah dicentang tidak disebut belum dikerjakan sesudah pekerjaannya berakhir", () => {
+      const untold = plan.map((step, index) => ({ ...step, status: index === 0 ? ("in_progress" as const) : ("pending" as const) }));
+      const html = planIn({ trigger: "owner_mission", plan: untold });
+      expect(textOf(html)).toMatch(/Rencananya 2 langkah .*Cek ongkir ke Tebet .*Buat tagihan/);
+      expect(html).not.toMatch(/0 dari|belum dikerjakan|sedang dikerjakan/);
+      expect(textOf(planIn({ ...now, trigger: "owner_mission", plan: untold }))).toContain("0 dari 2 langkah selesai");
     });
 
     it("yang tertahan disebut menunggu restumu, bukan sedang dikerjakan", () => {

@@ -26,7 +26,7 @@ export function TraceView({ trace }: { trace: OpenedTrace }) {
             {plan.length > 0 && (
               <>
                 <h3 className="mt-4 text-sm text-arsip-teks">Rencana</h3>
-                <Plan steps={plan} isWaiting={status === "waiting_approval"} className="mt-1 gap-1.5 text-sm" />
+                <Plan steps={plan} isWaiting={status === "waiting_approval"} isOver={trace.finishedAt !== null} className="mt-1 gap-1.5 text-sm" />
               </>
             )}
             <div className="mt-2 text-sm">

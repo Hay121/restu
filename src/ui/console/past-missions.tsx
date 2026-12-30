@@ -35,13 +35,13 @@ function PastMission({ mission, now }: { mission: Mission; now: Date }) {
         </span>
         {hasPlan && (
           <span className="flex-1 basis-44 @2xl:max-w-56">
-            <PlanBar steps={plan} />
+            <PlanBar steps={plan} isOver />
           </span>
         )}
         <ChevronDown size={20} strokeWidth={2} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
       </summary>
       <div className={`grid grid-cols-1 gap-x-10 gap-y-4 px-5 pb-4 @max-3xs:px-3 ${hasPlan ? "@2xl:grid-cols-[18rem_minmax(0,1fr)]" : ""}`}>
-        {hasPlan && <Plan steps={plan} className="content-start text-sm" />}
+        {hasPlan && <Plan steps={plan} isOver className="content-start text-sm" />}
         <div className="min-w-0">
           {report && <Prose text={report} className="max-w-xl" />}
           <FileLinks files={files} />

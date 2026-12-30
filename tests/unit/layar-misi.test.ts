@@ -113,6 +113,12 @@ describe("misi sebelumnya", () => {
     expect(textOf(html.split("</summary>")[1] ?? "")).toMatch(/Cari Kirim \(gagal\) Cek ulang \(dilewati\) Dua pelanggan sudah diingatkan\. .*Lihat langkahnya di Jejak/);
   });
 
+  it("rencana yang tidak pernah dicentang tidak disebut belum selesai", () => {
+    const html = past({ plan: [{ title: "Cari", status: "in_progress" }, { title: "Kirim", status: "pending" }] });
+    expect(textOf(html)).toMatch(/Selesai dalam 42,0 detik\. Rencananya 2 langkah .*Cari Kirim/);
+    expect(html).not.toMatch(/0 dari|belum dikerjakan/);
+  });
+
   it("yang gagal sebelum rencananya jadi tidak menampilkan rencana kosong", () => {
     const html = past({ status: "failed", plan: [], report: null, error: "jatah AI habis" });
     expect(textOf(html)).toContain("Gagal setelah 42,0 detik karena jatah AI habis.");

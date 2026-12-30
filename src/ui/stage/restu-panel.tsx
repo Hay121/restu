@@ -6,9 +6,10 @@ import { formatSpan } from "@/lib/time";
 import { Restu } from "@/ui/art/restu";
 import { Bubble } from "@/ui/bubble";
 import { FileLinks } from "@/ui/file-links";
+import { Fold } from "@/ui/fold";
 import { Printout } from "@/ui/paper/printout";
 import { LoadingTrace } from "@/ui/trace/loading";
-import { Plan, PlanBar } from "@/ui/trace/plan";
+import { Plan, PlanBar, planSize } from "@/ui/trace/plan";
 import { RunStatus, titleOf } from "@/ui/trace/run";
 import { RunSteps } from "@/ui/trace/steps";
 import { useFollowedPanel } from "@/ui/trace/use-followed-panel";
@@ -83,6 +84,8 @@ export function RestuPanel({ stage, speech, isLoading, isReplay = false }: Props
 // Sebab gagalnya ada di sisi pemilik, karena ia yang bisa menyuruh Restu mencoba lagi.
 function RunHead({ goal, trigger, status, startedAt, finishedAt, plan }: Run) {
   const span = finishedAt && formatSpan(Date.parse(finishedAt) - Date.parse(startedAt));
+  const isOver = finishedAt !== null;
+  const steps = <Plan steps={plan} isWaiting={status === "waiting_approval"} isOver={isOver} className="pt-1 pb-1.5 text-sm text-arsip-teks" />;
   return (
     <>
       <h3 className="line-clamp-3 text-lg leading-tight font-extrabold wrap-anywhere">
@@ -91,16 +94,21 @@ function RunHead({ goal, trigger, status, startedAt, finishedAt, plan }: Run) {
       <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm">
         <RunStatus status={status} /> {span && keepUnits(status === "completed" ? `dalam ${span}` : `setelah ${span}`)}
       </p>
-      {plan.length > 0 && (
-        // Rencananya yang menarik hanya bila perintahnya satu kalimat, jadi di misi ia langsung terbuka.
-        <details open={trigger === "owner_mission"} className="group mt-1">
+      {/* Rencananya yang menarik hanya bila perintahnya satu kalimat. Di percakapan, langkah yang tercetak sudah cukup bercerita. */}
+      {plan.length > 0 && trigger !== "owner_mission" && (
+        <Fold title={planSize(plan)} className="text-sm">
+          {steps}
+        </Fold>
+      )}
+      {plan.length > 0 && trigger === "owner_mission" && (
+        <details open className="group mt-1">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 -outline-offset-3 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 grow pt-1.5">
-              <PlanBar steps={plan} />
+              <PlanBar steps={plan} isOver={isOver} />
             </span>
             <ChevronDown size={16} strokeWidth={2.2} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
           </summary>
-          <Plan steps={plan} isWaiting={status === "waiting_approval"} className="pt-1 pb-1.5 text-sm text-arsip-teks" />
+          {steps}
         </details>
       )}
     </>
