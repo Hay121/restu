@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { StageView } from "@/agent/trace/stage";
 import { GUIDE, listGuide } from "@/domain/demo/scenarios";
 import { actLabel, actsOf, currentActOf, draftOf, EMPTY, extrasOf, firstDraftOf, nextMoveOf, noteOf, openingOf, readyStoryOf, shortLabel, type Draft } from "@/ui/stage/story";
+import { busiestTab } from "@/ui/stage/use-story-tab";
 import { calmStage } from "./stage-view";
 
 const step = (number: number) => GUIDE.find((one) => one.number === number)!;
@@ -97,6 +98,23 @@ describe("tombol langkah berikutnya", () => {
     expect(moveOf("Yoga Pratama", working, { playing: 9 })).toMatchObject({ text: "Sekarang tekan Jeda di atas." });
     expect(moveOf("Yoga Pratama", working, { playing: 4 })).toMatchObject({ text: "Restu sedang bekerja…" });
     expect(moveOf("Yoga Pratama", { ...working, agent: { ...calmStage.agent, isPaused: true } }, { playing: 9 })).not.toMatchObject({ text: expect.stringContaining("Jeda") });
+  });
+});
+
+describe("tab yang dibuka di ponsel", () => {
+  const runOf = (change: Partial<StageView["runs"][number]>) => ({ status: "completed", trigger: "customer_message", ...change }) as StageView["runs"][number];
+  const waiting = { ...calmStage.conversation!, unanswered: ["Halo"] };
+  const paused = { ...calmStage.agent, isPaused: true };
+
+  it.each<[string, Partial<StageView>, string]>([
+    ["Restu selama ia bekerja", { activity: "working", runs: [runOf({ status: "running" })] }, "restu"],
+    ["pelanggan sesudah ia dijawab", { runs: [runOf({})] }, "phone"],
+    ["Restu untuk laporan perintah pemilik", { runs: [runOf({ trigger: "owner_mission" })] }, "restu"],
+    ["pemilik selama kartunya menunggu", { activity: "waiting", approvals: [{ ...card, customerId: "dimas" }], runs: [runOf({ status: "waiting_approval" })] }, "desk"],
+    ["Restu sesudah Jeda menghentikannya di tengah jalan", { agent: paused, conversation: waiting, runs: [runOf({ status: "cancelled" })] }, "restu"],
+    ["pelanggan bila pesannya baru masuk sesudah dijeda", { agent: paused, conversation: waiting, runs: [runOf({})] }, "phone"],
+  ])("%s", (_case, change, tab) => {
+    expect(busiestTab({ ...calmStage, ...change })).toBe(tab);
   });
 });
 

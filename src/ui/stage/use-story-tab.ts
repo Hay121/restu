@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { StageView } from "@/agent/trace/stage";
+import { isCutShort } from "./speech";
 import type { Tab } from "./tab-bar";
 
 // Waktu sebelum pindah dari sebuah panel, supaya yang baru terjadi di sana sempat terlihat. Di sisi pemilik, capnya.
 const HOLD_MS: Record<Tab, number> = { phone: 1_200, restu: 900, desk: 2_600 };
 
-// Panel yang sedang ada kejadiannya: ke pemilik begitu ada yang menunggunya, ke Restu selama ia bekerja, lalu ke hasilnya.
-export function busiestTab({ activity, approvals, awaitingReply, customerId, runs }: Pick<StageView, "activity" | "approvals" | "awaitingReply" | "customerId" | "runs">): Tab {
+type Scene = Pick<StageView, "activity" | "agent" | "approvals" | "awaitingReply" | "conversation" | "customerId" | "runs">;
+
+// Panel yang sedang ada kejadiannya: ke pemilik begitu ada yang menunggunya, ke Restu selama ia bekerja, lalu ke hasilnya. Yang
+// dihentikan Jeda tetap di Restu, karena di situ terlihat ia berhenti.
+export function busiestTab(stage: Scene): Tab {
+  const { activity, approvals, awaitingReply, customerId, runs } = stage;
   const isAsking = approvals.some((approval) => approval.status === "pending" && (approval.customerId === customerId || approval.customerId === null));
   if (isAsking || activity === "stuck" || awaitingReply.some((customer) => customer.customerId === customerId)) return "desk";
-  if (runs.some(({ status }) => status === "queued" || status === "running")) return "restu";
+  if (runs.some(({ status }) => status === "queued" || status === "running") || isCutShort(stage)) return "restu";
   return runs[0]?.trigger === "owner_mission" ? "restu" : "phone";
 }
 
