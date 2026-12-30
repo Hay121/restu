@@ -185,7 +185,7 @@ Sepuluh langkah, kira-kira lima menit. Versi lengkapnya, beserta apa yang perlu 
 
 - Kode berlisensi [MIT](LICENSE).
 - Pustaka, huruf (Plus Jakarta Sans, JetBrains Mono, dan Geist, OFL-1.1), dan ikon (Lucide, ISC) beserta lisensinya ada di [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
-- Data demo dikarang untuk proyek ini. Satu-satunya angka dari luar ada di pembuka Mode Presentasi, dari BPS, [Statistik E-Commerce 2024](https://www.bps.go.id/id/publication/2025/11/28/647323224ecc656c2933571b/statistik-e-commerce-2024.html).
+- Data demo dikarang untuk proyek ini. Angka pasar di README ini, di halaman depan, dan di pembuka Mode Presentasi berasal dari BPS, [Statistik E-Commerce 2024](https://www.bps.go.id/id/publication/2025/11/28/647323224ecc656c2933571b/statistik-e-commerce-2024.html).
 - Pemakaian AI, baik saat menulis kode maupun di dalam produk, dinyatakan di [docs/DEKLARASI_AI.md](docs/DEKLARASI_AI.md).
 
 ## Arsitektur singkat
@@ -217,6 +217,7 @@ Dijalankan 30 Desember 2026 di komputer pengembangan (Windows 11, basis data lok
 | Latihan kebakaran, 25 Desember 2026: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
 | Aksesibilitas (axe-core) di 1280 px dan 360 px | Tidak ada pelanggaran di semua layar dan percobaan ([yang diperiksa](docs/penjelasan/aksesibilitas.md)). Lighthouse di situs produksi memberi 100 untuk halaman depan dan `/status`, 28 Desember, sebelum halaman depannya ditambah |
 | Evaluasi dengan Gemini asli, 25 Desember 2026 (`gemini-3.5-flash-lite`) | Tiap skenario dari ke-42 sudah pernah lulus. Dua kekeliruan ditemukan dan dibetulkan ([ADR 0019](docs/adr/0019-model-utama.md)). Gerbang rilisnya, tiga putaran penuh dengan versi terakhir, **sedang berjalan**: putaran pertama, 29 Desember, lulus 42 dari 42 |
+| Biaya AI per pesanan dengan Gemini asli, 29 dan 30 Desember 2026 | Rp0 di paket gratis. Dari chat sampai kurir, rata-ratanya 54.700 token masuk dan 1.160 token keluar (11 pesanan dan 7 pengiriman). Dengan [harga paket berbayar](https://aistudio.google.com/docs/pricing) itu sekitar US$0,02 |
 
 ## Batasan yang diketahui
 
