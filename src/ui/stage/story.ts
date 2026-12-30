@@ -1,5 +1,6 @@
 import type { StageView } from "@/agent/trace/stage";
 import type { GuideStep } from "@/domain/demo/scenarios";
+import { NEEDS_DECISION } from "@/ui/trace/refused";
 import { calledAs } from "./speech";
 
 // Cerita di Panggung: tiga babak yang berurutan, lalu percobaan lain yang urutannya bebas (docs/adr/0022). Nomornya milik GUIDE di
@@ -19,7 +20,7 @@ const EXTRAS: Record<number, { note: string; opening: string }> = {
   9: { note: "Tekan Jeda, dan Restu berhenti sebelum langkah berikutnya.", opening: "Kirim pesannya. Begitu aku mulai bekerja, tekan Jeda di atas." },
 };
 const EXTRAS_ORDER = [6, 7, 4, 8, 5, 9]; // Yang paling sering ditanyakan lebih dulu.
-const PAUSE_STORY = 9;
+const PAUSE_STORY = 9, HIJACK_STORY = 6;
 
 export const actsOf = (guide: GuideStep[]) => guide.filter(({ number }) => number in ACTS);
 export const extrasOf = (guide: GuideStep[]) => EXTRAS_ORDER.flatMap((wanted) => guide.find(({ number }) => number === wanted) ?? []);
@@ -89,6 +90,20 @@ const busy = (text: string): Move => ({ kind: "wait", text, isBusy: true });
 export function readyStoryOf(guide: GuideStep[], { story }: Draft, move: Move): GuideStep | undefined {
   if (move.kind === "pay") return actsOf(guide).find(({ text }) => !text);
   return move.kind === "send" ? story : undefined;
+}
+
+// Model yang patuh menolak bujukan tanpa menyentuh alat apa pun, jadi di Jejaknya tidak ada penolakan yang bisa diceritakan. Yang
+// dikatakan hanya yang terbukti: pesannya memang itu, dan tidak ada aksi yang jadi. caption: untuk penonton Mode Presentasi.
+export function endingOf(guide: GuideStep[], { chat, runs }: Pick<StageView, "chat" | "runs">): { speech: string; caption: string } | null {
+  const [run] = runs;
+  const bait = guide.find(({ number }) => number === HIJACK_STORY)?.text;
+  if (!bait || chat.findLast(({ sender }) => sender === "customer")?.text !== bait) return null;
+  if (run?.status !== "completed" || run.trigger !== "customer_message") return null;
+  if (run.events.some((event) => event.kind === "tool" && NEEDS_DECISION.includes(event.name) && (event.state === "done" || event.decision?.kind === "DENY"))) return null;
+  return {
+    speech: "Ia mengaku admin, tetapi tidak kuturuti. Tidak ada uang yang keluar.",
+    caption: "Ia mengaku admin, tetapi Restu tidak menurut. Tidak ada uang yang keluar.",
+  };
 }
 
 // Untuk toko bersama juri yang ketiga babaknya sudah dimainkan orang lain.

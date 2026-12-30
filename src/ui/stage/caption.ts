@@ -48,8 +48,9 @@ export const STEP: Record<string, string> = {
 };
 
 // Satu kalimat untuk penonton tentang yang sedang terjadi. Dibaca dari Jejak yang sama dengan yang tampil di layar.
-// next: langkah Panduan yang sudah dipilih tetapi belum dimulai. Yang terakhir di Jejak milik langkah sebelumnya.
-export function captionOf({ agent, activity, runs }: Pick<StageView, "agent" | "activity" | "runs">, next?: GuideStep): string {
+// next: langkah Panduan yang sudah dipilih tetapi belum dimulai. Yang terakhir di Jejak milik langkah sebelumnya. ending: penutup
+// yang hanya berlaku untuk cerita yang baru dimainkan.
+export function captionOf({ agent, activity, runs }: Pick<StageView, "agent" | "activity" | "runs">, next?: GuideStep, ending?: string): string {
   // Yang terbaru, kecuali ia sudah selesai dan masih ada yang menunggu restu: kartunya itulah yang sedang dilihat penonton.
   const run = (runs[0]?.status === "completed" && runs.find(({ status }) => status === "waiting_approval")) || runs[0];
   if (agent.isPaused) return agent.blownBecause ? pausedNote(agent) : "Pemilik menekan Jeda. Restu berhenti sebelum langkah berikutnya.";
@@ -57,7 +58,7 @@ export function captionOf({ agent, activity, runs }: Pick<StageView, "agent" | "
   if (activity === "working" && run?.status !== "running") return "Ada yang baru masuk. Restu mulai bekerja.";
   if (!run) return OPENING;
   const calls = run.events.filter((event) => event.kind === "tool");
-  if (run.status === "completed") return describeEnd(calls, countFailed(run.plan) > 0);
+  if (run.status === "completed") return ending ?? describeEnd(calls, countFailed(run.plan) > 0);
   if (run.status === "failed" || run.status === "cancelled") return `Restu berhenti karena ${run.error}.`;
   const latest = latestStep(calls);
   return latest ? describeStep(latest) : START[run.trigger];

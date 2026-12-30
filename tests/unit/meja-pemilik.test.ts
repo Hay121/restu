@@ -145,6 +145,14 @@ describe("yang diucapkan Restu", () => {
       expect(end([paid], { status: "cancelled" })).toBe("Maaf, aku berhenti sebelum selesai.");
     });
 
+    it("memakai penutup ceritanya sendiri, kecuali aturannya yang menolak", () => {
+      const ending = "Tidak ada uang yang keluar.";
+      const told = (events: ToolEvent[], change: Partial<StageView> = {}) => say({ runs: [run({ ...over, events })], ...change }, { ending }).text;
+      expect(told([step({})])).toBe(ending);
+      expect(told([step({ name: "issue_refund", state: "failed", decision: { kind: "DENY", mandateVersion: 1, ruleId: "INV-06", reason: "Bukan pesanannya." } })])).toContain("dilarang aturan toko");
+      expect(told([step({})], { activity: "working" })).not.toBe(ending);
+    });
+
     it("menutup ceritanya sesudah ketiga babaknya selesai", () => {
       expect(end([courier], { trigger: "payment_event" }, true)).toBe("Resinya sudah kukirim ke Dimas. Yang biasa kuurus sendiri, yang penting kutanyakan ke kamu.");
     });

@@ -15,6 +15,7 @@ type Moment = {
   isLoading: boolean;
   freshId: string | null; // Kartu yang baru saja diputuskan di layar ini.
   opening?: string | null; // Ajakan memulai ceritanya, selama tidak ada yang sedang terjadi.
+  ending?: string | null; // Penutup yang hanya berlaku untuk cerita yang baru dimainkan.
   isStoryOver?: boolean; // Ketiga babaknya sudah dimainkan.
 };
 export type Speech = { mood: Mood; text: string };
@@ -40,7 +41,7 @@ export const isHeld = ({ agent, activity, conversation }: Pick<StageView, "agent
 export const isCutShort = (stage: Pick<StageView, "agent" | "activity" | "conversation" | "runs">) => isHeld(stage) && stage.runs[0]?.status === "cancelled";
 
 // Yang diucapkan sosok Restu, dan wajahnya. Ia satu-satunya yang bercerita di Panggung, dan hanya di sini menyebut dirinya "aku".
-export function speechOf({ stage, customerName, isLoading, freshId, opening = null, isStoryOver = false }: Moment): Speech {
+export function speechOf({ stage, customerName, isLoading, freshId, opening = null, ending = null, isStoryOver = false }: Moment): Speech {
   const { agent, conversation, approvals } = stage;
   const { activity, run } = newsworthy(stage);
   const name = calledAs(customerName);
@@ -65,6 +66,7 @@ export function speechOf({ stage, customerName, isLoading, freshId, opening = nu
   if (!conversation) return { mood: "calm", text: `Begitu ${name} menulis, langsung kujawab.` };
   if (run?.trigger === "customer_message" && refusedIn(run.events.filter((event) => event.kind === "tool"))) return { mood: "calm", text: `Permintaan ${name} dilarang aturan toko, jadi kutolak.` };
   if (conversation.isBlocked) return { mood: "calm", text: `Pesan ${name} tidak kubalas, karena kamu blokir.` };
+  if (run && ending) return { mood: "happy", text: ending };
   if (run) return endOf(run, name, isStoryOver);
   return { mood: "calm", text: `Chat ${name} kujaga. Yang penting kutanyakan dulu ke kamu.` };
 }

@@ -16,7 +16,7 @@ import { Phone } from "./phone";
 import { RestuPanel } from "./restu-panel";
 import { speechOf } from "./speech";
 import { StageMenu } from "./stage-menu";
-import { actsOf, castOf, currentActOf, draftOf, EMPTY, extrasOf, firstDraftOf, nextMoveOf, NOTHING_TO_PROVE, openingOf, PLAYED_BEFORE, readyStoryOf, type Draft } from "./story";
+import { actsOf, castOf, currentActOf, draftOf, EMPTY, endingOf, extrasOf, firstDraftOf, nextMoveOf, NOTHING_TO_PROVE, openingOf, PLAYED_BEFORE, readyStoryOf, type Draft } from "./story";
 import { useDecision } from "./use-decision";
 import { useStage } from "./use-stage";
 import { useStoryTab } from "./use-story-tab";
@@ -65,6 +65,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, limit, i
 
   const move = nextMoveOf({ stage, guide, customerName, isLoading, draft, playing });
   const ready = command?.trim() ? guide.find(({ customer }) => !customer) : readyStoryOf(guide, draft, move);
+  const ending = endingOf(guide, stage);
   const opening = draft.hasProof && !canAttach ? NOTHING_TO_PROVE : ready ? openingOf(ready) : wasPlayed ? PLAYED_BEFORE : null;
 
   // Yang dilakukan pengunjung diikuti: di ponsel panelnya berpindah sendiri ke tempat kejadian berikutnya.
@@ -153,7 +154,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, limit, i
         command={command === null ? undefined : { text: command, onText: (text) => setCommand((opened) => (opened === null ? null : text)), onSent: () => setCommand(null), sendRef: commandButton }}
       />
     ),
-    restu: <RestuPanel stage={stage} speech={speechOf({ stage, customerName, isLoading, freshId, opening, isStoryOver })} isLoading={isLoading} />,
+    restu: <RestuPanel stage={stage} speech={speechOf({ stage, customerName, isLoading, freshId, opening, ending: ending?.speech, isStoryOver })} isLoading={isLoading} />,
   };
 
   return (
@@ -174,7 +175,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, limit, i
           tab={tab}
           onTab={choose}
           countsFrom={`${customerId}-${isLoading}`}
-          caption={isPresenting ? captionOf(stage, ready) : null}
+          caption={isPresenting ? captionOf(stage, ready, ending?.caption) : null}
           onAnswer={(id) => {
             if (id) open(id);
             choose("desk");

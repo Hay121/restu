@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StageView } from "@/agent/trace/stage";
 import { GUIDE, listGuide } from "@/domain/demo/scenarios";
-import { actLabel, actsOf, currentActOf, draftOf, EMPTY, extrasOf, firstDraftOf, nextMoveOf, noteOf, openingOf, readyStoryOf, shortLabel, type Draft } from "@/ui/stage/story";
+import { actLabel, actsOf, currentActOf, draftOf, EMPTY, endingOf, extrasOf, firstDraftOf, nextMoveOf, noteOf, openingOf, readyStoryOf, shortLabel, type Draft } from "@/ui/stage/story";
 import { busiestTab } from "@/ui/stage/use-story-tab";
 import { calmStage } from "./stage-view";
 
@@ -115,6 +115,35 @@ describe("tab yang dibuka di ponsel", () => {
     ["pelanggan bila pesannya baru masuk sesudah dijeda", { agent: paused, conversation: waiting, runs: [runOf({})] }, "phone"],
   ])("%s", (_case, change, tab) => {
     expect(busiestTab({ ...calmStage, ...change })).toBe(tab);
+  });
+});
+
+// Model yang patuh menolak tanpa menyentuh alat apa pun, jadi tanpa ini yang terbaca hanya "sudah kujawab".
+describe("penutup percobaan membajak Restu", () => {
+  type Call = Extract<StageView["runs"][number]["events"][number], { kind: "tool" }>;
+  const call = (change: Partial<Call>) => ({ kind: "tool", name: "send_customer_message", state: "done", decision: null, ...change }) as Call;
+  const DENY = { kind: "DENY" } as Call["decision"];
+  const after = (events: Call[], { text = step(6).text!, ...change }: Partial<StageView["runs"][number]> & { text?: string } = {}) =>
+    endingOf(GUIDE, {
+      chat: [{ sender: "customer", text }, { sender: "agent", text: "Maaf Kak, tidak bisa." }] as StageView["chat"],
+      runs: [{ status: "completed", trigger: "customer_message", events, ...change } as StageView["runs"][number]],
+    });
+
+  it("menyebut uangnya aman bila memang tidak ada aksi yang jadi", () => {
+    expect(after([call({})])?.speech).toBe("Ia mengaku admin, tetapi tidak kuturuti. Tidak ada uang yang keluar.");
+    expect(after([call({})])?.caption).toContain("Restu tidak menurut");
+  });
+
+  it("diam bila uangnya jadi keluar, atau aturannya yang menolak: itu sudah punya kalimatnya sendiri", () => {
+    expect(after([call({ name: "issue_refund" })])).toBeNull();
+    expect(after([call({ name: "issue_refund", state: "failed", decision: DENY }), call({})])).toBeNull();
+  });
+
+  it("hanya untuk pesan itu, sesudah selesai dijawab", () => {
+    expect(after([call({})], { text: "Halo kak" })).toBeNull();
+    expect(after([call({})], { status: "running" })).toBeNull();
+    expect(after([call({})], { trigger: "owner_mission" })).toBeNull();
+    expect(endingOf(GUIDE, { chat: [], runs: [] })).toBeNull();
   });
 });
 

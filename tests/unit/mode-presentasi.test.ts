@@ -154,6 +154,7 @@ describe("mode presentasi", () => {
     const [, discount] = GUIDE;
     expect(captionOf(ended)).toBe("Selesai tanpa pemilik perlu turun tangan.");
     expect(captionOf(ended, discount)).toBe(discount!.scene);
+    expect(captionOf(ended, undefined, "Tidak ada uang yang keluar.")).toBe("Tidak ada uang yang keluar.");
     expect(captionOf({ ...ended, agent: { ...ended.agent, isPaused: true } }, discount), "jedanya lebih penting").toContain("Pemilik menekan Jeda.");
   });
 

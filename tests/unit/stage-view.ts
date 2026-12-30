@@ -49,7 +49,7 @@ export const deskMarkup = (change: Partial<StageView> = {}, { customerName = "Di
 export const showDesk = (...input: Parameters<typeof deskMarkup>) => textOf(deskMarkup(...input));
 
 // Yang diucapkan Restu, dan panelnya beserta langkah-langkahnya.
-export const say = (change: Partial<StageView> = {}, { customerName = "Dimas Aryo", isLoading = false, freshId = null, ...rest }: Shown & { opening?: string; isStoryOver?: boolean } = {}) =>
+export const say = (change: Partial<StageView> = {}, { customerName = "Dimas Aryo", isLoading = false, freshId = null, ...rest }: Shown & { opening?: string; ending?: string; isStoryOver?: boolean } = {}) =>
   speechOf({ stage: { ...calmStage, ...change }, customerName, isLoading, freshId, ...rest });
 export const restuMarkup = (change: Partial<StageView> = {}, { isReplay = false, ...shown }: Parameters<typeof say>[1] & { isReplay?: boolean } = {}) =>
   markupOf(RestuPanel, { stage: { ...calmStage, ...change }, speech: say(change, shown), isLoading: shown.isLoading ?? false, isReplay });
