@@ -143,21 +143,29 @@ describe("obrolan yang masih kosong", () => {
 
 describe("berganti pelanggan", () => {
   const customers = ["Fajar Nugroho", "Bu Ratna", "Sari Wulandari", "Dimas Aryo", "Yoga Pratama", "Pembeli Iseng"].map((name) => ({ id: name.split(" ")[0]!.toLowerCase(), name }));
-  const role = { customers, customerId: "dimas", cast: ["Sari Wulandari", "Dimas Aryo", "Yoga Pratama", "Pembeli Iseng", "Fajar Nugroho"], onPick: vi.fn() };
+  const cast = { customers, customerId: "dimas", names: ["Sari Wulandari", "Dimas Aryo", "Yoga Pratama", "Pembeli Iseng", "Fajar Nugroho"], onPick: vi.fn() };
+  const facesIn = (html: string) => Array.from(html.matchAll(/<button[^>]* value="([^"]+)" aria-label="([^"]+)" aria-pressed="(true|false)"/g), ([, id, name, isOpen]) => [id, name, isOpen === "true"]);
 
-  it("menawarkan tiga pemeran Panduan lain menurut urutannya, dan semua pelanggan di daftarnya", () => {
-    const html = show({ role });
-    expect(Array.from(html.matchAll(/aria-label="Jadi ([^"]+)"/g), ([, name]) => name)).toEqual(["Sari Wulandari", "Yoga Pratama", "Pembeli Iseng"]);
-    expect(Array.from(html.matchAll(/<option value="([^"]+)"/g), ([, id]) => id)).toEqual(customers.map(({ id }) => id));
+  it("hanya lewat wajah pemeran ceritanya, menurut urutannya, tanpa daftar tarik", () => {
+    const html = show({ customerName: "Dimas Aryo", cast });
+    expect(facesIn(html)).toEqual([["sari", "Sari Wulandari", false], ["dimas", "Dimas Aryo", true], ["yoga", "Yoga Pratama", false], ["pembeli", "Pembeli Iseng", false], ["fajar", "Fajar Nugroho", false]]);
+    expect(html).not.toContain("<select");
+    expect(textOf(html)).toContain("Kamu jadi Dimas");
+  });
+
+  it("orang di luar cerita ikut tampil selama percakapannya dibuka", () => {
+    expect(facesIn(show({ cast: { ...cast, customerId: "bu" } })).filter(([, , isOpen]) => isOpen)).toEqual([["bu", "Bu Ratna", true]]);
+    expect(facesIn(show({ cast })).map(([id]) => id)).not.toContain("bu");
   });
 
   it("sekali sentuh langsung berganti", () => {
-    openScreen(Phone, { ...props, role }).press("Jadi Yoga Pratama");
-    expect(role.onPick.mock.calls).toEqual([["yoga"]]);
+    openScreen(Phone, { ...props, cast }).press("Yoga Pratama");
+    expect(cast.onPick.mock.calls).toEqual([["yoga"]]);
   });
 
-  it("tidak ditawarkan di rekaman Mode Tur", () => {
-    expect(show()).not.toMatch(/<select|aria-label="Jadi /);
+  it("tidak ditawarkan di rekaman Mode Tur, tetapi namanya tetap tertulis", () => {
+    expect(facesIn(show())).toEqual([]);
+    expect(textOf(show())).toContain("Fajar Nugroho");
   });
 });
 

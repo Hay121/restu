@@ -26,7 +26,7 @@ export function visitorOf(site: string) {
 
   // Panggung toko itu, dibuka sebagai satu pelanggan.
   function stageOf({ cookie, page }: Visit, customer: string) {
-    const customerId = page.match(new RegExp(`<option value="([^"]+)"[^>]*>${customer}<`))?.[1];
+    const customerId = page.match(new RegExp(`<button[^>]* value="([^"]+)"[^>]* aria-label="${customer}"`))?.[1];
     const press = (path: string, body: object = {}) => post(`/api/${path}`, cookie, JSON.stringify({ customerId, ...body }));
     const sync = async (after: number): Promise<StageView> => (await get(`/api/sync?customer=${customerId}&after=${after}`, cookie)).json();
     // Terus bertanya seperti layarnya sampai keadaannya tercapai. Kalau waktunya habis, hasilnya keadaan yang terakhir.

@@ -12,6 +12,7 @@ import { Desk } from "./desk";
 import { Guide } from "./guide";
 import { StagePanels, type Tab } from "./panels";
 import { Phone } from "./phone";
+import { castOf } from "./story";
 import { StageMenu } from "./stage-menu";
 import { StoreLists } from "./store-lists";
 import { StoreStrip } from "./store-strip";
@@ -142,7 +143,7 @@ export function Stage({ initial, storeName, ownerName, isShared, guide, missions
         onProof={(isAttached) => setDraft(customerId, () => ({ hasProof: isAttached }))}
         emptyHint={offer.isPicked && draft.text === offer.step?.text ? "Teksnya sudah siap di bawah. Tinggal tekan tombol kirim." : undefined}
         example={example?.text && !draft.text ? { text: example.text, onUse: () => offer.pick(example) } : undefined}
-        role={{ customers, customerId, cast: [...new Set(guide.flatMap(({ customer }) => customer ?? []))], onPick: open }}
+        cast={{ customers, customerId, names: castOf(guide), onPick: open }}
       />
     ),
     desk: (
