@@ -74,6 +74,13 @@ describe("siapa yang memegang percakapan, menurut ucapan Restu", () => {
     expect(say({ ...written, conversation: conversation({ unanswered: ["Halo?"], isTakenOver: true }) }).text).toBe("Aku sedang dijeda, jadi diam dulu.");
   });
 
+  it("yang dihentikan Jeda di tengah jalan disebut bisa dilanjutkan", () => {
+    const written = { agent: paused, conversation: conversation({ unanswered: ["Halo?"] }) };
+    expect(say({ ...written, runs: [run({ status: "cancelled" })] }).text).toBe("Aku berhenti di tengah jalan. Nyalakan lagi, nanti kulanjutkan.");
+    expect(say({ ...written, runs: [run({})] }).text, "pesannya masuk sesudah dijeda").toContain("kutahan dulu");
+    expect(say({ agent: paused, runs: [run({ status: "cancelled" })] }).text, "sudah tidak ada yang menunggu").toContain("diam dulu");
+  });
+
   it("tombolnya mengikuti siapa yang memegang, dan yang tidak melihat layar tahu percakapan siapa", () => {
     expect(showDesk()).toContain("Ambil alih percakapan Dimas Aryo");
     expect(showDesk()).toContain("Ambil alih");

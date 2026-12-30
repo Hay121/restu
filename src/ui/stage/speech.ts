@@ -36,6 +36,9 @@ export const isArriving = ({ runs, activity, chat }: Pick<StageView, "runs" | "a
 export const isHeld = ({ agent, activity, conversation }: Pick<StageView, "agent" | "activity" | "conversation">) =>
   agent.isPaused && activity === "idle" && conversation !== null && !conversation.isTakenOver && !conversation.isBlocked && conversation.unanswered.length > 0;
 
+// Pekerjaan yang dihentikan Jeda di tengah jalan, jadi pesannya belum terjawab.
+export const isCutShort = (stage: Pick<StageView, "agent" | "activity" | "conversation" | "runs">) => isHeld(stage) && stage.runs[0]?.status === "cancelled";
+
 // Yang diucapkan sosok Restu, dan wajahnya. Ia satu-satunya yang bercerita di Panggung, dan hanya di sini menyebut dirinya "aku".
 export function speechOf({ stage, customerName, isLoading, freshId, opening = null, isStoryOver = false }: Moment): Speech {
   const { agent, conversation, approvals } = stage;
@@ -45,6 +48,7 @@ export function speechOf({ stage, customerName, isLoading, freshId, opening = nu
   if (isLoading) return { mood: "calm", text: `Sebentar, kubuka dulu catatan ${name}.` };
   if (activity === "stopping") return { mood: "calm", text: "Sebentar, kututup dulu satu langkah ini." };
   if (agent.blownBecause) return { mood: "asleep", text: "Sekringnya putus, jadi aku berhenti dulu." };
+  if (isCutShort(stage)) return { mood: "asleep", text: "Aku berhenti di tengah jalan. Nyalakan lagi, nanti kulanjutkan." };
   if (agent.isPaused) return { mood: "asleep", text: isHeld(stage) ? `Aku sedang dijeda, jadi pesan ${name} kutahan dulu.` : "Aku sedang dijeda, jadi diam dulu." };
   if (asked) return { mood: "asking", text: `Permisi, ${requestOf(asked)}` };
   if (conversation?.isTakenOver) return { mood: "calm", text: `Kamu yang melayani ${name}. Aku diam dulu.` };

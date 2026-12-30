@@ -262,6 +262,8 @@ describe("kertas Restu di Panggung", () => {
     expect(show([run], held)).toContain("pesan Yoga kutahan dulu");
     expect(show([run], held)).not.toContain("Menjawab pesan Yoga");
     expect(show([run], { agent })).toContain("Menjawab pesan Yoga");
+    // Yang dihentikan Jeda tetap tampil: di situ terlihat ia berhenti sebelum langkah berikutnya.
+    expect(show([{ ...run, status: "cancelled" }], held)).toMatch(/Aku berhenti di tengah jalan\..*Menjawab pesan Yoga Dihentikan/);
   });
 
   it("tidak menyebut kosong selama isinya masih dibuka", () => {

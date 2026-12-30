@@ -15,7 +15,7 @@ import { useFollowedPanel } from "@/ui/trace/use-followed-panel";
 import { usePrinting } from "@/ui/trace/use-printing";
 import { TypingDots } from "@/ui/typing-dots";
 import { keepUnits, Unbroken } from "@/ui/unbroken";
-import { isArriving, isHeld, type Speech } from "./speech";
+import { isArriving, isCutShort, isHeld, type Speech } from "./speech";
 
 type Run = StageView["runs"][number];
 // isReplay: Mode Tur, jadi halaman Jejaknya tidak ada.
@@ -24,7 +24,7 @@ type Props = { stage: StageView; speech: Speech; isLoading: boolean; isReplay?: 
 // Restu sendiri: yang ia ucapkan, lalu langkah-langkahnya yang tercetak di kertas di bawah kakinya. Hanya pekerjaan terakhirnya;
 // yang lama ada di halaman Jejak.
 export function RestuPanel({ stage, speech, isLoading, isReplay = false }: Props) {
-  const isNext = isArriving(stage) || isHeld(stage); // Ada pesan yang belum mulai dikerjakan, jadi pekerjaan lamanya bukan jawabannya.
+  const isNext = isArriving(stage) || (isHeld(stage) && !isCutShort(stage)); // Ada pesan yang belum mulai dikerjakan, jadi pekerjaan lamanya bukan jawabannya.
   const latest = isNext ? undefined : stage.runs[0];
   const { panel, newest, isBehind, goToNewest } = useFollowedPanel(latest);
   const delays = usePrinting(stage.runs, isLoading);
