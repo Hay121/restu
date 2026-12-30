@@ -1,6 +1,7 @@
 import { Hourglass, Minus, X } from "lucide-react";
 import type { Trace } from "@/agent/trace/read";
 import { Unbroken } from "@/ui/unbroken";
+import { inPlainWords } from "./for-owner";
 
 type Steps = Trace["plan"];
 type Status = Steps[number]["status"];
@@ -25,7 +26,7 @@ const PlainPlan = ({ steps, className = "" }: Props) => (
   <ol aria-label="Rencana" className={`grid list-decimal grid-cols-1 gap-1 pl-5 ${className}`}>
     {steps.map(({ title }, index) => (
       <li key={index} className="wrap-anywhere">
-        <Unbroken text={title} />
+        <Unbroken text={inPlainWords(title)} />
       </li>
     ))}
   </ol>
@@ -37,7 +38,7 @@ const Checklist = ({ steps, runStatus, className = "" }: Props) => (
       <li key={index} className={`flex items-start gap-2.5 ${status === "in_progress" ? "font-bold text-tinta" : ""}`}>
         <Box status={status} isWaiting={runStatus === "waiting_approval"} delayMs={(index % 3) * 90} />
         <span className="min-w-0 wrap-anywhere">
-          <Unbroken text={title} />
+          <Unbroken text={inPlainWords(title)} />
           {(status === "skipped" || status === "failed") && <span aria-hidden> ({WORD[status]})</span>}
         </span>
       </li>

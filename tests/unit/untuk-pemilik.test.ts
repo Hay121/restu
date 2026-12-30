@@ -4,6 +4,7 @@ import { Prose } from "@/ui/prose";
 import { RunList } from "@/ui/console/run-list";
 import { Reason } from "@/ui/stage/card-parts";
 import { forOwner, inPlainWords } from "@/ui/trace/for-owner";
+import { Plan } from "@/ui/trace/plan";
 import { markupOf, textOf } from "./stage-view";
 
 it.each([
@@ -25,8 +26,9 @@ it.each([
   expect(forOwner(outboundProblem(text, { idr: [], pct: [] }) ?? "")).toBe(shown);
 });
 
-// Empat yang pertama pernah ditulis Gemini.
+// Lima yang pertama pernah ditulis Gemini.
 it.each([
+  ["Mencari pesanan awaiting_payment yang dibuat >24 jam lalu", "Mencari pesanan belum dibayar yang dibuat lebih dari 24 jam lalu"],
   ["Mencari stok dan SKU Keripik Talas.", "Mencari stok dan kode barang Keripik Talas."],
   ["Mendapatkan pilihan kurir dan quote_id untuk pengiriman ke Tebet", "Mendapatkan pilihan kurir dan kutipan ongkir untuk pengiriman ke Tebet"],
   ["Mengirim pesan dengan nominal yang sesuai dengan hasil tool.", "Mengirim pesan dengan nominal yang sesuai dengan catatan toko."],
@@ -36,10 +38,11 @@ it.each([
   expect(inPlainWords(text)).toBe(shown);
 });
 
-it("bahasa toko dipakai di kartu, di ringkasan, dan di daftar Jejak", () => {
+it("bahasa toko dipakai di kartu, di rencana, di ringkasan, dan di daftar Jejak", () => {
   const text = "Mencari SKU Keripik Talas.", shown = "Mencari kode barang Keripik Talas.";
   expect(textOf(markupOf(Reason, { title: "Alasan Restu", text }))).toContain(shown);
   expect(textOf(markupOf(Prose, { text }))).toContain(shown);
+  for (const status of ["pending", "done"] as const) expect(textOf(markupOf(Plan, { steps: [{ title: text, status }], runStatus: "completed" }))).toContain(shown);
   const run = { id: "r1", goal: "Menjawab pesan Dimas Aryo", trigger: "customer_message" as const, status: "completed" as const, error: null, summary: text, startedAt: new Date(0), finishedAt: new Date(1), approvals: [], isDenied: false };
   expect(textOf(markupOf(RunList, { runs: [run] }))).toContain(shown);
 });

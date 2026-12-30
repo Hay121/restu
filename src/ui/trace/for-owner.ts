@@ -9,6 +9,8 @@ export function forOwner(text: string): string {
 }
 
 const PLAIN: [RegExp, string][] = [
+  [/\bawaiting_payment\b/g, "belum dibayar"],
+  [/>\s?(?=\d)/g, "lebih dari "],
   [/\bquote_id\b/g, "kutipan ongkir"],
   [/\bSKU\b/g, "kode barang"],
   [/\bhasil tool\b/g, "catatan toko"],
@@ -17,7 +19,7 @@ const PLAIN: [RegExp, string][] = [
   [/\btool\b/g, "alat"],
 ];
 
-// Alasan dan ringkasan yang ditulis AI kadang memakai istilah dari kode. Yang ada padanannya diganti, sisanya disaring seperti
+// Rencana, alasan, dan ringkasan yang ditulis AI kadang memakai istilah dari kode. Yang ada padanannya diganti, sisanya disaring seperti
 // di atas. Dikerjakan per baris, karena ringkasannya bisa berupa daftar.
 export const inPlainWords = (text: string) =>
   PLAIN.reduce((said, [term, plain]) => said.replaceAll(term, plain), text)
