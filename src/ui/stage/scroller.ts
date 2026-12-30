@@ -1,31 +1,25 @@
 import { useLayoutEffect, type RefObject } from "react";
 
-const GAP = 6; // Di atas kepala sosok Restu, dalam piksel. Kartunya sendiri rapat ke tepi, supaya kaki Restu tidak tersisa.
-
-// Yang menggulung isi Meja pemilik: di layar lebar bagian tengahnya, di ponsel seluruh mejanya beserta judulnya.
+// Yang menggulung isi sisi pemilik: di layar lebar bagian tengahnya, di ponsel seluruhnya beserta judulnya.
 export function scrollerOf(element: Element): Element {
   const parent = element.parentElement;
   if (!parent) return element;
   return /auto|scroll/.test(getComputedStyle(parent).overflowY) ? parent : scrollerOf(parent);
 }
 
-type Card = { top: number; height: number; above: number; room: number };
+type Card = { top: number; height: number; room: number };
 
-// Seberapa jauh digulung supaya sebuah kartu terlihat utuh, sesedikit mungkin. Yang mengalah lebih dulu judul mejanya, lalu sosok
-// Restu di atas kartunya (above), dan baru kepala kartunya bila layarnya pendek sekali. Tidak pernah berhenti di tengah-tengahnya.
-export function stopFor({ top, height, above, room }: Card): number {
-  const end = top + height;
-  return [0, Math.max(0, above - GAP)].find((stop) => end - stop <= room) ?? Math.max(top, end - room);
-}
+// Seberapa jauh digulung supaya sebuah kartu terlihat utuh: tidak sama sekali bila sudah muat, selain itu sampai kartunya di
+// puncak. Kepala kartunya baru mengalah bila layarnya pendek sekali.
+export const stopFor = ({ top, height, room }: Card): number => (top + height <= room ? 0 : Math.max(top, top + height - room));
 
-// part: isi meja yang diawali sosok Restu. Yang harus utuh kepala dan kaki kartunya. Kakinya menempel di dasar, jadi yang
-// dihitung tingginya, bukan letaknya.
+// Yang harus utuh kepala dan kaki kartunya. Kakinya menempel di dasar, jadi yang dihitung tingginya, bukan letaknya.
 function showWhole(part: Element, card: Element) {
   const board = scrollerOf(part);
   const topOf = (element: Element) => element.getBoundingClientRect().top - board.getBoundingClientRect().top + board.scrollTop;
   const pinned = [...card.querySelectorAll("[data-kepala], [data-kaki]")];
   const height = (pinned.length > 0 ? pinned : [card]).reduce((sum, element) => sum + element.getBoundingClientRect().height, 0);
-  board.scrollTo({ top: stopFor({ top: topOf(card), height, above: topOf(part.firstElementChild ?? card), room: board.clientHeight }) });
+  board.scrollTo({ top: stopFor({ top: topOf(card), height, room: board.clientHeight }) });
 }
 
 // Tiap kali key berganti, kartu pertama di mejanya diperlihatkan utuh. Tetap begitu selama ruangnya masih berubah, misalnya

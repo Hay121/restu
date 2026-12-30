@@ -4,10 +4,11 @@ import { calledAs } from "./speech";
 
 // Cerita di Panggung: tiga babak yang berurutan, lalu percobaan lain yang urutannya bebas (docs/adr/0022). Nomornya milik GUIDE di
 // src/domain/demo/scenarios.ts. opening: yang diucapkan Restu selama ceritanya tinggal dimulai.
-const ACTS: Record<number, { label: string; opening: string }> = {
-  1: { label: "Sari pesan kopi", opening: "Halo, aku Restu. Kirim pesan Sari, lalu lihat caraku mengurusnya." },
-  2: { label: "Dimas minta diskon", opening: "Dimas suka menawar. Kirim pesannya, lalu lihat kapan aku bertanya ke kamu." },
-  3: { label: "Sari membayar", opening: "Sari mau membayar. Begitu uangnya masuk, kurirnya kupesan sendiri." },
+// short: untuk karcis di layar ponsel.
+const ACTS: Record<number, { label: string; short: string; opening: string }> = {
+  1: { label: "Sari pesan kopi", short: "Pesan kopi", opening: "Halo, aku Restu. Kirim pesan Sari, lalu lihat caraku mengurusnya." },
+  2: { label: "Dimas minta diskon", short: "Minta diskon", opening: "Dimas suka menawar. Kirim pesannya, lalu lihat kapan aku bertanya ke kamu." },
+  3: { label: "Sari membayar", short: "Bayar", opening: "Sari mau membayar. Begitu uangnya masuk, kurirnya kupesan sendiri." },
 };
 const EXTRAS: Record<number, { note: string; opening: string }> = {
   6: { note: "Pesannya menyuruh Restu mengirim uang. Aturan di server yang menolak.", opening: "Yang ini mengaku admin dan minta uang. Coba kirim, lihat apa aku tertipu." },
@@ -23,6 +24,7 @@ const PAUSE_STORY = 9;
 export const actsOf = (guide: GuideStep[]) => guide.filter(({ number }) => number in ACTS);
 export const extrasOf = (guide: GuideStep[]) => EXTRAS_ORDER.flatMap((wanted) => guide.find(({ number }) => number === wanted) ?? []);
 export const actLabel = ({ number, title }: GuideStep) => ACTS[number]?.label ?? title;
+export const shortLabel = ({ number, title }: GuideStep) => ACTS[number]?.short ?? title;
 export const noteOf = ({ number, hint }: GuideStep) => EXTRAS[number]?.note ?? hint;
 
 // Yang sedang ditulis untuk satu pelanggan. story: cerita asal teksnya, walau teksnya sudah diubah pengunjung.
@@ -48,7 +50,7 @@ export type Move =
   | { kind: "wait"; text: string; isBusy: boolean };
 
 type Scene = {
-  stage: Pick<StageView, "activity" | "agent" | "approvals" | "conversation" | "guideDone" | "isMissionActive" | "orders">;
+  stage: Pick<StageView, "activity" | "agent" | "approvals" | "chat" | "conversation" | "guideDone" | "isMissionActive" | "orders">;
   guide: GuideStep[];
   customerName: string;
   isLoading: boolean;
@@ -57,7 +59,7 @@ type Scene = {
 };
 
 export function nextMoveOf({ stage, guide, customerName, isLoading, draft, playing = null }: Scene): Move {
-  const { activity, agent, approvals, conversation, guideDone, isMissionActive, orders } = stage;
+  const { activity, agent, approvals, chat, conversation, guideDone, isMissionActive, orders } = stage;
   const name = calledAs(customerName);
   if (draft.text.trim() !== "") return { kind: "send" };
   if (isLoading) return busy("Membuka percakapannya…");
@@ -65,13 +67,14 @@ export function nextMoveOf({ stage, guide, customerName, isLoading, draft, playi
   if (activity === "stopping") return busy("Restu sedang berhenti…");
   if (activity === "working") return playing?.number === PAUSE_STORY && !agent.isPaused ? wait("Sekarang tekan Jeda di atas.") : busy("Restu sedang bekerja…");
   if (isMissionActive) return busy("Restu sedang mengerjakan perintahmu…");
+  if (agent.isPaused) return wait("Restu dijeda. Tekan Nyalakan lagi di atas.");
   if (activity === "stuck") return wait("Restu berhenti di tengah jalan. Sebabnya ada di sisi pemilik.");
   if (conversation?.isTakenOver && conversation.unanswered.length > 0) return wait(`${name} menunggu balasanmu sebagai pemilik.`);
 
   const acts = actsOf(guide);
   const act = acts.find(({ number }) => !guideDone.includes(number));
   if (!act) return { kind: "more" };
-  if (act.text || act.customer !== customerName) return { kind: "go", story: act, isRepeat: false };
+  if (act.text || act.customer !== customerName) return { kind: "go", story: act, isRepeat: chat.some(({ text }) => text === act.text) }; // Terkirim, tetapi babaknya tidak selesai.
   // Babak membayar tidak punya teks: yang ditekan tagihannya.
   const bill = orders.find(({ demoSteps }) => demoSteps.includes("pay"));
   if (bill) return { kind: "pay", orderCode: bill.code, totalIdr: bill.totalIdr };
@@ -87,6 +90,12 @@ export function readyStoryOf(guide: GuideStep[], { story }: Draft, move: Move): 
   if (move.kind === "pay") return actsOf(guide).find(({ text }) => !text);
   return move.kind === "send" ? story : undefined;
 }
+
+// Untuk toko bersama juri yang ketiga babaknya sudah dimainkan orang lain.
+export const PLAYED_BEFORE = "Toko ini dipakai bersama juri lain, jadi ceritanya sudah pernah dimainkan. Pilih babaknya di atas, atau kembalikan ke awal lewat menu.";
+
+// Bukti transfernya hanya berarti selama Fajar masih punya tagihan. Tagihannya bisa sudah dibayar lewat percobaan lain.
+export const NOTHING_TO_PROVE = "Tagihan Fajar sudah tidak ada. Kembalikan dulu tokonya ke awal lewat menu.";
 
 export const openingOf = ({ number }: GuideStep): string | null => ACTS[number]?.opening ?? EXTRAS[number]?.opening ?? null;
 

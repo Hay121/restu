@@ -457,6 +457,29 @@
     conic-gradient(from -45deg at 50% 100%, transparent, black 1deg 89deg, transparent 90deg) 50% 100% / 11px 51% repeat-x,
     linear-gradient(black 0 0) 0 0 / 100% 50% no-repeat;
 }
+/* Satu bagian karcis cerita (src/ui/stage/act-bar.tsx): garis putus dan dua takik di antara bagian yang bersebelahan. */
+@utility sobekan-karcis {
+  &:not(:first-child) {
+    border-left: 2px dashed var(--color-meja);
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      left: -7px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--color-meja);
+    }
+    &::before {
+      top: -6px;
+    }
+    &::after {
+      bottom: -6px;
+    }
+  }
+}
 /* Garis sobekan: deretan lubang setengah lingkaran di tepi atas atau bawah. */
 @utility lubang-atas {
   mask: radial-gradient(circle at 6px 0, transparent 3px, black 3.6px) 0 0 / 12px 100%;

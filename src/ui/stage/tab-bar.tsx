@@ -1,7 +1,8 @@
-import { Footprints, Smartphone, Stamp, type LucideIcon } from "lucide-react";
+import { Smartphone, Stamp, Store, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
-const TABS = { phone: ["Pelanggan", Smartphone], desk: ["Pemilik", Stamp], trace: ["Jejak", Footprints] } satisfies Record<string, [string, LucideIcon]>;
+// Urutannya sama dengan urutan ceritanya: pelanggan menulis, Restu bekerja, pemilik memutuskan.
+const TABS = { phone: ["Pelanggan", Smartphone], restu: ["Restu", Stamp], desk: ["Pemilik", Store] } satisfies Record<string, [string, LucideIcon]>;
 export type Tab = keyof typeof TABS;
 export const tabs = Object.keys(TABS) as Tab[];
 

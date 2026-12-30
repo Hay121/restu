@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { STORE } from "@/db/seed/data";
-import { GUIDE, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { GUIDE } from "@/domain/demo/scenarios";
 import { Logo } from "@/ui/logo";
 import { StartDemoButton } from "@/ui/start-demo-button";
 import { TourPlayer } from "@/ui/tour/player";
@@ -27,7 +27,7 @@ export default function TourPage() {
   }).map((part, index) => ({ ...part, title: `${index + 1}. ${part.title}` }));
   return (
     <main className="mx-auto w-full max-w-[90rem] px-5 lg:px-7">
-      <TourPlayer parts={parts} storeName={STORE.name} ownerName={STORE.ownerName} missions={MISSION_TEMPLATES}>
+      <TourPlayer parts={parts} storeName={STORE.name} ownerName={STORE.ownerName}>
         <header className="flex flex-wrap items-center justify-between gap-x-4 lg:contents">
           <Logo />
           <h1 className="sr-only">Tayangan ulang</h1>

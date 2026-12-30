@@ -1,4 +1,4 @@
-import { Bot, Clock3, Cog, MousePointerClick, User, type LucideIcon } from "lucide-react";
+import { Bot, Clock3, Cog, User, type LucideIcon } from "lucide-react";
 import type { StageView } from "@/agent/trace/stage";
 import { ChatPicture } from "@/ui/chat-picture";
 import { LinkedText } from "@/ui/linked-text";
@@ -78,20 +78,6 @@ const Clock = ({ time, className }: { time?: string; className: string }) => (
       </>
     )}
   </span>
-);
-
-// Bayangan pesan pertama, di tempat pesannya nanti muncul. Menekannya sama dengan "Coba" di karcis Panduan.
-export const ExampleMessage = ({ text, onUse }: { text: string; onUse: () => void }) => (
-  <button
-    type="button"
-    onClick={onUse}
-    className="ml-auto block w-fit max-w-[87%] cursor-pointer rounded-[1rem] rounded-br-[3px] border-2 border-dashed border-tinta/55 px-3.5 pt-2.5 pb-2 text-left text-[0.9375rem] leading-snug hover:border-tinta hover:bg-kertas motion-safe:transition-colors"
-  >
-    {text}
-    <span className="mt-2 flex items-center gap-1.5 border-t-[1.5px] border-dashed border-tinta/30 pt-2 text-sm font-bold">
-      <MousePointerClick size={17} strokeWidth={2} aria-hidden /> Pakai contoh ini
-    </span>
-  </button>
 );
 
 // Tanda bahwa balasannya sedang disiapkan, seperti di aplikasi chat.

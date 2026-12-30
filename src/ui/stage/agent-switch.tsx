@@ -1,7 +1,6 @@
 "use client";
 
 import { Bot, CirclePause, Pause, Play } from "lucide-react";
-import Link from "next/link";
 import { useRef } from "react";
 import type { StageView } from "@/agent/trace/stage";
 import { Dialog } from "@/ui/dialog";
@@ -12,17 +11,7 @@ import { useAction, type Act, type Action } from "@/ui/use-action";
 type Agent = StageView["agent"];
 type PauseProps = { agent: Agent; act: Act; pausing: Action }; // pausing: sebab gagalnya ditampilkan pemanggilnya, selebar layarnya.
 
-// Lencana status agen, yang sekaligus jalan ke Batas Kuasa, dan tombol Jeda (PRD §7.4). Di layar yang lebih sempit jalannya
-// ditulis di menunya.
-export const AgentSwitch = ({ className, ...props }: PauseProps & { className: string }) => (
-  <div className={`flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1 lg:gap-x-3 ${className}`}>
-    <Link href="/batas-kuasa" title="Atur Batas Kuasa" className="inline-flex min-h-11 items-center gap-2.5">
-      <AgentBadge {...props.agent} /> <span className="text-sm font-bold underline decoration-[1.5px] underline-offset-4 max-xl:sr-only">Atur</span> <span className="sr-only">Batas Kuasa</span>
-    </Link>
-    <PauseButton {...props} />
-  </div>
-);
-
+// Status agen dan tombol Jeda (PRD §7.4). Di Panggung cukup tombolnya.
 export function AgentBadge({ isPaused, level }: Pick<Agent, "isPaused" | "level">) {
   const Icon = isPaused ? CirclePause : Bot;
   return (
