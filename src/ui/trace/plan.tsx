@@ -7,18 +7,19 @@ type Status = Steps[number]["status"];
 
 const WORD: Record<Status, string> = { done: "selesai", in_progress: "sedang dikerjakan", pending: "belum dikerjakan", skipped: "dilewati", failed: "gagal" };
 
-// isWaiting: langkah yang sedang dikerjakan berhenti menunggu pemilik. isOver: pekerjaannya sudah berakhir.
-type Props = { steps: Steps; className?: string; isWaiting?: boolean; isOver?: boolean };
+type RunStatus = Trace["status"];
+type Props = { steps: Steps; runStatus: RunStatus; className?: string };
 
 export const planSize = (steps: Steps) => `Rencananya ${steps.length} langkah`;
 
-// Model cadangan sering menulis rencana tanpa pernah mencentangnya. Sesudah pekerjaannya berakhir, kotak yang kosong terbaca
+// Model cadangan sering menulis rencana tanpa pernah mencentangnya. Begitu pekerjaannya berhenti, kotak yang kosong terbaca
 // "belum dikerjakan", padahal yang benar tidak diketahui. Jadi yang ditulis cukup langkah-langkahnya.
-const isUntold = (steps: Steps, isOver: boolean) => isOver && steps.every(({ status }) => status === "pending" || status === "in_progress");
+export const isUntold = (steps: Steps, runStatus: RunStatus) =>
+  runStatus !== "queued" && runStatus !== "running" && steps.every(({ status }) => status === "pending" || status === "in_progress");
 
 // Rencana agen sebagai daftar periksa. Warnanya mengikuti teks di sekitarnya, jadi bisa ditaruh di kertas apa pun atau
 // langsung di atas meja.
-export const Plan = ({ isOver = false, ...props }: Props) => (isUntold(props.steps, isOver) ? <PlainPlan {...props} /> : <Checklist {...props} />);
+export const Plan = (props: Props) => (isUntold(props.steps, props.runStatus) ? <PlainPlan {...props} /> : <Checklist {...props} />);
 
 const PlainPlan = ({ steps, className = "" }: Props) => (
   <ol aria-label="Rencana" className={`grid list-decimal grid-cols-1 gap-1 pl-5 ${className}`}>
@@ -30,11 +31,11 @@ const PlainPlan = ({ steps, className = "" }: Props) => (
   </ol>
 );
 
-const Checklist = ({ steps, className = "", isWaiting = false }: Props) => (
+const Checklist = ({ steps, runStatus, className = "" }: Props) => (
   <ol aria-label="Rencana" className={`grid grid-cols-1 gap-1 ${className}`}>
     {steps.map(({ title, status }, index) => (
       <li key={index} className={`flex items-start gap-2.5 ${status === "in_progress" ? "font-bold text-tinta" : ""}`}>
-        <Box status={status} isWaiting={isWaiting} delayMs={(index % 3) * 90} />
+        <Box status={status} isWaiting={runStatus === "waiting_approval"} delayMs={(index % 3) * 90} />
         <span className="min-w-0 wrap-anywhere">
           <Unbroken text={title} />
           {(status === "skipped" || status === "failed") && <span aria-hidden> ({WORD[status]})</span>}
@@ -79,8 +80,8 @@ const SEGMENT: Record<Status, string> = { done: "bg-tinta", in_progress: "bg-tin
 
 // Kemajuan rencana: satu ruas untuk tiap langkah, dengan hitungannya dalam kalimat. Hanya memakai span, supaya bisa ditaruh
 // di dalam <summary>.
-export const PlanBar = ({ steps, isOver = false }: Pick<Props, "steps" | "isOver">) =>
-  isUntold(steps, isOver) ? (
+export const PlanBar = ({ steps, runStatus }: Props) =>
+  isUntold(steps, runStatus) ? (
     <span className="block text-sm">{planSize(steps)}</span>
   ) : (
     <>

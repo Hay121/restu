@@ -84,8 +84,7 @@ export function RestuPanel({ stage, speech, isLoading, isReplay = false }: Props
 // Sebab gagalnya ada di sisi pemilik, karena ia yang bisa menyuruh Restu mencoba lagi.
 function RunHead({ goal, trigger, status, startedAt, finishedAt, plan }: Run) {
   const span = finishedAt && formatSpan(Date.parse(finishedAt) - Date.parse(startedAt));
-  const isOver = finishedAt !== null;
-  const steps = <Plan steps={plan} isWaiting={status === "waiting_approval"} isOver={isOver} className="pt-1 pb-1.5 text-sm text-arsip-teks" />;
+  const steps = <Plan steps={plan} runStatus={status} className="pt-1 pb-1.5 text-sm text-arsip-teks" />;
   return (
     <>
       <h3 className="line-clamp-3 text-lg leading-tight font-extrabold wrap-anywhere">
@@ -104,7 +103,7 @@ function RunHead({ goal, trigger, status, startedAt, finishedAt, plan }: Run) {
         <details open className="group mt-1">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 -outline-offset-3 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 grow pt-1.5">
-              <PlanBar steps={plan} isOver={isOver} />
+              <PlanBar steps={plan} runStatus={status} />
             </span>
             <ChevronDown size={16} strokeWidth={2.2} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
           </summary>

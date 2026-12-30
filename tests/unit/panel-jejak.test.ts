@@ -286,9 +286,12 @@ describe("kertas Restu di Panggung", () => {
     });
 
     // Model cadangan sering menulis rencana tanpa pernah mencentangnya.
-    it("yang tidak pernah dicentang tidak disebut belum dikerjakan sesudah pekerjaannya berakhir", () => {
+    it.each([
+      ["sesudah pekerjaannya berakhir", {}],
+      ["selagi menunggu restu", waiting],
+    ])("yang tidak pernah dicentang tidak disebut belum dikerjakan %s", (_case, state) => {
       const untold = plan.map((step, index) => ({ ...step, status: index === 0 ? ("in_progress" as const) : ("pending" as const) }));
-      const html = planIn({ trigger: "owner_mission", plan: untold });
+      const html = planIn({ ...state, trigger: "owner_mission", plan: untold });
       expect(textOf(html)).toMatch(/Rencananya 2 langkah .*Cek ongkir ke Tebet .*Buat tagihan/);
       expect(html).not.toMatch(/0 dari|belum dikerjakan|sedang dikerjakan/);
       expect(textOf(planIn({ ...now, trigger: "owner_mission", plan: untold }))).toContain("0 dari 2 langkah selesai");

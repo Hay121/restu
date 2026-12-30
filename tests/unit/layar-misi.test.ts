@@ -42,6 +42,14 @@ describe("misi yang dibuka", () => {
     expect(textOf(sheet())).not.toContain("langkah berikutnya");
   });
 
+  it("rencana yang belum dicentang tidak dihitung selagi menunggu restu", () => {
+    const plan = [{ title: "Cari", status: "in_progress" as const }, { title: "Kirim", status: "pending" as const }];
+    const html = sheet({ status: "waiting_approval", lastStep: null, plan }, [pending]);
+    expect(textOf(html)).toMatch(/Rencana Cari Kirim/);
+    expect(html).not.toMatch(/0 dari|belum dikerjakan/);
+    expect(textOf(sheet({ plan }))).toContain("0 dari 2 langkah selesai");
+  });
+
   it("sebelum rencananya jadi, tidak ada rencana kosong", () => {
     const text = textOf(sheet({ plan: [], lastStep: null }));
     expect(text).toContain("Restu sedang membaca perintahmu dan menyusun rencananya.");

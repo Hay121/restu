@@ -22,7 +22,7 @@ export const PastMissions = ({ missions, now }: { missions: Mission[]; now: Date
 );
 
 function PastMission({ mission, now }: { mission: Mission; now: Date }) {
-  const { id, goal, plan, report, files, createdAt } = mission;
+  const { id, goal, plan, status, report, files, createdAt } = mission;
   const hasPlan = plan.length > 0; // Kosong bila misinya berhenti sebelum rencananya jadi.
   return (
     <details className="group">
@@ -35,13 +35,13 @@ function PastMission({ mission, now }: { mission: Mission; now: Date }) {
         </span>
         {hasPlan && (
           <span className="flex-1 basis-44 @2xl:max-w-56">
-            <PlanBar steps={plan} isOver />
+            <PlanBar steps={plan} runStatus={status} />
           </span>
         )}
         <ChevronDown size={20} strokeWidth={2} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" aria-hidden />
       </summary>
       <div className={`grid grid-cols-1 gap-x-10 gap-y-4 px-5 pb-4 @max-3xs:px-3 ${hasPlan ? "@2xl:grid-cols-[18rem_minmax(0,1fr)]" : ""}`}>
-        {hasPlan && <Plan steps={plan} isOver className="content-start text-sm" />}
+        {hasPlan && <Plan steps={plan} runStatus={status} className="content-start text-sm" />}
         <div className="min-w-0">
           {report && <Prose text={report} className="max-w-xl" />}
           <FileLinks files={files} />
