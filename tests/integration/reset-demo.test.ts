@@ -100,15 +100,19 @@ it("dua tekan bersamaan, atau berurutan, menghasilkan satu toko yang utuh", asyn
   await expectFresh(id);
 });
 
-// Run memegang barisnya lalu butuh baris toko; reset memegang baris toko lalu butuh baris run. Basis data membatalkan yang
-// lebih dulu menunggu, yaitu reset-nya.
+const countBlocked = async () => (await owner`select pid from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`).length;
+
+// Run memegang barisnya lalu butuh baris toko; reset memegang baris toko lalu butuh baris run. Tiap pihak memeriksa kebuntuan
+// sedetik sesudah mulai menunggu, dan yang memeriksa lebih dulu dibatalkan. Supaya itu selalu reset-nya, run-nya baru menulis
+// sesudah reset-nya sungguh tertahan, dengan jarak yang cukup untuk komputer yang sibuk.
 it("reset yang bertabrakan dengan run yang sedang menulis dicoba lagi", async () => {
   const lock = await acquireLock(await store.startRun("Halo Kak"));
   if (!lock) throw new Error("Kuncinya tidak didapat.");
   let reset: Promise<boolean> | undefined;
   await write(lock, async (tx) => {
     reset = resetDemoStore(store.storeId());
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await vi.waitFor(async () => expect(await countBlocked()).toBe(1), { timeout: 5_000, interval: 25 });
+    await new Promise((resolve) => setTimeout(resolve, 500));
     await appendStep(tx, lock, { type: "system", payload: { prompt: "Ditulis selagi toko dihapus.", summary: "" } });
   });
   expect(await reset).toBe(true);
