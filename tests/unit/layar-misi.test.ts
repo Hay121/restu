@@ -110,7 +110,9 @@ describe("misi sebelumnya", () => {
   it("berkasnya tetap bisa diunduh, dan kuitansi dibuka di tab baru", () => {
     const html = past({ files: [REPORT, { id: "f2", runId: "m1", kind: "receipt", name: "kuitansi-KTH-1015.pdf" }] });
     expect(textOf(html)).toContain("Unduh rekap (CSV)");
-    expect(html).toMatch(/<a href="\/api\/files\/f2" target="_blank"[^>]*>.*Buka kuitansi KTH-1015/);
+    const receipt = /<a href="\/api\/files\/f2" target="_blank".*?<\/a>/.exec(html)?.[0] ?? "";
+    expect(textOf(receipt)).toContain("Buka kuitansi KTH-1015");
+    expect(receipt).toContain('<span class="whitespace-nowrap">KTH-1015</span>'); // Kodenya tidak terpotong ke dua baris.
   });
 
   it("tertutup, dengan akhir dan kemajuan rencananya; dibuka untuk membaca rencana dan laporannya", () => {
