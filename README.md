@@ -20,11 +20,11 @@ Karya untuk Tech League 2026 (GDG on Campus IPB University), cabang Software Dev
 |---|---|
 | **1. Autopilot Pesanan.** Satu chat menjadi pesanan, tautan bayar, kurir, dan kuitansi, tanpa pemilik ikut mengetik. | <img src="docs/gambar/fitur-autopilot.webp" width="320" alt="Chat Sari dijawab rincian pesanan Rp204.000 dan tautan bayar"> |
 | **2. Gerbang Restu dan Batas Kuasa.** Yang melewati batas pemilik berhenti di Kartu Restu sampai disetujui, diubah, atau ditolak. | <img src="docs/gambar/fitur-restu.webp" width="320" alt="Kartu Restu untuk diskon 20%, dengan alasan, aturan, dan akibatnya dalam rupiah"> |
-| **3. Misi.** Satu perintah pemilik menjadi rencana yang dikerjakan langkah demi langkah, lalu dilaporkan. | <img src="docs/gambar/fitur-misi.webp" width="320" alt="Misi menagih pesanan yang belum dibayar, dengan rencana tujuh langkah dan laporannya"> |
+| **3. Misi.** Satu perintah pemilik menjadi rencana yang dikerjakan langkah demi langkah, lalu dilaporkan. | <img src="docs/gambar/fitur-misi.webp" width="320" alt="Misi menagih pesanan yang belum dibayar: cap restu, laporannya, dan rencana empat langkah"> |
 | **4. Jejak.** Setiap langkah agen tercatat bersama alasannya, aturan yang dipakai, dan hasilnya. | <img src="docs/gambar/fitur-jejak.webp" width="320" alt="Langkah Restu yang tercetak satu per satu di bawah sosoknya, berhenti di langkah yang perlu restu"> |
 | **5. Naik Kepercayaan.** Sesudah lima persetujuan beruntun, Restu mengusulkan batas yang lebih longgar. Pemilik yang memutuskan. | <img src="docs/gambar/fitur-kepercayaan.webp" width="320" alt="Kartu usulan menaikkan batas diskon otomatis sesudah lima persetujuan"> |
 
-Gambarnya diambil 28 Desember 2026: Panggung, chat, Jejak, dan Kartu Restu dengan Gemini asli, sedangkan Misi dan Naik Kepercayaan dengan naskah tanpa AI.
+Gambarnya diambil 30 Desember 2026. Panggung, chat, Jejak, Kartu Restu, dan Misi dikerjakan Gemini asli (model cadangannya, `gemini-3.1-flash-lite`). Naik Kepercayaan memakai naskah tanpa AI.
 
 Pelengkapnya: restu lewat Telegram, kuitansi PDF, rekap penjualan, bukti transfer yang dibaca tetapi tidak dipercaya, audit berantai, Uji Batas, dan Mode Tur. Tes tiap fitur ditulis di [daftar periksa](docs/CHECKLIST_P0.md).
 
@@ -207,15 +207,15 @@ Model hanya **meminta** sebuah *tool* dipakai. Boleh atau tidaknya diputuskan me
 
 ## Hasil pengujian
 
-Dijalankan 28 dan 29 Desember 2026 di komputer pengembangan (Windows 11, basis data lokal), dengan naskah tanpa AI serta pembayaran dan kurir simulasi, kecuali yang menyebut lain.
+Dijalankan 30 Desember 2026 di komputer pengembangan (Windows 11, basis data lokal), dengan naskah tanpa AI serta pembayaran dan kurir simulasi, kecuali yang menyebut lain.
 
 | Yang diuji | Hasil |
 |---|---|
-| Tes unit dan integrasi | 3.703 lulus |
-| Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik. Kesepuluh langkahnya juga lulus di situs produksi dengan Gemini asli |
-| Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,8 detik (P95) |
+| Tes unit dan integrasi | 3.770 lulus |
+| Sepuluh langkah juri di peramban, 360 px dan 1280 px | Lulus, termasuk memutuskan restu hanya dengan papan ketik. Susunan sebelumnya juga lulus di situs produksi dengan Gemini asli, 29 Desember; yang sekarang belum diulang di sana |
+| Dua puluh toko dipakai bersamaan | Stok, tagihan, dan kurir tepat di semua toko. Langkah agen tampil dalam 0,7 detik (P95) |
 | Latihan kebakaran, 25 Desember 2026: model salah, kunci mati, jatah AI habis | Cadangan, simulasi, dan Mode Tur mengambil alih ([cara mengulanginya](docs/PEMASANGAN.md#11-latihan-kebakaran)) |
-| Aksesibilitas (axe-core, 39 keadaan layar di 1280 px dan 41 di 360 px) | Tidak ada pelanggaran ([layar yang diperiksa](docs/penjelasan/aksesibilitas.md)). Lighthouse di situs produksi memberi 100 untuk halaman depan dan `/status` |
+| Aksesibilitas (axe-core) di 1280 px dan 360 px | Tidak ada pelanggaran di semua layar dan percobaan ([yang diperiksa](docs/penjelasan/aksesibilitas.md)). Lighthouse di situs produksi memberi 100 untuk halaman depan dan `/status`, 28 Desember, sebelum halaman depannya ditambah |
 | Evaluasi dengan Gemini asli, 25 Desember 2026 (`gemini-3.5-flash-lite`) | Tiap skenario dari ke-42 sudah pernah lulus. Dua kekeliruan ditemukan dan dibetulkan ([ADR 0019](docs/adr/0019-model-utama.md)). Gerbang rilisnya, tiga putaran penuh dengan versi terakhir, **sedang berjalan**: putaran pertama, 29 Desember, lulus 42 dari 42 |
 
 ## Batasan yang diketahui
