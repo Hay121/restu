@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { StageView } from "@/agent/trace/stage";
 import { OrderCard } from "@/ui/stage/order-card";
+import { OrderNotes } from "@/ui/stage/order-notes";
 import { openScreen } from "./live-view";
 import { textOf } from "./stage-view";
 
@@ -28,21 +29,36 @@ const open = (change: Partial<Order> = {}) => {
   const props = { order: { ...order, ...change }, isWorking: false, act: async () => null };
   return { props, ...openScreen(OrderCard, props) };
 };
-const rowOf = (html: string) => textOf(html.split("</summary>")[0] ?? "");
+const openNotes = (...orders: Partial<Order>[]) => {
+  const props: Parameters<typeof OrderNotes>[0] = { orders: orders.map((change) => ({ ...order, ...change })), customerName: "Yoga Pratama", isWorking: false, act: async () => null, children: "Belum ada yang berjalan" };
+  const { html } = openScreen(OrderNotes, props);
+  const parts = () => {
+    const [running = "", old = ""] = html().split("Pesanan lama");
+    return { running: textOf(running).trim(), old: textOf(old).trim() };
+  };
+  return { props, parts };
+};
 
 describe("nota pesanan yang sudah selesai", () => {
-  it("terlipat jadi satu baris, dan uang yang kembali tetap disebut di sana", () => {
-    expect(open().html()).toContain("<details");
-    expect(rowOf(open({ refund }).html())).toMatch(/Sampai .*Rp65\.000 dikembalikan/);
-    expect(rowOf(open({ status: "refunded", refund }).html())).not.toContain("dikembalikan");
+  it("terlipat jadi satu baris di bawah yang masih berjalan, dan uang yang kembali tetap disebut di sana", () => {
+    const { running, old } = openNotes({ refund }, { code: "KTH-1016", status: "paid" }).parts();
+    expect(running).toMatch(/KTH-1016 .*Total Rp148\.000/);
+    expect(running).not.toMatch(/KTH-1015|Belum ada yang berjalan/);
+    expect(old).toMatch(/Yoga \(1\) .*KTH-1015 Sampai Rp65\.000 dikembalikan/);
+    expect(openNotes({ status: "refunded", refund }).parts().old).not.toContain("dikembalikan");
+  });
+
+  it("selama tidak ada yang berjalan, tempatnya dipakai isi penggantinya", () => {
+    expect(openNotes({}).parts().running).toContain("Belum ada yang berjalan");
+    expect(openNotes().parts()).toEqual({ running: "Belum ada yang berjalan", old: "" });
   });
 
   it("tetap terbuka bila selesainya selagi dilihat, supaya akhir ceritanya terbaca", () => {
-    const { props, html } = open({ status: "shipped", demoSteps: ["delivered"] });
-    expect(textOf(html())).toContain("Paketnya sampai");
-    props.order = order;
-    expect(html()).not.toContain("<details");
-    expect(textOf(html())).toMatch(/Sampai .*Total Rp148\.000/);
+    const { props, parts } = openNotes({ status: "shipped", demoSteps: ["delivered"] });
+    expect(parts().running).toContain("Paketnya sampai");
+    props.orders = [order];
+    expect(parts().running).toMatch(/Sampai .*Total Rp148\.000/);
+    expect(parts().old).toBe("");
   });
 
   it("skuternya diantar sampai ke rumah hanya bila sampainya selagi dilihat", () => {
@@ -53,33 +69,51 @@ describe("nota pesanan yang sudah selesai", () => {
     expect(open({ demoSteps: ["follow_up"] }).html()).not.toContain("animate-tiba");
   });
 
-  it.each(["pending", "failed"] as const)("tidak dilipat selama uangnya belum kembali (%s)", (status) => {
-    expect(open({ status: "refunded", refund: { ...refund, status } }).html()).not.toContain("<details");
+  it.each<[string, Partial<Order>]>([
+    ["uangnya sedang dikembalikan", { status: "refunded", refund: { ...refund, status: "pending" } }],
+    ["uangnya gagal dikembalikan", { status: "refunded", refund: { ...refund, status: "failed" } }],
+    ["masih ada kejadian yang bisa dimainkan", { demoSteps: ["follow_up"] }],
+  ])("tidak dilipat selama %s", (_case, change) => {
+    const { running, old } = openNotes(change).parts();
+    expect(running).toContain("KTH-1015");
+    expect(old).toBe("");
   });
 });
 
 describe("alat demo di bawah nota pesanan", () => {
+  const TOOLS = "Mainkan kelanjutannya (alat demo)";
   const paid = { ...order, status: "paid" as const };
   const played = (now: Partial<Order>, isWorking: boolean) => {
-    const { props, html } = open({ status: "awaiting_payment", demoSteps: ["pay"] });
-    expect(textOf(html())).toContain("Alat demo: tekan untuk memainkan kejadiannya. Pelanggan membayar");
+    const { props, html } = open({ status: "shipped", demoSteps: ["in_transit", "cancelled"] });
+    expect(textOf(html())).toContain(`${TOOLS} Paketnya diantar Kurir batal`);
     Object.assign(props, { order: { ...paid, ...now }, isWorking });
     return textOf(html());
   };
 
+  it("terlipat sampai dicari, supaya tidak dikira tombol pemilik toko", () => {
+    const html = open({ status: "shipped", demoSteps: ["in_transit"] }).html();
+    expect(html).toMatch(/<details(?![^>]*open)[^>]*><summary[^>]*>.*alat demo/s);
+  });
+
   it("tetap di tempatnya sesudah tombolnya ditekan, supaya isi panelnya tidak melompat", () => {
-    expect(played({}, true)).toContain("Alat demo: kejadian berikutnya menunggu Restu. Restu sedang memesan kurirnya.");
-    expect(played({}, false)).toContain("Alat demo: belum ada kejadian berikutnya. Kurirnya belum dipesan.");
-    expect(played({ status: "delivered" }, false)).toContain("Alat demo: semua kejadiannya sudah dimainkan. Paketnya sudah sampai di rumah.");
-    expect(played({ status: "cancelled" }, false)).toContain("Alat demo: belum ada kejadian berikutnya.");
+    expect(played({}, true)).toContain(`${TOOLS} Restu sedang memesan kurirnya.`);
+    expect(played({ status: "shipped" }, true)).toContain(`${TOOLS} Restu sedang menanggapi kabar ini.`);
+    expect(played({}, false)).toContain(`${TOOLS} Kurirnya belum dipesan.`);
+    expect(played({ status: "delivered" }, false)).toContain(`${TOOLS} Paketnya sudah sampai di rumah.`);
+    expect(played({ status: "cancelled" }, false)).toContain(`${TOOLS} Pesanan ini berhenti di sini.`);
+  });
+
+  // Tombol yang sama di dua tempat membuat orang ragu mana yang harus ditekan.
+  it("membayar tidak ditawarkan di sini, karena sudah ada di ponsel pelanggannya", () => {
+    expect(textOf(open({ status: "awaiting_payment", demoSteps: ["pay"], payUrl: "https://toko.test/bayar/a" }).html())).not.toMatch(/alat demo|[Bb]ayar di sini|halaman bayar|Pelanggan membayar/);
   });
 
   it("jalannya tepat di atas alatnya, beserta nama tahapnya, dan kurirnya tepat di bawah jalannya", () => {
     const shipment = { courier: "instan (simulasi)", waybill: "SIM-12345678", isSimulated: true };
-    expect(textOf(open({ status: "shipped", shipment, demoSteps: ["delivered"] }).html())).toMatch(/Total Rp148\.000 Dikirim Kurir instan \(simulasi\), resi SIM-12345678 Alat demo/);
+    expect(textOf(open({ status: "shipped", shipment, demoSteps: ["delivered"] }).html())).toMatch(/Total Rp148\.000 Dikirim Kurir instan \(simulasi\), resi SIM-12345678 Mainkan kelanjutannya/);
   });
 
   it("tidak ada untuk pesanan yang sejak awal tidak punya kejadian untuk dimainkan", () => {
-    expect(textOf(open(paid).html())).not.toContain("Alat demo");
+    expect(textOf(open(paid).html())).not.toContain("alat demo");
   });
 });

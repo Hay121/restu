@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
 import { TOOLS } from "@/agent/tools/registry";
-import { GUIDE, MISSION_TEMPLATES } from "@/domain/demo/scenarios";
+import { GUIDE } from "@/domain/demo/scenarios";
 import { isPresenting, stagePath } from "@/lib/presentation";
 import { captionOf, STEP } from "@/ui/stage/caption";
 import { Stage } from "@/ui/stage/stage";
@@ -128,23 +128,24 @@ describe("teks penjelas", () => {
 });
 
 describe("mode presentasi", () => {
-  const show = (wanted: boolean, initial = calmStage) =>
-    textOf(markupOf(Stage, { initial, storeName: "Kopi Tepi Hujan", ownerName: "Rina", isShared: false, guide: GUIDE, missions: MISSION_TEMPLATES, isPresenting: wanted, header: null, children: null }));
+  const markup = (wanted: boolean, initial = calmStage) =>
+    markupOf(Stage, { initial, storeName: "Kopi Tepi Hujan", ownerName: "Rina", isShared: false, guide: GUIDE, isPresenting: wanted, header: null, children: null });
+  const show = (...input: Parameters<typeof markup>) => textOf(markup(...input));
 
   it("hanya menyala bila diminta di alamatnya, dan ikut terbawa ke Panggung", () => {
     expect([isPresenting({ presentasi: "1" }), isPresenting({ presentasi: "0" }), isPresenting({})]).toEqual([true, false, false]);
     expect([stagePath(new URLSearchParams("presentasi=1")), stagePath(new URLSearchParams("presentasi=1x")), stagePath(new URLSearchParams())]).toEqual(["/demo?presentasi=1", "/demo", "/demo"]);
   });
 
-  it("menampilkan teks penjelas di Panggung, dan bisa dinyalakan atau dimatikan dari Panduan", () => {
+  it("menampilkan teks penjelas di Panggung, dan bisa dinyalakan atau dimatikan dari menunya", () => {
     expect(show(true)).toContain("Satu toko dari tiga sisi");
-    expect(show(true)).toContain("Matikan Mode Presentasi");
     expect(show(false)).not.toContain("Satu toko dari tiga sisi");
-    expect(show(false)).toContain("Nyalakan Mode Presentasi");
+    const switchIn = (wanted: boolean) => markup(wanted).match(/<a [^>]*href="([^"]*)"[^>]*>(?:(?!<\/a>).)*?(\w+) Mode Presentasi/s)?.slice(1);
+    expect([switchIn(true), switchIn(false)]).toEqual([["/demo", "Matikan"], ["/demo?presentasi=1", "Nyalakan"]]);
   });
 
-  // Penontonnya membaca kalimat besarnya. Petunjuk di karcis untuk yang memegang tetikusnya.
-  it("tiap langkah Panduan punya pembukanya sendiri, dan dibaca sebelum langkahnya dimulai", () => {
+  // Penontonnya membaca kalimat besarnya. Ucapan Restu untuk yang memegang tetikusnya.
+  it("tiap cerita punya pembukanya sendiri, dan dibaca sebelum ceritanya dimulai", () => {
     for (const { scene } of GUIDE) {
       expect(scene).toMatch(/^[A-Z].*\.$/);
       expect(scene.length).toBeLessThanOrEqual(100);

@@ -304,11 +304,11 @@ describe("kartu yang sudah diputuskan", () => {
     expect(show([decided({})])).toContain("Rp362.000");
   });
 
-  it("yang lama tersimpan di bawahnya, tanpa cap", () => {
+  // Yang lama ada di halaman Kotak Restu.
+  it("hanya yang terakhir yang tampil di Panggung", () => {
     const shown = show([decided({}), decided({ id: "a0", status: "rejected", card: { ...pending.card, title: "Beri diskon 25% untuk pesanan KTH-1015" } })]);
-    expect(shown).toContain("Diputuskan sebelumnya");
-    expect(shown).toContain("Beri diskon 25% untuk pesanan KTH-1015");
-    expect(shown).not.toContain("DITOLAK");
+    expect(shown).toContain("DIRESTUI");
+    expect(shown).not.toMatch(/DITOLAK|KTH-1015/);
   });
 });
 
@@ -336,17 +336,19 @@ describe("kurir dan alat demo di kartu pesanan", () => {
   });
 
   it("tombolnya hanya untuk kejadian yang bisa terjadi berikutnya", () => {
-    expect(show([], withOrder({ demoSteps: ["pay"] }))).toContain("Pelanggan membayar");
+    expect(show([], withOrder({ status: "awaiting_payment", demoSteps: ["pay"] })), "dibayar dari ponsel pelanggannya").not.toMatch(/Pelanggan membayar|alat demo/);
     const moving = show([], withOrder({ demoSteps: ["in_transit", "cancelled"] }));
     for (const text of ["Paketnya diantar", "Kurir batal"]) expect(moving).toContain(text);
     expect(moving).not.toContain("Paketnya sampai");
-    expect(show([], withOrder({}))).not.toContain("Alat demo");
+    expect(show([], withOrder({}))).not.toContain("alat demo");
   });
 });
 
 it("tanpa kartu dan tanpa kabar, meja menyebut tidak ada yang perlu diputuskan", () => {
-  expect(show([])).toContain("Belum ada yang perlu kamu putuskan. Restu sedang berjaga.");
-  expect(showDesk({ conversation: null }, { isLoading: true })).not.toMatch(/Belum ada|[Bb]elum pernah/);
+  expect(show([])).toContain("Belum ada yang perlu kamu putuskan.");
+  const opening = showDesk({ conversation: null }, { isLoading: true });
+  expect(opening).toContain("Membuka data pelanggan…");
+  expect(opening).not.toMatch(/Belum ada|[Bb]elum pernah/);
 });
 
 it("sesudah pelanggannya dibalas, kartunya menunjukkan jalan ke balasan itu", () => {

@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
-import { AgentSwitch } from "@/ui/stage/agent-switch";
+import { AgentBadge, PauseButton } from "@/ui/stage/agent-switch";
 import { CallBar } from "@/ui/stage/call-bar";
 import { Phone } from "@/ui/stage/phone";
-import { holderOf } from "@/ui/stage/restu-says";
 import { pausedNote } from "@/ui/stage/sentences";
 import { TabBar } from "@/ui/stage/tab-bar";
 import { isTooQuiet, quietFor } from "@/ui/stage/use-stage";
-import { calmStage, deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
+import { calmStage, deskMarkup, markupOf, quietPhone, say, showDesk, showNews, showRestu, textOf } from "./stage-view";
 
 const run = (change: Partial<Trace>): Trace => ({
   id: "r1", trigger: "customer_message", goal: "Menjawab pesan Dimas", status: "completed", plan: [], mandateVersion: 1, summary: null, error: null,
@@ -23,7 +22,7 @@ const conversation = (change: Partial<NonNullable<StageView["conversation"]>>) =
 
 describe("status agen", () => {
   const pausing = { isSending: false, problem: null, setProblem: () => {}, run: async () => true };
-  const show = (agent: StageView["agent"]) => textOf(markupOf(AgentSwitch, { agent, act: async () => null, pausing, className: "" }));
+  const show = (agent: StageView["agent"]) => textOf(markupOf(AgentBadge, agent) + markupOf(PauseButton, { agent, act: async () => null, pausing }));
 
   it.each([
     ["pantau", "Mode Pantau"],
@@ -31,13 +30,13 @@ describe("status agen", () => {
     ["mandat", "Mode Mandat"],
   ] as const)("menyebut tingkat %s dan menawarkan Jeda", (level, label) => {
     const shown = show({ isPaused: false, blownBecause: null, level });
-    expect(shown).toContain(`Status Restu: ${label} Atur Batas Kuasa Jeda`);
+    expect(shown).toContain(`Status Restu: ${label} Jeda`);
     expect(shown).not.toContain("Nyalakan lagi");
   });
 
   it("selama dijeda, yang ditawarkan menyalakannya lagi", () => {
     const shown = show(paused);
-    expect(shown).toContain("Status Restu: Dijeda Atur Batas Kuasa Nyalakan lagi");
+    expect(shown).toContain("Status Restu: Dijeda Nyalakan lagi");
     expect(shown).not.toContain("Mode Mandat");
     expect(shown).not.toContain("mulai lagi dari nol");
   });
@@ -50,28 +49,29 @@ describe("status agen", () => {
   });
 });
 
-describe("siapa yang memegang percakapan", () => {
+describe("siapa yang memegang percakapan, menurut ucapan Restu", () => {
+  const card = { status: "pending", isQuestion: false, isProposal: false, customerId: "dimas", customerName: "Dimas Aryo", card: { form: null } } as unknown as StageView["approvals"][number];
+
   it.each<[string, Partial<StageView>, string]>([
-    ["tenang", {}, "ditangani Restu"],
-    ["agen bekerja", { activity: "working" }, "Restu sedang bekerja"],
-    ["kartu menunggu", { activity: "waiting" }, "menunggu restumu"],
-    ["gagal", { activity: "stuck" }, "belum selesai"],
-    ["dijeda", { agent: paused }, "Restu dijeda"],
-    ["dijeda selagi bekerja", { activity: "stopping", agent: paused }, "Restu sedang berhenti"],
-    ["diambil alih", { conversation: conversation({ isTakenOver: true }) }, "kamu yang melayani"],
-    ["diambil alih selagi dijeda", { conversation: conversation({ isTakenOver: true }), agent: paused }, "kamu yang melayani"],
-    ["diblokir", { conversation: conversation({ isBlocked: true }) }, "kamu blokir, jadi Restu tidak membalas"],
-    ["diblokir selagi kartunya menunggu", { conversation: conversation({ isBlocked: true }), activity: "waiting" }, "menunggu restumu"],
-    ["belum pernah menulis", { conversation: null }, "belum pernah menulis"],
+    ["tenang", {}, "Chat Dimas kujaga."],
+    ["agen bekerja", { activity: "working" }, "kuurus dulu Dimas"],
+    ["kartu menunggu", { activity: "waiting", approvals: [card] }, "Permisi, boleh kukerjakan ini untuk Dimas?"],
+    ["pertanyaan menunggu", { activity: "waiting", approvals: [{ ...card, isQuestion: true }] }, "Permisi, aku mau tanya soal Dimas."],
+    ["gagal", { activity: "stuck" }, "belum beres"],
+    ["dijeda", { agent: paused }, "Aku sedang dijeda"],
+    ["dijeda selagi bekerja", { activity: "stopping", agent: paused }, "kututup dulu satu langkah ini"],
+    ["diambil alih", { conversation: conversation({ isTakenOver: true }) }, "Kamu yang melayani Dimas."],
+    ["diblokir", { conversation: conversation({ isBlocked: true }) }, "tidak kubalas, karena kamu blokir"],
+    ["diblokir selagi kartunya menunggu", { conversation: conversation({ isBlocked: true }), activity: "waiting", approvals: [card] }, "Permisi, boleh"],
+    ["belum pernah menulis", { conversation: null }, "Begitu Dimas menulis, langsung kujawab."],
   ])("%s", (_case, change, text) => {
-    expect(showDesk(change)).toContain(`Dimas Aryo: ${text}`);
+    expect(say(change).text).toContain(text);
   });
 
-  it("kartu yang menunggu milik pelanggan itu menyebut pertanyaannya, milik orang lain tidak", () => {
-    const question = { status: "pending", isQuestion: true, isProposal: false, customerId: "dimas" } as StageView["approvals"][number];
-    const holder = (approvals: StageView["approvals"]) => holderOf({ ...calmStage, activity: "waiting", approvals }, undefined, "Dimas Aryo");
-    expect(holder([question])).toBe("Dimas Aryo: menunggu jawabanmu");
-    expect(holder([{ ...question, customerId: "yoga" }])).toBe("Dimas Aryo: menunggu restumu");
+  it("pesan yang masuk selama dijeda disebut ditahan, kecuali pemilik yang melayaninya", () => {
+    const written = { agent: paused, conversation: conversation({ unanswered: ["Halo?"] }) };
+    expect(say(written).text).toBe("Aku sedang dijeda, jadi pesan Dimas kutahan dulu.");
+    expect(say({ ...written, conversation: conversation({ unanswered: ["Halo?"], isTakenOver: true }) }).text).toBe("Aku sedang dijeda, jadi diam dulu.");
   });
 
   it("tombolnya mengikuti siapa yang memegang, dan yang tidak melihat layar tahu percakapan siapa", () => {
@@ -99,6 +99,7 @@ describe("balasan pemilik", () => {
     expect(shown).toContain("Kirim balasan");
     expect(shown).not.toContain("berjaga"); // Percakapannya sedang tidak dijaga Restu.
     expect(shown).not.toContain("Tertunda");
+    expect(shown).not.toMatch(/Belum ada yang perlu|Beres tanpa/); // Gilirannya pemilik.
   });
 
   it("menyebut pembayaran atau kiriman yang tertunda selama ia yang melayani", () => {
@@ -149,6 +150,7 @@ describe("kabar run terakhir", () => {
   it("yang belum beres dikabarkan dari run yang macet, bukan dari jawaban terakhir", () => {
     const stuckRun = run({ trigger: "payment_event", status: "failed", error: "jatah AI hari ini sudah habis" });
     const shown = showDesk({ activity: "stuck", runs: [run({ summary: "Jam buka dijawab." })], stuckRun });
+    expect(shown).not.toContain("Beres");
     expect(shown).toMatch(/Belum berhasil .*jatah AI hari ini sudah habis\. .*Coba lagi/);
     expect(shown).not.toContain("Jam buka dijawab.");
   });
@@ -188,19 +190,27 @@ describe("kabar run terakhir", () => {
     const search = toolEvent({ sentence: "Mencari pesanan yang belum dibayar" });
 
     it("yang sedang dikerjakan menyebut langkahnya, walau percakapan yang dibuka tenang", () => {
-      expect(showDesk({ activity: "idle", runs: [mission({ status: "running", finishedAt: null, events: [search] })] })).toMatch(/Sedang dikerjakan .*Mencari pesanan yang belum dibayar/);
+      const now = { status: "running", finishedAt: null } as const;
+      expect(showRestu({ runs: [mission({ ...now, events: [search] })] })).toMatch(/Siap, perintahmu sedang kukerjakan\. .*Tagih semua Berjalan .*Mencari pesanan yang belum dibayar/);
+      expect(showNews({ runs: [mission({ ...now, events: [search] })] })).toMatch(/Sedang dikerjakan .*Mencari pesanan yang belum dibayar/);
       const skipped = toolEvent({ sentence: "Mengirim pesan massal", state: "failed", problem: { code: "SKIPPED", message: "", retryable: true } });
-      expect(showDesk({ activity: "idle", runs: [mission({ status: "running", finishedAt: null, events: [search, skipped] })] })).toMatch(/Sedang dikerjakan .*Mencari pesanan yang belum dibayar/);
+      expect(showNews({ runs: [mission({ ...now, events: [search, skipped] })] })).toMatch(/Sedang dikerjakan .*Mencari pesanan yang belum dibayar/);
+      expect(showDesk({ runs: [mission({ ...now, events: [search] })] })).toContain("Restu sedang mengerjakannya. Kalau butuh izinmu, kartunya muncul di sini.");
     });
 
-    it("yang selesai menampilkan laporannya", () => {
-      expect(showDesk({ runs: [mission({ summary: "Dua pengingat terkirim." }), run({ summary: "Pesanan Dimas dibuat." })] })).toMatch(/Dikerjakan otomatis .*Dua pengingat terkirim\./);
+    it("yang selesai menampilkan laporannya, sekali", () => {
+      const runs = [mission({ summary: "Dua pengingat terkirim." }), run({ summary: "Pesanan Dimas dibuat." })];
+      expect(showRestu({ runs })).toMatch(/misimu sudah kuselesaikan\. .*Hasil Dua pengingat terkirim\./);
+      expect(showNews({ runs })).toMatch(/Dikerjakan otomatis .*Dua pengingat terkirim\./);
+      expect(showDesk({ runs })).not.toContain("Dua pengingat terkirim.");
     });
 
-    it("berkas yang dibuatnya bisa diunduh dari kabarnya, tetapi baru sesudah selesai", () => {
+    it("berkas yang dibuatnya bisa diunduh di bawah laporannya, tetapi baru sesudah selesai", () => {
       const files = [{ id: "f1", runId: "r1", kind: "report", name: "rekap.csv" } as const];
-      expect(showDesk({ runs: [mission({ summary: "Rekapnya sudah jadi.", files })] })).toMatch(/Rekapnya sudah jadi\. .*Unduh rekap \(CSV\)/);
-      expect(showDesk({ runs: [mission({ status: "running", finishedAt: null, files })] })).not.toContain("Unduh");
+      const over = { runs: [mission({ summary: "Rekapnya sudah jadi.", files })] };
+      for (const shown of [showRestu(over), showNews(over)]) expect(shown).toMatch(/Rekapnya sudah jadi\. .*Unduh rekap \(CSV\)/);
+      const now = { runs: [mission({ status: "running", finishedAt: null, files })] };
+      for (const shown of [showRestu(now), showNews(now)]) expect(shown).not.toContain("Unduh");
     });
 
     it("yang gagal menyebut apa yang bisa dilakukan pemilik, bukan pelanggannya", () => {
@@ -212,33 +222,34 @@ describe("kabar run terakhir", () => {
     // Run-nya selesai, tetapi rencananya tidak. "Dikerjakan otomatis" terbaca semuanya beres.
     it("yang rencananya ada yang gagal tidak disebut beres", () => {
       const plan: Trace["plan"] = [{ title: "Baca berkas stok", status: "failed" }];
-      const shown = showDesk({ runs: [mission({ summary: "Berkasnya belum ada.", plan })] });
-      expect(shown).toMatch(/Misimu: selesai .*Misimu selesai, tetapi ada yang belum berhasil\. .*Ada yang belum berhasil .*Berkasnya belum ada\./);
-      expect(shown).not.toContain("Dikerjakan otomatis");
+      const runs = [mission({ summary: "Berkasnya belum ada.", plan })];
+      expect(showRestu({ runs })).toMatch(/Misimu selesai, tetapi ada yang belum berhasil\. .*Berkasnya belum ada\./);
+      expect(showNews({ runs })).toMatch(/Ada yang belum berhasil .*Berkasnya belum ada\./);
+      expect(showDesk({ runs })).not.toMatch(/Beres|Dikerjakan otomatis/);
     });
 
-    it.each<[Partial<Trace>, string, string]>([
-      [{ status: "running", finishedAt: null }, "sedang dikerjakan", "Siap, perintahmu sedang kukerjakan."],
-      [{ status: "completed" }, "selesai", "Beres, misimu sudah kuselesaikan."],
-      [{ status: "failed", error: "jatah AI habis" }, "belum berhasil", "Maaf, misimu berhenti sebelum selesai."],
-      [{ status: "cancelled", error: "dijeda" }, "dihentikan", "Maaf, misimu berhenti sebelum selesai."],
-    ])("sosok Restu berbicara soal misinya, bukan pelanggan yang sedang dibuka: %j", (change, state, speech) => {
-      const shown = showDesk({ conversation: null, runs: [mission(change)] });
-      expect(shown).toMatch(new RegExp(`Misimu: ${state} ${speech.replaceAll(".", "\\.")}`));
-      expect(shown).not.toMatch(/Dimas Aryo: |Begitu Dimas menulis/);
+    it.each<[Partial<Trace>, string]>([
+      [{ status: "running", finishedAt: null }, "Siap, perintahmu sedang kukerjakan."],
+      [{ status: "completed" }, "Beres, misimu sudah kuselesaikan."],
+      [{ status: "failed", error: "jatah AI habis" }, "Maaf, misimu berhenti sebelum selesai."],
+      [{ status: "cancelled", error: "dijeda" }, "Maaf, misimu berhenti sebelum selesai."],
+    ])("sosok Restu berbicara soal misinya, bukan pelanggan yang sedang dibuka: %j", (change, speech) => {
+      expect(say({ conversation: null, runs: [mission(change)] }).text).toBe(speech);
     });
 
     it("kartu dan pertanyaannya menyebut yang ditunggu, dan yang kamu pegang tetap disebut lebih dulu", () => {
-      const waiting = mission({ status: "waiting_approval", finishedAt: null });
-      const asked = { customerId: null, customerName: null, isQuestion: true, isProposal: false } as Partial<StageView["approvals"][number]>;
-      expect(showDesk({ runs: [waiting] })).toContain("Misimu: menunggu restumu");
-      expect(holderOf({ ...calmStage, approvals: [{ status: "pending", ...asked } as StageView["approvals"][number]] }, waiting, "Dimas Aryo")).toBe("Misimu: menunggu jawabanmu");
-      expect(showDesk({ runs: [mission({})], conversation: conversation({ isTakenOver: true }) })).toContain("Dimas Aryo: kamu yang melayani");
-      expect(showDesk({ runs: [mission({})], agent: paused })).toContain("Dimas Aryo: Restu dijeda");
+      const asked = { status: "pending", customerId: null, customerName: null, isQuestion: true, isProposal: false, card: { form: null } } as unknown as StageView["approvals"][number];
+      const waiting = [mission({ status: "waiting_approval", finishedAt: null })];
+      expect(say({ runs: waiting, approvals: [{ ...asked, isQuestion: false }] }).text).toBe("Permisi, boleh kukerjakan ini untuk misimu?");
+      expect(say({ runs: waiting, approvals: [asked] }).text).toBe("Permisi, aku mau tanya soal misimu.");
+      expect(say({ runs: [mission({})], conversation: conversation({ isTakenOver: true }) }).text).toContain("Kamu yang melayani Dimas.");
+      expect(say({ runs: [mission({})], agent: paused }).text).toContain("Aku sedang dijeda");
     });
 
     it("yang sedang dihentikan Jeda disebut sedang berhenti", () => {
-      expect(showDesk({ agent: paused, runs: [mission({ status: "running", finishedAt: null })] })).toContain("Sedang berhenti Tinggal menutup satu langkah: Tagih semua");
+      const stopping = { agent: paused, runs: [mission({ status: "running", finishedAt: null })] };
+      expect(say(stopping).text).toBe("Sebentar, kututup dulu satu langkah ini.");
+      expect(showNews(stopping)).toContain("Sedang berhenti Tinggal menutup satu langkah: Tagih semua");
     });
 
     it("tidak menutupi percakapan yang urusannya belum beres", () => {
@@ -246,7 +257,8 @@ describe("kabar run terakhir", () => {
       const stuck = showDesk({ activity: "stuck", runs: [done, failed], stuckRun: failed });
       expect(stuck).toMatch(/Belum berhasil .*Coba lagi/);
       expect(stuck).not.toContain("Dua pengingat terkirim.");
-      expect(showDesk({ activity: "working", runs: [done] })).toMatch(/Sedang dikerjakan .*Restu membaca pesan pelanggan\./);
+      expect(showNews({ activity: "working", runs: [done] })).toMatch(/Sedang dikerjakan .*Restu membaca pesan pelanggan\./);
+      expect(say({ activity: "working", runs: [done] }).text).toBe("Sebentar, kuurus dulu Dimas.");
     });
   });
 
@@ -256,7 +268,9 @@ describe("kabar run terakhir", () => {
   });
 
   it("selama berhenti, menyebut langkah yang sedang ditutup", () => {
-    expect(showDesk({ activity: "stopping", runs: [run({ status: "running", finishedAt: null })] })).toContain("Sedang berhenti Tinggal menutup satu langkah");
+    const stopping = { activity: "stopping" as const, agent: paused, runs: [run({ status: "running", finishedAt: null, events: [toolEvent({})] })] };
+    expect(showRestu(stopping)).toMatch(/kututup dulu satu langkah ini\. .*Diskon 20% untuk KTH-1016 .*Sedang berjalan/);
+    expect(showNews(stopping)).toContain("Sedang berhenti Tinggal menutup satu langkah: Diskon 20% untuk KTH-1016");
   });
 });
 
@@ -276,21 +290,15 @@ it("bilah di tab lain mendahulukan restu, lalu pelanggan yang menunggu balasan",
 });
 
 it("menu bawah di ponsel menyebut berapa yang menunggu pemilik, selama masih ada", () => {
-  const show = (tab: "phone" | "desk", waiting: number) => textOf(markupOf(TabBar, { tab, onTab: () => {}, waiting, events: { phone: ["m1"], desk: ["p1"], trace: [] } })).trim();
-  expect(show("phone", 2)).toBe("Pelanggan Pemilik 2 menunggu kamu Jejak");
-  expect(show("desk", 1)).toBe("Pelanggan Pemilik 1 menunggu kamu Jejak");
-  expect(show("phone", 0)).toBe("Pelanggan Pemilik Jejak");
+  const show = (tab: "phone" | "desk", waiting: number) => textOf(markupOf(TabBar, { tab, onTab: () => {}, waiting, events: { phone: ["m1"], desk: ["p1"], restu: [] } })).trim();
+  expect(show("phone", 2)).toBe("Pelanggan Restu Pemilik 2 menunggu kamu");
+  expect(show("desk", 1)).toBe("Pelanggan Restu Pemilik 1 menunggu kamu");
+  expect(show("phone", 0)).toBe("Pelanggan Restu Pemilik");
 });
 
 it("ponsel pelanggan menyebut siapa yang melayaninya, dan apa yang sedang terjadi", () => {
   const show = (isTakenOver: boolean, activity: StageView["activity"], isSlow = false, isPaused = false) =>
-    textOf(
-      markupOf(Phone, {
-        storeName: "Kopi Tepi Hujan", customerName: "Dimas Aryo", chat: [{ id: "m1", sender: "customer", text: "Halo", picture: null, time: "12.00" }], isTakenOver, isPaused, activity,
-        isLoading: false, isSlow, problem: null, sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false,
-        proof: "unavailable", onProof: () => {},
-      }),
-    );
+    textOf(markupOf(Phone, { ...quietPhone, chat: [{ id: "m1", sender: "customer", text: "Halo", picture: null, time: "12.00" }], isTakenOver, isPaused, activity, isSlow }));
   expect(show(false, "working")).toMatch(/Dilayani Restu, asisten AI .*Restu sedang bekerja/);
   expect(show(false, "working", true)).toContain("Model AI sedang lambat");
   expect(show(false, "stopping")).toContain("Restu sedang berhenti");

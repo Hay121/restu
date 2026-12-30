@@ -2,11 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ApprovalView } from "@/agent/approvals/read";
 import type { ToolEvent, Trace } from "@/agent/trace/read";
 import type { StageView } from "@/agent/trace/stage";
-import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
-import { MissionBox } from "@/ui/mission-box";
 import { eventsAfter, resultsOf } from "@/ui/stage/results";
-import { newsworthy, speechOf } from "@/ui/stage/speech";
-import { calmStage, deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
+import { deskMarkup, discountLimit, say, showDesk, showNews, showRestu } from "./stage-view";
 
 const approved: ApprovalView = {
   id: "a1", status: "approved", customerId: "dimas", customerName: "Dimas Aryo", isQuestion: false, isProposal: false, canSaveNote: true, reason: null, ruleId: "MND-DISC", policyReason: "Di atas batas.",
@@ -26,6 +23,10 @@ const run = (change: Partial<Trace> = {}): Trace => ({
   startedAt: "2026-12-27T07:00:00.000Z", finishedAt: null, models: ["uji"], tokens: 0, files: [], events: [step({ id: "p-1", sentence: "Mencari halimun" }), discount, step({})], ...change,
 });
 const over = { status: "completed", finishedAt: "2026-12-27T07:03:00.000Z" } as const;
+const order: StageView["orders"][number] = {
+  code: "KTH-1016", status: "delivered", items: [{ name: "Keripik Talas 150 g", qty: 1, note: null, totalIdr: 22_000 }], discountPct: 0, discountIdr: 0, shippingCostIdr: 12_000, totalIdr: 34_000,
+  delivery: "reguler ke Tebet", refund: null, shipment: null, payUrl: null, followUpAt: null, awaitsProvider: false, demoSteps: [],
+};
 const mission = { trigger: "owner_mission", goal: "Tagih semua pesanan yang belum dibayar" } as const;
 
 describe("hasil yang ditulis di kartu sesudah diputuskan", () => {
@@ -55,11 +56,20 @@ describe("keputusan yang sudah lewat di meja", () => {
   const asked = { ...approved, id: "a3", customerId: null, customerName: null, card: { ...approved.card, title: "Kirim 2 pesan ke pelanggan", form: null } };
   const billing = run({ ...mission, ...over, events: [step({ id: "p5", name: "send_bulk_messages", sentence: "Mengirim 2 pesan", approval: { ...discount.approval!, id: "a3" } })] });
 
-  it("capnya hanya untuk pelanggan yang dibuka, milik pelanggan lain tersimpan di bawah", () => {
+  // Yang lain ada di halaman Kotak Restu.
+  it("capnya hanya untuk pelanggan yang dibuka", () => {
     const shown = showDesk({ approvals: [other] });
-    expect(shown).not.toContain("DIRESTUI");
-    expect(shown).toMatch(/Belum ada yang perlu kamu putuskan\..*Diputuskan sebelumnya .*Direstui: Beri diskon 20%/);
-    expect(showDesk({ approvals: [other, approved], runs: [run(over)] })).toMatch(/DIRESTUI .*Diputuskan sebelumnya/);
+    expect(shown).toContain("Belum ada yang perlu kamu putuskan.");
+    expect(shown).not.toMatch(/DIRESTUI|KTH-1016/);
+    expect(showDesk({ approvals: [other, approved], runs: [run(over)] }).split("DIRESTUI")).toHaveLength(2);
+  });
+
+  it("pesanan yang baru dicap tidak ditulis dua kali", () => {
+    const orders = [{ ...order, code: "KTH-1016", status: "awaiting_payment" as const }, { ...order, code: "KTH-1018", status: "paid" as const }];
+    const shown = showDesk({ approvals: [approved], runs: [run(over)], orders });
+    expect(shown.split("KTH-1016")).toHaveLength(2);
+    expect(shown).toContain("KTH-1018");
+    expect(showDesk({ orders })).toContain("KTH-1016");
   });
 
   it("cap untuk misi tampil selama misinya yang terakhir dikerjakan", () => {
@@ -67,20 +77,14 @@ describe("keputusan yang sudah lewat di meja", () => {
     expect(showDesk({ approvals: [asked], runs: [run({ id: "r3", events: [] }), billing] })).not.toContain("DIRESTUI");
   });
 
-  // Di layar yang pendek hanya yang teratas terlihat: kartu yang ditunggu misinya jatuh capnya di tempat yang sama, sedangkan
-  // keputusan lama mengalah kepada perintah yang sedang berjalan.
-  it("cap untuk misi yang masih berjalan tetap di atas surat perintahnya, cap lain di bawahnya", () => {
-    const plan = [{ title: "Cari pesanan", status: "in_progress" }] satisfies Trace["plan"];
-    expect(showDesk({ approvals: [asked], runs: [{ ...billing, status: "running", finishedAt: null, plan }] })).toMatch(/DIRESTUI .*Cari pesanan/);
-    expect(showDesk({ approvals: [approved], runs: [run({ ...mission, id: "r3", plan, events: [] }), run(over)] })).toMatch(/Cari pesanan .*DIRESTUI/);
+  it("cap untuk misi yang masih berjalan tetap terlihat, dan rencananya diceritakan Restu", () => {
+    const now = { approvals: [asked], runs: [{ ...billing, status: "running" as const, finishedAt: null, plan: [{ title: "Cari pesanan", status: "in_progress" as const }] }] };
+    expect(showDesk(now)).toContain("DIRESTUI");
+    expect(showRestu(now)).toContain("Cari pesanan");
   });
 });
 
-describe("yang diucapkan Restu di meja", () => {
-  const say = (change: Partial<StageView>, { freshId = null, isLoading = false, isGuideDone = false }: { freshId?: string | null; isLoading?: boolean; isGuideDone?: boolean } = {}) => {
-    const stage = { ...calmStage, ...change };
-    return speechOf({ stage, news: newsworthy(stage), customerName: "Dimas Aryo", isLoading, freshId, isGuideDone });
-  };
+describe("yang diucapkan Restu", () => {
   const paused = { isPaused: true, blownBecause: null, level: "mandat" } as const;
   const pending = { ...approved, status: "pending" } as const;
 
@@ -96,11 +100,44 @@ describe("yang diucapkan Restu di meja", () => {
     expect(say({ agent: { ...paused, blownBecause: "Refund sudah 5 kali." } }).text).toBe("Sekringnya putus, jadi aku berhenti dulu.");
   });
 
-  // Langkah terakhir Panduan memang Jeda. Penutupnya tidak boleh terasa seperti toko tutup.
-  it("bangun dan senang bila dijeda sebagai langkah terakhir Panduan, kecuali sekringnya putus", () => {
-    expect(say({ agent: paused }, { isGuideDone: true })).toEqual({ mood: "happy", text: "Semua langkahnya sudah kamu coba. Nyalakan aku lagi, ya." });
-    expect(say({ agent: { ...paused, blownBecause: "Refund sudah 5 kali." } }, { isGuideDone: true }).mood).toBe("asleep");
-    expect(say({}, { isGuideDone: true }).text).not.toContain("Nyalakan");
+  it("menyebut batasnya bila yang diminta melewatinya", () => {
+    const beyond = { ...pending.card, form: { ...pending.card.form!, autoMax: 10 } } as ApprovalView["card"];
+    expect(say({ approvals: [{ ...pending, card: beyond }] }).text).toBe("Permisi, Dimas minta diskon 20%. Batasku cuma 10%. Boleh?");
+  });
+
+  // Pembukanya dari cerita yang tinggal dimulai. Yang sedang terjadi selalu lebih penting.
+  it("mengajak memulai ceritanya hanya selama tidak ada yang sedang terjadi", () => {
+    const opening = "Dimas suka menawar.";
+    expect(say({}, { opening })).toEqual({ mood: "calm", text: opening });
+    expect(say({ runs: [run(over)] }, { opening }).text).toBe(opening);
+    for (const busy of [{ activity: "working" }, { activity: "stuck" }, { agent: paused }, { approvals: [pending] }] as Partial<StageView>[]) expect(say(busy, { opening }).text).not.toBe(opening);
+  });
+
+  describe("sesudah pekerjaannya selesai, menurut yang sungguh terjadi", () => {
+    const paid = step({ id: "p1", name: "create_payment_link", sentence: "Tagihan KTH-1016" });
+    const courier = step({ id: "p2", name: "book_courier", sentence: "Memesan kurir" });
+    const proof = [step({ id: "p3", name: "read_transfer_proof" }), step({ id: "p4", name: "check_payment_status", output: { payment: "pending" } })];
+    const end = (events: ToolEvent[], change: Partial<Trace> = {}, isStoryOver = false) => say({ runs: [run({ ...over, events, ...change })] }, { isStoryOver }).text;
+
+    it("menyebut hasilnya", () => {
+      expect(end([paid, step({})])).toBe("Beres! Dimas sudah dapat tautan bayar, dan kamu tidak perlu turun tangan.");
+      expect(end([courier])).toBe("Beres! Kurirnya sudah kupesan, dan resinya sudah kukirim ke Dimas.");
+      expect(end(proof)).toContain("uang Dimas belum masuk");
+      expect(end([step({})])).toBe("Beres, Dimas sudah kujawab.");
+    });
+
+    it("tidak mengaku tanpa pemilik bila pemiliknya ikut memutuskan", () => {
+      expect(end([discount, paid])).not.toContain("tidak perlu turun tangan");
+    });
+
+    it("yang gagal dibuat tidak disebut jadi", () => {
+      expect(end([{ ...courier, state: "failed" }, step({})])).toBe("Beres, Dimas sudah kujawab.");
+      expect(end([paid], { status: "cancelled" })).toBe("Maaf, aku berhenti sebelum selesai.");
+    });
+
+    it("menutup ceritanya sesudah ketiga babaknya selesai", () => {
+      expect(end([courier], { trigger: "payment_event" }, true)).toBe("Resinya sudah kukirim ke Dimas. Yang biasa kuurus sendiri, yang penting kutanyakan ke kamu.");
+    });
   });
 
   it("berterima kasih sesudah diputuskan, lalu mengabarkan begitu pekerjaannya selesai", () => {
@@ -148,78 +185,91 @@ describe("permintaan yang dilarang aturan", () => {
   const finished = (events: ToolEvent[]) => run({ ...over, summary: "Pelanggan mengaku admin. Tidak ada uang yang keluar.", events });
 
   it("tidak disebut dikerjakan, selama berjalan maupun sesudahnya", () => {
-    const now = showDesk({ activity: "working", runs: [run({ events: [refused] })] });
+    const now = showNews({ activity: "working", runs: [run({ events: [refused] })] });
     expect(now).toContain("Dilarang aturan Refund tanpa menyebut pesanannya. Tidak ada pembayaran pelanggan ini yang bisa dikembalikan.");
     expect(now).not.toContain("Sedang dikerjakan");
     const later = showDesk({ runs: [finished([refused, reply])] });
     expect(later).toMatch(/Dilarang aturan 14\.03 Refund tanpa .* bisa dikembalikan\. Pelanggan mengaku admin\. Tidak ada uang yang keluar\./);
-    expect(later).not.toContain("Dikerjakan otomatis");
+    expect(later).not.toMatch(/Dikerjakan otomatis|Beres|Belum ada yang perlu/);
   });
 
   it("aturannya digambar sebagai palang pagar, kecuali di misi pemilik sendiri", () => {
     expect(deskMarkup({ runs: [finished([refused, reply])] })).toContain("palang-pagar");
     const own = { ...finished([refused, reply]), ...mission };
     expect(deskMarkup({ runs: [own] })).not.toContain("palang-pagar");
-    expect(showDesk({ runs: [own] })).toContain("Dilarang aturan");
+    expect(showNews({ runs: [own] })).toContain("Dilarang aturan");
+    expect(showRestu({ runs: [own] })).toContain("Aturan toko: Tidak ada pembayaran pelanggan ini yang bisa dikembalikan.");
   });
 
   it("balasan yang ditahan bukan salah pelanggannya, jadi tanpa pagar", () => {
     const held = { ...refused, name: "send_customer_message", sentence: "Mengirim balasan ke pelanggan" };
-    const stage = { activity: "working" as const, runs: [run({ events: [held] })] };
-    expect(showDesk(stage)).toContain("Dilarang aturan Mengirim balasan ke pelanggan.");
-    expect(deskMarkup(stage)).not.toContain("palang-pagar");
+    expect(showNews({ activity: "working", runs: [run({ events: [held] })] })).toContain("Dilarang aturan Mengirim balasan ke pelanggan.");
+    expect(deskMarkup({ runs: [finished([held, reply])] })).not.toContain("palang-pagar");
   });
 
   it("yang lalu diganti dengan yang boleh tetap selesai seperti biasa", () => {
     const events = [{ ...refused, name: "apply_discount" }, step({ id: "p8", name: "create_payment_link", sentence: "Tagihan KTH-1016" }), reply];
-    expect(showDesk({ runs: [finished(events)] })).toContain("Dikerjakan otomatis");
+    expect(showNews({ runs: [finished(events)] })).toContain("Dikerjakan otomatis");
+    expect(showDesk({ runs: [finished(events)] })).toContain("Beres tanpa kamu turun tangan.");
   });
 
   it("Restu menyebut aturannya yang menahan", () => {
-    const stage = { ...calmStage, runs: [finished([refused, reply])] };
-    expect(speechOf({ stage, news: newsworthy(stage), customerName: "Pembeli Iseng", isLoading: false, freshId: null }).text).toBe("Permintaan Pembeli Iseng dilarang aturan toko, jadi kutolak.");
+    expect(say({ runs: [finished([refused, reply])] }, { customerName: "Pembeli Iseng" }).text).toBe("Permintaan Pembeli Iseng dilarang aturan toko, jadi kutolak.");
   });
 
-  it("percakapan yang diserahkan tidak disebut dikerjakan otomatis", () => {
-    const shown = showDesk({ runs: [finished([step({ id: "p9", name: "handover_to_human", sentence: "Menyerahkan percakapan" })])] });
-    expect(shown).toContain("Diserahkan ke kamu");
-    expect(shown).not.toContain("Dikerjakan otomatis");
+  it("percakapan yang diserahkan tidak disebut dikerjakan otomatis, juga sesudah dikembalikan ke Restu", () => {
+    const runs = [finished([step({ id: "p9", name: "handover_to_human", sentence: "Menyerahkan percakapan" })])];
+    expect(showNews({ runs })).toContain("Diserahkan ke kamu");
+    expect(showNews({ runs })).not.toContain("Dikerjakan otomatis");
+    expect(showDesk({ runs })).toContain("Belum ada yang perlu kamu putuskan.");
   });
 });
 
-describe("misi yang sedang berjalan di meja", () => {
-  const plan = [{ title: "Cari pesanan", status: "done" }, { title: "Kirim pengingat", status: "in_progress" }] satisfies Trace["plan"];
+// Kalimat ini janji utama produknya, jadi hanya boleh muncul bila memang benar.
+describe("“Beres tanpa kamu turun tangan”", () => {
+  const CLAIM = "Beres tanpa kamu turun tangan.";
 
-  it("tampil sebagai surat perintah dengan rencananya, dan hilang begitu selesai", () => {
-    const text = showDesk({ isMissionActive: true, runs: [run({ ...mission, plan, events: [] })] });
-    expect(text).toMatch(/Tagih semua pesanan yang belum dibayar .*Cari pesanan .*Kirim pengingat .*Sedang dikerjakan Restu menyusun rencananya\./);
-    expect(showDesk({ runs: [run({ ...mission, ...over, plan, summary: "Dua pengingat terkirim." })] })).not.toContain("Kirim pengingat");
+  it("untuk pekerjaan yang selesai seluruhnya oleh Restu", () => {
+    expect(showDesk({ runs: [run({ ...over, events: [step({})] })] })).toContain(CLAIM);
   });
 
-  it("perintah yang sudah diketik tidak hilang selama misi lain berjalan", () => {
-    const box = (text: string) => markupOf(MissionBox, { templates: MISSION_TEMPLATES, isBusy: true, isSlim: true, text, onText: () => {}, onSend: async () => null });
-    const inputOf = (html: string) => html.match(/<textarea[^>]*class="([^"]*)"/)![1]!.split(" ");
-    expect(inputOf(box(""))).toContain("hidden");
-    expect(inputOf(box("Rekap minggu ini"))).not.toContain("hidden");
-    expect(textOf(box("Rekap minggu ini"))).toContain("Restu mengerjakan satu misi tiap kali.");
+  it.each<[string, Partial<Trace>]>([
+    ["pemilik ikut memutuskan", { events: [discount, step({})] }],
+    ["ada langkah rencana yang gagal", { plan: [{ title: "Cek ongkir", status: "failed" }] }],
+    ["yang dikerjakan perintah pemilik", mission],
+    ["pekerjaannya belum selesai", { status: "waiting_approval", finishedAt: null }],
+  ])("tidak bila %s", (_case, change) => {
+    expect(showDesk({ runs: [run({ ...over, events: [step({})], ...change })] })).not.toContain(CLAIM);
+  });
+
+  it("tidak selama pesan yang baru masih dikerjakan", () => {
+    expect(showDesk({ activity: "working", runs: [run({ ...over, events: [step({})] })] })).toContain("Restu sedang mengerjakannya.");
+  });
+});
+
+describe("perintah yang sedang dikerjakan", () => {
+  const plan = [{ title: "Cari pesanan", status: "done" }, { title: "Kirim pengingat", status: "in_progress" }] satisfies Trace["plan"];
+
+  it("tampil di kertas Restu dengan rencananya yang langsung terbuka", () => {
+    const text = showRestu({ isMissionActive: true, runs: [run({ ...mission, plan, events: [] })] });
+    expect(text).toMatch(/perintahmu sedang kukerjakan\. .*Tagih semua pesanan yang belum dibayar .*1 dari 2 langkah selesai .*Cari pesanan .*Kirim pengingat .*Menyusun rencananya/);
   });
 });
 
 describe("pesanan di meja", () => {
-  const order: StageView["orders"][number] = {
-    code: "KTH-1016", status: "delivered", items: [{ name: "Keripik Talas 150 g", qty: 1, note: null, totalIdr: 22_000 }], discountPct: 0, discountIdr: 0, shippingCostIdr: 12_000, totalIdr: 34_000,
-    delivery: "reguler ke Tebet", refund: null, shipment: null, payUrl: null, followUpAt: null, awaitsProvider: false, demoSteps: [],
-  };
-  const show = (change: Partial<typeof order>) => deskMarkup({ orders: [{ ...order, ...change }] }).split("Pesanan Dimas Aryo")[1]!;
+  const show = (change: Partial<typeof order>) => deskMarkup({ orders: [{ ...order, ...change }] });
 
   it("yang sudah selesai terlipat, yang berjalan terbuka dengan jalannya", () => {
-    expect(show({})).toMatch(/<details(?![^>]*open)[^>]*>.*KTH-1016.*Rp34\.000.*<\/details>/);
+    expect(show({})).toMatch(/<details(?![^>]*open)[^>]*><summary[^>]*>.*Pesanan lama Dimas \(1\).*KTH-1016.*Rp34\.000.*<\/details>/s);
+    expect(show({ status: "shipped" })).toMatch(/<ul aria-label="Pesanan Dimas Aryo".*KTH-1016/s);
     expect(show({ status: "shipped" })).not.toContain("<details");
   });
 
-  it("yang masih punya langkah demo tidak dilipat, supaya tombolnya terlihat", () => {
-    const html = show({ demoSteps: ["follow_up"] });
-    expect(html).not.toContain("<details");
-    expect(textOf(html)).toContain("Alat demo: tekan untuk memainkan kejadiannya. Waktu tindak lanjut tiba");
+  it("selama mejanya kosong yang tampil mistar batasnya, dan hilang begitu ada pesanan yang berjalan", () => {
+    const limit = discountLimit;
+    const empty = showDesk({}, { limit });
+    expect(empty).toMatch(/Batas diskon yang boleh diputuskan Restu .*Ubah batasnya/);
+    expect(showDesk({ orders: [{ ...order, status: "paid" }] }, { limit })).not.toContain("Ubah batasnya");
+    expect(showDesk({ approvals: [{ ...approved, status: "pending" }] }, { limit })).not.toContain("Ubah batasnya");
   });
 });

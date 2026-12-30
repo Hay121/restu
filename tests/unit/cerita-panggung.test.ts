@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StageView } from "@/agent/trace/stage";
 import { GUIDE, listGuide } from "@/domain/demo/scenarios";
-import { actLabel, actsOf, currentActOf, draftOf, EMPTY, extrasOf, firstDraftOf, nextMoveOf, noteOf, openingOf, readyStoryOf, type Draft } from "@/ui/stage/story";
+import { actLabel, actsOf, currentActOf, draftOf, EMPTY, extrasOf, firstDraftOf, nextMoveOf, noteOf, openingOf, readyStoryOf, shortLabel, type Draft } from "@/ui/stage/story";
 import { calmStage } from "./stage-view";
 
 const step = (number: number) => GUIDE.find((one) => one.number === number)!;
@@ -23,10 +23,16 @@ describe("babak dan percobaan di Panggung", () => {
     expect(extrasOf(listGuide({ mayAttachProof: false })).map(({ number }) => number)).toEqual([6, 4, 8, 5, 9]);
   });
 
-  // Balonnya paling banyak tiga baris, dan baris di daftarnya dua.
+  // Balonnya paling banyak tiga baris, baris di daftarnya dua, dan karcisnya di ponsel dua baris.
   it("tiap cerita punya pembuka dan keterangan yang pendek", () => {
     for (const story of GUIDE) expect(openingOf(story)?.length, story.title).toBeLessThanOrEqual(84);
     for (const story of extrasOf(GUIDE)) expect(noteOf(story).length, story.title).toBeLessThanOrEqual(74);
+    for (const act of actsOf(GUIDE)) expect(shortLabel(act).length, act.title).toBeLessThanOrEqual(12);
+  });
+
+  // Batas diskonnya bisa diubah pengunjung.
+  it("tidak menyebut angka yang bisa berubah", () => {
+    for (const story of GUIDE) expect(`${openingOf(story)} ${noteOf(story)}`, story.title).not.toMatch(/\d+%|Rp\d/);
   });
 });
 
@@ -58,6 +64,11 @@ describe("tombol langkah berikutnya", () => {
     expect(moveOf(DIMAS, { guideDone: [1, 2, 3, 6] })).toEqual({ kind: "more" });
   });
 
+  it("mengulang babak yang pesannya terkirim tetapi tidak selesai", () => {
+    const chat = [{ id: "m1", sender: "customer" as const, text: step(2).text!, picture: null, time: "09.00" }];
+    expect(moveOf(DIMAS, { guideDone: [1], chat })).toMatchObject({ kind: "go", story: { number: 2 }, isRepeat: true });
+  });
+
   it("membayar hanya di babak membayar, dan hanya bila Sari punya tagihan", () => {
     expect(moveOf(SARI, { guideDone: [1], orders: [order] }), "Dimas lebih dulu").toMatchObject({ kind: "go", story: { number: 2 } });
     expect(moveOf(SARI, { guideDone: [1, 2], orders: [order] })).toEqual({ kind: "pay", orderCode: "KTH-1016", totalIdr: 204_000 });
@@ -71,6 +82,7 @@ describe("tombol langkah berikutnya", () => {
     ["Restu sedang berhenti", { activity: "stopping" }, /sedang berhenti/, true],
     ["misinya berjalan", { isMissionActive: true }, /perintahmu/, true],
     ["Restu macet", { activity: "stuck" }, /di tengah jalan/, false],
+    ["Restu dijeda", { agent: { ...calmStage.agent, isPaused: true } }, /Tekan Nyalakan lagi/, false],
     ["pemilik yang melayani", { conversation: { id: "c1", isBlocked: false, isTakenOver: true, unanswered: ["Halo?"], openTask: null } }, /Sari menunggu balasanmu/, false],
   ])("bukan giliran ponselnya selama %s", (_case, stage, text, isBusy) => {
     expect(moveOf(SARI, { guideDone: [1], ...stage })).toEqual({ kind: "wait", text: expect.stringMatching(text), isBusy });

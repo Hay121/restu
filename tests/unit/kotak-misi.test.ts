@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { MISSION_TEMPLATES } from "@/domain/demo/scenarios";
 import { MissionBox } from "@/ui/mission-box";
-import { markupOf, showDesk, textOf } from "./stage-view";
+import { deskMarkup, markupOf, showDesk, textOf } from "./stage-view";
 
-const NAMED = /<button[^>]*>(?:(?!<\/button>).)*Kirim perintah/; // Di meja yang sempit tulisannya hanya untuk pembaca layar.
+describe("di Panggung Demo", () => {
+  const [bill] = MISSION_TEMPLATES;
+  const command = { text: bill.text, onText: () => {}, onSent: () => {}, sendRef: { current: null } };
 
-it("Panggung Demo punya kotak yang sama di meja pemilik", () => {
-  expect(showDesk()).toContain("Perintah untuk Restu Tagih pesanan yang belum dibayar Rekap penjualan hari ini Perbarui stok dari berkas CSV Kirim perintah");
-  expect(showDesk({ isMissionActive: true })).toContain("Restu mengerjakan satu misi tiap kali.");
+  it("kotaknya hanya ada sesudah percobaannya dipilih, dengan perintah yang sudah tertulis dan tanpa contoh lain", () => {
+    expect(showDesk()).not.toContain("Kirim perintah");
+    const shown = showDesk({}, { command });
+    expect(shown).toContain(`Perintah untuk Restu ${bill.text} Kirim perintah`);
+    expect(shown).not.toMatch(/Rekap penjualan|Belum ada yang perlu/);
+  });
+
+  it("selama misi lain berjalan, yang sudah diketik tidak hilang dan sebabnya disebut", () => {
+    const html = deskMarkup({ isMissionActive: true }, { command });
+    expect(html).toContain(`>${bill.text}</textarea>`);
+    expect(textOf(html)).toContain("Restu mengerjakan satu misi tiap kali.");
+  });
 });
 
 describe("kotak perintah misi", () => {
@@ -35,7 +46,7 @@ describe("kotak perintah misi", () => {
   it("selama misi lain belum selesai, tombolnya tidak bisa dipakai dan sebabnya disebut", () => {
     const html = box(true);
     expect(textOf(html)).toContain("Restu mengerjakan satu misi tiap kali. Kirim yang berikutnya sesudah misi ini selesai.");
-    expect(html.match(NAMED)?.[0]).toContain('aria-disabled="true"');
+    expect(html.match(/<button[^>]*>Kirim perintah/)?.[0]).toContain('aria-disabled="true"');
     expect(box()).not.toMatch(/aria-disabled="true"|satu misi tiap kali/);
   });
 });

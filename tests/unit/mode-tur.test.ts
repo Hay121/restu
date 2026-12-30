@@ -4,11 +4,10 @@ import { readRecordings } from "@/app/tur/recordings";
 import { changeBetween, viewAt } from "@/lib/recording";
 import { captionOf } from "@/ui/stage/caption";
 import { Phone } from "@/ui/stage/phone";
-import { TracePanel } from "@/ui/stage/trace-panel";
+import { busiestTab } from "@/ui/stage/use-story-tab";
 import { TourControls } from "@/ui/tour/controls";
-import { busiestTab } from "@/ui/tour/follow";
 import { RecordingNote } from "@/ui/tour/recording-note";
-import { calmStage, deskMarkup, markupOf, textOf } from "./stage-view";
+import { calmStage, deskMarkup, markupOf, quietPhone, restuMarkup, textOf } from "./stage-view";
 
 const address = vi.hoisted(() => ({ query: "" }));
 vi.mock("next/navigation", async (original) => ({ ...(await original<typeof import("next/navigation")>()), useSearchParams: () => new URLSearchParams(address.query) }));
@@ -45,11 +44,8 @@ describe("rekaman", () => {
       const stage = viewAt(frames, index);
       const shown = [
         deskMarkup(stage),
-        markupOf(TracePanel, { ...stage, isLoading: false }),
-        markupOf(Phone, {
-          storeName: "Kopi Tepi Hujan", customerName: "Sari", chat: stage.chat, isTakenOver: false, isPaused: false, activity: stage.activity, isLoading: false, isSlow: false, problem: null,
-          sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false, proof: "unavailable", onProof: () => {},
-        }),
+        restuMarkup(stage, { isReplay: true }),
+        markupOf(Phone, { ...quietPhone, customerName: "Sari", chat: stage.chat, activity: stage.activity, isReplay: true }),
       ].join();
       expect(shown).not.toMatch(/undefined|NaN|\[object/);
       expect(shown).not.toContain("href="); // Tautannya milik toko yang sudah terhapus.
@@ -68,13 +64,13 @@ describe("rekaman", () => {
 
   // Di ponsel hanya satu panel yang tampak, jadi tayangannya pindah sendiri ke panel yang ada kejadiannya.
   it.each([
-    [1, "phone trace phone"],
-    [2, "phone trace desk trace phone"],
-    [3, "phone trace phone"],
-    [5, "desk trace desk trace desk"],
+    [1, "phone restu phone"],
+    [2, "phone restu desk restu phone"],
+    [3, "phone restu phone"],
+    [5, "phone restu desk restu"],
   ])("langkah %i: panelnya berganti mengikuti kejadiannya", (step, path) => {
     const { frames = [] } = recordings.find((recording) => recording.step === step) ?? {};
-    const tabs = frames.map((_, index) => busiestTab(viewAt(frames, index), step === 5));
+    const tabs = frames.map((_, index) => busiestTab(viewAt(frames, index)));
     expect(tabs.filter((tab, index) => tab !== tabs[index - 1]).join(" ")).toBe(path);
   });
 
@@ -140,12 +136,13 @@ describe("halaman /tur", () => {
     expect(shown).toContain("Sari memesan lewat chat.");
     expect(shown).toContain("Hentikan sebentar");
     for (const title of ["1. Pesanan biasa", "2. Diskon di atas batas", "3. Bayar sampai kurir", "4. Tagih sekaligus"]) expect(shown).toContain(title);
-    // Tombol Kirim di ponsel dan Kirim perintah di meja pemilik ada di dalam bingkai yang dimatikan. Jejaknya tetap bisa dibuka.
+    // Ponselnya dan sisi pemiliknya ada di dalam bingkai yang dimatikan. Langkah Restu tetap bisa dibuka.
     const locked = [...html.matchAll(/<fieldset disabled=""[^>]*>(.*?)<\/fieldset>/g)].map(([, inside]) => textOf(inside ?? ""));
     expect(locked).toHaveLength(2);
-    expect(locked[0]).toContain("Kirim");
-    expect(locked[1]).toContain("Kirim perintah");
-    expect(locked.join()).not.toContain("Tampilan teknis");
+    expect(locked[0]).toContain("Kirim pesan Sari");
+    expect(locked[1]).toContain("Kamu, pemilik toko");
+    expect(locked.join()).not.toContain("Tiap langkahku nanti tercetak di sini");
+    expect(shown).toContain("Tiap langkahku nanti tercetak di sini");
   });
 
   it("tidak ada bila fiturnya dimatikan", () => {

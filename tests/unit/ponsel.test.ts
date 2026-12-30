@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
+import { GUIDE, type GuideStep } from "@/domain/demo/scenarios";
 import { ChatWindow } from "@/ui/console/chat-window";
+import { NextButton } from "@/ui/stage/next-button";
 import { Phone } from "@/ui/stage/phone";
+import type { Move } from "@/ui/stage/story";
 import { TabBar } from "@/ui/stage/tab-bar";
 import { openScreen } from "./live-view";
-import { markupOf, textOf } from "./stage-view";
+import { markupOf, quietPhone, textOf } from "./stage-view";
 
 vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./live-view")).useState }));
 
 type Props = Parameters<typeof Phone>[0];
 const sent = { id: "m1", sender: "customer" as const, text: "udah aku transfer ya kak", picture: "/api/files/f1", time: "14.02" };
-const props: Props = {
-  storeName: "Kopi Tepi Hujan", customerName: "Fajar Nugroho", chat: [], isTakenOver: false, isPaused: false, activity: "idle", isLoading: false, isSlow: false, problem: null,
-  sendRef: { current: null }, draft: "", onDraft: () => {}, onSend: () => {}, isSending: false, proof: "unavailable", onProof: () => {},
-};
+const props: Props = { ...quietPhone, customerName: "Fajar Nugroho" };
 const show = (change: Partial<Props> = {}) => markupOf(Phone, { ...props, ...change });
 
 describe("gambar dari pelanggan", () => {
@@ -110,12 +110,11 @@ describe("rincian harga di obrolan", () => {
 
 describe("pesan yang sedang dikirim", () => {
   const outgoing = "Kak, kopi Halimun 200 gr 2 bungkus ya.";
-  const example = { text: "Diskon 20% dong", onUse: () => {} };
 
-  it("langsung tampil di obrolannya, tanpa menawarkan contohnya lagi", () => {
-    const shown = textOf(show({ outgoing, example, isSending: true }));
-    expect(shown).toMatch(/Kak, kopi Halimun 200\sgr 2\sbungkus ya\. Sedang dikirim/);
-    expect(shown).not.toMatch(/Belum ada percakapan|Pakai contoh ini/);
+  it("langsung tampil di obrolannya, dan tombolnya menyebut sedang mengirim", () => {
+    const shown = textOf(show({ outgoing, isSending: true }));
+    expect(shown).toMatch(/Kak, kopi Halimun 200\sgr 2\sbungkus ya\. Sedang dikirim .*Mengirim…/);
+    expect(shown).not.toContain("Sekarang kamu jadi");
   });
 
   it("menyusul di bawah pesan sebelumnya", () => {
@@ -124,20 +123,66 @@ describe("pesan yang sedang dikirim", () => {
 });
 
 describe("obrolan yang masih kosong", () => {
-  const example = { text: "Kak mau cold brew 2 liter", onUse: vi.fn() };
-
-  it("menawarkan contoh pesan yang tinggal ditekan", () => {
-    const { html, press } = openScreen(Phone, { ...props, example });
-    expect(textOf(html())).toMatch(/Belum ada percakapan\. Pakai contoh di bawah, atau tulis pesanmu sendiri\. Kak mau cold brew 2 liter Pakai contoh ini/);
-    press("Pakai contoh ini");
-    expect(example.onUse).toHaveBeenCalledOnce();
+  it("menyebut kamu sedang jadi siapa, dan bahwa contohnya tinggal dikirim", () => {
+    expect(textOf(show({ draft: "Kak mau cold brew 2 liter" }))).toContain("Sekarang kamu jadi Fajar. Contoh pesannya sudah siap di bawah. Kirim saja, atau ubah dulu.");
+    expect(textOf(show())).toContain("Sekarang kamu jadi Fajar. Tulis pesanmu seperti di aplikasi chat.");
   });
 
   it.each([
     ["percakapannya masih dibuka", { isLoading: true }],
     ["sudah ada pesan", { chat: [sent] }],
-  ])("tidak menawarkannya selama %s", (_case, change) => {
-    expect(show({ example, ...change })).not.toContain("Pakai contoh ini");
+    ["yang tampil rekaman Mode Tur", { isReplay: true }],
+  ])("tidak menyebutnya selama %s", (_case, change) => {
+    expect(textOf(show({ draft: "Halo", ...change }))).not.toMatch(/Sekarang kamu jadi|Contoh pesannya/);
+  });
+});
+
+describe("tombol besar di ponsel", () => {
+  const [order, discount, payment] = [1, 2, 3].map((number) => GUIDE.find((step) => step.number === number)!) as [GuideStep, GuideStep, GuideStep];
+  const buttonFor = (move: Move, change: Partial<Parameters<typeof NextButton>[0]> = {}) => {
+    const onPress = vi.fn(), preventDefault = vi.fn();
+    const { html, press } = openScreen(NextButton, { ref: { current: null }, move, customerName: "Dimas Aryo", isSending: false, onPress, ...change });
+    return { html, onPress, preventDefault, press: () => press("", { preventDefault }) };
+  };
+
+  it.each<[Move, string]>([
+    [{ kind: "send" }, "Kirim pesan Dimas"],
+    [{ kind: "pay", orderCode: "KTH-1016", totalIdr: 204_000 }, "Bayar Rp204.000 (simulasi)"],
+    [{ kind: "go", story: discount, isRepeat: false }, "Lanjut: Dimas minta diskon"],
+    [{ kind: "go", story: order, isRepeat: true }, "Ulangi: Sari pesan kopi"],
+    [{ kind: "go", story: payment, isRepeat: false }, "Lanjut: Sari membayar"],
+    [{ kind: "more" }, "Percobaan lain"],
+  ])("menyebut yang akan terjadi: %j", (move, name) => {
+    expect(textOf(buttonFor(move).html()).trim()).toBe(name);
+  });
+
+  // Sesudah ditekan, tombol yang sama bisa langsung menjadi tombol kirim. Peramban yang tidak dicegah akan mengirim pesan
+  // yang baru saja terisi, sebelum sempat dibaca.
+  it("yang mengantar ke babak berikutnya tidak ikut mengirim pesannya", () => {
+    const { press, onPress, preventDefault, html } = buttonFor({ kind: "go", story: discount, isRepeat: false });
+    press();
+    expect(onPress).toHaveBeenCalledOnce();
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(html()).toContain('type="button"');
+  });
+
+  it("yang mengirim dikerjakan formulirnya, jadi tidak dicegah dan tidak dikerjakan dua kali", () => {
+    const { press, onPress, preventDefault, html } = buttonFor({ kind: "send" });
+    press();
+    expect(html()).toContain('type="submit"');
+    expect(onPress).not.toHaveBeenCalled();
+    expect(preventDefault).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Move, boolean]>([
+    ["bukan giliran ponselnya", { kind: "wait", text: "Restu sedang bekerja…", isBusy: true }, false],
+    ["pesannya sedang dikirim", { kind: "send" }, true],
+  ])("tidak melakukan apa pun selama %s", (_case, move, isSending) => {
+    const { press, onPress, preventDefault, html } = buttonFor(move, { isSending });
+    press();
+    expect(onPress).not.toHaveBeenCalled();
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(html()).toContain('aria-disabled="true"');
   });
 });
 
@@ -171,12 +216,12 @@ describe("berganti pelanggan", () => {
 
 // Angka hanya untuk yang menunggu pemilik, supaya kabar baru tidak dikira harus diputuskan.
 it("kabar baru di tab lain bertitik tanpa angka, dan hilang sesudah tabnya dibuka", () => {
-  const props: Parameters<typeof TabBar>[0] = { tab: "phone", onTab: () => {}, waiting: 0, events: { phone: ["m1"], desk: [], trace: [] } };
+  const props: Parameters<typeof TabBar>[0] = { tab: "phone", onTab: () => {}, waiting: 0, events: { phone: ["m1"], desk: [], restu: [] } };
   const { html } = openScreen(TabBar, props);
   expect(html()).not.toContain("kabar baru");
-  props.events = { ...props.events, trace: ["e1", "e2"] };
+  props.events = { ...props.events, restu: ["e1", "e2"] };
   expect(html()).toContain("2 kabar baru");
-  for (const tab of ["trace", "phone"] as const) {
+  for (const tab of ["restu", "phone"] as const) {
     props.tab = tab;
     html();
   }

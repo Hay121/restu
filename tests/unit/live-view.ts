@@ -27,9 +27,9 @@ export function remembered<T>(draw: () => T): () => T {
   };
 }
 
-type Element = ReactElement<{ children?: ReactNode; onClick?: () => unknown }>;
+type Element = ReactElement<{ children?: ReactNode; onClick?: (event?: object) => unknown }>;
 
-// Layar yang tombolnya bisa ditekan. name: sebagian tulisan di tombolnya.
+// Layar yang tombolnya bisa ditekan. name: sebagian tulisan di tombolnya. event: kejadian yang diterima tombolnya, bila dibaca.
 export function openScreen<Props extends object>(Component: (props: Props) => ReactNode, props: Props) {
   let buttons: Element[] = [];
   const Screen = () => {
@@ -38,11 +38,11 @@ export function openScreen<Props extends object>(Component: (props: Props) => Re
     return tree;
   };
   const html = remembered(() => renderToStaticMarkup(jsx(Screen, {})));
-  const press = (name: string) => {
+  const press = (name: string, event?: object) => {
     html();
     const button = buttons.find((one) => renderToStaticMarkup(one).includes(name));
     if (!button) throw new Error(`Tombol “${name}” tidak ada di layar.`);
-    return button.props.onClick?.();
+    return button.props.onClick?.(event);
   };
   return { html, press };
 }
