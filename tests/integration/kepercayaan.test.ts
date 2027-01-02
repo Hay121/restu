@@ -123,7 +123,7 @@ describe("usulan kenaikan batas", () => {
   };
   const proposals = async () => (await readApprovals()).filter(({ kind }) => kind === "mandate_change");
   const auditOf = async (entityId = "") =>
-    (await inStore((tx) => tx.select().from(auditLog).where(and(eq(auditLog.entityType, "approval"), eq(auditLog.entityId, entityId))))).map(({ action, actorType }) => [action, actorType]);
+    (await inStore((tx) => tx.select().from(auditLog).where(and(eq(auditLog.entityType, "approval"), eq(auditLog.entityId, entityId))).orderBy(auditLog.id))).map(({ action, actorType }) => [action, actorType]);
   // Pelanggannya berbeda-beda, karena diskon yang sudah disetujui untuk satu pesanan tidak ditanyakan lagi.
   const [sixth, seventh, ...firstFive] = ["Lia Kusuma", "Fajar Nugroho", "Dimas Aryo", "Sari Wulandari", "Mbak Intan", "Bu Ratna", "Yoga Pratama"];
   const approve = async (...names: string[]) => {
